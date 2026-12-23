@@ -51,6 +51,8 @@ The [advisory](docs/design-status.md) can prompt a review. It cannot authorize a
 
 **Can the museum submit both loans on time?** Move one [source confirmation](docs/loan-sources.md) two minutes later. The work still costs eleven staff minutes, but the preparation desk misses its cutoff.
 
+**Can four free minutes still be too short?** Move the vase booking and watch [Ari’s last opening](docs/loan-windows.md) split in two. The bowl still needs four consecutive minutes.
+
 ## Verify a checkout
 
 Use Python 3.11 or newer and Node.js 22 or newer. Run these commands from the repository root.

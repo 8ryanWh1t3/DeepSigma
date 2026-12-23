@@ -102,3 +102,5 @@ If both items first become available at minute 4, either order ends at 7. Moving
 The output separates `desk_shortfall` from `staff_shortfall`. When an item lacks evidence or acceptance, the desk schedule stays empty and its shortfall is unknown. Staff requirements include all requested reviews and every revision visible at the cutoff.
 
 **READY** means the batch can proceed to [calendar and receipt checks](loan-handoff.md). The example makes no bookings, authenticates no records and approves no loans.
+
+Next, [follow the bowl to Ari's last opening](loan-windows.md). One minute on the calendar can change the result.

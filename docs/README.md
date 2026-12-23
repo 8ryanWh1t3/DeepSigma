@@ -17,6 +17,7 @@ The [machine-readable catalog](../components.json) separates each component's ro
 | Can one loan go first without displacing another? | [Protect the last feasible start](loan-queue.md) | Competing deadlines, fixed bookings and checks at the start and finish |
 | Can two curators complete one handoff? | [Exhibition loans](loan-handoff.md) | Accepted corrections, separate calendars and a shared staff budget |
 | Can the museum submit both loans by minute six? | [Source checks](loan-sources.md) | Independent confirmations, an earlier objection and time at one preparation desk |
+| Can Ari finish the bowl review by noon? | [Last opening](loan-windows.md) | A corrected source, a fixed booking and separate calendar and staff limits |
 | What actually happened? | [Episode](../public_demo/episode.json) | Eight ordered records, times and source families |
 | Did a small change accumulate into drift? | [Replay](../public_demo/replay.py) | Each receipt's distance from the previous and original states |
 | Can we report a score? | [CI8](../public_demo/ci8.py) | Coverage, shared scope and evidence for all eight dimensions |
