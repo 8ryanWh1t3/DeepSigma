@@ -105,3 +105,5 @@ flowchart TD
 In `two_shortfalls`, the budget is one minute short and the calendar is one minute short. The two measurements describe the same request. Adding them would overstate the work. In `interrupted`, the calendar shortfall is zero, yet the longest opening is only two minutes. Check both `capacity.longest_opening` and `escalations`.
 
 This example assumes the supplied identities and times are accurate. It records proposed actions locally, sends no alerts, changes no calendar and approves no loan.
+
+Next, [compare the glazes on the bowl and tile](loan-pair.md). Ari, Bea and the lamp must be available together.
