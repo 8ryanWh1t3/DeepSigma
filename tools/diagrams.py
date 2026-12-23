@@ -17,6 +17,7 @@ HANDOFF = (*QUEUE, "public_demo/loan_handoff.py", "tests/test_loan_handoff.py")
 SUBMISSION = (*HANDOFF, "public_demo/loan_sources.py", "tests/test_loan_sources.py")
 WINDOWS = (*SUBMISSION, "public_demo/loan_windows.py", "tests/test_loan_windows.py")
 PAIR = (*SUBMISSION, "public_demo/loan_pair.py", "tests/test_loan_pair.py")
+READING = (*PAIR, "public_demo/loan_reading.py", "tests/test_loan_reading.py")
 # One entry per drawing. Paths are relative to the public checkout.
 SOURCES = {
     "README.md#follow-one-decision": REPLAY,
@@ -48,6 +49,9 @@ SOURCES = {
     "docs/loan-pair.md#what-must-the-lab-correct-before-intake": PAIR,
     "docs/loan-pair.md#when-are-all-three-calendars-free": PAIR,
     "docs/loan-pair.md#which-shortage-needs-attention": PAIR,
+    "docs/loan-reading.md#which-notes-answer-the-same-question": READING,
+    "docs/loan-reading.md#do-two-reports-provide-independent-support": READING,
+    "docs/loan-reading.md#what-if-the-courier-replies-at-noon": READING,
     "docs/evidence.md#what-closes-the-catalog-case": DECISIONS,
     "docs/evidence.md#what-would-lock-vinculum-082": (
         "v82_ACCEPTANCE.md", "v82_RELEASE.json", "v82_VALIDATION.md"),
