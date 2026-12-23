@@ -74,6 +74,27 @@ class PyOntologyTests(unittest.TestCase):
         self.assertEqual(proposal.recommended_action, "CREATE")
         self.assertTrue(any(t.uri.endswith("DecisionPacket") for t in self.a.terms()))
 
+    def test_creation_gate_checks_beyond_first_page_in_both_orders(self):
+        local_path = self.root / "local.ttl"
+        local_path.write_text(TTL_A + "".join(
+            f'a:Local{index} a owl:Class ; rdfs:label "Installation" .\n'
+            for index in range(12)
+        ))
+        local = OntologyModule.load(local_path, module_id="a")
+        proposals = []
+        for first, second in ((local, self.b), (self.b, local)):
+            with Fabric() as fabric:
+                fabric.register(first)
+                fabric.register(second)
+                proposal = fabric.propose_concept("a", "Installation")
+                self.assertEqual(proposal.recommended_action, "REUSE")
+                self.assertEqual(len(proposal.candidates), 12)
+                self.assertTrue(any(c.module_id == "b" for c in proposal.candidates))
+                proposals.append(proposal)
+                with self.assertRaises(SemanticCollisionError):
+                    fabric.add_concept("a", "https://a.example/Another", "Installation")
+        self.assertEqual(proposals[0], proposals[1])
+
     def test_registry_persistence(self):
         db = self.root / "registry.sqlite"
         f = Fabric(registry_path=db)

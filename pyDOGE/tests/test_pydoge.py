@@ -49,6 +49,21 @@ class PyDOGETests(unittest.TestCase):
         ledger.append("apply", "A1", "W2", "Patch approved and applied")
         self.assertEqual([x["kind"] for x in ledger.records()], ["CLAIM", "EVENT", "REVIEW", "PATCH", "APPLY"])
 
+    def test_cerpa_retains_snapshot_after_caller_edits(self):
+        ledger = CERPALedger()
+        sources = ["E1"]
+        context = {"reviewers": ["R1"]}
+        entry = ledger.append("claim", "C1", "W2", "Original", sources, context=context)
+        sources.append("E2")
+        context["reviewers"].clear()
+        entry.statement = "Changed"
+        entry.metadata["context"]["reviewers"].append("R2")
+        ledger.records()[0]["evidence"].clear()
+        snapshot = ledger.subject_history("W2")[0]
+        self.assertEqual(snapshot["statement"], "Original")
+        self.assertEqual(snapshot["evidence"], ["E1"])
+        self.assertEqual(snapshot["metadata"], {"context": {"reviewers": ["R1"]}})
+
 
 if __name__ == "__main__":
     unittest.main()

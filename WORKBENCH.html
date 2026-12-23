@@ -677,7 +677,7 @@ td{color:var(--paper2);font-size:12px}th,td{border-color:var(--quiet-rule)}tr:ho
   </section>
 
   <section class="panel" data-tab="sparql">
-    <div class="panel-head"><div><h2>SPARQL Lab</h2><p>Run deterministic SELECT, ASK, CONSTRUCT, or DESCRIBE queries with basic triple patterns, OPTIONAL, and bounded filters. No server or external library is required.</p></div><button class="btn primary" id="runQueryBtn">Run Query</button></div>
+    <div class="panel-head"><div><h2>SPARQL Lab</h2><p>Run deterministic SELECT, ASK, CONSTRUCT, or DESCRIBE queries with basic triple patterns, OPTIONAL, and filters for BOUND, = or != against variables or quoted strings. No server or external library is required.</p></div><button class="btn primary" id="runQueryBtn">Run Query</button></div>
     <div class="panel-body"><div class="toolbar"><select id="querySampleSelect"><option value="">Select bundled SPARQL…</option></select><button class="btn" id="loadQueryBtn">Load Query</button></div><textarea id="queryEditor" spellcheck="false" style="min-height:220px"></textarea><div class="card" style="margin-top:12px"><h3>Results</h3><div id="queryResult" class="empty">No query executed.</div></div></div>
   </section>
 
@@ -843,7 +843,32 @@ const DSSEM = (()=>{
   }
   function parseJsonLd(text){
     const data=JSON.parse(text),g=new Graph();const arr=Array.isArray(data)?data:(data['@graph']||[data]);const ctx=(!Array.isArray(data)&&data['@context'])||{};if(ctx&&typeof ctx==='object')for(const [p,v] of Object.entries(ctx)){if(typeof v==='string'&&/^[a-z][\w+.-]*:/i.test(v))g.bind(p,v)}const exp=x=>{if(typeof x!=='string')return x;if(x.startsWith('_:'))return B(x.slice(2));if(x.startsWith('http:')||x.startsWith('https:')||x.startsWith('urn:'))return U(x);const i=x.indexOf(':');if(i>=0&&g.prefixes[x.slice(0,i)])return U(g.prefixes[x.slice(0,i)]+x.slice(i+1));return U(resolveIri(x,g.base))};
-    for(const node of arr){const s=node['@id']?exp(node['@id']):g.newB('json');for(const [k,v0] of Object.entries(node)){if(k==='@id'||k==='@context')continue;const vals=Array.isArray(v0)?v0:[v0];if(k==='@type'){for(const v of vals)g.add(s,U(RDF_TYPE),exp(v));continue}if(k.startsWith('@'))continue;const p=exp(k);for(const v of vals){if(v&&typeof v==='object'){if('@id'in v)g.add(s,p,exp(v['@id']));else if('@value'in v)g.add(s,p,L(v['@value'],v['@type']?exp(v['@type']).value:null,v['@language']||null))}else if(typeof v==='string')g.add(s,p,L(v))}}
+    function literal(value,datatype=null,language=null){
+      if(typeof value==='number'){
+        if(!Number.isFinite(value)||(Number.isInteger(value)&&!Number.isSafeInteger(value)))
+          throw new Error('JSON-LD number outside safe range. Use a typed string literal.');
+        datatype=datatype||NS.XSD+(Number.isInteger(value)?'integer':'double');
+      }else if(typeof value==='boolean')datatype=datatype||NS.XSD+'boolean';
+      else if(typeof value!=='string')throw new Error('Unsupported JSON-LD literal');
+      return L(value,datatype,language);
+    }
+    for(const node of arr){
+      const s=node['@id']?exp(node['@id']):g.newB('json');
+      for(const [k,v0] of Object.entries(node)){
+        if(k==='@id'||k==='@context')continue;
+        const vals=Array.isArray(v0)?v0:[v0];
+        if(k==='@type'){for(const v of vals)g.add(s,U(RDF_TYPE),exp(v));continue}
+        if(k.startsWith('@'))throw new Error('Unsupported JSON-LD keyword '+k);
+        const p=exp(k);
+        for(const v of vals){
+          if(v===null)continue;
+          if(typeof v!=='object')g.add(s,p,literal(v));
+          else if('@id' in v&&Object.keys(v).length===1)g.add(s,p,exp(v['@id']));
+          else if('@value' in v){
+            if(v['@value']!==null)g.add(s,p,literal(v['@value'],v['@type']?exp(v['@type']).value:null,v['@language']||null));
+          }else throw new Error('Unsupported nested JSON-LD object for '+k);
+        }
+      }
     }return g
   }
   function parseGraph(text,format='turtle',filename=''){
@@ -898,7 +923,71 @@ const DSSEM = (()=>{
   function materialize(source){const g=new Graph();g.prefixes={...source.prefixes};g.base=source.base;for(const t of source.triples)g.add(t.s,t.p,t.o);const asserted=g.triples.length,rules=['rdfs:subClassOf','rdfs:subPropertyOf','rdfs:domain','rdfs:range','owl:equivalentClass','owl:equivalentProperty','owl:inverseOf'];let changed=true,rounds=0;while(changed&&rounds<12){changed=false;rounds++;const adds=[];for(const t of g.match(null,U(RDFS_SUBCLASS),null)){for(const t2 of g.match(t.o,U(RDFS_SUBCLASS),null))adds.push([t.s,U(RDFS_SUBCLASS),t2.o]);for(const x of g.match(null,U(RDF_TYPE),t.s))adds.push([x.s,U(RDF_TYPE),t.o])}for(const t of g.match(null,U(OWL_EQ_CLASS),null)){adds.push([t.s,U(RDFS_SUBCLASS),t.o],[t.o,U(RDFS_SUBCLASS),t.s])}for(const t of g.match(null,U(RDFS_SUBPROPERTY),null)){for(const t2 of g.match(t.o,U(RDFS_SUBPROPERTY),null))adds.push([t.s,U(RDFS_SUBPROPERTY),t2.o]);for(const x of g.match(null,t.s,null))adds.push([x.s,t.o,x.o])}for(const t of g.match(null,U(OWL_EQ_PROP),null)){adds.push([t.s,U(RDFS_SUBPROPERTY),t.o],[t.o,U(RDFS_SUBPROPERTY),t.s])}for(const t of g.match(null,U(RDFS_DOMAIN),null))for(const x of g.match(null,t.s,null))adds.push([x.s,U(RDF_TYPE),t.o]);for(const t of g.match(null,U(RDFS_RANGE),null))for(const x of g.match(null,t.s,null))if(isRes(x.o))adds.push([x.o,U(RDF_TYPE),t.o]);for(const t of g.match(null,U(OWL_INVERSE),null)){for(const x of g.match(null,t.s,null))adds.push([x.o,t.o,x.s]);for(const x of g.match(null,t.o,null))adds.push([x.o,t.s,x.s])}for(const [s,p,o] of adds)if(g.add(s,p,o))changed=true}return{graph:g,metrics:{assertedTriples:asserted,inferredTriples:g.triples.length-asserted,totalTriples:g.triples.length,rules,rounds}}}
   function listValues(g,head,max=1000){const out=[],seen=new Set();let cur=head;while(cur&&cur.type!=='uri' || cur?.value!==RDF_NIL){if(!cur||seen.has(termKey(cur))||out.length>=max)break;seen.add(termKey(cur));const f=g.objects(cur,U(RDF_FIRST))[0];if(f)out.push(f);cur=g.objects(cur,U(RDF_REST))[0]}return out}
   function typeIs(g,node,cls){if(g.has(node,U(RDF_TYPE),cls))return true;const types=g.objects(node,U(RDF_TYPE)),seen=new Set();const stack=[...types];while(stack.length){const t=stack.pop(),k=termKey(t);if(seen.has(k))continue;seen.add(k);if(same(t,cls))return true;for(const p of g.objects(t,U(RDFS_SUBCLASS)))stack.push(p)}return false}
-  function shaclValidate(data,shapes){const results=[];const add=(sev,code,focus,path,msg)=>results.push({severity:sev,code,focus:termJson(data,focus),path:path?termJson(data,path):null,message:msg});for(const shape of shapes.subjects(U(RDF_TYPE),U(SH_NODE_SHAPE))){const targets=[];for(const cls of shapes.objects(shape,U(SH_TARGET_CLASS)))targets.push(...data.subjects(U(RDF_TYPE),cls));for(const n of shapes.objects(shape,U(SH_TARGET_NODE)))targets.push(n);for(const pred of shapes.objects(shape,U(SH_TARGET_SUBJECTS_OF)))targets.push(...data.subjects(pred,null));for(const pred of shapes.objects(shape,U(SH_TARGET_OBJECTS_OF)))targets.push(...data.objects(null,pred));for(const focus of uniqueTerms(targets)){for(const ps of shapes.objects(shape,U(SH_PROPERTY))){const path=shapes.objects(ps,U(SH_PATH))[0];if(!path)continue;const vals=data.objects(focus,path),min=shapes.objects(ps,U(SH_MIN_COUNT))[0],max=shapes.objects(ps,U(SH_MAX_COUNT))[0],dt=shapes.objects(ps,U(SH_DATATYPE))[0],cls=shapes.objects(ps,U(SH_CLASS))[0],pat=shapes.objects(ps,U(SH_PATTERN))[0],minI=shapes.objects(ps,U(SH_MIN_INCLUSIVE))[0],maxI=shapes.objects(ps,U(SH_MAX_INCLUSIVE))[0],minL=shapes.objects(ps,U(SH_MIN_LENGTH))[0],inHead=shapes.objects(ps,U(SH_IN))[0],msg=shapes.objects(ps,U(SH_MESSAGE))[0]?.value||null,sevTerm=shapes.objects(ps,U(SH_SEVERITY))[0],sev=sevTerm?.value===SH_WARNING?'warning':sevTerm?.value===SH_INFO?'info':'error';if(min&&vals.length<Number(min.value))add(sev,'SHACL_MIN_COUNT',focus,path,msg||`Expected at least ${min.value} value(s); found ${vals.length}`);if(max&&vals.length>Number(max.value))add(sev,'SHACL_MAX_COUNT',focus,path,msg||`Expected at most ${max.value} value(s); found ${vals.length}`);if(dt)for(const v of vals)if(v.type!=='literal'||v.datatype!==dt.value)add(sev,'SHACL_DATATYPE',focus,path,msg||`Value ${data.qname(v)} is not datatype ${data.qname(dt)}`);if(cls)for(const v of vals)if(!isRes(v)||!typeIs(data,v,cls))add(sev,'SHACL_CLASS',focus,path,msg||`Value ${data.qname(v)} is not typed ${data.qname(cls)}`);if(pat){let rx;try{rx=new RegExp(pat.value)}catch(_){rx=null}if(rx)for(const v of vals)if(!rx.test(v.value))add(sev,'SHACL_PATTERN',focus,path,msg||`Value ${data.qname(v)} does not match ${pat.value}`)}if(minI)for(const v of vals)if(Number.isFinite(Number(v.value))&&Number(v.value)<Number(minI.value))add(sev,'SHACL_MIN_INCLUSIVE',focus,path,msg||`Value ${v.value} is below ${minI.value}`);if(maxI)for(const v of vals)if(Number.isFinite(Number(v.value))&&Number(v.value)>Number(maxI.value))add(sev,'SHACL_MAX_INCLUSIVE',focus,path,msg||`Value ${v.value} is above ${maxI.value}`);if(minL)for(const v of vals)if(String(v.value).length<Number(minL.value))add(sev,'SHACL_MIN_LENGTH',focus,path,msg||`Value length ${String(v.value).length} is below ${minL.value}`);if(inHead){const allowed=listValues(shapes,inHead).map(termKey);for(const v of vals)if(!allowed.includes(termKey(v)))add(sev,'SHACL_IN',focus,path,msg||`Value ${data.qname(v)} is not in allowed list`)}}}}const errors=results.filter(x=>x.severity==='error').length,warnings=results.filter(x=>x.severity==='warning').length;return{conforms:errors===0,errors,warnings,results}}
+  function shaclValidate(data,shapes){
+    const results=[],targets=[SH_TARGET_CLASS,SH_TARGET_NODE,SH_TARGET_SUBJECTS_OF,SH_TARGET_OBJECTS_OF];
+    const constraints=[SH_MIN_COUNT,SH_MAX_COUNT,SH_DATATYPE,SH_CLASS,SH_PATTERN,SH_MIN_INCLUSIVE,SH_MAX_INCLUSIVE,SH_MIN_LENGTH,SH_IN];
+    const allowed=new Set([...targets,...constraints,SH_PATH,SH_PROPERTY,SH_MESSAGE,SH_SEVERITY]);
+    const unsupported=reason=>{throw new Error('Unsupported SHACL shape or constraint: '+reason)};
+    const get=(s,p)=>shapes.objects(s,U(p));
+    const roots=uniqueTerms(targets.flatMap(p=>shapes.subjects(U(p),null)));
+    const properties=uniqueTerms([...shapes.objects(null,U(SH_PROPERTY)),...shapes.subjects(U(RDF_TYPE),U(SH_PROPERTY_SHAPE)),...shapes.subjects(U(SH_PATH),null)]);
+    const isProperty=s=>properties.some(ps=>same(ps,s));
+    for(const {s,p,o} of shapes.triples){
+      if(p.value.startsWith(NS.SH)&&!allowed.has(p.value))unsupported(shapes.qname(p));
+      if(p.value===RDF_TYPE&&o.value.startsWith(NS.SH)&&![SH_NODE_SHAPE,SH_PROPERTY_SHAPE].includes(o.value))unsupported(shapes.qname(o));
+      if(constraints.includes(p.value)&&!isProperty(s))unsupported('node constraint '+shapes.qname(p));
+      if(p.value===SH_PROPERTY&&isProperty(s))unsupported('nested property constraint');
+    }
+    if(!roots.length)unsupported('no supported targets');
+    for(const node of shapes.subjects(U(RDF_TYPE),U(SH_NODE_SHAPE))){
+      if(isProperty(node)||!roots.some(root=>same(root,node)))unsupported('invalid or untargeted node shape '+shapes.qname(node));
+    }
+    for(const ps of properties){
+      if(!roots.some(root=>same(root,ps))&&!shapes.subjects(U(SH_PROPERTY),ps).length)unsupported('untargeted property shape');
+      const paths=get(ps,SH_PATH);
+      if(paths.length!==1||paths[0].type!=='uri')unsupported('a single IRI path is required');
+      if(!constraints.some(p=>get(ps,p).length))unsupported('no supported property constraints');
+      for(const p of constraints)if(get(ps,p).length>1)unsupported('repeated constraint '+shapes.qname(U(p)));
+      for(const pat of get(ps,SH_PATTERN))try{new RegExp(pat.value)}catch(_){unsupported('invalid regular expression')}
+    }
+    let checks=0;
+    for(const shape of roots){
+      const props=isProperty(shape)?[shape]:get(shape,SH_PROPERTY);
+      if(!props.length)unsupported('expected a property constraint on '+shapes.qname(shape));
+      const nodes=[...get(shape,SH_TARGET_NODE)];
+      for(const cls of get(shape,SH_TARGET_CLASS))nodes.push(...data.subjects(U(RDF_TYPE),cls));
+      for(const pred of get(shape,SH_TARGET_SUBJECTS_OF))nodes.push(...data.subjects(pred,null));
+      for(const pred of get(shape,SH_TARGET_OBJECTS_OF))nodes.push(...data.objects(null,pred));
+      for(const focus of uniqueTerms(nodes))for(const ps of props){
+        checks++;
+        const first=p=>get(ps,p)[0],path=first(SH_PATH),vals=data.objects(focus,path);
+        const min=first(SH_MIN_COUNT),max=first(SH_MAX_COUNT),dt=first(SH_DATATYPE),cls=first(SH_CLASS),pat=first(SH_PATTERN);
+        const minI=first(SH_MIN_INCLUSIVE),maxI=first(SH_MAX_INCLUSIVE),minL=first(SH_MIN_LENGTH),inHead=first(SH_IN);
+        const severity=first(SH_SEVERITY)?.value;
+        const add=(code,message)=>results.push({
+          severity:severity===SH_WARNING?'warning':severity===SH_INFO?'info':'error',
+          code,focus:termJson(data,focus),path:termJson(data,path),message:first(SH_MESSAGE)?.value||message
+        });
+        if(min&&vals.length<Number(min.value))add('SHACL_MIN_COUNT','Expected at least '+min.value+' value(s), found '+vals.length);
+        if(max&&vals.length>Number(max.value))add('SHACL_MAX_COUNT','Expected at most '+max.value+' value(s), found '+vals.length);
+        const allowedValues=inHead?listValues(shapes,inHead).map(termKey):null;
+        const regex=pat?new RegExp(pat.value):null;
+        for(const v of vals){
+          const kind=v.datatype||(v.language?NS.RDF+'langString':NS.XSD+'string');
+          if(dt&&(v.type!=='literal'||kind!==dt.value))add('SHACL_DATATYPE','Expected datatype '+data.qname(dt));
+          if(cls&&(!isRes(v)||!typeIs(data,v,cls)))add('SHACL_CLASS','Expected class '+data.qname(cls));
+          if(regex&&!regex.test(v.value))add('SHACL_PATTERN','Value does not match '+pat.value);
+          if(minI&&!(Number(v.value)>=Number(minI.value)))add('SHACL_MIN_INCLUSIVE','Expected a value at least '+minI.value);
+          if(maxI&&!(Number(v.value)<=Number(maxI.value)))add('SHACL_MAX_INCLUSIVE','Expected a value at most '+maxI.value);
+          if(minL&&String(v.value).length<Number(minL.value))add('SHACL_MIN_LENGTH','Minimum length is '+minL.value);
+          if(allowedValues&&!allowedValues.includes(termKey(v)))add('SHACL_IN','Value is outside the allowed list');
+        }
+      }
+    }
+    if(!checks)throw new Error('SHACL not evaluated. No focus nodes matched the targets.');
+    const errors=results.filter(x=>x.severity==='error').length,warnings=results.filter(x=>x.severity==='warning').length;
+    return{conforms:errors===0,errors,warnings,results,checks};
+  }
   function neighborhood(g,iri='',depth=2,limit=100){let start=iri?(String(iri).startsWith('_:')?B(String(iri).slice(2)):U(iri)):g.subjects(U(RDF_TYPE),U(OWL_ONTOLOGY)).find(x=>x.type==='uri')||g.triples.find(t=>t.s.type==='uri')?.s;if(!start)return{nodes:[],edges:[]};const dist=new Map([[termKey(start),{term:start,d:0}]]),queue=[start],edges=[],edgeSet=new Set();while(queue.length&&dist.size<limit){const x=queue.shift(),d=dist.get(termKey(x)).d;if(d>=depth)continue;for(const t of [...g.match(x,null,null),...g.match(null,null,x)]){if(!isRes(t.s)||!isRes(t.o))continue;const ek=tripleKey(t.s,t.p,t.o);if(!edgeSet.has(ek)){edgeSet.add(ek);edges.push({source:t.s.type==='uri'?t.s.value:'_:'+t.s.value,target:t.o.type==='uri'?t.o.value:'_:'+t.o.value,predicate:g.qname(t.p)})}const y=same(t.s,x)?t.o:t.s,yk=termKey(y);if(!dist.has(yk)&&dist.size<limit){dist.set(yk,{term:y,d:d+1});queue.push(y)}}}const nodes=[...dist.values()].map(({term,d})=>({id:term.type==='uri'?term.value:'_:'+term.value,qname:g.qname(term),label:g.label(term),kind:g.kind(term),distance:d})),ids=new Set(nodes.map(n=>n.id));return{nodes,edges:edges.filter(e=>ids.has(e.source)&&ids.has(e.target))}}
   function entity(g,iri){const e=iri.startsWith('_:')?B(iri.slice(2)):U(iri);return{entity:termJson(g,e),label:g.label(e),kind:g.kind(e),outgoing:g.match(e,null,null).map(t=>({predicate:termJson(g,t.p),object:termJson(g,t.o)})),incoming:g.match(null,null,e).map(t=>({predicate:termJson(g,t.p),subject:termJson(g,t.s)}))}}
   function skos(g){const concepts=g.subjects(U(RDF_TYPE),U(SKOS_CONCEPT)).sort((a,b)=>g.label(a).localeCompare(g.label(b)));return{conceptCount:concepts.length,concepts:concepts.map(c=>({iri:c.value,qname:g.qname(c),label:g.label(c),broader:g.objects(c,U(SKOS_BROADER)).map(x=>termJson(g,x)),narrower:g.objects(c,U(SKOS_NARROWER)).map(x=>termJson(g,x)),related:g.objects(c,U(SKOS_RELATED)).map(x=>termJson(g,x))}))}}
@@ -906,11 +995,35 @@ const DSSEM = (()=>{
   function parseSparql(q,g){let text=String(q),prefixes={...g.prefixes};text=text.replace(/PREFIX\s+([A-Za-z][\w-]*|):\s*<([^>]+)>/ig,(m,p,iri)=>{prefixes[p]=iri;return''});const upper=text.toUpperCase(),limit=Number((text.match(/\bLIMIT\s+(\d+)/i)||[])[1]||1000),order=(text.match(/\bORDER\s+BY\s+(?:ASC\s*\()?\?(\w+)/i)||[])[1]||null;if(/^\s*ASK\b/i.test(text)){const body=(text.match(/WHERE\s*\{([\s\S]*?)\}/i)||text.match(/ASK\s*\{([\s\S]*?)\}/i)||[])[1]||'';return{kind:'ASK',prefixes,patterns:parsePatterns(body,prefixes),limit,order}}if(/^\s*SELECT\b/i.test(text)){const sm=text.match(/SELECT\s+(?:DISTINCT\s+)?([\s\S]*?)\s+WHERE\s*\{/i);if(!sm)throw new Error('SPARQL SELECT requires WHERE { }');const vars=[...sm[1].matchAll(/\?(\w+)/g)].map(x=>x[1]),body=extractBraced(text,text.indexOf('{'));return{kind:'SELECT',prefixes,vars,patterns:parsePatterns(body,prefixes),limit,order,distinct:/SELECT\s+DISTINCT/i.test(text)}}if(/^\s*CONSTRUCT\b/i.test(text)){const first=text.indexOf('{'),templ=extractBraced(text,first),rest=text.slice(findBraceEnd(text,first)+1),widx=rest.toUpperCase().indexOf('WHERE'),bidx=rest.indexOf('{',widx);return{kind:'CONSTRUCT',prefixes,template:parsePatterns(templ,prefixes).mandatory,patterns:parsePatterns(extractBraced(rest,bidx),prefixes),limit,order}}if(/^\s*DESCRIBE\b/i.test(text)){const m=text.match(/DESCRIBE\s+([^\s]+)(?:\s+WHERE\s*\{([\s\S]*)\})?/i);if(!m)throw new Error('Invalid DESCRIBE');return{kind:'DESCRIBE',prefixes,target:m[1],patterns:m[2]?parsePatterns(m[2].replace(/}\s*$/,''),prefixes):{mandatory:[],optional:[]},limit}}throw new Error('Supported SPARQL forms: SELECT, ASK, CONSTRUCT, DESCRIBE')}
   function findBraceEnd(s,start){let d=0,inStr=null;for(let i=start;i<s.length;i++){const c=s[i];if(inStr){if(c==='\\'){i++;continue}if(c===inStr)inStr=null;continue}if(c==='"'||c==="'"){inStr=c;continue}if(c==='{')d++;else if(c==='}'&&--d===0)return i}return-1}
   function extractBraced(s,start){const end=findBraceEnd(s,start);if(end<0)throw new Error('Unclosed SPARQL { } block');return s.slice(start+1,end)}
-  function parsePatterns(body,prefixes){const optional=[];body=body.replace(/OPTIONAL\s*\{([\s\S]*?)\}/ig,(m,b)=>{optional.push(...patternTriples(b,prefixes));return''});const filters=[];body=body.replace(/FILTER\s*\(([\s\S]*?)\)\s*\.?/ig,(m,e)=>{filters.push(e.trim());return''});return{mandatory:patternTriples(body,prefixes),optional,filters}}
+  // Compile each supported filter before matching, including when the data has no rows.
+  function compileFilter(expr){
+    const bound=expr.match(/^BOUND\s*\(\s*\?(\w+)\s*\)$/i);
+    if(bound)return row=>!!row[bound[1]];
+    const test=expr.match(/^\?(\w+)\s*(!=|=)\s*(\?\w+|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')$/);
+    if(!test)throw new Error('Unsupported SPARQL FILTER. Use BOUND(?x) or compare a variable to a variable or quoted string with = or !=.');
+    const [,name,op,rhs]=test;
+    const constant=rhs.startsWith('?')?null:L(new TurtleScanner(rhs).next().value);
+    const plain=t=>t?.datatype===NS.XSD+'string'?L(t.value):t;
+    return row=>{
+      const left=row[name],right=constant||row[rhs.slice(1)];
+      return !!left&&!!right&&same(plain(left),plain(right))===(op==='=');
+    };
+  }
+  function parsePatterns(body,prefixes){
+    const optional=[],filters=[];
+    body=body.replace(/OPTIONAL\s*\{([\s\S]*?)\}/ig,(m,b)=>{optional.push(...patternTriples(b,prefixes));return''});
+    // Do not match FILTER inside quoted strings or IRIs.
+    body=body.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|<[^>]*>|\bFILTER\b\s*(?:\(\s*((?:BOUND\s*\(\s*\?\w+\s*\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^()'"])+)\s*\)\s*\.?)?/ig,(match,expr)=>{
+      if(!/^FILTER\b/i.test(match))return match;
+      filters.push(compileFilter((expr||'').trim()));
+      return ' ';
+    });
+    return{mandatory:patternTriples(body,prefixes),optional,filters};
+  }
   function patternTriples(s,prefixes){const sc=new TurtleScanner(s),out=[];function res(){const t=sc.next();if(t.type==='VAR')return{var:t.value};if(t.type==='IRI')return U(t.value);if(t.type==='PNAME'){const i=t.value.indexOf(':'),p=t.value.slice(0,i);if(!prefixes[p])throw new Error('Unknown SPARQL prefix '+p);return U(prefixes[p]+t.value.slice(i+1))}if(t.type==='WORD'&&t.value==='a')return U(RDF_TYPE);if(t.type==='STRING')return L(t.value);if(['INTEGER','DECIMAL','DOUBLE'].includes(t.type))return L(t.value,NS.XSD+(t.type==='INTEGER'?'integer':t.type==='DECIMAL'?'decimal':'double'));throw new Error('Unsupported SPARQL term '+t.value)}while(sc.peek().type!=='EOF'){if(sc.peek().type==='.') {sc.next();continue}const a=res(),b=res(),c=res();out.push([a,b,c]);if(sc.peek().type==='.')sc.next()}return out}
   function bindTerm(pattern,b){return pattern.var?(b[pattern.var]||null):pattern}
   function matchPattern(g,pat,b){const [ps,pp,po]=pat,s=bindTerm(ps,b),p=bindTerm(pp,b),o=bindTerm(po,b),cand=g.match(s,p,o),rows=[];for(const t of cand){const nb={...b};let ok=true;for(const [pt,val] of [[ps,t.s],[pp,t.p],[po,t.o]])if(pt.var){if(nb[pt.var]&&!same(nb[pt.var],val)){ok=false;break}nb[pt.var]=val}if(ok)rows.push(nb)}return rows}
-  function evalFilters(filters,b){for(const f of filters){let m=f.match(/^BOUND\s*\(\?(\w+)\)$/i);if(m){if(!b[m[1]])return false;continue}m=f.match(/^\?(\w+)\s*(=|!=)\s*\?(\w+)$/);if(m){const eq=b[m[1]]&&b[m[3]]&&same(b[m[1]],b[m[3]]);if((m[2]==='='&&!eq)||(m[2]==='!='&&eq))return false;continue}}return true}
+  function evalFilters(filters,b){return filters.every(test=>test(b))}
   function evalPatterns(g,p){let rows=[{}];for(const pat of p.mandatory){rows=rows.flatMap(b=>matchPattern(g,pat,b));if(!rows.length)break}for(const pat of p.optional){const next=[];for(const b of rows){const m=matchPattern(g,pat,b);next.push(...(m.length?m:[b]))}rows=next}if(p.filters?.length)rows=rows.filter(b=>evalFilters(p.filters,b));return rows}
   function query(g,q){const ast=parseSparql(q,g),rows=evalPatterns(g,ast.patterns);if(ast.kind==='ASK')return{type:'ASK',boolean:rows.length>0};if(ast.kind==='SELECT'){let out=rows;if(ast.distinct){const seen=new Set();out=out.filter(r=>{const k=ast.vars.map(v=>r[v]?termKey(r[v]):'').join('|');if(seen.has(k))return false;seen.add(k);return true})}if(ast.order)out.sort((a,b)=>(a[ast.order]?.value||'').localeCompare(b[ast.order]?.value||''));out=out.slice(0,ast.limit);return{type:'SELECT',variables:ast.vars,rows:out.map(r=>Object.fromEntries(ast.vars.filter(v=>r[v]).map(v=>[v,termJson(g,r[v])]))),count:out.length}}if(ast.kind==='CONSTRUCT'){const cg=new Graph();cg.prefixes={...g.prefixes};for(const b of rows.slice(0,ast.limit))for(const pat of ast.template){const t=pat.map(x=>x.var?b[x.var]:x);if(t.every(Boolean))cg.add(...t)}return{type:'CONSTRUCT',graph:serializeTurtle(cg)}}if(ast.kind==='DESCRIBE'){let targets=[];if(ast.target.startsWith('?'))targets=uniqueTerms(rows.map(r=>r[ast.target.slice(1)]).filter(Boolean));else{const parser=new TurtleParser(ast.target+' <urn:p> <urn:o> .');try{targets=[parser.subject()]}catch(_){targets=[U(ast.target.replace(/^<|>$/g,''))]}}const dg=new Graph();dg.prefixes={...g.prefixes};for(const t of targets)for(const x of [...g.match(t,null,null),...g.match(null,null,t)])dg.add(x.s,x.p,x.o);return{type:'DESCRIBE',graph:serializeTurtle(dg)}}}
   async function diffGraphs(base,cur,depth=2){const cb=await canonical(base),cc=await canonical(cur),bl=new Set(cb.text.trim().split(/\n/).filter(Boolean)),cl=new Set(cc.text.trim().split(/\n/).filter(Boolean)),added=[...cl].filter(x=>!bl.has(x)),removed=[...bl].filter(x=>!cl.has(x)),unchanged=[...cl].filter(x=>bl.has(x)).length;const parseLine=line=>{const g=parseGraph(line,'nt');const t=g.triples[0];return{s:termJson(g,t.s),p:termJson(g,t.p),o:termJson(g,t.o)}};const changed=new Map();for(const line of [...added,...removed]){const t=parseGraph(line,'nt').triples[0];for(const x of [t.s,t.o])if(isRes(x))changed.set(termKey(x),x)}return{diff:{addedCount:added.length,removedCount:removed.length,unchangedTriples:unchanged,added:added.map(parseLine),removed:removed.map(parseLine)},impact:impact(cur,[...changed.values()],depth)}}
@@ -1136,7 +1249,7 @@ const OWL_CLASS='http://www.w3.org/2002/07/owl#Class',OWL_OBJECT_PROPERTY='http:
  function appendFragment(){if(!state.fragment)return;$('ttlEditor').value=$('ttlEditor').value.replace(/\s*$/,'')+'\n\n# --- Workbench candidate change ---\n'+state.fragment+'\n';markDirty();setTab('studio')}
 async function normalize(){status('Normalizing graph as Turtle…');try{const r=await api('/api/export',{...currentPayload(),outputFormat:'turtle'});state.currentText=r.text;state.currentFormat='turtle';state.currentName=(state.currentName||'ontology').replace(/\.[^.]+$/,'.ttl');$('ttlEditor').value=r.text;datasetLabel();await analyze();status('Normalized Turtle generated from graph.','good')}catch(e){status('Normalize fail · '+e.message,'bad')}}
 async function loadShapes(){const n=$('shapeSampleSelect').value;if(!n)return;$('shapesEditor').value=await sampleText(n);status('Loaded '+n,'good')}
- async function validate(){if(!requireParsed('SHACL validation'))return;const txt=$('shapesEditor').value;if(!txt.trim()){status('Load or enter SHACL shapes first.','bad');return}status('Validating SHACL…');try{const r=await api('/api/validate',{...currentPayload(),shapesText:txt,shapesFormat:'turtle'});const s=r.shacl;$('shaclResult').className='';$('shaclResult').innerHTML=`<div class="notice ${s.conforms?'good':'bad'}"><b>${s.conforms?'CONFORMS':'NON-CONFORMANT'}</b> · ${s.errors} error(s) · ${s.warnings} warning(s)</div><div class="list" style="margin-top:10px">${(s.results||[]).slice(0,200).map(x=>`<div class="row"><span class="badge ${esc(x.severity)}">${esc(x.code)}</span><div class="row-title">${term(x.focus)} ${x.path?'→ '+term(x.path):''}</div><div class="row-sub">${esc(x.message)}</div></div>`).join('')||'<div class="empty">No SHACL violations.</div>'}</div>`;status('SHACL validation complete.','good')}catch(e){status('SHACL fail · '+e.message,'bad')}}
+ async function validate(){if(!requireParsed('SHACL validation'))return;$('shaclResult').textContent='No current validation result.';const txt=$('shapesEditor').value;if(!txt.trim()){status('Load or enter SHACL shapes first.','bad');return}status('Validating SHACL…');try{const r=await api('/api/validate',{...currentPayload(),shapesText:txt,shapesFormat:'turtle'});const s=r.shacl;$('shaclResult').className='';$('shaclResult').innerHTML=`<div class="notice ${s.conforms?'good':'bad'}"><b>${s.conforms?'CONFORMS':'NON-CONFORMANT'}</b> · ${s.checks} property check(s) · ${s.errors} error(s) · ${s.warnings} warning(s)</div><div class="list" style="margin-top:10px">${(s.results||[]).slice(0,200).map(x=>`<div class="row"><span class="badge ${esc(x.severity)}">${esc(x.code)}</span><div class="row-title">${term(x.focus)} ${x.path?'→ '+term(x.path):''}</div><div class="row-sub">${esc(x.message)}</div></div>`).join('')||'<div class="empty">No SHACL violations.</div>'}</div>`;status('SHACL validation complete.','good')}catch(e){$('shaclResult').textContent='NOT EVALUATED · '+e.message;status('SHACL fail · '+e.message,'bad')}}
 async function loadQuery(){const n=$('querySampleSelect').value;if(!n)return;$('queryEditor').value=await sampleText(n);status('Loaded '+n,'good')}
  async function runQuery(){if(!requireParsed('SPARQL'))return;const q=$('queryEditor').value;if(!q.trim()){status('Enter a SPARQL query.','bad');return}status('Executing SPARQL…');try{const r=await api('/api/query',{...currentPayload(),query:q});renderQuery(r);status('SPARQL complete.','good')}catch(e){$('queryResult').innerHTML='<div class="notice bad">'+esc(e.message)+'</div>';status('SPARQL fail · '+e.message,'bad')}}
 function renderQuery(r){$('queryResult').className='';if(r.type==='ASK'){$('queryResult').innerHTML='<div class="notice good">ASK → <b>'+esc(r.boolean)+'</b></div>';return}if(r.graph){$('queryResult').innerHTML='<div class="codebox">'+esc(r.graph)+'</div>';return}const vars=r.variables||[];let h='<div class="table-wrap"><table><thead><tr>'+vars.map(v=>'<th>?'+esc(v)+'</th>').join('')+'</tr></thead><tbody>';h+=(r.rows||[]).map(row=>'<tr>'+vars.map(v=>'<td class="mono">'+(row[v]?term(row[v]):'—')+'</td>').join('')+'</tr>').join('');h+='</tbody></table></div><div class="row-sub" style="margin-top:8px">'+esc(r.count||0)+' row(s)</div>';$('queryResult').innerHTML=h}

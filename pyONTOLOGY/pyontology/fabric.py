@@ -100,7 +100,7 @@ class SemanticFabric:
         suggestions.sort(key=lambda x: (-x.score, x.source_module, x.target_module))
         return suggestions[:limit] if limit else suggestions
 
-    def search(self, query: str, threshold: float = 0.45, limit: int = 10) -> list[SemanticCandidate]:
+    def search(self, query: str, threshold: float = 0.45, limit: int | None = 10) -> list[SemanticCandidate]:
         from .similarity import text_similarity
         results: list[SemanticCandidate] = []
         for term in self.all_terms():
@@ -114,12 +114,14 @@ class SemanticFabric:
                         reason="label/alias similarity", definition=term.definition,
                     )
                 )
-        return sorted(results, key=lambda x: (-x.score, x.label))[:limit]
+        return sorted(results, key=lambda x: (-x.score, x.label, x.module_id, x.uri))[:limit]
 
     def propose_concept(self, target_module: str, label: str, kind: str = "Class") -> ConceptProposal:
         if target_module not in self.modules:
             raise KeyError(f"Target module '{target_module}' is not registered.")
-        candidates = self.search(label, threshold=0.50, limit=12)
+        # Gate against all matches. A page of local matches must never hide
+        # a cross-module collision or make registration order decisive.
+        candidates = self.search(label, threshold=0.50, limit=None)
         external = [c for c in candidates if c.module_id != target_module]
         exact = [c for c in candidates if normalize_text(c.label) == normalize_text(label)]
         exact_external = [c for c in exact if c.module_id != target_module]
@@ -140,7 +142,13 @@ class SemanticFabric:
             action = "CREATE"
             rationale = "No material semantic overlap was detected in the currently registered fabric."
 
-        return ConceptProposal(label, kind, target_module, action, candidates, rationale)
+        # Retain the decisive external match even if it ranks below the first page.
+        visible = candidates[:12]
+        if external:
+            decisive = exact_external[0] if exact_external else external[0]
+            if decisive not in visible:
+                visible[-1] = decisive
+        return ConceptProposal(label, kind, target_module, action, visible, rationale)
 
     def add_concept(
         self,

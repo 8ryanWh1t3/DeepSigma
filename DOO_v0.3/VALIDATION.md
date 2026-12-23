@@ -2,7 +2,7 @@
 
 - Turtle files: **18**
 - Parse status: **PASS**
-- Combined unique triples: **1205**
+- Combined unique triples: **1204** (RDFLib 7.6.0, 1,219 occurrences across 18 files, 15 repeated triples)
 - Classes: **51**
 - Object properties: **75**
 - Datatype properties: **45**

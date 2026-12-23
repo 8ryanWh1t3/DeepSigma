@@ -1,4 +1,4 @@
-# pyDOGE
+# pyDOGE v0.1.1
 
 **Diagnose work before workforce.**
 
@@ -34,9 +34,13 @@ It contains no employee ranking or individual productivity score. Workforce impl
 
 ## Install locally
 
+Run this in `pyDOGE/` with Python 3.10 or newer.
+
 ```bash
 python -m pip install -e .
 ```
+
+**Archive.** `dist/deep_sigma_pydoge-0.1.0-py3-none-any.whl`, `build/`, `src/deep_sigma_pydoge.egg-info/` and `VALIDATION.md` came from v0.1.0. Install from the current source for the ledger fix.
 
 ## Run the demo
 
@@ -104,7 +108,9 @@ A `WorkItem` contains mission/policy/system/role bindings plus dependencies, cyc
 
 ## Design status
 
-This is **v0.1.0**, an executable architecture/MVP. The algorithms are deliberately transparent and deterministic. Findings such as duplicate work or automation candidates are review signals, not autonomous decisions.
+Version 0.1.1 stores a private copy of each CERPA record, including nested metadata and evidence. Caller edits leave the stored history intact. The ledger records events in memory. It does not enforce transition order or authorize actions. A human reviewer decides whether to act on findings such as duplicate work or automation candidates.
+
+Run `python -B -m unittest discover -s tests` after installation to verify the current source.
 
 ## Deep Sigma thesis
 

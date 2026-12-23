@@ -1,3 +1,4 @@
+from pyaltcog import AltCogEngine, MaturityState
 from pyaltcog.models import AltCogCandidatePacket, EvidenceItem, Prediction
 from pyaltcog.scoring import PromotionPolicy, operational_readiness, score_candidate
 
@@ -36,6 +37,25 @@ def test_missing_owner_blocks_operational():
     ready, reasons = operational_readiness(c)
     assert not ready
     assert "owner missing" in reasons
+
+
+def test_withdrawn_evidence_blocks_cached_promotion():
+    engine = AltCogEngine()
+    c = engine.score(complete_candidate())
+    c.evidence.clear()
+    assert not engine.readiness(c)[0]
+    engine.promote_if_ready(c)
+    assert c.maturity == MaturityState.AC5_SCORED_ALTERNATIVE
+    assert "evidence confidence below threshold" in c.metadata["promotion_blockers"]
+
+    # Even a passing replacement score needs to be recorded before promotion.
+    c.evidence.append(EvidenceItem("E2", "verified independently", "log2", confidence=0.8))
+    assert not engine.readiness(c)[0]
+    engine.score(c)
+    engine.promote_if_ready(c)
+    assert c.maturity == MaturityState.AC6_OPERATIONAL_ALTERNATIVE
+    assert "promotion_blockers" not in c.metadata
+    assert engine.ledger.verify()
 
 
 def test_same_prediction_not_discriminating():

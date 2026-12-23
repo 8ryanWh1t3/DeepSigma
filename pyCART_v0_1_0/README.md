@@ -13,7 +13,7 @@ Python **3.10+** is declared. See `verification/VALIDATION.md` for the interpret
 The core has **zero third-party runtime dependencies**.
 
 ```bash
-python -m pip install deepsigma_cartography-0.1.0-py3-none-any.whl
+python -m pip install dist/deepsigma_cartography-0.1.0-py3-none-any.whl
 sigma-cartography demo --out cartography-demo
 sigma-cartography validate cartography-demo/baseline.json
 sigma-cartography assess cartography-demo/baseline.json --as-of 2026-10-03T12:00:00Z
