@@ -1,4 +1,4 @@
-# pyAltCog
+# pyAltCog v0.1.1
 
 **pyAltCog** is the executable Python layer for **Deep Sigma AltCogOps**.
 
@@ -33,14 +33,18 @@ A model can invent another explanation. pyAltCog promotes an alternative only wh
 
 ## Install
 
+Run this in `pyAltCog/` with Python 3.10 or newer to use the current source.
+
 ```bash
 python -m pip install -e .
 ```
 
+**Archive.** The wheel at `dist/pyaltcog-0.1.0-py3-none-any.whl`, its checksum, `BUILD_REPORT.md` and `VALIDATION.json` belong to v0.1.0. That wheel predates the promotion check for stale scores.
+
 ## 30-second example
 
 ```python
-from pyaltcog import AltCogEngine, DiscoverySurface, Prediction
+from pyaltcog import AltCogEngine, DiscoverySurface, EvidenceItem, Prediction
 
 engine = AltCogEngine()
 
@@ -58,6 +62,12 @@ candidate = engine.create_candidate(
     cluster=cluster,
     dominant_model="Identity resets are random sensor noise.",
     hypothesis="Identity resets correlate with a recurring handoff condition.",
+    evidence=[EvidenceItem(
+        id="EXERCISE-01",
+        statement="The exercise log shows repeated resets after handoffs.",
+        source="exercise-log",
+        confidence=0.9,
+    )],
     prediction=Prediction(
         variable="reset_rate_after_handoff",
         dominant_expected="no systematic increase",
@@ -74,6 +84,8 @@ candidate = engine.promote_if_ready(candidate)
 print(candidate.maturity.value)  # AC6
 print(candidate.score.total)
 ```
+
+Rescore the candidate after changing its evidence or other scoring inputs. Promotion checks the recorded score against the current packet.
 
 ## CLI
 
@@ -124,6 +136,6 @@ pyAltCog does **not**:
 ## Development
 
 ```bash
-PYTHONPATH=src pytest
-python -m compileall -q src
+python -m pip install -e ".[dev]"
+python -B -m pytest -p no:cacheprovider
 ```

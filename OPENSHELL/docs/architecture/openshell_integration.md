@@ -60,12 +60,13 @@ The integration deliberately does **not** create a Deep Sigma sandbox engine.
 
 ## Install
 
-Deep Sigma continues to support Python 3.10+. The OpenShell Python SDK itself requires Python 3.11+, so it is optional. The CLI adapter can be used independently.
+Run from `OPENSHELL/` in an activated Python 3.10+ virtual environment. The bundled wheel supplies the missing Core base. The [local build guide](../../README.md) covers offline preparation, verification and the scope of historical tests. The optional OpenShell Python SDK requires Python 3.11+.
 
 ```bash
-pip install -e .
+python prepare_core.py
+python -m pip install -e ".[dev]"
 # Optional on Python 3.11+
-pip install openshell
+python -m pip install openshell
 ```
 
 The OpenShell CLI/gateway are installed separately according to NVIDIA's installation instructions.
@@ -73,9 +74,7 @@ The OpenShell CLI/gateway are installed separately according to NVIDIA's install
 ## Compile a mission contract
 
 ```bash
-deepsigma-openshell compile examples/openshell_agent_mission.yaml \
-  --out /tmp/cu-as-policy.yaml \
-  --dko-out /tmp/cu-as-contract.dko.json
+deepsigma-openshell compile examples/openshell_agent_mission.yaml --out sample-policy.yaml --dko-out sample-contract.json
 ```
 
 ## Programmatic flow

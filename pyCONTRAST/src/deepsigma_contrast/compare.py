@@ -142,7 +142,19 @@ class ContrastEngine:
                 prior.outcome.status, current.outcome.status, 1.0,
                 "The observed outcome class changed."
             ))
-        distance = metric_distance(prior.outcome.metrics, current.outcome.metrics)
+        before, after = prior.outcome.metrics, current.outcome.metrics
+        for key in sorted(before.keys() - after.keys()):
+            deltas.append(_delta(
+                "OUTCOME_METRIC_MISSING", key, before[key], None, 0.85,
+                "A previously observed measurement is missing.",
+            ))
+        for key in sorted(after.keys() - before.keys()):
+            deltas.append(_delta(
+                "OUTCOME_METRIC_ADDED", key, None, after[key], 0.70,
+                "A new measurement is available.",
+            ))
+        # Compare values only for measurements observed in both episodes.
+        distance = metric_distance(before, after)
         if distance > 0:
             deltas.append(_delta(
                 "OUTCOME_METRICS_CHANGED", "metrics",

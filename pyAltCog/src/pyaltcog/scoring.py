@@ -85,8 +85,13 @@ def operational_readiness(
     if candidate.score is None:
         reasons.append("candidate not scored")
     else:
-        if candidate.score.total < policy.minimum_total:
+        # A packet can change after scoring. Require the recorded score to
+        # match its current inputs before moving it to operational use.
+        current = score_candidate(candidate)
+        if candidate.score != current:
+            reasons.append("candidate score stale; rescore before promotion")
+        if current.total < policy.minimum_total:
             reasons.append("total score below threshold")
-        if candidate.score.evidence < policy.minimum_evidence_confidence:
+        if current.evidence < policy.minimum_evidence_confidence:
             reasons.append("evidence confidence below threshold")
     return (not reasons), reasons

@@ -1,4 +1,4 @@
-# Deep Sigma pyOntology v0.1.0
+# Deep Sigma pyOntology v0.1.1
 
 **Modular ontology federation that prevents ontology silos without forcing one giant ontology.**
 
@@ -19,9 +19,13 @@
 
 ## Install
 
+Run this in `pyONTOLOGY/` with Python 3.10 or newer. Installation includes RDFLib 7 or newer.
+
 ```bash
 python -m pip install -e .
 ```
+
+**Archive.** The wheel at `dist/deep_sigma_pyontology-0.1.0-py3-none-any.whl`, its checksum and `BUILD_REPORT.md` belong to v0.1.0. That wheel predates the fix for order-dependent creation decisions.
 
 Optional SHACL:
 
@@ -34,7 +38,7 @@ python -m pip install -e '.[shacl]'
 ```python
 from pyontology import Fabric, OntologyModule
 
-fabric = Fabric("deep-sigma", "semantic_registry.sqlite")
+fabric = Fabric("deep-sigma")
 
 core = OntologyModule.load(
     "examples/ontologies/coherence_ops_v2.ttl",
@@ -51,15 +55,15 @@ fabric.register(lenses)
 
 print(fabric.search("decision"))
 print(fabric.detect_collisions())
-print(fabric.discover_bridges(threshold=0.85))
+print(fabric.discover_bridges(threshold=0.85, limit=5))
 ```
 
 ## Prevent a new silo
 
 ```python
 proposal = fabric.propose_concept(
-    target_module="cuas",
-    label="Installation",
+    target_module=lenses.manifest.module_id,
+    label="Decision",
     kind="Class",
 )
 
@@ -67,15 +71,22 @@ print(proposal.recommended_action)
 # REUSE / LINK / SPECIALIZE / REVIEW / CREATE
 ```
 
-Default concept creation is gated:
+The supplied core ontology already defines Decision. The following check demonstrates how the gate blocks a duplicate in the lenses module.
 
 ```python
-fabric.add_concept(
-    target_module="cuas",
-    uri="https://deep-sigma.io/cuas#Installation",
-    label="Installation",
-    mode="CHECK_FIRST",
-)
+from pyontology import SemanticCollisionError
+
+try:
+    fabric.add_concept(
+        target_module=lenses.manifest.module_id,
+        uri="https://example.org/lenses#Decision",
+        label="Decision",
+        mode="CHECK_FIRST",
+    )
+except SemanticCollisionError as exc:
+    print(exc)
+finally:
+    fabric.close()
 ```
 
 If overlapping enterprise meaning exists, `SemanticCollisionError` is raised until a human explicitly chooses the semantic posture.
@@ -93,15 +104,7 @@ pyontology diff old.ttl new.ttl
 
 ## Current boundaries
 
-v0.1.0 deliberately does **not**:
-
-- auto-merge ontologies;
-- auto-accept `owl:equivalentClass` or `skos:exactMatch`;
-- act as the enterprise source of authority;
-- replace a triplestore;
-- perform embedding-based semantic matching.
-
-Those are controlled expansion points, not omissions. The first version establishes the federation contract before adding probabilistic semantic discovery.
+Version 0.1.1 uses deterministic label matching. A reviewer decides whether to accept a proposed bridge or merge concepts. Enterprise authority and triplestore management stay with the host system.
 
 ## CI semantic gate
 
@@ -115,4 +118,6 @@ pyontology gate-create \
   examples/ontologies/coherence_ops_lenses_v2.1.ttl
 ```
 
-Exit code `0` means no material overlap was found. Exit code `3` means creation requires a governed `REUSE`, `LINK`, `SPECIALIZE`, or human `REVIEW` decision.
+The CLI uses each filename stem as the module ID when loading Turtle files without manifests. The Python example uses the IDs from the manifests. The gate evaluates all qualifying matches before displaying up to 12 candidates, including the decisive external match.
+
+The example should return `REUSE` and exit code `3`. Exit code `0` allows creation, `2` indicates an invalid target or invocation, and `3` requires a governed decision. Run `python -B -m unittest discover -s tests` after installation to verify the current source.

@@ -98,11 +98,12 @@ def contrast_confidence(a: Episode, b: Episode, similarity: float) -> float:
 
 
 def metric_distance(prior: Mapping[str, Any], current: Mapping[str, Any]) -> float:
+    """Average distance for shared measurements. The engine reports key changes separately."""
     shared = set(prior) & set(current)
     if not shared:
         return 0.0
     distances = []
-    for key in shared:
+    for key in sorted(shared):
         a, b = prior[key], current[key]
         if isinstance(a, (int, float)) and isinstance(b, (int, float)):
             denom = max(abs(float(a)), abs(float(b)), 1.0)

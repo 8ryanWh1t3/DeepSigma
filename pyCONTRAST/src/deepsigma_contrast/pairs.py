@@ -18,7 +18,9 @@ class EpisodePair:
 
 
 def _outcome_status(e: Episode) -> str | None:
-    return e.outcome.status if e.outcome else None
+    if e.outcome is None or not e.outcome.status:
+        return None
+    return e.outcome.status.strip() or None
 
 
 def generate_pairs(
@@ -34,12 +36,16 @@ def generate_pairs(
             lexical_episode_similarity(left, right),
             structural_episode_similarity(left, right),
         )
-        same_outcome = _outcome_status(left) == _outcome_status(right) and _outcome_status(left) is not None
+        left_status = _outcome_status(left)
+        right_status = _outcome_status(right)
 
-        if sim >= positive_threshold and same_outcome:
+        if left_status is None or right_status is None:
+            relation = "UNLABELED"
+            rationale = "Two observed outcome statuses are required to label this pair."
+        elif sim >= positive_threshold and left_status == right_status:
             relation = "POSITIVE"
             rationale = "Episodes are highly similar and share the same observed outcome."
-        elif sim >= hard_negative_threshold and not same_outcome:
+        elif sim >= hard_negative_threshold and left_status != right_status:
             relation = "HARD_NEGATIVE"
             rationale = "Episodes are similar but diverge in outcome; high-value contrast candidate."
         else:

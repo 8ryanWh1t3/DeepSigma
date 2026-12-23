@@ -1,0 +1,31 @@
+"""Check the public guide's local destinations, including heading fragments."""
+from pathlib import Path
+import re
+from urllib.parse import unquote, urlsplit
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGES = ["README.md", "PUBLIC_SYNC.md", "docs/README.md",
+         "docs/decision-replay.md", "docs/coherence.md"]
+
+
+@pytest.mark.parametrize("name", PAGES)
+def test_guide_links(name):
+    page = ROOT / name
+    body = page.read_text(encoding="utf-8")
+    links = re.findall(r"\[[^\]\n]+\]\(([^)\n]+)\)", body)
+    assert links, f"No navigation links in {name}"
+    for link in links:
+        url = urlsplit(link)
+        if url.scheme or url.netloc:
+            continue
+        target = (page.parent / unquote(url.path)).resolve() if url.path else page
+        assert target.is_relative_to(ROOT) and target.exists(), link
+        if url.fragment:
+            # Guide links use unique alphanumeric headings separated by spaces.
+            headings = re.findall(r"^#+ (.+)$", target.read_text(encoding="utf-8"), re.M)
+            assert unquote(url.fragment) in {
+                heading.lower().replace(" ", "-") for heading in headings
+            }, link
+

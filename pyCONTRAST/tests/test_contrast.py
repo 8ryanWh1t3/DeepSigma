@@ -89,6 +89,43 @@ class ContrastTests(unittest.TestCase):
     def test_evidence_delta_detected(self):
         self.assertGreaterEqual(len(self.result.evidence_deltas), 2)
 
+    def test_unobserved_outcomes_remain_unlabeled(self):
+        for left, right in [(None, None), (None, Outcome("OK")),
+                            (Outcome("OK"), None), (Outcome(" "), Outcome("OK"))]:
+            with self.subTest(left=left, right=right):
+                pair, = generate_pairs([Episode("A", "same", "claim", outcome=left),
+                                        Episode("B", "same", "claim", outcome=right)])
+                self.assertEqual(pair.relation, "UNLABELED")
+
+    def test_observed_outcomes_retain_labels(self):
+        first = Episode("A", "same", "claim", outcome=Outcome("OK"))
+        for status, expected in [("OK", "POSITIVE"), ("FAIL", "HARD_NEGATIVE")]:
+            other = Episode("B", "same", "claim", outcome=Outcome(status))
+            pair, = generate_pairs([first, other])
+            self.assertEqual(pair.relation, expected)
+
+    def test_metric_key_changes_are_explicit(self):
+        prior = Episode("A", "same", "claim", outcome=Outcome("OK", metrics={"coverage": 0.95}))
+        for metrics in [{}, {"delay": 0}, {"delay": 0, "coverage": 0.50}]:
+            with self.subTest(metrics=metrics):
+                current = Episode("B", "same", "claim", outcome=Outcome("OK", metrics=metrics))
+                result = self.engine.compare(prior_episode=prior, current_episode=current)
+                changes = {(d.kind, d.key) for d in result.outcome_deltas}
+                self.assertEqual(("OUTCOME_METRIC_MISSING", "coverage") in changes, "coverage" not in metrics)
+                self.assertEqual(("OUTCOME_METRIC_ADDED", "delay") in changes, "delay" in metrics)
+                self.assertEqual(("OUTCOME_METRICS_CHANGED", "metrics") in changes, "coverage" in metrics)
+                self.assertTrue(result.material_differences)
+
+    def test_unchanged_comparison_does_not_invent_a_patch(self):
+        unchanged = self.engine.compare(prior_episode=self.prior, current_episode=self.prior)
+        handoff = to_cerpa_handoff(unchanged)
+        self.assertIn("No material difference detected", handoff.claim)
+        self.assertIsNone(handoff.patch["proposal"])
+        self.assertEqual(handoff.patch["status"], "NO_PROPOSAL")
+        self.assertFalse(handoff.authoritative)
+        self.assertEqual(handoff.apply_status, "PENDING_AUTHORITY")
+        self.assertEqual(to_cerpa_handoff(self.result).patch["status"], "PROPOSED")
+
 
 if __name__ == "__main__":
     unittest.main()

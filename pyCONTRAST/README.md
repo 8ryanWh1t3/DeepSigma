@@ -1,4 +1,4 @@
-# Deep Sigma Contrast
+# Deep Sigma Contrast v0.1.1
 
 **Learn the difference that changes the outcome.**
 
@@ -45,8 +45,10 @@ After the outcome:
 
 ## Installation
 
+Run this in `pyCONTRAST/` with Python 3.11 or newer.
+
 ```bash
-pip install .
+python -m pip install .
 ```
 
 No third-party dependency is required by the core library.
@@ -125,7 +127,7 @@ deepsigma_contrast/
 ├── models.py          # Episode, assumption, outcome, evidence, contrast records
 ├── compare.py         # deterministic ContrastEngine
 ├── scorer.py          # lexical / structural / completeness scoring
-├── pairs.py           # positive, negative and hard-negative pair generation
+├── pairs.py           # positive, negative, hard-negative and unlabeled pairs
 ├── memory.py          # in-memory + JSONL episode stores
 ├── cerpa.py           # governed handoff (no autonomous APPLY)
 ├── dsal.py            # DKO / DSAL-compatible projections
@@ -136,7 +138,10 @@ deepsigma_contrast/
     └── resonator.py   # semantic findings / gaps / contradictions
 ```
 
-## Status
+## Interpreting v0.1.1 results
 
-**v0.1.0** establishes the learning primitive. It is deliberately small enough to test, inspect, and later
-embed inside Nano Sigma, VINCULUM, PATHFINDER, RESONATOR, COMPOSER, or other Deep Sigma runtimes.
+- A pair is `UNLABELED` when either episode lacks an observed outcome status.
+- `OUTCOME_METRIC_MISSING` and `OUTCOME_METRIC_ADDED` flag changes in measurement coverage. Value comparisons use only the metrics shared by both episodes.
+- If no difference reaches the materiality threshold, the default CERPA handoff records `NO_PROPOSAL`. An explicit proposal still requires human authority.
+
+**Archive.** `BUILD_REPORT.md` records the v0.1.0 source tests. Run `python -B -m unittest discover -s tests` after installing the current source to verify v0.1.1.

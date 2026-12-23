@@ -32,10 +32,19 @@ def to_cerpa_handoff(
     Human / institutional authority must evaluate and authorize a patch.
     """
     top = [f.description for f in result.discriminating_factors[:5]]
-    claim_text = claim or (
-        f"Episode {result.current_episode_id} materially differs from "
-        f"{result.prior_episode_id} in factors that may explain outcome divergence."
-    )
+    if result.material_differences:
+        default_claim = (
+            f"Episode {result.current_episode_id} materially differs from "
+            f"{result.prior_episode_id} in the recorded comparison."
+        )
+        default_patch = "Review discriminating factors and determine whether governed knowledge requires change."
+    else:
+        default_claim = (
+            f"No material difference detected between episodes "
+            f"{result.current_episode_id} and {result.prior_episode_id} in the available data."
+        )
+        default_patch = None
+    proposal = proposed_patch or default_patch
     event = (
         f"Contrast generated with similarity={result.similarity:.3f} "
         f"and confidence={result.confidence:.3f}."
@@ -46,12 +55,12 @@ def to_cerpa_handoff(
         "advisory_only": True,
     }
     patch = {
-        "proposal": proposed_patch or "Review discriminating factors and determine whether governed knowledge requires change.",
-        "status": "PROPOSED",
+        "proposal": proposal,
+        "status": "PROPOSED" if proposal else "NO_PROPOSAL",
         "requires_authority": True,
     }
     return CerpaHandoff(
-        claim=claim_text,
+        claim=claim or default_claim,
         event=event,
         review=review,
         patch=patch,

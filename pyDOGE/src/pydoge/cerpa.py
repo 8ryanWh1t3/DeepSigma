@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Any
@@ -33,7 +34,9 @@ class CERPALedger:
         if kind not in self.ORDER:
             raise ValueError(f"kind must be one of {self.ORDER}")
         rec = CERPARecord(kind, id, subject_id, statement, evidence or [], metadata=metadata)
-        self._records.append(rec)
+        # Inputs and the returned record may share nested mutable values.
+        # Store a private snapshot so neither can rewrite the ledger.
+        self._records.append(deepcopy(rec))
         return rec
 
     def records(self) -> list[dict[str, Any]]:
