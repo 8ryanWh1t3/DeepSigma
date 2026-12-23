@@ -1,17 +1,27 @@
 """Run offline checks after installing tools/requirements-test.txt and Node.js."""
 from __future__ import annotations
 
+from email.parser import BytesParser
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
+from zipfile import ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = sys.executable
-PACKAGES = ("P2PC2", "pyAltCog", "pyCONTRAST", "pyDOGE", "pyONTOLOGY")
+WHEELS = {
+    "OPENSHELL": "core",
+    "pyAltCog": "pyaltcog",
+    "pyCONTRAST": "deepsigma_contrast",
+    "pyDOGE": "pydoge",
+    "pyONTOLOGY": "pyontology",
+}
+PACKAGES = ("P2PC2", *(name for name in WHEELS if name != "OPENSHELL"))
 
 
 def run(directory: Path, *command: str | Path, sources: tuple[Path, ...] = ()) -> None:
@@ -33,30 +43,67 @@ def tests(directory: Path, *sources: Path, linux_fixture: str | None = None) -> 
         "--import-mode=importlib", "-o", "addopts=", "-q", "-rs", *args, "tests", sources=sources)
 
 
-def openshell(work: Path) -> Path:
-    # Keep the generated Core base and build metadata out of the checkout.
-    project = work / "OPENSHELL"
-    shutil.copytree(ROOT / "OPENSHELL", project, ignore=shutil.ignore_patterns(
-        "build", "wheelhouse", "*.egg-info", "__pycache__", ".pytest_cache"))
-    run(project, PYTHON, "prepare_core.py")
-    tests(project, project / "src")
-    wheelhouse = work / "wheels"
+def verify_payload(wheel: Path, source: Path, package: str, info: dict) -> None:
+    """Match the distribution identity and every package file to the source under test."""
+    expected = {p.relative_to(source).as_posix(): p for p in (source / package).rglob("*")
+                if p.is_file() and "__pycache__" not in p.parts}
+    if f"{package}/__init__.py" not in expected:
+        raise ValueError(f"Missing package source for {package}")
+    with ZipFile(wheel) as archive:
+        names = [n for n in archive.namelist() if not n.endswith("/")]
+        metadata = [n for n in names if n.count("/") == 1 and n.endswith(".dist-info/METADATA")]
+        if len(names) != len(set(names)) or len(metadata) != 1:
+            raise ValueError("Expected unique members and one metadata file")
+        record = BytesParser().parsebytes(archive.read(metadata[0]))
+        if (record.get_all("Name") != [info["name"]] or
+                record.get_all("Version") != [info["version"]]):
+            raise ValueError(f"Distribution name or version mismatch in {wheel.name}")
+        prefix = metadata[0].split("/")[0] + "/"
+        actual = {name for name in names if not name.startswith(prefix)}
+        if actual != expected.keys():
+            raise ValueError(f"Package inventory differs: {sorted(actual ^ expected.keys())}")
+        for name, path in expected.items():
+            if archive.read(name) != path.read_bytes():
+                raise ValueError(f"Wheel contents differ: {name}")
+    print(f"Verified {len(expected)} package files in {wheel.name}", flush=True)
+
+
+def verify_build(work: Path, name: str) -> Path:
+    """Run each suite twice. Never build in the checkout or install into the test environment."""
+    base, package = work / name, WHEELS[name]
+    project = base / "source"
+    ignore = ["build", "wheelhouse", "*.egg-info", "__pycache__", ".pytest_cache"]
+    if name != "OPENSHELL":
+        ignore.append("dist")
+    shutil.copytree(ROOT / name, project, ignore=shutil.ignore_patterns(*ignore))
+    if name == "OPENSHELL":
+        run(project, PYTHON, "prepare_core.py")
+    source = project if name == "pyONTOLOGY" else project / "src"
+    info = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    print(f"Checking {info['name']} {info['version']}", flush=True)
+    tests(project, source)
+    wheelhouse = base / "wheels"
     run(project, PYTHON, "-m", "pip", "wheel", "--no-index", "--no-deps",
         "--no-build-isolation", "--no-cache-dir", "-w", wheelhouse, ".")
-    wheel, = wheelhouse.glob("deepsigma-*.whl")
-    run(project, PYTHON, "prepare_core.py", "--verify-wheel", wheel)
+    wheel, = wheelhouse.glob("*.whl")
+    verify_payload(wheel, source, package, info)
+    if name == "OPENSHELL":
+        run(project, PYTHON, "prepare_core.py", "--verify-wheel", wheel)
 
-    # Run the same tests from a different directory without an adjacent src/.
-    installed = work / "installed-wheel"
+    installed = base / "installed"
     site = installed / "packages"
     shutil.copytree(project / "tests", installed / "tests")
+    if name in {"pyDOGE", "pyONTOLOGY"}:
+        shutil.copytree(project / "examples", installed / "examples")
     run(installed, PYTHON, "-m", "pip", "install", "--no-index", "--no-deps",
         "--no-compile", "--target", site, wheel)
-    run(installed, PYTHON, "-c", "import core, pathlib, sys; "
-        "assert pathlib.Path(core.__file__).resolve().parent == pathlib.Path(sys.argv[1]).resolve()",
-        site / "core", sources=(site,))
+    run(installed, PYTHON, "-c", "import importlib, pathlib, sys; "
+        "module = importlib.import_module(sys.argv[1]); "
+        "origin = pathlib.Path(module.__file__).resolve().parent; "
+        "sys.exit(0 if origin == pathlib.Path(sys.argv[2]).resolve() else 'Wrong import origin')",
+        package, site / package, sources=(site,))
     tests(installed, site)
-    return project / "src"
+    return source
 
 
 def main() -> None:
@@ -64,15 +111,11 @@ def main() -> None:
     if not node:
         raise SystemExit("Install Node.js 22 or newer to run the demonstration checks.")
     with tempfile.TemporaryDirectory(prefix="ds-verify-") as directory:
-        source = openshell(Path(directory))
-        paths = []
-        for name in PACKAGES:
-            project = ROOT / name
-            path = project if name == "pyONTOLOGY" else project / "src"
-            tests(project, path)
-            paths.append(path)
+        sources = [verify_build(Path(directory), name) for name in WHEELS]
+        p2p = ROOT / "P2PC2"
+        tests(p2p, p2p / "src")
         run(ROOT, node, "--test", "tests/demo_checks.cjs")
-        tests(ROOT, ROOT, source, *paths)
+        tests(ROOT, ROOT, *sources, p2p / "src")
         # The historical suites exercise real symbolic links and hard links.
         fold = ROOT / "VINCULUM_FOLDING_ADDON_v0.1.0"
         tests(fold, fold / "src", ROOT / "vinculum-pylib-v0.7.0" / "src",

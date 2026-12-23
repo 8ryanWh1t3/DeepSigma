@@ -19,8 +19,19 @@ SOURCES = {
         "v82_ACCEPTANCE.md", "v82_RELEASE.json", "v82_VALIDATION.md"),
     "docs/coherence.md#when-can-we-report-a-coherence-index": (
         "public_demo/ci8.py", "tests/test_reconciliation.py"),
+    "docs/build-checks.md#when-does-a-score-need-refreshing": (
+        "pyAltCog/src/pyaltcog/scoring.py", "pyAltCog/src/pyaltcog/models.py",
+        "pyAltCog/src/pyaltcog/engine.py", "pyAltCog/src/pyaltcog/lifecycle.py",
+        "pyAltCog/src/pyaltcog/ids.py", "pyAltCog/src/pyaltcog/serde.py",
+        "pyAltCog/tests/test_scoring.py"),
+    "docs/build-checks.md#when-can-a-term-be-reused": (
+        "pyONTOLOGY/pyontology/fabric.py", "pyONTOLOGY/pyontology/module.py",
+        "pyONTOLOGY/pyontology/util.py", "pyONTOLOGY/pyontology/similarity.py",
+        "pyONTOLOGY/tests/test_pyontology.py"),
     "docs/diagrams.md#what-the-test-runner-proves": (
-        "tools/verify.py", "OPENSHELL/prepare_core.py", "components.json",
+        "tools/verify.py", "tests/test_builds.py", "OPENSHELL/prepare_core.py", "components.json",
+        "OPENSHELL/tests/test_core_data.py", "pyCONTRAST/tests/test_status_and_evidence.py",
+        "pyDOGE/tests/test_pydoge.py",
         "VINCULUM_FOLDING_ADDON_v0.1.0/tests/test_host_integration.py"),
     "PUBLIC_SYNC.md#how-an-update-reaches-main": (
         ".github/workflows/verify.yml", "tools/public_sync.py", "tests/test_distribution_hold.py"),

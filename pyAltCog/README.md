@@ -1,4 +1,4 @@
-# pyAltCog v0.1.1
+# pyAltCog v0.1.2
 
 **pyAltCog** is the executable Python layer for **Deep Sigma AltCogOps**.
 
@@ -85,7 +85,11 @@ print(candidate.maturity.value)  # AC6
 print(candidate.score.total)
 ```
 
-Rescore the candidate after changing its evidence or other scoring inputs. Promotion checks the recorded score against the current packet.
+## When promotion stops
+
+Replacing an exercise log with another log at the same confidence can leave the total unchanged. The recorded score includes `input_sha256`, which binds the score to the candidate, evidence, provenance and scoring inputs. Run `engine.score(candidate)` again after a change or before promoting a score saved by an older version. Scoring and promotion events record the digest for comparison. It cannot establish the truth of the evidence.
+
+At least one prediction needs a named variable and two nonblank outcomes that differ after Unicode normalization, case folding and whitespace normalization. For example, `flat` and ` FLAT ` describe the same outcome. A high total cannot override this requirement.
 
 ## CLI
 

@@ -22,11 +22,11 @@ Start here for the current public examples and maintained source.
 | Component | Version | Purpose | Layers | Checks | Rights |
 |---|---|---|---|---|---|
 | [Decision replay and CI8 examples](../public_demo) | unversioned | Replay a synthetic decision from its original claim through verification and a lesson. Separately score eight organizational measures. | All three | Tested | [Unspecified](../starter/NOTICE.md) |
-| [pyAltCog](../pyAltCog) | 0.1.1 | Compare competing explanations and recheck evidence before promoting a candidate. | Activity, Physics | Tested | [MIT](../pyAltCog/LICENSE) |
-| [pyCONTRAST](../pyCONTRAST) | 0.1.1 | Compare decision episodes and form labeled examples from observed outcomes. | Activity, Physics | Tested | [Apache-2.0](../pyCONTRAST/LICENSE) |
+| [pyAltCog](../pyAltCog) | 0.1.2 | Compare competing explanations and recheck evidence before promoting a candidate. | Activity, Physics | Tested | [MIT](../pyAltCog/LICENSE) |
+| [pyCONTRAST](../pyCONTRAST) | 0.1.2 | Compare decision episodes and form labeled examples from observed outcomes. | Activity, Physics | Tested | [Apache-2.0](../pyCONTRAST/LICENSE) |
 | [pyDOGE](../pyDOGE) | 0.1.1 | Trace work to policies, owners and dependencies while preserving the evidence behind each decision. | All three | Tested | [MIT](../pyDOGE/LICENSE) |
-| [pyONTOLOGY](../pyONTOLOGY) | 0.1.1 | Register vocabulary modules, detect ambiguous terms and propose mappings for review. | Structure, Physics | Tested | [MIT](../pyONTOLOGY/LICENSE) |
-| [Deep Sigma Core with OpenShell](../OPENSHELL) | 2.1.2+reconciled.1 | Rebuild Core, check policy changes and compile mission contracts into OpenShell policies. | All three | Tested | [MIT](../OPENSHELL/LICENSE) |
+| [pyONTOLOGY](../pyONTOLOGY) | 0.1.2 | Register vocabulary modules, detect ambiguous terms and propose mappings for review. | Structure, Physics | Tested | [MIT](../pyONTOLOGY/LICENSE) |
+| [Deep Sigma Core with OpenShell](../OPENSHELL) | 2.1.2+reconciled.2 | Rebuild Core, check policy changes and compile mission contracts into OpenShell policies. | All three | Tested | [MIT](../OPENSHELL/LICENSE) |
 | [Ontology Workbench](../WORKBENCH.html) | 0.10.0 | Inspect graphs, query relationships and check supported constraints in a browser. | Structure, Physics | Tested | Unspecified |
 | [NAT LAB simulation](../Deep_Sigma_NAT_LAB_SIM_v0_4_1.html) | 0.4.1 | Explore competing explanations, correction choices and their effects on a simulated decision history. | Activity, Physics | Tested | Unspecified |
 

@@ -126,7 +126,16 @@ class SemanticFabric:
         exact = [c for c in candidates if normalize_text(c.label) == normalize_text(label)]
         exact_external = [c for c in exact if c.module_id != target_module]
 
-        if exact_external:
+        # A shared label can name a class in one vocabulary and a property
+        # in another. Check all exact hits, or all tied leaders for a near hit.
+        leaders = exact_external
+        if not leaders and external:
+            leaders = [c for c in external if c.score == external[0].score]
+        conflict = next((c for c in leaders if kind not in c.kinds), None)
+        if conflict:
+            action = "REVIEW"
+            rationale = "A matching label has a different term kind. Review the intended meaning before reuse."
+        elif exact_external:
             action = "REUSE"
             rationale = "An existing enterprise term has the same normalized label. Reuse or explicitly bridge it before creating a new URI."
         elif external and external[0].score >= 0.90:
@@ -145,7 +154,7 @@ class SemanticFabric:
         # Retain the decisive external match even if it ranks below the first page.
         visible = candidates[:12]
         if external:
-            decisive = exact_external[0] if exact_external else external[0]
+            decisive = conflict or leaders[0]
             if decisive not in visible:
                 visible[-1] = decisive
         return ConceptProposal(label, kind, target_module, action, visible, rationale)

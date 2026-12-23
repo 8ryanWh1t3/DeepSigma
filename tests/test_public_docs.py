@@ -10,7 +10,8 @@ from tools.diagrams import slug
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ["README.md", "PUBLIC_SYNC.md", "docs/README.md",
          "docs/decision-replay.md", "docs/coherence.md", "docs/design-status.md",
-         "docs/components.md", "docs/diagrams.md", "docs/evidence.md",
+         "docs/components.md", "docs/diagrams.md", "docs/evidence.md", "docs/build-checks.md",
+         "pyONTOLOGY/docs/ARCHITECTURE.md",
          "starter/README.md", "starter/NOTICE.md"]
 
 

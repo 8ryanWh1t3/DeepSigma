@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2
+
+- Ask for review if the proposed term kind conflicts with an exact external label or a top-scoring match. Show the conflicting candidate even outside the first page.
+
+## 0.1.1
+
+- Compare the full set of external candidates before limiting the visible page.
+
 ## 0.1.0 — 2026-09-29
 
 Initial Deep Sigma pyOntology implementation.

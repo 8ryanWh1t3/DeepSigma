@@ -139,6 +139,8 @@ class CandidateScore:
     revisitability: float
     total: float
     rationale: List[str] = field(default_factory=list)
+    # Older scores can still be deserialized. Promotion requires a fresh binding.
+    input_sha256: str = ""
 
 
 @dataclass

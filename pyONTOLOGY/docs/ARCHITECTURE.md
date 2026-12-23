@@ -20,24 +20,9 @@ pyOntology is a federation layer, not a master ontology. Domain teams may own bo
 pyOntology may propose `REUSE`, `LINK`, `SPECIALIZE`, `REVIEW`, or `CREATE`.
 It must not autonomously declare two enterprise terms equivalent. Proposed bridges remain `PROPOSED` until explicitly accepted.
 
-## Silo-prevention flow
+## Concept review
 
-```text
-REQUEST NEW CONCEPT
-      |
-      v
-SEARCH ENTERPRISE FABRIC
-      |
-      +--> exact meaning exists ------> REUSE
-      |
-      +--> high similarity -----------> LINK / human review
-      |
-      +--> narrower local meaning ----> SPECIALIZE
-      |
-      +--> ambiguous neighborhood ----> REVIEW
-      |
-      `--> no material overlap -------> CREATE
-```
+[Follow the decision](../../docs/build-checks.md#when-can-a-term-be-reused) from a proposed label to the review action. A conflicting term kind takes precedence over label similarity, even when the conflicting result would otherwise fall outside the visible page.
 
 ## Deep Sigma placement
 
