@@ -16,6 +16,7 @@ The [machine-readable catalog](../components.json) separates each component's ro
 | Which loans can share a curator? | [Screen a batch](loan-intake.md) | Reports before intake, protected openings and staff minutes |
 | Can one loan go first without displacing another? | [Protect the last feasible start](loan-queue.md) | Competing deadlines, fixed bookings and checks at the start and finish |
 | Can two curators complete one handoff? | [Exhibition loans](loan-handoff.md) | Accepted corrections, separate calendars and a shared staff budget |
+| Can the museum submit both loans by minute six? | [Source checks](loan-sources.md) | Independent confirmations, an earlier objection and time at one preparation desk |
 | What actually happened? | [Episode](../public_demo/episode.json) | Eight ordered records, times and source families |
 | Did a small change accumulate into drift? | [Replay](../public_demo/replay.py) | Each receipt's distance from the previous and original states |
 | Can we report a score? | [CI8](../public_demo/ci8.py) | Coverage, shared scope and evidence for all eight dimensions |

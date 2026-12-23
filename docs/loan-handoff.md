@@ -4,6 +4,8 @@
 
 A museum wants to borrow a bowl and a tile. Each review needs four minutes between intake at minute 7 and the deadline at minute 12. The lab has corrected its report on the bowl. Can the two curators still complete the handoff?
 
+For the earlier step, [check the sources and preparation desk](loan-sources.md) before the museum submits either loan.
+
 Run `python -m public_demo.loan_handoff` from the repository root with Python 3.11 or later. The example uses fictional records, makes no bookings and grants no authority.
 
 | Scenario | Result | What to check |
