@@ -17,6 +17,9 @@ Start with the decision. Follow its evidence to the result, then check how the s
 | Which report stays active? | [Source correction](loan-corrections.md#who-can-correct-the-finding) | [Revision history](../public_demo/loan_corrections.py) |
 | Can six free minutes accommodate four minutes of work? | [Protected review time](loan-corrections.md#does-the-calendar-have-enough-room) | [Calendar tests](../tests/test_loan_corrections.py) |
 | Can the curator use a receipt after evidence changes? | [Final review](loan-corrections.md#what-makes-the-receipt-count) | [Receipt tests](../tests/test_loan_corrections.py) |
+| Can a later report repair an earlier screen? | [Before intake](loan-intake.md#which-reports-count-before-intake) | [Screening rules](../public_demo/loan_intake.py) |
+| Who gets the last opening? | [Shared calendar](loan-intake.md#which-request-gets-the-last-opening) | [Booking tests](../tests/test_loan_intake.py) |
+| Why track work that stays on hold? | [Staff budget](loan-intake.md#where-do-the-staff-minutes-go) | [Workload tests](../tests/test_loan_intake.py) |
 | When is a score withheld? | [Eight dimensions](coherence.md#when-can-we-report-a-coherence-index) | [Scoring rules](../public_demo/ci8.py) |
 | Can a candidate advance with the same score after a source changes? | [Evidence and promotion](build-checks.md#when-does-a-score-need-refreshing) | [Scoring tests](../pyAltCog/tests/test_scoring.py) |
 | Can two terms with the same label be reused? | [Concept review](build-checks.md#when-can-a-term-be-reused) | [Vocabulary tests](../pyONTOLOGY/tests/test_pyontology.py) |

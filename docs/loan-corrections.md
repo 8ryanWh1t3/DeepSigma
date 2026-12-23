@@ -101,3 +101,5 @@ flowchart TD
 The receipt must match the proposed reviewer, scope and interval. A changed finding during review requires another intake, even if the new report agrees. A revocation received and effective at the decision minute takes precedence. Replaying a later correction cannot repair an earlier failed intake.
 
 This exercise uses declared names as a proxy for identity and a fixed calendar supplied by the caller. It does not authenticate sources, book real staff or authorize a loan.
+
+Next, [screen three loans before intake](loan-intake.md) and see which request gets the last opening on the curator's calendar.
