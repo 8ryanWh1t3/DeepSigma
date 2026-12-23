@@ -105,3 +105,5 @@ flowchart TD
 ```
 
 The replay checks each reserved slot using only records visible at that checkpoint. A revised report requires a [fresh review](loan-corrections.md). Later events cannot rewrite the original schedule or give its time to another item retroactively. A feasible result describes this synthetic review only.
+
+For two named curators sharing one staff budget, follow the [exhibition handoff](loan-handoff.md).

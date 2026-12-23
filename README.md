@@ -47,6 +47,8 @@ The [advisory](docs/design-status.md) can prompt a review. It cannot authorize a
 
 **Can a two-minute review wait?** Try the [museum queue](docs/loan-queue.md). A lamp fits ahead of either urgent loan on its own. Put both urgent loans on the calendar and the lamp must go last.
 
+**Can two curators finish in five minutes?** Follow a [bowl and tile loan](docs/loan-handoff.md) through a corrected report, parallel reviews and a grant revoked as one review ends.
+
 ## Verify a checkout
 
 Use Python 3.11 or newer and Node.js 22 or newer. Run these commands from the repository root.
