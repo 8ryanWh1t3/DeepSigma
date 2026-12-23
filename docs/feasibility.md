@@ -83,3 +83,5 @@ flowchart TD
 ```
 
 At minute 12 a receipt matching the reviewer, scope and full interval yields `FEASIBLE` if nothing changed. A revocation received and effective at that same minute takes precedence and yields `HOLD`. This simulation books no staff time and grants no permission to lend. [Paired timing checks](paired-checks.md) separately compare recorded outcomes and staff effort.
+
+Try [a corrected loan with a busy curator](loan-corrections.md) to see how an explicit source correction changes a later intake and why six free minutes may be too little for a four-minute review.
