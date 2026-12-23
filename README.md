@@ -49,6 +49,8 @@ The [advisory](docs/design-status.md) can prompt a review. It cannot authorize a
 
 **Can two curators finish in five minutes?** Follow a [bowl and tile loan](docs/loan-handoff.md) through a corrected report, parallel reviews and a grant revoked as one review ends.
 
+**Can the museum submit both loans on time?** Move one [source confirmation](docs/loan-sources.md) two minutes later. The work still costs eleven staff minutes, but the preparation desk misses its cutoff.
+
 ## Verify a checkout
 
 Use Python 3.11 or newer and Node.js 22 or newer. Run these commands from the repository root.

@@ -14,6 +14,7 @@ CORRECTIONS = (*FEASIBILITY, "public_demo/loan_corrections.py", "tests/test_loan
 INTAKE = (*CORRECTIONS, "public_demo/loan_intake.py", "tests/test_loan_intake.py")
 QUEUE = (*INTAKE, "public_demo/loan_queue.py", "tests/test_loan_queue.py")
 HANDOFF = (*QUEUE, "public_demo/loan_handoff.py", "tests/test_loan_handoff.py")
+SUBMISSION = (*HANDOFF, "public_demo/loan_sources.py", "tests/test_loan_sources.py")
 # One entry per drawing. Paths are relative to the public checkout.
 SOURCES = {
     "README.md#follow-one-decision": REPLAY,
@@ -36,6 +37,9 @@ SOURCES = {
     "docs/loan-handoff.md#which-report-did-ari-accept": HANDOFF,
     "docs/loan-handoff.md#can-the-curators-share-the-work": HANDOFF,
     "docs/loan-handoff.md#what-happens-when-the-grant-ends": HANDOFF,
+    "docs/loan-sources.md#which-source-can-clear-the-objection": SUBMISSION,
+    "docs/loan-sources.md#are-the-confirmations-independent": SUBMISSION,
+    "docs/loan-sources.md#when-does-the-desk-run-out-of-time": SUBMISSION,
     "docs/evidence.md#what-closes-the-catalog-case": DECISIONS,
     "docs/evidence.md#what-would-lock-vinculum-082": (
         "v82_ACCEPTANCE.md", "v82_RELEASE.json", "v82_VALIDATION.md"),

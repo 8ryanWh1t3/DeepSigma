@@ -26,6 +26,9 @@ Start with the decision. Follow its evidence to the result, then check how the s
 | Does an old acceptance cover a corrected report? | [Bowl report](loan-handoff.md#which-report-did-ari-accept) | [Acceptance checks](../public_demo/loan_handoff.py) |
 | Can both calendars fit while the budget fails? | [Parallel reviews](loan-handoff.md#can-the-curators-share-the-work) | [Handoff tests](../tests/test_loan_handoff.py) |
 | Does one revocation invalidate the other review? | [Exhibition handoff](loan-handoff.md#what-happens-when-the-grant-ends) | [Receipt checks](../tests/test_loan_handoff.py) |
+| Can an old confirmation clear a new report? | [The lab objection](loan-sources.md#which-source-can-clear-the-objection) | [Source journal](../public_demo/loan_sources.py) |
+| Did two senders rely on the same record? | [Independent support](loan-sources.md#are-the-confirmations-independent) | [Confirmation tests](../tests/test_loan_sources.py) |
+| Can the staff budget fit while the desk falls behind? | [Preparation deadline](loan-sources.md#when-does-the-desk-run-out-of-time) | [Desk timing tests](../tests/test_loan_sources.py) |
 | When is a score withheld? | [Eight dimensions](coherence.md#when-can-we-report-a-coherence-index) | [Scoring rules](../public_demo/ci8.py) |
 | Can a candidate advance with the same score after a source changes? | [Evidence and promotion](build-checks.md#when-does-a-score-need-refreshing) | [Scoring tests](../pyAltCog/tests/test_scoring.py) |
 | Can two terms with the same label be reused? | [Concept review](build-checks.md#when-can-a-term-be-reused) | [Vocabulary tests](../pyONTOLOGY/tests/test_pyontology.py) |
