@@ -23,6 +23,9 @@ Start with the decision. Follow its evidence to the result, then check how the s
 | Can the lamp go first? | [Competing deadlines](loan-queue.md#can-the-lamp-go-first) | [Museum queue](../public_demo/loan_queue.py) |
 | Which openings protect the whole group? | [Last feasible start](loan-queue.md#when-must-the-first-review-start) | [Independent search](../tests/test_loan_queue.py) |
 | What if authority changes during review? | [Check both boundaries](loan-queue.md#does-the-reservation-still-count) | [Replay tests](../tests/test_loan_queue.py) |
+| Does an old acceptance cover a corrected report? | [Bowl report](loan-handoff.md#which-report-did-ari-accept) | [Acceptance checks](../public_demo/loan_handoff.py) |
+| Can both calendars fit while the budget fails? | [Parallel reviews](loan-handoff.md#can-the-curators-share-the-work) | [Handoff tests](../tests/test_loan_handoff.py) |
+| Does one revocation invalidate the other review? | [Exhibition handoff](loan-handoff.md#what-happens-when-the-grant-ends) | [Receipt checks](../tests/test_loan_handoff.py) |
 | When is a score withheld? | [Eight dimensions](coherence.md#when-can-we-report-a-coherence-index) | [Scoring rules](../public_demo/ci8.py) |
 | Can a candidate advance with the same score after a source changes? | [Evidence and promotion](build-checks.md#when-does-a-score-need-refreshing) | [Scoring tests](../pyAltCog/tests/test_scoring.py) |
 | Can two terms with the same label be reused? | [Concept review](build-checks.md#when-can-a-term-be-reused) | [Vocabulary tests](../pyONTOLOGY/tests/test_pyontology.py) |
