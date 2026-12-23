@@ -15,6 +15,7 @@ INTAKE = (*CORRECTIONS, "public_demo/loan_intake.py", "tests/test_loan_intake.py
 QUEUE = (*INTAKE, "public_demo/loan_queue.py", "tests/test_loan_queue.py")
 HANDOFF = (*QUEUE, "public_demo/loan_handoff.py", "tests/test_loan_handoff.py")
 SUBMISSION = (*HANDOFF, "public_demo/loan_sources.py", "tests/test_loan_sources.py")
+WINDOWS = (*SUBMISSION, "public_demo/loan_windows.py", "tests/test_loan_windows.py")
 # One entry per drawing. Paths are relative to the public checkout.
 SOURCES = {
     "README.md#follow-one-decision": REPLAY,
@@ -40,6 +41,9 @@ SOURCES = {
     "docs/loan-sources.md#which-source-can-clear-the-objection": SUBMISSION,
     "docs/loan-sources.md#are-the-confirmations-independent": SUBMISSION,
     "docs/loan-sources.md#when-does-the-desk-run-out-of-time": SUBMISSION,
+    "docs/loan-windows.md#what-changed-after-the-first-hold": WINDOWS,
+    "docs/loan-windows.md#where-is-the-last-uninterrupted-opening": WINDOWS,
+    "docs/loan-windows.md#who-needs-to-act-on-a-shortfall": WINDOWS,
     "docs/evidence.md#what-closes-the-catalog-case": DECISIONS,
     "docs/evidence.md#what-would-lock-vinculum-082": (
         "v82_ACCEPTANCE.md", "v82_RELEASE.json", "v82_VALIDATION.md"),

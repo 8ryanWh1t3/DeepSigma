@@ -29,6 +29,9 @@ Start with the decision. Follow its evidence to the result, then check how the s
 | Can an old confirmation clear a new report? | [The lab objection](loan-sources.md#which-source-can-clear-the-objection) | [Source journal](../public_demo/loan_sources.py) |
 | Did two senders rely on the same record? | [Independent support](loan-sources.md#are-the-confirmations-independent) | [Confirmation tests](../tests/test_loan_sources.py) |
 | Can the staff budget fit while the desk falls behind? | [Preparation deadline](loan-sources.md#when-does-the-desk-run-out-of-time) | [Desk timing tests](../tests/test_loan_sources.py) |
+| Can the lab reopen a held request? | [The second screen](loan-windows.md#what-changed-after-the-first-hold) | [Corrected bowl report](../public_demo/loan_windows.py) |
+| Why can four free minutes be too short? | [Ari's last opening](loan-windows.md#where-is-the-last-uninterrupted-opening) | [Calendar tests](../tests/test_loan_windows.py) |
+| Should two shortfalls be added? | [Separate escalations](loan-windows.md#who-needs-to-act-on-a-shortfall) | [Shortfall tests](../tests/test_loan_windows.py) |
 | When is a score withheld? | [Eight dimensions](coherence.md#when-can-we-report-a-coherence-index) | [Scoring rules](../public_demo/ci8.py) |
 | Can a candidate advance with the same score after a source changes? | [Evidence and promotion](build-checks.md#when-does-a-score-need-refreshing) | [Scoring tests](../pyAltCog/tests/test_scoring.py) |
 | Can two terms with the same label be reused? | [Concept review](build-checks.md#when-can-a-term-be-reused) | [Vocabulary tests](../pyONTOLOGY/tests/test_pyontology.py) |
