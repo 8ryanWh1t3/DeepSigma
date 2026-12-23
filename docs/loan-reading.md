@@ -106,3 +106,5 @@ flowchart TD
 | `after_noon` | The same report arrives at 13 | CONSISTENT as of 12 |
 
 The last result is a historical snapshot. A new inquiry can consider the later report. The original [joint review](loan-pair.md) still checks grants, receipts, calendars and staff time. This reading adds no authority and assumes no labor savings. It never approves a loan.
+
+Next, [compare the notes before submission](loan-preflight.md) and test whether both grants last through noon.

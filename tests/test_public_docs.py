@@ -13,7 +13,8 @@ PAGES = ["README.md", "PUBLIC_SYNC.md", "docs/README.md",
          "docs/components.md", "docs/diagrams.md", "docs/evidence.md", "docs/build-checks.md",
          "docs/paired-checks.md", "docs/feasibility.md", "docs/loan-corrections.md",
          "docs/loan-intake.md", "docs/loan-queue.md", "docs/loan-handoff.md",
-         "docs/loan-sources.md", "docs/loan-windows.md", "docs/loan-pair.md", "docs/loan-reading.md", "pyONTOLOGY/docs/ARCHITECTURE.md",
+         "docs/loan-sources.md", "docs/loan-windows.md", "docs/loan-pair.md", "docs/loan-reading.md",
+         "docs/loan-preflight.md", "pyONTOLOGY/docs/ARCHITECTURE.md",
          "starter/README.md", "starter/NOTICE.md"]
 
 
