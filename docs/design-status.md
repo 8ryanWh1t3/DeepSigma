@@ -1,0 +1,29 @@
+# Public design status
+
+[Home](../README.md) · [Replay](decision-replay.md) · [Coherence Index](coherence.md) · [Public baseline](../public-baseline.json)
+
+## What changed in the 1.58 review?
+
+The implemented public reference remains **1.57**. The **1.58** review clarifies how a drift warning affects a decision. The example now shows which receipts triggered the warning, including when verification failed. The scoring formula and the role of human authority stay the same.
+
+| Status | Scope | What you can check |
+|---|---|---|
+| Implemented | Synthetic decision replay and separate CI8 demonstration | [Run both commands](../README.md#run-the-replay) or inspect the [command tests](../tests/test_starter_cli.py). |
+| Advisory | The pyTONNETZ displacement rule illustrated in the replay | [Advisory tests](../tests/test_advisory.py) cover returns to baseline, missing observations, repeated sources and invalid authority. |
+| Deferred | Operational qualification | The demonstration uses declared inputs. A live decision requires separate authority and independent evidence. |
+| Private | Evaluation records | The [starter file list](../tools/starter.py) contains only public code, synthetic data, instructions and notices. [Archive tests](../tests/test_starter_archive.py) check the exact contents. |
+
+## How to interpret a warning
+
+Run `python -m public_demo --json` after [installation](../starter/README.md). In `cases.drift_return`, receipt `r` shows two differences from the original claim. The next receipt returns to the original values. The advisory preserves that earlier finding.
+
+| Evidence in the replay | Advisory signal | Result |
+|---|---|---|
+| Complete history within the threshold | False | CLOSED |
+| Complete history with two differences at once | True | REVIEW |
+| Same drift with the independent observation missing | True | HOLD |
+| Case cannot be bound to the world model and no receipts exist | Unknown | HOLD |
+
+The signal describes the receipts available so far. A held case may have only a partial history. An alert cannot approve a patch, execute it, reset the original reference, establish closure or change CI8. The rule runs inside the [public replay](../public_demo/replay.py) and needs no separate pyTONNETZ package.
+
+The version fields record two different facts. Update `reviewed_design` when a new comparison is complete. Advance `reference_design` only when the relevant implementation has been accepted. Keep operational evidence outside the repository. See [public sync](../PUBLIC_SYNC.md) for the review process.

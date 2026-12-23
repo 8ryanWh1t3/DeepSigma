@@ -1,6 +1,6 @@
 # Repository map
 
-[Home](../README.md) · [Decision replay](decision-replay.md) · [Coherence Index](coherence.md) · [Public sync](../PUBLIC_SYNC.md)
+[Home](../README.md) · [Starter](../starter/README.md) · [Design status](design-status.md) · [Decision replay](decision-replay.md) · [Coherence Index](coherence.md) · [Public sync](../PUBLIC_SYNC.md)
 
 ## Begin with a question
 

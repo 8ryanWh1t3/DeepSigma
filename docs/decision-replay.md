@@ -87,7 +87,7 @@ This small example illustrates the pyTONNETZ drift rule. It uses the three field
 
 ## Try all three outcomes
 
-After the [quick start](../README.md#run-the-replay), run this Python from the repository root. Each call to `example()` loads a fresh copy of the fixture.
+After the [quick start](../README.md#run-the-replay), run `python -m public_demo` for all three cases. Add `--json` to see the [advisory fields](design-status.md) and the full receipt history. To inspect the changes in code, try this example from the repository root. Each call to `example()` loads a fresh copy of the fixture.
 
 ```python
 from public_demo.replay import example, replay
@@ -96,7 +96,7 @@ original = example()
 assert replay(original)["status"] == "CLOSED"
 
 unverified = example()
-unverified["events"] = unverified["events"][:6]
+del unverified["events"][6]["observed"]
 assert replay(unverified)["status"] == "HOLD"
 
 drift = example()

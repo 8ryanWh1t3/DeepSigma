@@ -23,7 +23,10 @@ FILES = [
     "v82_RELEASE.json", "v82_ACCEPTANCE.md", "v82_VALIDATION.md", "v82_VINCULUM.zip",
     "tools/requirements-test.txt", "tools/verify.py", "tools/public_sync.py",
     ".github/workflows/verify.yml", "PUBLIC_SYNC.md",
-    "docs/README.md", "docs/decision-replay.md", "docs/coherence.md",
+    "docs/README.md", "docs/decision-replay.md", "docs/coherence.md", "docs/design-status.md",
+    "tools/starter.py", "tools/check_starter_install.py", "starter/.gitattributes",
+    "starter/README.md", "starter/NOTICE.md", "starter/requirements.txt",
+    "starter/deep-sigma-starter.zip", "starter/deep-sigma-starter.zip.sha256",
 ]
 
 
@@ -55,7 +58,16 @@ def inventory():
             raise ValueError("Expected regular public files inside the checkout")
     release = json.loads((ROOT / "v82_RELEASE.json").read_text(encoding="utf-8"))
     return {
+        # Advance the implemented reference only after the relevant scope is accepted.
         "reference_design": "1.57",
+        "reviewed_design": "1.58",
+        "design_review": {
+            "implemented": ["synthetic_decision_replay", "independent_ci8_example"],
+            "advisory": ["pyTONNETZ_displacement_warning"],
+            "deferred": ["operational_qualification"],
+            "private": ["evaluation_records"],
+            "evidence": "docs/design-status.md",
+        },
         "scope": "Public decision components, synthetic replay, CI8 and VINCULUM candidate",
         "source_versions": versions,
         "vinculum": {"version": release["version"], "status": release["release_status"]},
@@ -75,6 +87,9 @@ def main():
         return
     saved = json.loads(MANIFEST.read_text(encoding="utf-8"))
     if saved != current:
+        for key in sorted((saved.keys() | current.keys()) - {"sha256"}):
+            if key not in saved or key not in current or saved[key] != current[key]:
+                print("Changed metadata:", key)
         prev, now = saved.get("sha256", {}), current["sha256"]
         for f in sorted(prev.keys() | now.keys()):
             if prev.get(f) != now.get(f):
