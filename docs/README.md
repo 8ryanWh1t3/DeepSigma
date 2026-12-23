@@ -12,6 +12,7 @@ The [machine-readable catalog](../components.json) separates each component's ro
 |---|---|---|
 | Who could authorize the correction? | [World model](../public_demo/world.ttl) | The decision, its grant and the separate roles |
 | Can a review finish while the grant is active? | [Museum loan](feasibility.md) | Scope, independent findings and a last-minute revocation |
+| Can the curator still finish after a source corrects its report? | [Reopened loan](loan-corrections.md) | Source history, occupied time and a matching review receipt |
 | What actually happened? | [Episode](../public_demo/episode.json) | Eight ordered records, times and source families |
 | Did a small change accumulate into drift? | [Replay](../public_demo/replay.py) | Each receipt's distance from the previous and original states |
 | Can we report a score? | [CI8](../public_demo/ci8.py) | Coverage, shared scope and evidence for all eight dimensions |
