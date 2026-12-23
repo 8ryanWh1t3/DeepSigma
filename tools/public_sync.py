@@ -24,9 +24,7 @@ FILES = [
     "tools/requirements-test.txt", "tools/verify.py", "tools/public_sync.py",
     ".github/workflows/verify.yml", "PUBLIC_SYNC.md",
     "docs/README.md", "docs/decision-replay.md", "docs/coherence.md", "docs/design-status.md",
-    "tools/starter.py", "tools/check_starter_install.py", "starter/.gitattributes",
     "starter/README.md", "starter/NOTICE.md", "starter/requirements.txt",
-    "starter/deep-sigma-starter.zip", "starter/deep-sigma-starter.zip.sha256",
 ]
 
 
@@ -61,6 +59,7 @@ def inventory():
         # Advance the implemented reference only after the relevant scope is accepted.
         "reference_design": "1.57",
         "reviewed_design": "1.58",
+        "starter_distribution": "paused",
         "design_review": {
             "implemented": ["synthetic_decision_replay", "independent_ci8_example"],
             "advisory": ["pyTONNETZ_displacement_warning"],
