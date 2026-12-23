@@ -43,8 +43,8 @@ def _propose(packet, screened_at, calendar):
     return check(loan, packet.grant, packet.history, packet.revocations, calendar, at=loan.intake)
 
 
-def plan(packets, occupied, *, screened_at, budget):
-    """One reviewer, one intake. Include all preparation in the batch staff minutes."""
+def _validate(packets, occupied, *, screened_at, budget):
+    """Require distinct items, one reviewer, one intake and known staff charges."""
     if (not isinstance(packets, (list, tuple)) or not packets
             or not isinstance(occupied, (list, tuple))
             or not _minute(screened_at) or not _minute(budget)):
@@ -69,6 +69,11 @@ def plan(packets, occupied, *, screened_at, budget):
                 or not _label(booking.scope.item) or not _label(booking.scope.purpose)
                 or _name(booking.scope.item) in items):
             raise ValueError("invalid booking or item already on the calendar")
+
+
+def plan(packets, occupied, *, screened_at, budget):
+    """One reviewer, one intake. Include all preparation in the batch staff minutes."""
+    _validate(packets, occupied, screened_at=screened_at, budget=budget)
     calendar = list(occupied)
     preparation = sum(p.preparation for p in packets)
     requested = sum(p.loan.review_minutes for p in packets)

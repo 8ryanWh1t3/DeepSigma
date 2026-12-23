@@ -20,6 +20,9 @@ Start with the decision. Follow its evidence to the result, then check how the s
 | Can a later report repair an earlier screen? | [Before intake](loan-intake.md#which-reports-count-before-intake) | [Screening rules](../public_demo/loan_intake.py) |
 | Who gets the last opening? | [Shared calendar](loan-intake.md#which-request-gets-the-last-opening) | [Booking tests](../tests/test_loan_intake.py) |
 | Why track work that stays on hold? | [Staff budget](loan-intake.md#where-do-the-staff-minutes-go) | [Workload tests](../tests/test_loan_intake.py) |
+| Can the lamp go first? | [Competing deadlines](loan-queue.md#can-the-lamp-go-first) | [Museum queue](../public_demo/loan_queue.py) |
+| Which openings protect the whole group? | [Last feasible start](loan-queue.md#when-must-the-first-review-start) | [Independent search](../tests/test_loan_queue.py) |
+| What if authority changes during review? | [Check both boundaries](loan-queue.md#does-the-reservation-still-count) | [Replay tests](../tests/test_loan_queue.py) |
 | When is a score withheld? | [Eight dimensions](coherence.md#when-can-we-report-a-coherence-index) | [Scoring rules](../public_demo/ci8.py) |
 | Can a candidate advance with the same score after a source changes? | [Evidence and promotion](build-checks.md#when-does-a-score-need-refreshing) | [Scoring tests](../pyAltCog/tests/test_scoring.py) |
 | Can two terms with the same label be reused? | [Concept review](build-checks.md#when-can-a-term-be-reused) | [Vocabulary tests](../pyONTOLOGY/tests/test_pyontology.py) |

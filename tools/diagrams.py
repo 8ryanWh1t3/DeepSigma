@@ -12,6 +12,7 @@ DECISIONS = (*REPLAY, "tests/test_reconciliation.py", "tests/test_advisory.py")
 FEASIBILITY = ("public_demo/feasibility.py", "tests/test_feasibility.py")
 CORRECTIONS = (*FEASIBILITY, "public_demo/loan_corrections.py", "tests/test_loan_corrections.py")
 INTAKE = (*CORRECTIONS, "public_demo/loan_intake.py", "tests/test_loan_intake.py")
+QUEUE = (*INTAKE, "public_demo/loan_queue.py", "tests/test_loan_queue.py")
 # One entry per drawing. Paths are relative to the public checkout.
 SOURCES = {
     "README.md#follow-one-decision": REPLAY,
@@ -28,6 +29,9 @@ SOURCES = {
     "docs/loan-intake.md#which-reports-count-before-intake": INTAKE,
     "docs/loan-intake.md#which-request-gets-the-last-opening": INTAKE,
     "docs/loan-intake.md#where-do-the-staff-minutes-go": INTAKE,
+    "docs/loan-queue.md#can-the-lamp-go-first": QUEUE,
+    "docs/loan-queue.md#when-must-the-first-review-start": QUEUE,
+    "docs/loan-queue.md#does-the-reservation-still-count": QUEUE,
     "docs/evidence.md#what-closes-the-catalog-case": DECISIONS,
     "docs/evidence.md#what-would-lock-vinculum-082": (
         "v82_ACCEPTANCE.md", "v82_RELEASE.json", "v82_VALIDATION.md"),
