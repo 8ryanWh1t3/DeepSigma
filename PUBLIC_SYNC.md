@@ -31,7 +31,7 @@ A maintainer decides when to merge. The workflow checks pull requests and pushes
 
 ## Public scope
 
-The [baseline](public-baseline.json) records the reference design version, active package versions and SHA-256 checksums of the selected public files. Checksums normalize CRLF to LF for text and use exact bytes for wheels and ZIP files. The [inventory code](tools/public_sync.py) defines coverage. An unlisted project or historical artifact has no implied qualification.
+The [baseline](public-baseline.json) records the [implemented and reviewed design versions](docs/design-status.md), active package versions and SHA-256 checksums of the selected public files. Checksums normalize CRLF to LF for text and use exact bytes for wheels and ZIP files. The [inventory code](tools/public_sync.py) defines coverage. An unlisted project or historical artifact has no implied qualification.
 
 The public example uses invented roles, times and evidence references. Keep private records, source data, documents, deployment details, credentials and machine paths out of commits, logs and PR descriptions. Publish purpose-built examples and approved source changes. Never mirror an entire workspace.
 
@@ -39,7 +39,7 @@ The public example uses invented roles, times and evidence references. Keep priv
 
 1. Compare the accepted design change with the public contract. Record the affected components and a reproducible test. Update the scope or reference design version in the inventory when applicable.
 2. Start from the latest main commit. Keep the original distributions intact. Give changed source a distinct version and update its installation instructions.
-3. Run `python tools/verify.py`. Check the resulting files and run `python tools/public_sync.py refresh` only after reviewing the changes. Inspect the manifest diff and run `python tools/public_sync.py check`.
+3. For changes to the [starter inputs](tools/starter.py), run `python tools/starter.py build` and review both the ZIP and checksum. Use `python tools/check_starter_install.py` to test the extracted copy on its own. Add `--wheelhouse PATH` for local wheels. Run `python tools/verify.py`. Check the resulting files and run `python tools/public_sync.py refresh` only after reviewing the changes. Inspect the manifest diff and run `python tools/public_sync.py check`.
 4. Open or update one pull request for the change. Include the tested commit, compatibility impact, checks and any deferred validation. Require the **Verify Deep Sigma / verify** result before accepting the change.
 5. Verify the resulting main commit and workflow outcome. Record the merged revision and any release digest in the originating change record. A failed run or a pending PR keeps the change open.
 

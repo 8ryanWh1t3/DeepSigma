@@ -2,7 +2,9 @@
 
 **Can you show why a decision was made, who had authority and whether the change worked?** Deep Sigma connects a decision to its evidence and keeps the history available for review.
 
-[Repository map](docs/README.md) · [3×3 architecture](docs/decision-replay.md) · [Coherence Index](docs/coherence.md) · [Public sync](PUBLIC_SYNC.md)
+[Run a decision](#run-the-replay) · [Understand the 3×3](docs/decision-replay.md) · [Verify a build](#verify-a-checkout)
+
+[Repository map](docs/README.md) · [Design status](docs/design-status.md) · [Public sync](PUBLIC_SYNC.md)
 
 ## Follow one decision
 
@@ -31,14 +33,24 @@ flowchart TD
 
 ## Run the replay
 
-From the repository root, use a virtual environment with Python 3.11 or newer.
+**[Download the starter ZIP](starter/deep-sigma-starter.zip?raw=true)** · [SHA-256](starter/deep-sigma-starter.zip.sha256?raw=true) · [Windows, macOS and Linux instructions](starter/README.md)
+
+The starter contains the synthetic cases and their source. Use Python 3.11 or later. Dependencies install separately. If you already have a checkout, run these commands in a virtual environment at the repository root.
 
 ```sh
-python -m pip install rdflib==7.6.0
-python -m public_demo.replay
+python -m pip install -r starter/requirements.txt
+python -m public_demo
 ```
 
-The example returns `CLOSED`, eight receipts and `authorizes_apply: false`. It reads a recorded history and issues no commands. [Try two changes](docs/decision-replay.md#try-all-three-outcomes) to reproduce `HOLD` and `REVIEW`.
+| Result | What changed? |
+|---|---|
+| **CLOSED** | An independent observer confirmed the correction and recorded the lesson. |
+| **HOLD** | All eight records remain, but the observation is missing. |
+| **REVIEW** | Two attributes diverged from the claim. The warning survives a later return to baseline. |
+
+Run `python -m public_demo --json` to inspect the receipts or `python -m public_demo.replay` for the original case. The [advisory](docs/design-status.md) can prompt a review. It cannot authorize a change.
+
+For a separate organizational example, run `python -m public_demo ci8`. The result is **84.5 out of 100** with all eight measurements and **WITHHELD** when patch latency is missing.
 
 ## Choose a starting point
 
@@ -55,9 +67,10 @@ Use Python 3.11 or newer and Node.js 22 or newer. Run these commands from the re
 
 ```sh
 python -m pip install -r tools/requirements-test.txt
+python tools/starter.py check
 python tools/public_sync.py check
 python tools/verify.py
 ```
 
-[GitHub Actions](.github/workflows/verify.yml) also runs the Linux filesystem tests. Follow the [sync checklist](PUBLIC_SYNC.md) when changing a component. The [component notices](docs/README.md#component-notices) describe the different terms that apply across this repository.
+[GitHub Actions](.github/workflows/verify.yml) installs the ZIP in a fresh environment and runs the Linux filesystem tests. Follow the [sync checklist](PUBLIC_SYNC.md) when changing a component. The [component notices](docs/README.md#component-notices) describe the different terms that apply across this repository.
 

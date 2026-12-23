@@ -13,6 +13,7 @@ EX = Namespace("urn:demo:")
 DOO = Namespace("https://decisionoperations.org/ontology/core#")
 STAGES = ("CLAIM", "EVENT", "REVIEW", "PATCH", "APPROVE", "APPLY", "VERIFY", "LESSON")
 COORDS = ("intent", "owner", "basis")
+DRIFT_THRESHOLD = 2
 
 
 def example():
@@ -118,6 +119,19 @@ def _aarc(case, roles):
         raise ValueError("missing independent observation or lesson")
 
 
+def _advisory(receipts):
+    """Describe displacement in the receipts collected, even for a held history."""
+    affected = [r["id"] for r in receipts if r["displacement"] >= DRIFT_THRESHOLD]
+    return {
+        "advisory_only": True,
+        "signal": bool(affected) if receipts else None,
+        "threshold": DRIFT_THRESHOLD,
+        "peak_displacement": max((r["displacement"] for r in receipts), default=None),
+        "receipt_ids": affected,
+        "limits": ["no_approval", "no_patch_execution", "no_baseline_reset", "no_ci8_change"],
+    }
+
+
 def replay(case, graph=None):
     """The input is an exported history. A replay cannot approve or execute a patch."""
     receipts = []
@@ -132,9 +146,11 @@ def replay(case, graph=None):
     except ValueError as error:
         status, reason = "HOLD", str(error)
     else:
-        drift = any(r["displacement"] >= 2 for r in receipts)
-        status, reason = ("REVIEW", "cumulative drift") if drift else ("CLOSED", "verified and recorded")
-    return {"status": status, "reason": reason, "receipts": receipts,
+        status, reason = "CLOSED", "verified and recorded"
+    advisory = _advisory(receipts)
+    if status != "HOLD" and advisory["signal"]:
+        status, reason = "REVIEW", "cumulative drift"
+    return {"status": status, "reason": reason, "receipts": receipts, "advisory": advisory,
             "binding": {k: case.get(k) for k in ("id", "run", "panel", "model", "policy")}
             if isinstance(case, dict) else {}, "synthetic": True, "authorizes_apply": False}
 
