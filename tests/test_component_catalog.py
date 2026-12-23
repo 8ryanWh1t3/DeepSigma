@@ -1,0 +1,96 @@
+"""Exercise catalog drift without changing the checked-in guide or any package."""
+import json
+import re
+from urllib.parse import unquote
+
+import pytest
+
+from tools import component_catalog as catalog
+
+
+@pytest.fixture
+def data():
+    return json.loads(catalog.CATALOG.read_text(encoding="utf-8"))
+
+
+def find(data, path):
+    return next(row for row in data["components"] if row["path"] == path)
+
+
+def test_current_guide_and_links(data):
+    catalog.sync("check")
+    rows = catalog.validate(data)
+    body = catalog.render(rows)
+    assert f"**{len(rows)} components.**" in body
+    assert body.count("| Component | Version |") == len(catalog.STATUSES)
+    for link in re.findall(r"\]\(([^)]+)\)", body):
+        target = (catalog.GUIDE.parent / unquote(link)).resolve()
+        assert target.is_relative_to(catalog.ROOT) and target.exists(), link
+
+
+def test_stale_or_missing_guide_requires_explicit_refresh(tmp_path, monkeypatch):
+    guide = tmp_path / "components.md"
+    monkeypatch.setattr(catalog, "GUIDE", guide)
+    with pytest.raises(ValueError, match="stale guide"):
+        catalog.sync("check")
+    assert not guide.exists()
+    guide.write_text("Old content", encoding="utf-8")
+    with pytest.raises(ValueError, match="stale guide"):
+        catalog.sync("check")
+    assert guide.read_text(encoding="utf-8") == "Old content"
+    catalog.sync("refresh")
+    first = guide.read_bytes()
+    catalog.sync("check")
+    catalog.sync("refresh")
+    assert guide.read_bytes() == first
+
+
+@pytest.mark.parametrize("path", [
+    "pyAltCog", "pyVSA", "public_demo", "WORKBENCH.html", "vinculum-pylib-v0.7.0",
+    "VINCULUM_FOLDING_ADDON_v0.1.0", "DOO_v0.3", "v82_VINCULUM.zip",
+])
+def test_missing_component(data, path):
+    data["components"].remove(find(data, path))
+    with pytest.raises(ValueError, match="Missing components"):
+        catalog.validate(data)
+
+
+@pytest.mark.parametrize("field", ["id", "path"])
+def test_unique_identity(data, field):
+    find(data, "pyDOGE")[field] = find(data, "pyAltCog")[field]
+    with pytest.raises(ValueError, match="duplicate component"):
+        catalog.validate(data)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("id", "Mixed Case"), ("version", ""), ("purpose", "  "), ("name", None),
+    ("layers", []), ("layers", ["Other"]), ("layers", ["Physics", "Physics"]),
+    ("status", "approved"), ("verification", "manual"), ("test_command", "other"),
+    ("path", "../outside"), ("path", "DOO/../pyAltCog"), ("path", "pyAltCog/"),
+    ("path", "pyaltcog"), ("path", "C:/outside"), ("notice", "https://example.org"),
+    ("notice", "pyAltCog"), ("notice", "missing-license.txt"),
+])
+def test_bad_metadata_and_paths(data, field, value):
+    find(data, "pyAltCog")[field] = value
+    with pytest.raises(ValueError):
+        catalog.validate(data)
+
+
+def test_required_field_and_schema(data):
+    row = find(data, "pyAltCog")
+    del row["notice"]
+    with pytest.raises(ValueError, match="fields"):
+        catalog.validate(data)
+    data["schema_version"] = True
+    with pytest.raises(ValueError, match="schema"):
+        catalog.validate(data)
+
+
+@pytest.mark.parametrize("path,field", [
+    ("pyAltCog", "version"), ("P2PC2", "license"), ("v82_VINCULUM.zip", "version"),
+    ("v82_VINCULUM.zip", "status"),
+])
+def test_disagreement_with_package_metadata(data, path, field):
+    find(data, path)[field] = "active" if field == "status" else "mismatch"
+    with pytest.raises(ValueError, match="mismatch"):
+        catalog.validate(data)

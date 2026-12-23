@@ -23,6 +23,16 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
+      - name: Check the component guide and diagram evidence
+        run: |
+          python tools/component_catalog.py check
+          python tools/diagrams.py check
+      - name: Parse Mermaid diagrams in public guides
+        run: |
+          checker=$(mktemp -d "$RUNNER_TEMP/mermaid.XXXXXXXX")
+          cp tools/check_mermaid.mjs "$checker/"
+          (cd "$checker" && npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund mermaid@11.17.2 jsdom@31.3.0)
+          node "$checker/check_mermaid.mjs"
       - name: Install test dependencies
         run: python -m pip install -r tools/requirements-test.txt
       - name: Check the public inventory

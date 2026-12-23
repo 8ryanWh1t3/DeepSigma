@@ -2,6 +2,10 @@
 
 [Home](../README.md) · [Starter status](../starter/README.md) · [Design status](design-status.md) · [Decision replay](decision-replay.md) · [Coherence Index](coherence.md) · [Public sync](../PUBLIC_SYNC.md)
 
+[Browse components by status](components.md) · [Explore the diagrams](diagrams.md) · [Compare case closure and release approval](evidence.md)
+
+The [machine-readable catalog](../components.json) separates each component's role from its verification status. It includes the versions used by the runner as dependencies and records where licensing terms are unspecified.
+
 ## Begin with a question
 
 | Question | Where to look | What to inspect |

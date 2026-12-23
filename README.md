@@ -4,7 +4,7 @@
 
 [Inspect a decision](#read-the-replay) · [Understand the 3×3](docs/decision-replay.md) · [Verify a build](#verify-a-checkout)
 
-[Repository map](docs/README.md) · [Design status](docs/design-status.md) · [Public sync](PUBLIC_SYNC.md)
+[Diagram guide](docs/diagrams.md) · [Component catalog](docs/components.md) · [Repository map](docs/README.md) · [Design status](docs/design-status.md) · [Public sync](PUBLIC_SYNC.md)
 
 ## Follow one decision
 
@@ -35,7 +35,7 @@ flowchart TD
 
 **[Starter distribution is paused](starter/README.md).** Windows flagged the earlier ZIP during verification. Do not download or run that archive while the alert is under review.
 
-The [synthetic case](public_demo/episode.json) shows why complete records alone cannot establish closure.
+Follow the [claim through independent verification](docs/evidence.md#what-closes-the-catalog-case) to see why a complete [event list](public_demo/episode.json) can still leave a case on hold.
 
 | Result | What changed? |
 |---|---|
@@ -51,6 +51,8 @@ Use Python 3.11 or newer and Node.js 22 or newer. Run these commands from the re
 
 ```sh
 python -m pip install -r tools/requirements-test.txt
+python tools/component_catalog.py check
+python tools/diagrams.py check
 python tools/public_sync.py check
 python tools/verify.py
 ```
