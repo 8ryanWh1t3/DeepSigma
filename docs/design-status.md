@@ -8,14 +8,14 @@ The implemented public reference remains **1.57**. The **1.58** review clarifies
 
 | Status | Scope | What you can check |
 |---|---|---|
-| Implemented | Synthetic decision replay and separate CI8 demonstration | [Run both commands](../README.md#run-the-replay) or inspect the [command tests](../tests/test_starter_cli.py). |
+| Implemented | Synthetic decision replay and separate CI8 demonstration | Inspect the [expected results](../README.md#read-the-replay) and [command tests](../tests/test_starter_cli.py). |
 | Advisory | The pyTONNETZ displacement rule illustrated in the replay | [Advisory tests](../tests/test_advisory.py) cover returns to baseline, missing observations, repeated sources and invalid authority. |
 | Deferred | Operational qualification | The demonstration uses declared inputs. A live decision requires separate authority and independent evidence. |
-| Private | Evaluation records | The [starter file list](../tools/starter.py) contains only public code, synthetic data, instructions and notices. [Archive tests](../tests/test_starter_archive.py) check the exact contents. |
+| Private | Evaluation records | The [example](../public_demo/episode.json) uses invented data. [Distribution remains paused](../starter/README.md). |
 
 ## How to interpret a warning
 
-Run `python -m public_demo --json` after [installation](../starter/README.md). In `cases.drift_return`, receipt `r` shows two differences from the original claim. The next receipt returns to the original values. The advisory preserves that earlier finding.
+In the [drift-and-return example](decision-replay.md#why-a-return-to-baseline-still-matters), receipt `r` shows two differences from the original claim. The next receipt returns to the original values. The advisory preserves that earlier finding.
 
 | Evidence in the replay | Advisory signal | Result |
 |---|---|---|

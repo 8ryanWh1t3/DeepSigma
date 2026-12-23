@@ -85,28 +85,8 @@ Both paths assume the remaining approval and verification checks pass. On the se
 
 This small example illustrates the pyTONNETZ drift rule. It uses the three fields in this fixture and has no dependency on a separate pyTONNETZ installation.
 
-## Try all three outcomes
+## Inspect all three outcomes
 
-After the [quick start](../README.md#run-the-replay), run `python -m public_demo` for all three cases. Add `--json` to see the [advisory fields](design-status.md) and the full receipt history. To inspect the changes in code, try this example from the repository root. Each call to `example()` loads a fresh copy of the fixture.
-
-```python
-from public_demo.replay import example, replay
-
-original = example()
-assert replay(original)["status"] == "CLOSED"
-
-unverified = example()
-del unverified["events"][6]["observed"]
-assert replay(unverified)["status"] == "HOLD"
-
-drift = example()
-drift["events"][2].update(intent="reindex", owner="curator", basis="ticket")
-drift["events"][3].update(intent="restore catalog", owner="curator", basis="inventory")
-result = replay(drift)
-assert result["status"] == "REVIEW"
-assert [r["displacement"] for r in result["receipts"][:4]] == [0, 1, 2, 0]
-assert all(replay(case)["authorizes_apply"] is False
-           for case in (original, unverified, drift))
-```
+The [command tests](../tests/test_starter_cli.py) show the three synthetic histories. [Advisory tests](../tests/test_advisory.py) show what happens when a drift warning coincides with missing independent evidence. Distribution of the starter is [paused](../starter/README.md).
 
 See the [regression tests](../tests/test_reconciliation.py) for conflicting acceptance, revoked authority and reused evidence. The [Coherence Index](coherence.md) uses a separate set of measurements across decisions.

@@ -26,8 +26,6 @@ flowchart TD
 
 ## A worked example
 
-After the [starter setup](../README.md#run-the-replay), run `python -m public_demo ci8` for both outcomes. Add `--json` to see the inputs, weights, normalized scores and reasons for withholding a total.
-
 The [synthetic test data](../tests/test_reconciliation.py) yields **84.5 out of 100**. The ceilings below illustrate a policy. A change in policy can change the result.
 
 | Dimension | Example measurement | Weight | Score | Contribution |
