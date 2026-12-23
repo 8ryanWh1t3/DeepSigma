@@ -35,6 +35,9 @@ Start with the decision. Follow its evidence to the result, then check how the s
 | Which lab report belongs in the comparison? | [Before intake](loan-pair.md#what-must-the-lab-correct-before-intake) | [Confirmation tests](../tests/test_loan_pair.py) |
 | Why do three four-minute openings fail? | [Two curators and one lamp](loan-pair.md#when-are-all-three-calendars-free) | [Joint opening](../public_demo/loan_pair.py) |
 | Will another funded minute help? | [Separate shortages](loan-pair.md#which-shortage-needs-attention) | [Escalation tests](../tests/test_loan_pair.py) |
+| Do the notes describe the same feature? | [One question](loan-reading.md#which-notes-answer-the-same-question) | [Shared terminology](../public_demo/loan_reading.py) |
+| Are two reports based on the same photo? | [Original observations](loan-reading.md#do-two-reports-provide-independent-support) | [Independence tests](../tests/test_loan_reading.py) |
+| Can a canceled request still reveal a disagreement? | [Courier at noon](loan-reading.md#what-if-the-courier-replies-at-noon) | [Cutoff tests](../tests/test_loan_reading.py) |
 | When is a score withheld? | [Eight dimensions](coherence.md#when-can-we-report-a-coherence-index) | [Scoring rules](../public_demo/ci8.py) |
 | Can a candidate advance with the same score after a source changes? | [Evidence and promotion](build-checks.md#when-does-a-score-need-refreshing) | [Scoring tests](../pyAltCog/tests/test_scoring.py) |
 | Can two terms with the same label be reused? | [Concept review](build-checks.md#when-can-a-term-be-reused) | [Vocabulary tests](../pyONTOLOGY/tests/test_pyontology.py) |

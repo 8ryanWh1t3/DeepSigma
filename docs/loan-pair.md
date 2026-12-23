@@ -102,3 +102,5 @@ flowchart TD
 | `revoked` | 4 | 11 | HOLD when Bea loses authority at noon |
 
 The last two scenarios keep the proposed reservation visible. A later event can block the result without rewriting the earlier plan. The replay assumes the supplied records and calendars are accurate. It sends no alerts, makes no external bookings and approves no loan.
+
+Next, [compare three descriptions of the bowl](loan-reading.md). The courier replies just as the review ends.

@@ -24,7 +24,7 @@ FILES = [
     "README.md", "WORKBENCH.html", "Deep_Sigma_NAT_LAB_SIM_v0_4_1.html",
     "components.json", "docs/components.md", "docs/evidence.md", "docs/build-checks.md", "docs/paired-checks.md",
     "docs/feasibility.md", "docs/loan-corrections.md", "docs/loan-intake.md", "docs/loan-queue.md",
-    "docs/loan-handoff.md", "docs/loan-sources.md", "docs/loan-windows.md", "docs/loan-pair.md",
+    "docs/loan-handoff.md", "docs/loan-sources.md", "docs/loan-windows.md", "docs/loan-pair.md", "docs/loan-reading.md",
     "pyONTOLOGY/docs/ARCHITECTURE.md", "pyONTOLOGY/CHANGELOG.md",
     "pyAltCog/CHANGELOG.md", "pyCONTRAST/CHANGELOG.md",
     "docs/diagrams.md", "docs/diagram-reviews.json", "tools/check_mermaid.mjs",
