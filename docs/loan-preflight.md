@@ -80,10 +80,12 @@ flowchart TD
     A["Count all staff minutes"] --> B{"Budget and preparation fit?"}
     B -->|No| H["Report the shortfall"]
     B -->|Yes| F{"Stock time fixed?"}
-    F -->|Yes| T["Block that minute for Ari"]
-    T --> J{"Four minutes together under the lamp?"}
+    F -->|Yes| T{"Ari free at that minute?"}
+    T -->|No| X["Hold for calendar changes"]
+    T -->|Yes| V["Reserve the stock minute"]
+    V --> J{"Four minutes together under the lamp?"}
     F -->|No| J
-    J -->|No| X["Hold for calendar changes"]
+    J -->|No| X
     J -->|Yes| K{"Stock covered outside the review?"}
     K -->|No| X
     K -->|Yes| G["Replay both reviews"]
@@ -92,12 +94,14 @@ flowchart TD
     classDef check fill:#34454C,stroke:#A2B0AD,color:#A7D4E4
     classDef flag fill:#D1B0A7,stroke:#34454C,color:#34454C
     classDef pass fill:#A2B0AD,stroke:#436752,color:#34454C
-    class A,T input
-    class B,F,J,K check
+    class A,V input
+    class B,F,T,J,K check
     class H,X flag
     class G pass
     linkStyle default stroke:#436752,stroke-width:2px
 ```
+
+In `stock_conflict`, Ari already has a booking from minute 7 to 8. The lamp is still free from 8 to 12. A fixed stock check at 7 would double-book Ari, so the desk holds the request before reserving the lamp.
 
 | Work | Staff minutes |
 |---|---:|

@@ -34,6 +34,14 @@ def test_moving_stock_work_protects_the_full_slot_without_a_price_cut():
     assert run(fixed=7) == run()
 
 
+def test_fixed_stock_conflict_stops_before_reserving_an_otherwise_free_lamp_slot():
+    row = example()["stock_conflict"]
+    assert row["status"] == "HOLD"
+    assert row["issues"] == {"stock": "stock check overlaps another booking"}
+    assert row["stock"] is row["replay"] is None
+    assert row["required_minutes"] == 14
+
+
 def test_both_curators_need_the_minute_before_submission():
     for who in ("Ari", "Bea"):
         for interval, held in [((4, 5), False), ((5, 6), True), ((6, 7), False)]:

@@ -121,6 +121,7 @@ def example():
     return {
         "fixed": run(fixed=9),
         "flexible": run(),
+        "stock_conflict": run(fixed=7, calendars={"Ari": [(7, 8)], "Bea": []}),
         "late_sketch": run(drawing=replace(sketch, received=6)),
         "known_revocation": run(packets=[replace(bowl, revocations=(Revocation(5, 12),)), tile]),
         "late_revocation": run(packets=[replace(bowl, revocations=(Revocation(12, 12),)), tile]),

@@ -112,7 +112,7 @@ def inventory():
     return {
         # Advance the implemented reference only after the relevant scope is accepted.
         "reference_design": "1.57",
-        "reviewed_design": "1.58",
+        "reviewed_design": "1.66",
         "starter_distribution": "paused",
         "design_review": {
             "implemented": ["synthetic_decision_replay", "independent_ci8_example"],

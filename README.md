@@ -4,7 +4,7 @@
 
 [Inspect a decision](#read-the-replay) · [Understand the 3×3](docs/decision-replay.md) · [Verify a build](#verify-a-checkout)
 
-[Diagram guide](docs/diagrams.md) · [Component catalog](docs/components.md) · [Repository map](docs/README.md) · [Design status](docs/design-status.md) · [Public sync](PUBLIC_SYNC.md)
+[Diagram guide](docs/diagrams.md) · [Component catalog](docs/components.md) · [Repository map](docs/README.md) · [Design review through 1.66](docs/design-status.md) · [Public sync](PUBLIC_SYNC.md)
 
 ## Follow one decision
 
