@@ -39,6 +39,12 @@ The public example uses invented roles, times and evidence references. Keep priv
 
 The [starter distribution](starter/README.md) is paused pending investigation. Keep the ZIP, download links and archive generation out of updates. Restoring distribution requires explicit maintainer clearance after review. A successful test run alone does not clear the hold.
 
+## Catalog and diagram review
+
+The [catalog](components.json) lists active components, references, candidates and historical builds. Update it when a component or its verification status changes. Run `python tools/component_catalog.py refresh` to regenerate the [guide](docs/components.md) and inspect the result.
+
+Run `python tools/diagrams.py check` before refreshing the public baseline. If a diagram or its evidence changed, follow the [diagram review steps](docs/diagrams.md#keep-the-drawings-current). GitHub Actions parses Mermaid separately. Confirm the rendered result on the proposed branch and again on main.
+
 ## Change checklist
 
 1. Compare the accepted design change with the public contract. Record the affected components and a reproducible test. Update the scope or reference design version in the inventory when applicable.

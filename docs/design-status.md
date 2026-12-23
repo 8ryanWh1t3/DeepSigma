@@ -13,6 +13,8 @@ The implemented public reference remains **1.57**. The **1.58** review clarifies
 | Deferred | Operational qualification | The demonstration uses declared inputs. A live decision requires separate authority and independent evidence. |
 | Private | Evaluation records | The [example](../public_demo/episode.json) uses invented data. [Distribution remains paused](../starter/README.md). |
 
+For the evidence required to close a decision or advance a release candidate, see [the two review paths](evidence.md).
+
 ## How to interpret a warning
 
 In the [drift-and-return example](decision-replay.md#why-a-return-to-baseline-still-matters), receipt `r` shows two differences from the original claim. The next receipt returns to the original values. The advisory preserves that earlier finding.

@@ -1,0 +1,109 @@
+"""Tie each public Mermaid drawing to the version of its supporting evidence."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+RECORD = ROOT / "docs/diagram-reviews.json"
+REPLAY = ("public_demo/replay.py", "public_demo/world.ttl", "public_demo/episode.json")
+DECISIONS = (*REPLAY, "tests/test_reconciliation.py", "tests/test_advisory.py")
+# One entry per drawing. Paths are relative to the public checkout.
+SOURCES = {
+    "README.md#follow-one-decision": REPLAY,
+    "docs/decision-replay.md#what-decides-the-result": DECISIONS,
+    "docs/decision-replay.md#why-a-return-to-baseline-still-matters": DECISIONS,
+    "docs/evidence.md#what-closes-the-catalog-case": DECISIONS,
+    "docs/evidence.md#what-would-lock-vinculum-082": (
+        "v82_ACCEPTANCE.md", "v82_RELEASE.json", "v82_VALIDATION.md"),
+    "docs/coherence.md#when-can-we-report-a-coherence-index": (
+        "public_demo/ci8.py", "tests/test_reconciliation.py"),
+    "docs/diagrams.md#what-the-test-runner-proves": (
+        "tools/verify.py", "OPENSHELL/prepare_core.py", "components.json",
+        "VINCULUM_FOLDING_ADDON_v0.1.0/tests/test_host_integration.py"),
+    "PUBLIC_SYNC.md#how-an-update-reaches-main": (
+        ".github/workflows/verify.yml", "tools/public_sync.py", "tests/test_distribution_hold.py"),
+}
+
+
+def slug(title):
+    return re.sub(r"[^\w -]", "", title.strip().lower()).replace(" ", "-")
+
+
+def drawings(name, text):
+    heading, fence, block = "", None, []
+    for line_no, line in enumerate(text.splitlines(), 1):
+        if fence is not None:
+            if line.strip() == fence:
+                if block:
+                    key = f"{name}#{heading}"
+                    if not heading or not any(s.strip() for s in block[1:]):
+                        raise ValueError(f"Missing heading or empty Mermaid at {name}:{line_no}")
+                    yield key, "\n".join(block[1:])
+                fence, block = None, []
+            elif block:
+                block.append(line)
+            continue
+        start = re.match(r"^ {0,3}([\x60]{3,}|~{3,})\s*(.*)$", line)
+        if start:
+            fence = start[1]
+            if start[2].strip().lower() == "mermaid":
+                block = ["mermaid"]
+        elif re.match(r"^#{1,6} ", line):
+            heading = slug(line.lstrip("# "))
+    if fence and block:
+        raise ValueError(f"Unclosed Mermaid in {name}")
+
+
+def signature(block, evidence, root=ROOT):
+    digest = hashlib.sha256(block.encode("utf-8"))
+    for name in sorted(evidence):
+        text = (root / name).read_text(encoding="utf-8")
+        digest.update(b"\0" + name.encode("utf-8") + b"\0" + text.encode("utf-8"))
+    return digest.hexdigest()
+
+
+def current():
+    found = {}
+    index = (ROOT / "docs/diagrams.md").read_text(encoding="utf-8")
+    for page in (ROOT / "README.md", ROOT / "PUBLIC_SYNC.md", *sorted((ROOT / "docs").rglob("*.md"))):
+        name = page.relative_to(ROOT).as_posix()
+        for key, block in drawings(name, page.read_text(encoding="utf-8")):
+            if key in found or key not in SOURCES:
+                raise ValueError(f"Duplicate or unregistered diagram: {key}")
+            target = key.removeprefix("docs/") if name.startswith("docs/") else "../" + key
+            if name == "docs/diagrams.md":
+                target = "#" + key.split("#", 1)[1]
+            if f"]({target})" not in index:
+                raise ValueError(f"Missing from diagram guide: {key}")
+            found[key] = signature(block, SOURCES[key])
+    missing = SOURCES.keys() - found.keys()
+    if missing:
+        raise ValueError(f"Missing diagrams: {sorted(missing)}")
+    return found
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_subparsers(dest="action", required=True)
+    modes.add_parser("check")
+    modes.add_parser("review").add_argument("id", choices=SOURCES)
+    args = parser.parse_args()
+    live = current()
+    saved = json.loads(RECORD.read_text(encoding="utf-8")) if RECORD.exists() else {}
+    if args.action == "review":
+        saved[args.id] = live[args.id]
+        RECORD.write_text(json.dumps(saved, indent=2, sort_keys=True) + "\n",
+                          encoding="utf-8", newline="\n")
+        print("Recorded review:", args.id)
+        return
+    changed = [k for k in sorted(saved.keys() | live.keys()) if saved.get(k) != live.get(k)]
+    if changed:
+        raise SystemExit("Diagram review required:\n" + "\n".join(changed))
+    print(f"Verified {len(live)} diagrams against their reviewed inputs.")
+
+
+if __name__ == "__main__":
+    main()
+

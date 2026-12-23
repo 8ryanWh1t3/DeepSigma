@@ -3,20 +3,44 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
+import re
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "public-baseline.json"
+LIDDELL = "WK38 LIDDELL LENS/DEEP_SIGMA_Liddell_Lens_v1_0_0"
 # Explicitly bound the public surface. Newly approved modules require a review of this list.
 COMPONENTS = {
+    "P2PC2": ["src/deep_sigma_p2pc2", "tests"],
     "pyAltCog": ["src/pyaltcog", "tests"],
     "pyCONTRAST": ["src/deepsigma_contrast", "tests"],
     "pyDOGE": ["src/pydoge", "tests"],
     "pyONTOLOGY": ["pyontology", "tests"],
     "OPENSHELL": ["src/core/openshell", "tests"],
+    "VINCULUM_FOLDING_ADDON_v0.1.0": ["src/vinculum_folding", "tests"],
+    "vinculum-pylib-v0.7.0": ["src/vinculum", "tests"],
 }
 FILES = [
     "README.md", "WORKBENCH.html", "Deep_Sigma_NAT_LAB_SIM_v0_4_1.html",
+    "components.json", "docs/components.md", "docs/evidence.md",
+    "docs/diagrams.md", "docs/diagram-reviews.json", "tools/check_mermaid.mjs",
+    "tools/diagrams.py", "tests/test_diagrams.py",
+    "tools/component_catalog.py", "tests/test_component_catalog.py",
+    "P2PC2/PACKAGE_SCOPE.txt", "VINCULUM_FOLDING_ADDON_v0.1.0/NOTICE.md",
+    "pyAltCog/LICENSE", "pyCONTRAST/LICENSE", "pyDOGE/LICENSE", "pyONTOLOGY/LICENSE",
+    "pyDOGE/examples/agency.json",
+    "pyONTOLOGY/examples/manifests/coherence_ops_v2.module.json",
+    "pyONTOLOGY/examples/manifests/coherence_ops_lenses_v2.1.module.json",
+    "pyONTOLOGY/examples/ontologies/coherence_ops_v2.ttl",
+    "pyONTOLOGY/examples/ontologies/coherence_ops_lenses_v2.1.ttl",
+    "vinculum-pylib-v0.7.0/examples/bakery_pipeline.json",
+    "vinculum-pylib-v0.7.0/examples/coverage_pipeline.json",
+    "vinculum-pylib-v0.7.0/examples/cross_order_pipeline.json",
+    "vinculum-pylib-v0.7.0/examples/cross_order_scenario.json",
+    f"{LIDDELL}/README.md", f"{LIDDELL}/CONTRACT.md",
+    f"{LIDDELL}/index.html", f"{LIDDELL}/css/style.css",
+    f"{LIDDELL}/examples/benefit.json", f"{LIDDELL}/examples/incomplete.json",
+    f"{LIDDELL}/examples/overhead.json",
     "OPENSHELL/src/core/scoring.py", "OPENSHELL/prepare_core.py", "OPENSHELL/setup.py",
     "OPENSHELL/dist/deepsigma-2.1.2-py3-none-any.whl", "OPENSHELL/MANIFEST.in",
     "OPENSHELL/docs/architecture/openshell_integration.md", "OPENSHELL/LICENSE",
@@ -26,6 +50,17 @@ FILES = [
     "docs/README.md", "docs/decision-replay.md", "docs/coherence.md", "docs/design-status.md",
     "starter/README.md", "starter/NOTICE.md", "starter/requirements.txt",
 ]
+
+
+def liddell_version():
+    # This standalone tool declares its version in both engines, without a pyproject.
+    version = LIDDELL.rsplit("_v", 1)[1].replace("_", ".")
+    for filename in ("python/liddell_lens.py", "js/engine.js", "js/cli.js"):
+        header = (ROOT / LIDDELL / filename).read_text(encoding="utf-8").splitlines()[:3]
+        found = re.search(r"DEEP SIGMA Liddell Lens (\d+\.\d+\.\d+)\b", "\n".join(header))
+        if not found or found[1] != version:
+            raise ValueError(f"Liddell Lens version mismatch in {filename}")
+    return version
 
 
 def digest(path):
@@ -38,6 +73,7 @@ def digest(path):
 def inventory():
     files = {ROOT / name for name in FILES}
     folders = [ROOT / "public_demo", ROOT / "tests"]
+    folders.extend(ROOT / LIDDELL / name for name in ("python", "js", "tests"))
     versions = {}
     for folder, sources in COMPONENTS.items():
         project = ROOT / folder
@@ -49,11 +85,15 @@ def inventory():
     for folder in folders:
         if not folder.is_dir():
             raise ValueError(f"Missing directory {folder.name}")
-        files.update(f for f in folder.rglob("*") if f.suffix in {".py", ".json", ".ttl", ".cjs"}
-                     and not any(p.startswith(".") or p == "__pycache__" for p in f.relative_to(folder).parts))
+        files.update(f for f in folder.rglob("*")
+                     if (f.suffix in {".py", ".json", ".ttl", ".cjs", ".js"} or f.name == "py.typed")
+                     and not any(p.startswith(".") or p.endswith(".egg-info")
+                                 or p in {"__pycache__", "build", "dist", "node_modules", "wheelhouse"}
+                                 for p in f.relative_to(folder).parts))
     for f in files:
-        if f.is_symlink() or not f.resolve().is_relative_to(ROOT):
+        if f.is_symlink() or not f.is_file() or not f.resolve().is_relative_to(ROOT):
             raise ValueError("Expected regular public files inside the checkout")
+    versions["liddell-lens"] = liddell_version()
     release = json.loads((ROOT / "v82_RELEASE.json").read_text(encoding="utf-8"))
     return {
         # Advance the implemented reference only after the relevant scope is accepted.
@@ -67,7 +107,7 @@ def inventory():
             "private": ["evaluation_records"],
             "evidence": "docs/design-status.md",
         },
-        "scope": "Public decision components, synthetic replay, CI8 and VINCULUM candidate",
+        "scope": "Public catalog and diagrams, runner dependencies, synthetic replay, CI8 and VINCULUM candidate",
         "source_versions": versions,
         "vinculum": {"version": release["version"], "status": release["release_status"]},
         "sha256": {p.relative_to(ROOT).as_posix(): digest(p) for p in sorted(files)},

@@ -5,9 +5,12 @@ from urllib.parse import unquote, urlsplit
 
 import pytest
 
+from tools.diagrams import slug
+
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ["README.md", "PUBLIC_SYNC.md", "docs/README.md",
          "docs/decision-replay.md", "docs/coherence.md", "docs/design-status.md",
+         "docs/components.md", "docs/diagrams.md", "docs/evidence.md",
          "starter/README.md", "starter/NOTICE.md"]
 
 
@@ -24,9 +27,8 @@ def test_guide_links(name):
         target = (page.parent / unquote(url.path)).resolve() if url.path else page
         assert target.is_relative_to(ROOT) and target.exists(), link
         if url.fragment:
-            # Guide links use unique alphanumeric headings separated by spaces.
             headings = re.findall(r"^#+ (.+)$", target.read_text(encoding="utf-8"), re.M)
             assert unquote(url.fragment) in {
-                heading.lower().replace(" ", "-") for heading in headings
+                slug(heading) for heading in headings
             }, link
 
