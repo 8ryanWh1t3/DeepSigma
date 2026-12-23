@@ -2,9 +2,22 @@
 
 [Home](../README.md) · [Replay](decision-replay.md) · [Coherence Index](coherence.md) · [Public baseline](../public-baseline.json)
 
+## What did the 1.66 review cover?
+
+The public comparison now covers design **1.66**. The implemented reference remains **1.57**. This review checks how the fictional museum examples handle evidence and time. The scoring formula, release status and decision authority are unchanged.
+
+| Question | Public example | What the tests establish |
+|---|---|---|
+| Which report is current? | [Source corrections](loan-sources.md) | [Source checks](../tests/test_loan_sources.py) require independent confirmation of the corrected report. |
+| Can two curators share the lamp? | [Joint review](loan-pair.md) | [Calendar checks](../tests/test_loan_pair.py) distinguish a shared opening from a staff budget. |
+| What if a canceled request returns conflicting evidence? | [Reading the notes](loan-reading.md) | [Receipt checks](../tests/test_loan_reading.py) retain an objection received at completion. |
+| Can work move without reducing its cost? | [Before submission](loan-preflight.md) | [Preflight checks](../tests/test_loan_preflight.py) keep the stock check and charge the same staff time even on hold. |
+
+A matching replay shows that the recorded inputs reproduce the result. A claim of faster decisions needs a [paired comparison](paired-checks.md) with the same workload, cutoffs and staff budget. Operational use still requires separate review.
+
 ## What changed in the 1.58 review?
 
-The implemented public reference remains **1.57**. The **1.58** review clarifies how a drift warning affects a decision. The example now shows which receipts triggered the warning, including when verification failed. The scoring formula and the role of human authority stay the same.
+The **1.58** review clarifies how a drift warning affects a decision. The example now shows which receipts triggered the warning, including when verification failed. The scoring formula and the role of human authority stay the same.
 
 | Status | Scope | What you can check |
 |---|---|---|

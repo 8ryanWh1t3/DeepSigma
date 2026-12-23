@@ -18,6 +18,7 @@ SUBMISSION = (*HANDOFF, "public_demo/loan_sources.py", "tests/test_loan_sources.
 WINDOWS = (*SUBMISSION, "public_demo/loan_windows.py", "tests/test_loan_windows.py")
 PAIR = (*SUBMISSION, "public_demo/loan_pair.py", "tests/test_loan_pair.py")
 READING = (*PAIR, "public_demo/loan_reading.py", "tests/test_loan_reading.py")
+PREFLIGHT = (*READING, "public_demo/loan_preflight.py", "tests/test_loan_preflight.py")
 # One entry per drawing. Paths are relative to the public checkout.
 SOURCES = {
     "README.md#follow-one-decision": REPLAY,
@@ -52,6 +53,9 @@ SOURCES = {
     "docs/loan-reading.md#which-notes-answer-the-same-question": READING,
     "docs/loan-reading.md#do-two-reports-provide-independent-support": READING,
     "docs/loan-reading.md#what-if-the-courier-replies-at-noon": READING,
+    "docs/loan-preflight.md#which-notes-arrived-before-submission": PREFLIGHT,
+    "docs/loan-preflight.md#how-long-must-authority-last": PREFLIGHT,
+    "docs/loan-preflight.md#where-does-the-stock-check-fit": PREFLIGHT,
     "docs/evidence.md#what-closes-the-catalog-case": DECISIONS,
     "docs/evidence.md#what-would-lock-vinculum-082": (
         "v82_ACCEPTANCE.md", "v82_RELEASE.json", "v82_VALIDATION.md"),

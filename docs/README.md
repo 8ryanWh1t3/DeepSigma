@@ -20,6 +20,7 @@ The [machine-readable catalog](../components.json) separates each component's ro
 | Can Ari finish the bowl review by noon? | [Last opening](loan-windows.md) | A corrected source, a fixed booking and separate calendar and staff limits |
 | Can two glazes be compared under one lamp? | [Joint review](loan-pair.md) | One confirmed correction, three calendars and a shared staff budget |
 | Can a canceled request still reveal a crack? | [Syntopical reading](loan-reading.md) | A common question, independent observations and a disputed conclusion |
+| Can Ari save the last four minutes? | [Before submission](loan-preflight.md) | Early comparison, grant coverage and a flexible stock check |
 | What actually happened? | [Episode](../public_demo/episode.json) | Eight ordered records, times and source families |
 | Did a small change accumulate into drift? | [Replay](../public_demo/replay.py) | Each receipt's distance from the previous and original states |
 | Can we report a score? | [CI8](../public_demo/ci8.py) | Coverage, shared scope and evidence for all eight dimensions |

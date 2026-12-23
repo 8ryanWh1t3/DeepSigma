@@ -1,5 +1,6 @@
 """Check the public guide's local destinations, including heading fragments."""
 from pathlib import Path
+import json
 import re
 from urllib.parse import unquote, urlsplit
 
@@ -13,7 +14,8 @@ PAGES = ["README.md", "PUBLIC_SYNC.md", "docs/README.md",
          "docs/components.md", "docs/diagrams.md", "docs/evidence.md", "docs/build-checks.md",
          "docs/paired-checks.md", "docs/feasibility.md", "docs/loan-corrections.md",
          "docs/loan-intake.md", "docs/loan-queue.md", "docs/loan-handoff.md",
-         "docs/loan-sources.md", "docs/loan-windows.md", "docs/loan-pair.md", "docs/loan-reading.md", "pyONTOLOGY/docs/ARCHITECTURE.md",
+         "docs/loan-sources.md", "docs/loan-windows.md", "docs/loan-pair.md", "docs/loan-reading.md",
+         "docs/loan-preflight.md", "pyONTOLOGY/docs/ARCHITECTURE.md",
          "starter/README.md", "starter/NOTICE.md"]
 
 
@@ -35,3 +37,11 @@ def test_guide_links(name):
                 slug(heading) for heading in headings
             }, link
 
+
+
+def test_design_comparison_keeps_implementation_and_review_distinct():
+    manifest = json.loads((ROOT / "public-baseline.json").read_text(encoding="utf-8"))
+    status = (ROOT / manifest["design_review"]["evidence"]).read_text(encoding="utf-8")
+    assert f"comparison now covers design **{manifest['reviewed_design']}**" in status
+    assert f"implemented reference remains **{manifest['reference_design']}**" in status
+    assert "operational_qualification" in manifest["design_review"]["deferred"]

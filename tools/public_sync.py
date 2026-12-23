@@ -25,6 +25,7 @@ FILES = [
     "components.json", "docs/components.md", "docs/evidence.md", "docs/build-checks.md", "docs/paired-checks.md",
     "docs/feasibility.md", "docs/loan-corrections.md", "docs/loan-intake.md", "docs/loan-queue.md",
     "docs/loan-handoff.md", "docs/loan-sources.md", "docs/loan-windows.md", "docs/loan-pair.md", "docs/loan-reading.md",
+    "docs/loan-preflight.md",
     "pyONTOLOGY/docs/ARCHITECTURE.md", "pyONTOLOGY/CHANGELOG.md",
     "pyAltCog/CHANGELOG.md", "pyCONTRAST/CHANGELOG.md",
     "docs/diagrams.md", "docs/diagram-reviews.json", "tools/check_mermaid.mjs",
@@ -111,7 +112,7 @@ def inventory():
     return {
         # Advance the implemented reference only after the relevant scope is accepted.
         "reference_design": "1.57",
-        "reviewed_design": "1.58",
+        "reviewed_design": "1.66",
         "starter_distribution": "paused",
         "design_review": {
             "implemented": ["synthetic_decision_replay", "independent_ci8_example"],

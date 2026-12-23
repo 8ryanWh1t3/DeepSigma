@@ -4,7 +4,7 @@
 
 [Inspect a decision](#read-the-replay) · [Understand the 3×3](docs/decision-replay.md) · [Verify a build](#verify-a-checkout)
 
-[Diagram guide](docs/diagrams.md) · [Component catalog](docs/components.md) · [Repository map](docs/README.md) · [Design status](docs/design-status.md) · [Public sync](PUBLIC_SYNC.md)
+[Diagram guide](docs/diagrams.md) · [Component catalog](docs/components.md) · [Repository map](docs/README.md) · [Design review through 1.66](docs/design-status.md) · [Public sync](PUBLIC_SYNC.md)
 
 ## Follow one decision
 
@@ -53,7 +53,7 @@ The [advisory](docs/design-status.md) can prompt a review. It cannot authorize a
 
 **Can four free minutes still be too short?** Move the vase booking and watch [Ari’s last opening](docs/loan-windows.md) split in two. The bowl still needs four consecutive minutes. Then [compare two glazes under one lamp](docs/loan-pair.md) and see why both curators need the same four minutes.
 
-**Can a canceled request still change the decision?** In a [syntopical reading of three museum notes](docs/loan-reading.md), the courier reports a split in the bowl’s rim as the review ends. Compare the source words and receipt times.
+**Can a canceled request still change the decision?** In a [syntopical reading of three museum notes](docs/loan-reading.md), the courier reports a split in the bowl’s rim as the review ends. Compare the source words and receipt times. Then [move the checks ahead of submission](docs/loan-preflight.md) and see how Ari protects the only four minutes left under the lamp.
 
 ## Verify a checkout
 
