@@ -1,4 +1,4 @@
-# Deep Sigma Contrast v0.1.1
+# Deep Sigma Contrast v0.1.2
 
 **Learn the difference that changes the outcome.**
 
@@ -138,10 +138,13 @@ deepsigma_contrast/
     └── resonator.py   # semantic findings / gaps / contradictions
 ```
 
-## Interpreting v0.1.1 results
+## Interpreting v0.1.2 results
 
-- A pair is `UNLABELED` when either episode lacks an observed outcome status.
+- Pairing and comparison both trim outer whitespace from case-sensitive status codes. `" OK "` and `"OK"` agree. The original episode keeps the supplied text.
+- A blank or absent status leaves a pair `UNLABELED`. Gaining or losing a status produces `OUTCOME_ADDED` or `OUTCOME_MISSING`. Metrics and summaries can still differ when a status is blank.
+- A change of URI under one evidence ID produces `EVIDENCE_URI_CHANGED`. The delta retains both URI values, including a missing value. The engine compares references without fetching their contents.
+- Comparison raises `ValueError` for duplicate evidence IDs or duplicate assumption IDs within one episode. Reusing an ID across episodes allows the engine to compare the corresponding records.
 - `OUTCOME_METRIC_MISSING` and `OUTCOME_METRIC_ADDED` flag changes in measurement coverage. Value comparisons use only the metrics shared by both episodes.
 - If no difference reaches the materiality threshold, the default CERPA handoff records `NO_PROPOSAL`. An explicit proposal still requires human authority.
 
-**Archive.** `BUILD_REPORT.md` records the v0.1.0 source tests. Run `python -B -m unittest discover -s tests` after installing the current source to verify v0.1.1.
+**Archive.** `BUILD_REPORT.md` records the v0.1.0 source tests. Run `python -B -m unittest discover -s tests` after installing the current source to verify v0.1.2.

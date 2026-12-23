@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Sequence, TypeVar
 
 from .models import (
     Assumption,
@@ -9,8 +9,10 @@ from .models import (
     Delta,
     DiscriminatingFactor,
     Episode,
+    EvidenceRef,
 )
 from .scorer import (
+    _outcome_status,
     contrast_confidence,
     lexical_episode_similarity,
     metric_distance,
@@ -24,8 +26,17 @@ def _materiality_for_confidence_change(prior: float, current: float) -> float:
     return min(1.0, abs(prior - current))
 
 
-def _assumption_index(episode: Episode) -> dict[str, Assumption]:
-    return {a.id: a for a in episode.assumptions}
+_Record = TypeVar("_Record", Assumption, EvidenceRef)
+
+
+def _index(records: Sequence[_Record], kind: str) -> dict[str, _Record]:
+    """One record per ID per episode. A repeated ID would hide an earlier value."""
+    index = {}
+    for record in records:
+        if record.id in index:
+            raise ValueError(f"Duplicate {kind} ID in one episode: {record.id!r}")
+        index[record.id] = record
+    return index
 
 
 def _delta(kind: str, key: str, prior: Any, current: Any, materiality: float, rationale: str) -> Delta:
@@ -79,8 +90,8 @@ class ContrastEngine:
         )
 
     def _compare_assumptions(self, prior: Episode, current: Episode) -> list[Delta]:
-        before = _assumption_index(prior)
-        after = _assumption_index(current)
+        before = _index(prior.assumptions, "assumption")
+        after = _index(current.assumptions, "assumption")
         deltas: list[Delta] = []
         for key in sorted(before.keys() | after.keys()):
             p, c = before.get(key), after.get(key)
@@ -126,23 +137,26 @@ class ContrastEngine:
         return deltas
 
     def _compare_outcomes(self, prior: Episode, current: Episode) -> list[Delta]:
-        if prior.outcome is None and current.outcome is None:
-            return []
-        if prior.outcome is None:
-            return [_delta("OUTCOME_ADDED", "outcome", None, current.outcome.status, 0.70,
-                           "The current episode contains an observed outcome.")]
-        if current.outcome is None:
-            return [_delta("OUTCOME_MISSING", "outcome", prior.outcome.status, None, 0.85,
-                           "The prior episode has an outcome but the current episode does not.")]
-
+        previous, observed = _outcome_status(prior), _outcome_status(current)
         deltas: list[Delta] = []
-        if prior.outcome.status != current.outcome.status:
+        if previous is None and observed is not None:
+            deltas.append(_delta("OUTCOME_ADDED", "outcome", None, observed, 0.70,
+                                 "The current episode contains an observed outcome."))
+        elif observed is None and previous is not None:
+            deltas.append(_delta("OUTCOME_MISSING", "outcome", previous, None, 0.85,
+                                 "The current episode lacks a previously observed status."))
+        elif previous != observed:
             deltas.append(_delta(
                 "OUTCOME_STATUS_CHANGED", "status",
-                prior.outcome.status, current.outcome.status, 1.0,
+                previous, observed, 1.0,
                 "The observed outcome class changed."
             ))
-        before, after = prior.outcome.metrics, current.outcome.metrics
+        # A whole outcome appearing or disappearing is a single existing signal.
+        if deltas and (prior.outcome is None or current.outcome is None):
+            return deltas
+        # A blank status can still be accompanied by measurements or a narrative.
+        before = prior.outcome.metrics if prior.outcome else {}
+        after = current.outcome.metrics if current.outcome else {}
         for key in sorted(before.keys() - after.keys()):
             deltas.append(_delta(
                 "OUTCOME_METRIC_MISSING", key, before[key], None, 0.85,
@@ -158,20 +172,22 @@ class ContrastEngine:
         if distance > 0:
             deltas.append(_delta(
                 "OUTCOME_METRICS_CHANGED", "metrics",
-                dict(prior.outcome.metrics), dict(current.outcome.metrics), distance,
+                dict(before), dict(after), distance,
                 "Outcome measurements changed."
             ))
-        if normalize_text(prior.outcome.summary) != normalize_text(current.outcome.summary):
+        old_text = prior.outcome.summary if prior.outcome else ""
+        new_text = current.outcome.summary if current.outcome else ""
+        if normalize_text(old_text) != normalize_text(new_text):
             deltas.append(_delta(
                 "OUTCOME_SUMMARY_CHANGED", "summary",
-                prior.outcome.summary, current.outcome.summary, 0.40,
+                old_text, new_text, 0.40,
                 "The outcome narrative changed."
             ))
         return deltas
 
     def _compare_evidence(self, prior: Episode, current: Episode) -> list[Delta]:
-        p = {e.id: e for e in prior.evidence}
-        c = {e.id: e for e in current.evidence}
+        p = _index(prior.evidence, "evidence")
+        c = _index(current.evidence, "evidence")
         deltas: list[Delta] = []
         for key in sorted(p.keys() | c.keys()):
             before, after = p.get(key), c.get(key)
@@ -186,6 +202,11 @@ class ContrastEngine:
                     "Previously available evidence is absent."
                 ))
             else:
+                if before.uri != after.uri:
+                    deltas.append(_delta(
+                        "EVIDENCE_URI_CHANGED", key, before.uri, after.uri, 0.85,
+                        "The same evidence ID refers to a different source URI."
+                    ))
                 if before.supports != after.supports:
                     deltas.append(_delta(
                         "EVIDENCE_STANCE_CHANGED", key, before.supports, after.supports, 0.95,

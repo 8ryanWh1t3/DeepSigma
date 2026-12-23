@@ -15,6 +15,15 @@ def normalize_text(value: str) -> str:
     return " ".join(_WORD_RE.findall(value.lower()))
 
 
+def _outcome_status(episode: Episode) -> str | None:
+    """Compare case-sensitive status codes without padding. Preserve the input."""
+    if episode.outcome is None or episode.outcome.status is None:
+        return None
+    if not isinstance(episode.outcome.status, str):
+        raise ValueError("Outcome status must be a string or null.")
+    return episode.outcome.status.strip() or None
+
+
 def tokens(value: str) -> set[str]:
     return set(normalize_text(value).split())
 
@@ -60,7 +69,7 @@ def structural_episode_similarity(a: Episode, b: Episode) -> float:
     scores.append(jaccard(a.entities, b.entities))
     scores.append(jaccard((x.id for x in a.assumptions), (x.id for x in b.assumptions)))
     scores.append(jaccard(a.metadata.keys(), b.metadata.keys()))
-    scores.append(1.0 if bool(a.outcome) == bool(b.outcome) else 0.0)
+    scores.append(1.0 if bool(_outcome_status(a)) == bool(_outcome_status(b)) else 0.0)
     return sum(scores) / len(scores)
 
 
@@ -74,7 +83,7 @@ def completeness(episode: Episode) -> float:
         bool(episode.decision),
         bool(episode.rationale),
         bool(episode.assumptions),
-        bool(episode.outcome),
+        bool(_outcome_status(episode)),
         bool(episode.evidence),
         bool(episode.tags),
         bool(episode.entities),

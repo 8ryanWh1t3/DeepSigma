@@ -210,7 +210,7 @@ class AltCogEngine:
             event_type="ALTERNATIVE_SCORED",
             occurred_at=_now(),
             subject_id=candidate.id,
-            payload={"total": candidate.score.total},
+            payload={"total": candidate.score.total, "input_sha256": candidate.score.input_sha256},
         )
         return candidate
 
@@ -228,7 +228,7 @@ class AltCogEngine:
                 event_type=DiscoveryEvent.E17_CANDIDATE_PROMOTED_OPERATIONAL.value,
                 occurred_at=_now(),
                 subject_id=candidate.id,
-                payload={"score": candidate.score.total if candidate.score else None},
+                payload={"score": candidate.score.total, "input_sha256": candidate.score.input_sha256},
             )
         candidate.metadata.pop("promotion_blockers", None)
         return candidate

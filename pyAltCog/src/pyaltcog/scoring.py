@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Tuple
+from unicodedata import normalize
 
-from .models import AltCogCandidatePacket, CandidateScore
+from .ids import stable_hash
+from .models import AltCogCandidatePacket, CandidateScore, Prediction
 
 
 @dataclass(frozen=True)
@@ -28,6 +30,36 @@ def _clamp(v: float) -> float:
     return max(0.0, min(1.0, float(v)))
 
 
+def _discriminates(prediction: Prediction) -> bool:
+    def normalized(value: str) -> str:
+        return " ".join(normalize("NFKC", value).casefold().split())
+
+    dominant = normalized(prediction.dominant_expected)
+    alternative = normalized(prediction.alternative_expected)
+    return bool(prediction.variable.strip() and dominant and alternative and dominant != alternative)
+
+
+def _input_sha256(candidate: AltCogCandidatePacket) -> str:
+    # Bind the assessment to its inputs, excluding mutable workflow outputs such
+    # as the maturity transition and promotion_blockers added by the engine.
+    return stable_hash({
+        "id": candidate.id,
+        "stream_id": candidate.stream_id,
+        "cluster_id": candidate.cluster_id,
+        "dominant_model": candidate.dominant_model,
+        "hypothesis": candidate.hypothesis,
+        "kind": candidate.kind,
+        "signal_ids": candidate.signal_ids,
+        "evidence": candidate.evidence,
+        "predictions": candidate.predictions,
+        "falsification_conditions": candidate.falsification_conditions,
+        "mission_relevance": float(candidate.mission_relevance),
+        "contradiction_resilience": float(candidate.metadata.get("contradiction_resilience", 0.5)),
+        "owner": candidate.owner,
+        "revisit_trigger": candidate.revisit_trigger,
+    })
+
+
 def score_candidate(candidate: AltCogCandidatePacket) -> CandidateScore:
     if candidate.evidence:
         weighted = [e.confidence for e in candidate.evidence if e.supports_alternative]
@@ -35,11 +67,7 @@ def score_candidate(candidate: AltCogCandidatePacket) -> CandidateScore:
     else:
         evidence = 0.0
 
-    distinct_prediction = 1.0 if any(
-        p.dominant_expected.strip() and p.alternative_expected.strip()
-        and p.dominant_expected.strip().lower() != p.alternative_expected.strip().lower()
-        for p in candidate.predictions
-    ) else 0.0
+    distinct_prediction = float(any(map(_discriminates, candidate.predictions)))
 
     falsifiability = 1.0 if candidate.falsification_conditions else 0.0
     mission_relevance = _clamp(candidate.mission_relevance)
@@ -58,7 +86,8 @@ def score_candidate(candidate: AltCogCandidatePacket) -> CandidateScore:
     }
     total = sum(parts[k] * _WEIGHTS[k] for k in parts)
     rationale = [f"{k}={parts[k]:.2f} × {_WEIGHTS[k]:.2f}" for k in parts]
-    return CandidateScore(total=round(total, 6), rationale=rationale, **parts)
+    return CandidateScore(total=round(total, 6), rationale=rationale,
+                          input_sha256=_input_sha256(candidate), **parts)
 
 
 def operational_readiness(
@@ -72,7 +101,7 @@ def operational_readiness(
         reasons.append("no supporting signals")
     if not candidate.predictions:
         reasons.append("no distinct prediction")
-    elif not any(p.dominant_expected != p.alternative_expected for p in candidate.predictions):
+    elif not any(map(_discriminates, candidate.predictions)):
         reasons.append("prediction does not discriminate")
     if not candidate.falsification_conditions:
         reasons.append("falsification condition missing")

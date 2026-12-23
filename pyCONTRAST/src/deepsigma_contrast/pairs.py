@@ -5,7 +5,7 @@ from itertools import combinations
 from typing import Iterable
 
 from .models import Episode
-from .scorer import lexical_episode_similarity, structural_episode_similarity, weighted_similarity
+from .scorer import _outcome_status, lexical_episode_similarity, structural_episode_similarity, weighted_similarity
 
 
 @dataclass(frozen=True)
@@ -15,12 +15,6 @@ class EpisodePair:
     relation: str
     similarity: float
     rationale: str
-
-
-def _outcome_status(e: Episode) -> str | None:
-    if e.outcome is None or not e.outcome.status:
-        return None
-    return e.outcome.status.strip() or None
 
 
 def generate_pairs(

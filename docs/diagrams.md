@@ -11,40 +11,43 @@ Start with the decision. Follow its evidence to the result, then check how the s
 | What makes a case stay open? | [HOLD, REVIEW or CLOSED](decision-replay.md#what-decides-the-result) | [Decision tests](../tests/test_reconciliation.py) |
 | Why can a restored state still need review? | [Cumulative drift](decision-replay.md#why-a-return-to-baseline-still-matters) | [Advisory tests](../tests/test_advisory.py) |
 | When is a score withheld? | [Eight dimensions](coherence.md#when-can-we-report-a-coherence-index) | [Scoring rules](../public_demo/ci8.py) |
+| Can a candidate advance with the same score after a source changes? | [Evidence and promotion](build-checks.md#when-does-a-score-need-refreshing) | [Scoring tests](../pyAltCog/tests/test_scoring.py) |
+| Can two terms with the same label be reused? | [Concept review](build-checks.md#when-can-a-term-be-reused) | [Vocabulary tests](../pyONTOLOGY/tests/test_pyontology.py) |
 | Which tests use another distribution? | [Verification dependencies](#what-the-test-runner-proves) | [Test runner](../tools/verify.py) |
 | What evidence would let VINCULUM advance? | [Candidate review](evidence.md#what-would-lock-vinculum-082) | [Acceptance standard](../v82_ACCEPTANCE.md) |
 | How does an approved change reach main? | [Publication process](../PUBLIC_SYNC.md#how-an-update-reaches-main) | [Verification workflow](../.github/workflows/verify.yml) |
 
 ## What the test runner proves
 
-Two dependencies play different roles. Core supplies a base for rebuilding. The Folding tests import a host to check interoperability. The arrows show dependencies. The [runner](../tools/verify.py) executes the suites in sequence.
+[Five packages](build-checks.md) run the same tests against source and an installed wheel. Core starts from a preserved base with tracked changes. The four other packages build from source. The [runner](../tools/verify.py) stops on any failure. The arrows show dependencies, with the suites running in sequence.
 
 ```mermaid
 flowchart TD
-    W["Core 2.1.2 wheel"] --> R["Rebuild with public source"]
-    R --> S["Test source"]
-    R --> I["Test installed wheel"]
+    W["Core base, source and data"] --> S["Run package source tests"]
+    R["Four other source packages"] --> S
+    S --> I{"Wheel matches source and version?"}
+    I -->|No| X["Stop and investigate"]
+    I -->|Yes| T["Verify import and repeat tests"]
     F["Folding add-on"] --> P["Test the pipeline handoff"]
     V["VINCULUM 0.7.0 host"] --> P
-    S --> A{"All selected checks pass?"}
-    I --> A
+    T --> A{"All selected checks pass?"}
     P --> A
-    O["Other package and demo tests"] --> A
-    A -->|No| X["Investigate failures"]
+    O["Other suites and demos"] --> A
+    A -->|No| X
     A -->|Yes| Y["Verified checkout"]
 
     classDef input fill:#A7D4E4,stroke:#34454C,color:#34454C
     classDef check fill:#34454C,stroke:#A2B0AD,color:#A7D4E4
     classDef flag fill:#D1B0A7,stroke:#34454C,color:#34454C
     classDef pass fill:#A2B0AD,stroke:#436752,color:#34454C
-    class W,F,V,O input
-    class A,R check
+    class W,R,F,V,O input
+    class A,I check
     class X flag
-    class S,I,P,Y pass
+    class S,T,P,Y pass
     linkStyle default stroke:#436752,stroke-width:2px
 ```
 
-OpenShell tests the source and the installed wheel from separate directories. The [Folding test](../VINCULUM_FOLDING_ADDON_v0.1.0/tests/test_host_integration.py) checks one handoff with the 0.7.0 host. It leaves the full host suite outside this run. Review the [catalog](components.md) for the scope of other checks. A green result does not promote a release candidate or lift a distribution hold.
+The [Folding test](../VINCULUM_FOLDING_ADDON_v0.1.0/tests/test_host_integration.py) checks one handoff with the 0.7.0 host. It leaves the full host suite outside this run. Review the [catalog](components.md) for the scope of other checks. A green result does not promote a release candidate or lift a distribution hold.
 
 ## Keep the drawings current
 

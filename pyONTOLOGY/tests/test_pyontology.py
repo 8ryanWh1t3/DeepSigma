@@ -95,6 +95,32 @@ class PyOntologyTests(unittest.TestCase):
                     fabric.add_concept("a", "https://a.example/Another", "Installation")
         self.assertEqual(proposals[0], proposals[1])
 
+    def test_kind_conflict_requires_review_even_for_a_near_match(self):
+        with Fabric() as fabric:
+            fabric.register(self.a)
+            fabric.register(self.b)
+            for label in ("Installation", "Installations"):
+                with self.subTest(label=label):
+                    proposal = fabric.propose_concept("b", label, "ObjectProperty")
+                    self.assertEqual(proposal.recommended_action, "REVIEW")
+                    with self.assertRaises(SemanticCollisionError):
+                        fabric.add_concept("b", "urn:test:property", label, "ObjectProperty")
+
+    def test_matching_class_cannot_hide_same_label_property_on_later_page(self):
+        source = self.root / "other.ttl"
+        source.write_text(TTL_A + "".join(
+            f'a:C{i} a owl:Class ; rdfs:label "Policy" .\n' for i in range(16)
+        ) + 'a:ZZ a owl:ObjectProperty ; rdfs:label "Policy" .\n')
+        other = OntologyModule.load(source, module_id="other")
+        for modules in ((self.b, other), (other, self.b)):
+            with Fabric() as fabric:
+                for module in modules:
+                    fabric.register(module)
+                p = fabric.propose_concept("b", "Policy")
+                self.assertEqual(p.recommended_action, "REVIEW")
+                self.assertEqual(len(p.candidates), 12)
+                self.assertTrue(any("ObjectProperty" in c.kinds for c in p.candidates))
+
     def test_registry_persistence(self):
         db = self.root / "registry.sqlite"
         f = Fabric(registry_path=db)

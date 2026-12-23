@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.2
+
+- Use one rule for status codes in pairs, comparisons and completeness checks.
+- Report a changed evidence URI even when the ID stays the same.
+- Reject ambiguous duplicate evidence and assumption IDs within an episode during comparison.
+
+## 0.1.1
+
+- Leave pairs with unobserved statuses unlabeled.
+- Report added and missing outcome metrics.
+- Suppress default patch proposals when there is no material difference.
+
 ## 0.1.0
 
 - Initial deterministic Deep Sigma contrast engine.

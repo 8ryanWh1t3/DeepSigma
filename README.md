@@ -57,5 +57,5 @@ python tools/public_sync.py check
 python tools/verify.py
 ```
 
-[GitHub Actions](.github/workflows/verify.yml) runs the source tests, including the Linux filesystem cases. Follow the [sync checklist](PUBLIC_SYNC.md) when changing a component. The [component notices](docs/README.md#component-notices) describe the different terms that apply across this repository.
+[GitHub Actions](.github/workflows/verify.yml) checks [five packages against both source and installed wheels](docs/build-checks.md) and runs the Linux filesystem cases. Follow the [sync checklist](PUBLIC_SYNC.md) when changing a component. The [component notices](docs/README.md#component-notices) describe the different terms that apply across this repository.
 

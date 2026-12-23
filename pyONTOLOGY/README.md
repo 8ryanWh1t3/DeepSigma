@@ -1,4 +1,4 @@
-# Deep Sigma pyOntology v0.1.1
+# Deep Sigma pyOntology v0.1.2
 
 **Modular ontology federation that prevents ontology silos without forcing one giant ontology.**
 
@@ -104,7 +104,7 @@ pyontology diff old.ttl new.ttl
 
 ## Current boundaries
 
-Version 0.1.1 uses deterministic label matching. A reviewer decides whether to accept a proposed bridge or merge concepts. Enterprise authority and triplestore management stay with the host system.
+Version 0.1.2 checks term kinds across all exact external labels or, when there is no exact match, across the highest-scoring ties. A class and a property with the same label require `REVIEW`. The [concept decision diagram](../docs/build-checks.md#when-can-a-term-be-reused) shows the order of the checks. A reviewer decides whether to accept a proposed bridge or merge concepts. Enterprise authority and triplestore management stay with the host system.
 
 ## CI semantic gate
 

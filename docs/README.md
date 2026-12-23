@@ -18,15 +18,15 @@ The [machine-readable catalog](../components.json) separates each component's ro
 
 ## Decision components
 
-The synthetic example runs independently. These components address related tasks and have their own installation instructions.
+The synthetic example runs independently. These components address related tasks and have their own installation instructions. [See how each build is checked](build-checks.md).
 
 | Task | Component | Public source |
 |---|---|---|
-| Test alternative explanations before promotion | [pyAltCog](../pyAltCog/) | 0.1.1 |
-| Compare episodes and observed outcomes | [pyCONTRAST](../pyCONTRAST/) | 0.1.1 |
+| Test alternative explanations before promotion | [pyAltCog](../pyAltCog/) | 0.1.2 |
+| Compare episodes and observed outcomes | [pyCONTRAST](../pyCONTRAST/) | 0.1.2 |
 | Preserve snapshots of work and decisions | [pyDOGE](../pyDOGE/) | 0.1.1 |
-| Reconcile terminology across vocabularies | [pyONTOLOGY](../pyONTOLOGY/) | 0.1.1 |
-| Rebuild Core and exercise the policy bridge | [OpenShell](../OPENSHELL/) | 2.1.2+reconciled.1 |
+| Reconcile terminology across vocabularies | [pyONTOLOGY](../pyONTOLOGY/) | 0.1.2 |
+| Rebuild Core and exercise the policy bridge | [OpenShell](../OPENSHELL/) | 2.1.2+reconciled.2 |
 | Define the vocabulary for decisions | [Decision Operations Ontology](../DOO_v0.3/) | [0.3 draft](../DOO_v0.3/CONFORMANCE.md) |
 | Trace dependencies between decisions | [Cartography](../pyCART_v0_1_0/) | 0.1.0 |
 
