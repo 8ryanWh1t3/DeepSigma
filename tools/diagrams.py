@@ -11,6 +11,7 @@ REPLAY = ("public_demo/replay.py", "public_demo/world.ttl", "public_demo/episode
 DECISIONS = (*REPLAY, "tests/test_reconciliation.py", "tests/test_advisory.py")
 FEASIBILITY = ("public_demo/feasibility.py", "tests/test_feasibility.py")
 CORRECTIONS = (*FEASIBILITY, "public_demo/loan_corrections.py", "tests/test_loan_corrections.py")
+INTAKE = (*CORRECTIONS, "public_demo/loan_intake.py", "tests/test_loan_intake.py")
 # One entry per drawing. Paths are relative to the public checkout.
 SOURCES = {
     "README.md#follow-one-decision": REPLAY,
@@ -24,6 +25,9 @@ SOURCES = {
     "docs/loan-corrections.md#who-can-correct-the-finding": CORRECTIONS,
     "docs/loan-corrections.md#does-the-calendar-have-enough-room": CORRECTIONS,
     "docs/loan-corrections.md#what-makes-the-receipt-count": CORRECTIONS,
+    "docs/loan-intake.md#which-reports-count-before-intake": INTAKE,
+    "docs/loan-intake.md#which-request-gets-the-last-opening": INTAKE,
+    "docs/loan-intake.md#where-do-the-staff-minutes-go": INTAKE,
     "docs/evidence.md#what-closes-the-catalog-case": DECISIONS,
     "docs/evidence.md#what-would-lock-vinculum-082": (
         "v82_ACCEPTANCE.md", "v82_RELEASE.json", "v82_VALIDATION.md"),
