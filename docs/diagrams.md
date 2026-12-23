@@ -10,6 +10,7 @@ Start with the decision. Follow its evidence to the result, then check how the s
 | Who can approve a patch and who verifies it? | [Claim through lesson](evidence.md#what-closes-the-catalog-case) | [Grant](../public_demo/world.ttl) and [record](../public_demo/episode.json) |
 | What makes a case stay open? | [HOLD, REVIEW or CLOSED](decision-replay.md#what-decides-the-result) | [Decision tests](../tests/test_reconciliation.py) |
 | Why can a restored state still need review? | [Cumulative drift](decision-replay.md#why-a-return-to-baseline-still-matters) | [Advisory tests](../tests/test_advisory.py) |
+| Can a workflow save labor and still miss the cutoff? | [Paired timing checks](paired-checks.md#did-both-workflows-meet-the-limits) | [Timing and hold tests](../tests/test_paired_checks.py) |
 | When is a score withheld? | [Eight dimensions](coherence.md#when-can-we-report-a-coherence-index) | [Scoring rules](../public_demo/ci8.py) |
 | Can a candidate advance with the same score after a source changes? | [Evidence and promotion](build-checks.md#when-does-a-score-need-refreshing) | [Scoring tests](../pyAltCog/tests/test_scoring.py) |
 | Can two terms with the same label be reused? | [Concept review](build-checks.md#when-can-a-term-be-reused) | [Vocabulary tests](../pyONTOLOGY/tests/test_pyontology.py) |

@@ -14,6 +14,8 @@ SOURCES = {
     "README.md#follow-one-decision": REPLAY,
     "docs/decision-replay.md#what-decides-the-result": DECISIONS,
     "docs/decision-replay.md#why-a-return-to-baseline-still-matters": DECISIONS,
+    "docs/paired-checks.md#did-both-workflows-meet-the-limits": (
+        "public_demo/paired_checks.py", "tests/test_paired_checks.py"),
     "docs/evidence.md#what-closes-the-catalog-case": DECISIONS,
     "docs/evidence.md#what-would-lock-vinculum-082": (
         "v82_ACCEPTANCE.md", "v82_RELEASE.json", "v82_VALIDATION.md"),
