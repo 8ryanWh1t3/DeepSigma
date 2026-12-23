@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RECORD = ROOT / "docs/diagram-reviews.json"
 REPLAY = ("public_demo/replay.py", "public_demo/world.ttl", "public_demo/episode.json")
 DECISIONS = (*REPLAY, "tests/test_reconciliation.py", "tests/test_advisory.py")
+FEASIBILITY = ("public_demo/feasibility.py", "tests/test_feasibility.py")
 # One entry per drawing. Paths are relative to the public checkout.
 SOURCES = {
     "README.md#follow-one-decision": REPLAY,
@@ -16,6 +17,9 @@ SOURCES = {
     "docs/decision-replay.md#why-a-return-to-baseline-still-matters": DECISIONS,
     "docs/paired-checks.md#did-both-workflows-meet-the-limits": (
         "public_demo/paired_checks.py", "tests/test_paired_checks.py"),
+    "docs/feasibility.md#does-the-grant-cover-the-request": FEASIBILITY,
+    "docs/feasibility.md#are-the-findings-independent": FEASIBILITY,
+    "docs/feasibility.md#will-the-full-review-fit": FEASIBILITY,
     "docs/evidence.md#what-closes-the-catalog-case": DECISIONS,
     "docs/evidence.md#what-would-lock-vinculum-082": (
         "v82_ACCEPTANCE.md", "v82_RELEASE.json", "v82_VALIDATION.md"),
