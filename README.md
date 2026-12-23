@@ -45,6 +45,8 @@ Follow the [claim through independent verification](docs/evidence.md#what-closes
 
 The [advisory](docs/design-status.md) can prompt a review. It cannot authorize a change. A separate [CI8 example](docs/coherence.md) measures **84.5 out of 100** with all eight inputs and withholds the total when patch latency is missing.
 
+**Can a two-minute review wait?** Try the [museum queue](docs/loan-queue.md). A lamp fits ahead of either urgent loan on its own. Put both urgent loans on the calendar and the lamp must go last.
+
 ## Verify a checkout
 
 Use Python 3.11 or newer and Node.js 22 or newer. Run these commands from the repository root.

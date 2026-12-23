@@ -67,7 +67,7 @@ flowchart TD
     linkStyle default stroke:#436752,stroke-width:2px
 ```
 
-Only a full, funded review uses an opening. Earlier reservations stay fixed throughout that plan. The first available opening is deterministic. A different order might fit more work.
+Only a full, funded review uses an opening. Earlier reservations stay fixed throughout that plan. The first available opening is deterministic. A different order might fit more work. The [museum queue](loan-queue.md) tests alternative orders before committing to the first review.
 
 ## Where do the staff minutes go?
 
