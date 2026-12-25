@@ -34,6 +34,10 @@ article:first-child{border:0}
 article:hover{background:#f5f9fa}
 article a{color:var(--ink);font-weight:680;overflow-wrap:anywhere}
 small,summary{font-size:14px;color:var(--muted)}
+.path,.alias{display:block;margin:3px 0;overflow-wrap:anywhere}
+.alias{font-size:14px;color:var(--teal)}
+.build{display:inline-block;color:var(--teal);font:650 13px ui-monospace,monospace}
+#hint{font-size:14px;margin:-7px 0 17px}
 details{margin-top:4px;overflow-wrap:anywhere}
 summary{color:var(--teal);font-size:13px}
 code{font-size:12px;white-space:normal;overflow-wrap:anywhere}
@@ -43,35 +47,91 @@ code{font-size:12px;white-space:normal;overflow-wrap:anywhere}
 #empty{margin:30px auto;text-align:center}
 @media(max-width:920px){form{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}label:first-child{grid-column:1/-1}form button{grid-column:2}}
 @media(max-width:550px){form{grid-template-columns:1fr 1fr;gap:9px}label:nth-child(2){grid-column:1/-1}article{gap:6px;display:flex;flex-direction:column;padding:14px}.kind{order:-1}#pages{font-size:14px}button{font-size:14px}}
+[hidden]{display:none!important}
+pre{padding:15px;border-radius:8px;background:#10283d;color:white;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{display:block;color:#834914;font-weight:600;margin:5px 0}
 </style>
 </head>
 <body>
 <header><nav><strong><span aria-hidden="true">Σ</span>Deep Sigma</strong><a href="../index.html">← EDGE gallery</a></nav></header>
 <main>
 <h1>EDGE archive</h1>
-<p>Search earlier builds, drafts, scenarios and supporting files by their original names. Choose a file to open it. Details show its alternate names and checksum.</p>
+<section id="setup" hidden>
+<h2>Add the archive files</h2>
+<p>This copy is missing the archive catalog. From the repository root, run the following command to include the historical files, then reload this page.</p>
+<pre>git sparse-checkout set --no-cone '/README.md' '/public_demo/'</pre>
+<p>If you copied the gallery manually, copy the entire <code>public_demo/edge/archive</code> folder beside the demos.</p>
+</section>
+<noscript>Enable JavaScript to search, or browse FILES.md in the gallery folder.</noscript>
+<div id="searchPanel" hidden>
+<p>Search earlier builds, drafts, scenarios and supporting files by their original names. Choose a file to open it. The path below each name starts in the archive folder. Different builds with the same name have distinct checksum prefixes.</p>
 <p><b>Historical material.</b> These versions may use network services, need separate inputs or follow earlier rules. Use fictional data. For the current walkthroughs, return to the gallery.</p>
 <form id="filters" role="search">
-<label>Find a file<input type="search" id="query" autocomplete="off" placeholder="Try CERPA, Genesis or 0.8.2"></label>
+<label>Find a file<input type="search" id="query" autocomplete="off" placeholder="Try CERPA or 0.8.2" aria-describedby="hint"></label>
 <label>Topic<select id="group"><option value="">All topics</option></select></label>
-<label>Show<select id="kind"><option value="">All files</option><option>HTML</option><option>Fragment</option><option>Reference</option><option>Edited</option></select></label>
+<label>Show<select id="kind"><option value="">All files</option><option>HTML</option><option>Fragment</option><option>Reference</option><option>Edited</option><option value="Notes">Load notes</option></select></label>
 <button type="reset">Clear filters</button>
 </form>
+<p id="hint">Search by name, alternate name, topic or version. Try <b>RESONATOR 0.8.2</b> or <b>v0_8_2</b>. Paste a path or the first 8 or more characters of a SHA-256 checksum to find a build.</p>
 <div class="row"><strong id="count" role="status">Open this page beside catalog.js with JavaScript enabled.</strong><small>Edited copies have privacy changes.</small></div>
 <section class="list" id="results" aria-label="Matching files"></section>
 <p id="empty" hidden>No matches. Try a shorter filename or clear the filters.</p>
 <div class="row" id="pages"><button id="previous">Previous</button><span id="page"></span><button id="next">Next</button></div>
+</div>
 </main>
 <script src="catalog.js"></script>
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
-const {groups,files}=archiveCatalog;
+if(typeof archiveCatalog==='undefined'){
+ el('setup').hidden=false;
+}else{
+ el('searchPanel').hidden=false;
+ startArchive(archiveCatalog);
+}
+function startArchive({groups,files}){
 const batch=25;
 let start=0;
 for(const [key,label] of Object.entries(groups))el('group').add(new Option(label,key));
-function normal(text){return text.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
-const names=files.map(item=>normal([item.name,...item.aliases,item.path,groups[item.group],item.sha256].join(' ')));
+// Read a version as one value so its digits cannot match unrelated names or checksums.
+function tokens(text){
+ const parts=text.toLowerCase().match(/v?\d+(?:[._-]\d+)+|[a-z0-9]+/g)||[];
+ return parts.map(part=>part.replace(/^v(?=\d+[._-])/,'').replace(/[_-]/g,'.'));
+}
+function contains(parts,term){
+ if(term.includes('.'))return parts.some(part=>part===term||part.startsWith(term+'.'));
+ if(/\d$/.test(term))return parts.includes(term);
+ return parts.some(part=>part.includes(term));
+}
+const counts=new Map();
+const searchIndex=files.map(item=>{
+ const name=item.name.toLowerCase();
+ counts.set(name,(counts.get(name)||0)+1);
+ const labels=[item.name,...item.aliases];
+ return {item,labels,words:labels.map(tokens),topic:tokens(groups[item.group]+' '+item.group)};
+});
+function search(query,topic,kind){
+ const text=query.trim().toLowerCase().replace(/\\/g,'/').replace(/^(?:\.\/)?(?:public_demo\/edge\/)?archive\//,'');
+ const hash=text.match(/^(?:(?:sha-?256|hash)\s*:\s*)?([a-f0-9]{8,64})$/);
+ const terms=tokens(text);
+ const selected=searchIndex.filter(({item})=>
+   (!topic||item.group===topic) && (!kind||(kind==='Edited'?item.edited:kind==='Notes'?item.loadNote:item.kind===kind)));
+ if(hash)return selected.filter(({item})=>item.sha256.startsWith(hash[1]));
+ if(!text)return selected;
+ const results=[];
+ for(const record of selected){
+  const {item,labels,words,topic:group}=record;
+  const exact=labels.findIndex(label=>label.toLowerCase()===text);
+  if(exact!==-1||item.path.toLowerCase()===text){
+   results.push({item,alias:exact>0?labels[exact]:'',exact:true});
+   continue;
+  }
+  // Match all search terms within one filename and its topic, never across aliases.
+  const matched=words.findIndex(parts=>terms.every(term=>contains(group,term)||contains(parts,term)));
+  if(terms.length&&matched!==-1)results.push({item,alias:matched>0?labels[matched]:''});
+ }
+ return results.some(row=>row.exact)?results.filter(row=>row.exact):results;
+}
 function append(to,tag,text){
  const node=document.createElement(tag);
  node.textContent=text;
@@ -79,11 +139,7 @@ function append(to,tag,text){
  return node;
 }
 function show(){
- const words=normal(el('query').value).split(' ');
- const topic=el('group').value,kind=el('kind').value;
- const matches=files.filter((item,i)=>
-   (!topic||item.group===topic) && (!kind||(kind==='Edited'?item.edited:item.kind===kind)) &&
-   words.every(word=>names[i].includes(word)));
+ const matches=search(el('query').value,el('group').value,el('kind').value);
  const stop=Math.min(matches.length,start+batch);
  const list=el('results');
  list.replaceChildren();
@@ -93,15 +149,20 @@ function show(){
  el('previous').disabled=start===0;
  el('next').disabled=stop===matches.length;
  el('page').textContent=matches.length?(start+1)+'–'+stop+' of '+matches.length:'';
- for(const item of matches.slice(start,stop)){
+ for(const {item,alias} of matches.slice(start,stop)){
   const row=append(list,'article',''), description=append(row,'div','');
   const link=append(description,'a',item.name);
   link.href=item.path;
+  if(counts.get(item.name.toLowerCase())>1){
+   append(link,'span',' · Build '+item.sha256.slice(0,10)).className='build';
+  }
+  if(alias)append(description,'span','Matched name · '+alias).className='alias';
+  append(description,'code',item.path).className='path';
+  if(item.loadNote)append(description,'small',item.loadNote).className='note';
   const info=append(description,'div','');
-  append(info,'small',groups[item.group]+' · '+(item.bytes/1024).toFixed(1)+' KB · '+item.sha256.slice(0,10));
+  append(info,'small',groups[item.group]+' · '+(item.bytes/1024).toFixed(1)+' KB');
   const details=append(description,'details','');
   append(details,'summary',item.aliases.length?'Details and other names':'File details');
-  append(details,'p','Path · '+item.path);
   if(item.aliases.length)append(details,'p','Also saved as '+item.aliases.join(', '));
   append(details,'code','SHA-256 · '+item.sha256);
   const tag=append(row,'span',item.kind+(item.edited?' · Edited':''));
@@ -116,6 +177,7 @@ function move(n){start+=n*batch;show();el('count').scrollIntoView({block:'start'
 el('next').onclick=()=>move(1);
 el('previous').onclick=()=>move(-1);
 show();
+}
 </script>
 </body>
 </html>

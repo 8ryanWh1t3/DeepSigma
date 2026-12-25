@@ -69,6 +69,19 @@ const archiveCatalog = {
    "bytes": 105755
   },
   {
+   "name": "CERPA_APPA_v3.html",
+   "aliases": [
+    "CERPA_APPA_v3.txt"
+   ],
+   "copies": 4,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_APPA_v3.html",
+   "sha256": "e1a194049fe8dfd2176e5127ed18ea21361420e2b2ee345ba6ba60288863a830",
+   "bytes": 105738
+  },
+  {
    "name": "CERPA_APPA_v4.html",
    "aliases": [],
    "copies": 1,
@@ -102,6 +115,99 @@ const archiveCatalog = {
    "path": "cerpa/CERPA_APPA_v4--cc9346d8f6.html",
    "sha256": "cc9346d8f6da1ae4564a96366d300b4025f09dc37857a712974c30f6a2922cc1",
    "bytes": 184661
+  },
+  {
+   "name": "CERPA_APPA_v4 (1).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_APPA_v4_1.html",
+   "sha256": "c5330a50011ae7d44c4534350e4c806e07dd31e40915d630335e9d9430a58cee",
+   "bytes": 168270,
+   "loadNote": "Script error on startup in Chromium. Use this copy for source review."
+  },
+  {
+   "name": "CERPA_APPA_v4 (2).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_APPA_v4_2.html",
+   "sha256": "d61a98e3604d684d6c7b358ce145ae944b819a091f33bc8aec20daf022259c3b",
+   "bytes": 168782
+  },
+  {
+   "name": "CERPA_APPA_v4 (3).html",
+   "aliases": [
+    "CERPA_APPA_v4 (4).html"
+   ],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_APPA_v4_3.html",
+   "sha256": "07cebf1bb21913ee8660c73eca59d033fdc580a05bbeb06c5f90c6626cf3133d",
+   "bytes": 168449
+  },
+  {
+   "name": "CERPA_APPA_v4 (5).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_APPA_v4_5.html",
+   "sha256": "da729fd31a52caaa912737128b73c71f5d586967e005bd870d84727603344e0a",
+   "bytes": 168449
+  },
+  {
+   "name": "CERPA_APPA_v4 (6).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_APPA_v4_6.html",
+   "sha256": "8922053ee5c92198390e580e5789d0cb015796a1bb6ebb4b6bb87ee657a805a6",
+   "bytes": 168772
+  },
+  {
+   "name": "CERPA_APPA_v4 (7).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_APPA_v4_7.html",
+   "sha256": "ac4bc8dce6112939ba92e8125279e24073b8c26057decda6bf2b4f3b6118966a",
+   "bytes": 178112
+  },
+  {
+   "name": "CERPA_APPA_v4 (8).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_APPA_v4_8.html",
+   "sha256": "77e03ded3af574b71fc81852fe1b9056c5373aea787b1ca5afe61e9da52cbcc3",
+   "bytes": 181376
+  },
+  {
+   "name": "CERPA_APPA_v4 (9).html",
+   "aliases": [
+    "CERPA_APPA_v4 (10).html"
+   ],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_APPA_v4_9.html",
+   "sha256": "183f03d2a26bd7379f5c511e981c43d71a1c144f4cfd26fcdfc7dc5845c10fc7",
+   "bytes": 181618
   },
   {
    "name": "cerpa_blast_radius_dependency_graph.html",
@@ -148,6 +254,17 @@ const archiveCatalog = {
    "bytes": 180490
   },
   {
+   "name": "CERPA_CMMC_COG_Adapter_v1.html",
+   "aliases": [],
+   "copies": 3,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_CMMC_COG_Adapter_v1.html",
+   "sha256": "8d4809242d25bf8a29483e03508764c17dad1cac980403826897bea366863e1a",
+   "bytes": 74293
+  },
+  {
    "name": "CERPA_CMMC_COG_Adapter_v1 (19).html",
    "aliases": [
     "CERPA_CMMC_COG_Adapter_v1 (19)(1).html"
@@ -181,6 +298,17 @@ const archiveCatalog = {
    "path": "cerpa/CERPA_CMMC_COG_Adapter_v5--4a091abda4.html",
    "sha256": "4a091abda438b7e0672c2cba141e457ca2e3f0d858cfd53ebd80a86f7cc8aef6",
    "bytes": 252193
+  },
+  {
+   "name": "CERPA_CMMC_COG_Adapter_v5.html",
+   "aliases": [],
+   "copies": 3,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_CMMC_COG_Adapter_v5.html",
+   "sha256": "a8ccb1e9786d5bab58e17a12350c406dabf93b638bc48637d141cebad0b743fb",
+   "bytes": 217686
   },
   {
    "name": "CERPA_CMMC_Live_Dashboard.html",
@@ -304,6 +432,133 @@ const archiveCatalog = {
    "bytes": 264861
   },
   {
+   "name": "CERPA_IDIQ_v1.html",
+   "aliases": [
+    "CERPA_IDIQ_v1 (1).html"
+   ],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_IDIQ_v1.html",
+   "sha256": "299e03e19f13ffeae6c97a7da057a912c5c8a82a5f52bc8e1a7cfebadca5ce78",
+   "bytes": 145673
+  },
+  {
+   "name": "CERPA_IDIQ_v1 (10).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_IDIQ_v1_10.html",
+   "sha256": "a707ab578afafac9ce0d6c1c7af8e535cb68fbd44f9ae54ed6e9e4d26644317d",
+   "bytes": 226134
+  },
+  {
+   "name": "CERPA_IDIQ_v1 (11).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_IDIQ_v1_11.html",
+   "sha256": "8b5d53db41a673952fa384114e0e7112ab7ac246c3a59c933319a55a8fd10cbf",
+   "bytes": 236160
+  },
+  {
+   "name": "CERPA_IDIQ_v1 (12).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_IDIQ_v1_12.html",
+   "sha256": "1ac1c711635ebc18dc31d815663dc9c0f75d52bebc80017f7dd4b4ea90d1d475",
+   "bytes": 243060
+  },
+  {
+   "name": "CERPA_IDIQ_v1 (13).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_IDIQ_v1_13.html",
+   "sha256": "876b73e9e0005d2e162de47dec53fc030725a841ed134d418c6e8631992e66e0",
+   "bytes": 245792
+  },
+  {
+   "name": "CERPA_IDIQ_v1 (2).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_IDIQ_v1_2.html",
+   "sha256": "956eac798592e0169dda9fa0351d5ee30b51ab2a1d3808fc4c3726381a3549e3",
+   "bytes": 145897
+  },
+  {
+   "name": "CERPA_IDIQ_v1 (3).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_IDIQ_v1_3.html",
+   "sha256": "cec660e6814eb945a271b72321fffafe5270c1cc2dc5cba7f5193f41e86a131a",
+   "bytes": 146398
+  },
+  {
+   "name": "CERPA_IDIQ_v1 (4).html",
+   "aliases": [
+    "CERPA_IDIQ_v1 (5).html"
+   ],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_IDIQ_v1_4.html",
+   "sha256": "2a7c18fc6be187b920298bdede1adc8778a4c4ef2d2569f0ed62c9bb81d015b3",
+   "bytes": 157443
+  },
+  {
+   "name": "CERPA_IDIQ_v1 (6).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_IDIQ_v1_6.html",
+   "sha256": "f5423f2d1400d6d7ae004a9c15287590470363978c347c84b2a49933d24f1b0c",
+   "bytes": 165247
+  },
+  {
+   "name": "CERPA_IDIQ_v1 (7).html",
+   "aliases": [
+    "CERPA_IDIQ_v1 (8).html"
+   ],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_IDIQ_v1_7.html",
+   "sha256": "0474484d8ee0e5f6c40d1a1a9011c988f3aaf6176ad14154952072609aaaf05a",
+   "bytes": 165781
+  },
+  {
+   "name": "CERPA_IDIQ_v1 (9).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_IDIQ_v1_9.html",
+   "sha256": "53997a475ca7a01c436871491282e1f75f4c3334065f7011bb15c6f9430cb40d",
+   "bytes": 200568
+  },
+  {
    "name": "CERPA_Industry_Verticals.html",
    "aliases": [],
    "copies": 2,
@@ -324,6 +579,17 @@ const archiveCatalog = {
    "path": "cerpa/CERPA_Industry_Verticals--f71bfc3bf9.html",
    "sha256": "f71bfc3bf9fdf8358567ee61bc164551993562109d7570afe89dc00a54c0a753",
    "bytes": 32188
+  },
+  {
+   "name": "CERPA_Industry_Verticals.html",
+   "aliases": [],
+   "copies": 3,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_Industry_Verticals.html",
+   "sha256": "98a94f8c6e0e3d6066a6be22be4c37365163b48caf1e329f275fe3a6391eb0f2",
+   "bytes": 32155
   },
   {
    "name": "CERPA_MANAGER.html",
@@ -361,6 +627,17 @@ const archiveCatalog = {
    "path": "cerpa/CERPA_Mars_Mission--8e69239953.html",
    "sha256": "8e69239953bb78ad5c3bb32fbfb2f7776fb283add67a88d7d17d53912b8e3161",
    "bytes": 28332
+  },
+  {
+   "name": "CERPA_Mars_Mission.html",
+   "aliases": [],
+   "copies": 3,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_Mars_Mission.html",
+   "sha256": "9b68792772ac1f389382f7d2432ea57e78abacdf0710745e9932834de7429a5a",
+   "bytes": 28324
   },
   {
    "name": "CERPA_MCPP_EDGE.html",
@@ -455,6 +732,19 @@ const archiveCatalog = {
    "bytes": 49777
   },
   {
+   "name": "CERPA_PowerPlatform.html",
+   "aliases": [
+    "CERPA_APPA_BuildSpec.html"
+   ],
+   "copies": 7,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_PowerPlatform.html",
+   "sha256": "f263647f5b6c818c5321168f2e584729609d84cee17923a459ccfd7b84f7c908",
+   "bytes": 49018
+  },
+  {
    "name": "CERPA_PURPLE_v1.html",
    "aliases": [],
    "copies": 2,
@@ -475,6 +765,47 @@ const archiveCatalog = {
    "path": "cerpa/CERPA_PURPLE_v1--921c3314db.html",
    "sha256": "921c3314dbd85e9598c9ca212df8afcc283a69f1bff6c6fbd072dc015c83ece2",
    "bytes": 201499
+  },
+  {
+   "name": "CERPA_PURPLE_v1.html",
+   "aliases": [
+    "CERPA_PURPLE_v1 (1).html",
+    "CERPA_PURPLE_v1 (2).html"
+   ],
+   "copies": 3,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_PURPLE_v1.html",
+   "sha256": "10c57acb3c933a7e5c7755ff3e867272b09ad92c4223adf2a56c200dbd3ab1ab",
+   "bytes": 192265
+  },
+  {
+   "name": "CERPA_PURPLE_v1 (3).html",
+   "aliases": [
+    "CERPA_PURPLE_v1 (4).html",
+    "CERPA_PURPLE_v1 (5).html"
+   ],
+   "copies": 3,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_PURPLE_v1_3.html",
+   "sha256": "8b9d340209b132e9e9030b464d78ff914664c11873a647fe8ee4be4b243d307c",
+   "bytes": 193735
+  },
+  {
+   "name": "CERPA_PURPLE_v1 (6).html",
+   "aliases": [
+    "CERPA_PURPLE_v1 (7).html"
+   ],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_PURPLE_v1_6.html",
+   "sha256": "46b13e7a11b085b3cb2a79d2a0883646633cb4491b1ff1bdf602619ed33f09a1",
+   "bytes": 194948
   },
   {
    "name": "CERPA REL CON_v2_0_5.html",
@@ -640,6 +971,30 @@ const archiveCatalog = {
    "path": "cerpa/CERPA_RMF_v1--5dfd2a8101.html",
    "sha256": "5dfd2a810110bb949639cfc1481c609fc1bfe02ad4ffdf00af0026e72eef52be",
    "bytes": 237305
+  },
+  {
+   "name": "CERPA_RMF_v1.html",
+   "aliases": [
+    "CERPA_RMF_v1 (1).html"
+   ],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_RMF_v1.html",
+   "sha256": "a47f4aa5de776ad393cbc8fd18853b3b6f2689bab27cd9801c8ca8244d0e7d91",
+   "bytes": 224034
+  },
+  {
+   "name": "CERPA_RMF_v1 (2).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "cerpa",
+   "edited": false,
+   "path": "cerpa/CERPA_RMF_v1_2.html",
+   "sha256": "739adc262613b7c1740ae1ac0250d65fc72670d02cb568953b5cd1e3f3343e56",
+   "bytes": 224242
   },
   {
    "name": "CERPA_RMF_v1 (3).html",
@@ -3458,6 +3813,18 @@ const archiveCatalog = {
    "bytes": 100691
   },
   {
+   "name": "EDGE_AJI_ShadowMode_v1_0_6_FreezeCandidate.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "memory",
+   "edited": false,
+   "path": "memory/EDGE_AJI_ShadowMode_v1_0_6_FreezeCandidate.html",
+   "sha256": "6a930d6d99af21e03f62622e403d97316f68bcb2d5819a55277722a05a6a9e55",
+   "bytes": 100695,
+   "loadNote": "Requests an external font. Text uses a fallback when offline."
+  },
+  {
    "name": "EDGE_Golden_Judgment_v1.0.0.html",
    "aliases": [
     "DEEP_SIGMA_GOLDEN_JUDGMENT_EDGE_v1_0_0.html"
@@ -4026,6 +4393,30 @@ const archiveCatalog = {
    "bytes": 576292
   },
   {
+   "name": "rji_demo_walkthrough.html",
+   "aliases": [],
+   "copies": 3,
+   "kind": "HTML",
+   "group": "memory",
+   "edited": false,
+   "path": "memory/rji_demo_walkthrough.html",
+   "sha256": "49cff0903e427c82d93495ddbd12828f16ab5094bc04cfae8fc891b9a2ca8832",
+   "bytes": 47938,
+   "loadNote": "Requests an external font. Text uses a fallback when offline."
+  },
+  {
+   "name": "RJI_Shadow_Mode_Demo_v0_2.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "memory",
+   "edited": false,
+   "path": "memory/RJI_Shadow_Mode_Demo_v0_2.html",
+   "sha256": "771bb427c9e487ea5b0fbb5263095ab49eba6f908af4b5f1b3f03fb36ae1a493",
+   "bytes": 54560,
+   "loadNote": "Requests an external font. Text uses a fallback when offline."
+  },
+  {
    "name": "WEEK 27_Decision_Anatomy_66_EDGE_v1_0_0.html",
    "aliases": [
     "WEEK 27_Decision_Anatomy_66_EDGE_v1_0_0_1.html",
@@ -4567,6 +4958,17 @@ const archiveCatalog = {
    "bytes": 93219
   },
   {
+   "name": "DeepSigma_Technical_Architecture.html",
+   "aliases": [],
+   "copies": 3,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/DeepSigma_Technical_Architecture.html",
+   "sha256": "013a2ed93694858e94cae9afd54a5c922867fe295b56a19fdcb9cb3b8e751604",
+   "bytes": 32270
+  },
+  {
    "name": "EDGE_Ontology_Workbench_v0.1.0.html",
    "aliases": [],
    "copies": 1,
@@ -4576,6 +4978,17 @@ const archiveCatalog = {
    "path": "models/EDGE_Ontology_Workbench_v0.1.0.html",
    "sha256": "beb301856052fda44b201bb56a4066fece4df3e2cdbde60186b3cb217f9c15e5",
    "bytes": 45910
+  },
+  {
+   "name": "EDGE_Ontology_Workbench_v0.1.1.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/EDGE_Ontology_Workbench_v0.1.1.html",
+   "sha256": "7ebbf00694bd9d701499e950276b3959d8a9f2d917fe890be7e63aea343c863a",
+   "bytes": 45986
   },
   {
    "name": "EDGE_Ontology_Workbench_v0.2.0_SELF_CONTAINED.html",
@@ -4710,6 +5123,28 @@ const archiveCatalog = {
    "bytes": 1473256
   },
   {
+   "name": "ORN_Object_Relationship_Navigator_v1_6_0.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/ORN_Object_Relationship_Navigator_v1_6_0.html",
+   "sha256": "428b1cef7269da1be15b9465dc357d73d398196a709c6722b53e888b3eab93aa",
+   "bytes": 1486812
+  },
+  {
+   "name": "ORN_Object_Relationship_Navigator_v1_6_1_ASSURED.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/ORN_Object_Relationship_Navigator_v1_6_1_ASSURED.html",
+   "sha256": "50c257776c912ff37c58521d197ed36d388c31c4f9d035ff16ed92d2c4273580",
+   "bytes": 1489983
+  },
+  {
    "name": "PROJECT_42_EDGE.html",
    "aliases": [],
    "copies": 1,
@@ -4793,6 +5228,175 @@ const archiveCatalog = {
    "bytes": 106331
   },
   {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_3_0.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_3_0.html",
+   "sha256": "ceb20233372735596529bde841ab446ef9c05fa0898a4f7374fdefd2ea05eee1",
+   "bytes": 701549
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_3_1.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_3_1.html",
+   "sha256": "7254d386c7b8c529984d6fdd9f89c67f3b02b1beae0a1052af9a2385a08328a9",
+   "bytes": 710781
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_3_1_RC2.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_3_1_RC2.html",
+   "sha256": "e16bd2df9c7f8918576002f33fee3b3652bb1ad1242c73c7d4a54537ae3cc42c",
+   "bytes": 712342
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_4_0.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_4_0.html",
+   "sha256": "5a0052ef4b1598d6226702c752c9dfa8332ad1724af349202f95ac0747008f80",
+   "bytes": 726598
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_4_0_RC2.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_4_0_RC2.html",
+   "sha256": "c77eab5254df8e3b69c6a28ff6283769678868520f2396394532b3563f8e82e9",
+   "bytes": 729409
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_0.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_0.html",
+   "sha256": "55f8897ba2e80bd65e46e3fe1a543af86e3865e9fba464b76b7eefcc49d25d53",
+   "bytes": 760488
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_0_LOCKED.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_0_LOCKED.html",
+   "sha256": "6ed1bb78f8004f06d8849b8a3089ed5be8b5fbe49d2c99c6cdfe2a6cc38a7b1d",
+   "bytes": 768039
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_0_RC2.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_0_RC2.html",
+   "sha256": "f280bd01c119a2cd7f2cd11757f2608d54d63268bf0dc4b87c8ed3b3d15c8e27",
+   "bytes": 766686
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_1.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_1.html",
+   "sha256": "e105c1d0fa173bbb7075130db7bb2a9fd4ed0a06c7655d5c713b0a24164fa282",
+   "bytes": 779014
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_1_LOCKED.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_1_LOCKED.html",
+   "sha256": "6d116d416e7ab975b7947749d3b644b3b6614fae87394407b5de29980a73a7f0",
+   "bytes": 801967
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_1_RC2.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_1_RC2.html",
+   "sha256": "85245ada52da7100c7380f77a6c4446dd5629164418f703a223518b758a6e5a9",
+   "bytes": 786351
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_1_RC3.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_5_1_RC3.html",
+   "sha256": "395a7b428dc8b718f6a4fbe643fc563ef06a9c447fee62d8a3d7c01811a76918",
+   "bytes": 794666
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_6_0.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_6_0.html",
+   "sha256": "1b03b7dcf0287a54d5204925db6298ad3bdaae42f8ff59f5cce95dbace8e507c",
+   "bytes": 831801
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_6_0_RC4_SUPERVISOR_GRAPH.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_OCOM_ORGCHART_v2_6_0_RC4_SUPERVISOR_GRAPH.html",
+   "sha256": "7f601a4afba96dc3441ab2b1eb987c34de45238ec3d65e5733d6994980f460d7",
+   "bytes": 841871
+  },
+  {
+   "name": "WEEK_27_PATHFINDER_v2_2_8.html",
+   "aliases": [
+    "WEEK_27_PATHFINDER_ORGCHART_v2_2_8(1).html",
+    "WEEK_27_PATHFINDER_ORGCHART_v2_2_8.html",
+    "WEEK_27_PATHFINDER_v2_2_8.txt"
+   ],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_27_PATHFINDER_v2_2_8.html",
+   "sha256": "72b8ab21e4fcd1b96ca854d9087b6f0598280ae074c0086a55941732e8b49728",
+   "bytes": 694208
+  },
+  {
    "name": "WEEK 30 Element_Gravity_EDGE.html",
    "aliases": [
     "Coherence_Element_Gravity_EDGE(6).html",
@@ -4805,6 +5409,17 @@ const archiveCatalog = {
    "path": "models/WEEK_30_Element_Gravity_EDGE.html",
    "sha256": "9a186f27ae0dcb2745fa8381133c880aacbaf2457114b840ca0a3566ebcb7de7",
    "bytes": 25568
+  },
+  {
+   "name": "WEEK 30_PATHFINDER_PROFILE.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "models",
+   "edited": false,
+   "path": "models/WEEK_30_PATHFINDER_PROFILE.html",
+   "sha256": "64e5401f7140e8a909cb5a13b35d4c95e31e7b5060cb1fb4d14a26c141133b64",
+   "bytes": 1495074
   },
   {
    "name": "WK43_PROJECT_42_EDGE.html",
@@ -4821,8 +5436,10 @@ const archiveCatalog = {
   },
   {
    "name": "WORKBENCH.html",
-   "aliases": [],
-   "copies": 1,
+   "aliases": [
+    "WORKBENCH_v0.10.0_BASELINE.html"
+   ],
+   "copies": 2,
    "kind": "HTML",
    "group": "models",
    "edited": false,
@@ -5483,6 +6100,303 @@ const archiveCatalog = {
    "bytes": 9637
   },
   {
+   "name": "IDIQ_Management_v1_1_0.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/IDIQ_Management_v1_1_0.html",
+   "sha256": "92bff036747e8203785797b23c25060a7cd8342ca8a03be830bb65646bfbf23a",
+   "bytes": 163557
+  },
+  {
+   "name": "NGA_SEQUOIA_BidNoBid_UI_v001.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_BidNoBid_UI_v001.html",
+   "sha256": "7d3d5e55ea5a87ce923f251116707152219b2ec1ce59c24dc074d08df5cd3cdd",
+   "bytes": 48472
+  },
+  {
+   "name": "NGA_SEQUOIA_BidNoBid_UI_v002.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_BidNoBid_UI_v002.html",
+   "sha256": "5aefa6f9b5b59a67f341b25da72b2ee17109b33c55f96e0f16248b46821fdeb2",
+   "bytes": 53566
+  },
+  {
+   "name": "NGA_SEQUOIA_BidNoBid_UI_v003.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_BidNoBid_UI_v003.html",
+   "sha256": "a897db745b58890dec651995e00991370401578f2d3b4033ef7bedf49890f990",
+   "bytes": 58012
+  },
+  {
+   "name": "NGA_SEQUOIA_BOE_Pricing_UI_v001.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_BOE_Pricing_UI_v001.html",
+   "sha256": "48295c4974cbc50d5de04398d508be5dc4619a93dc481cc6854f15e421477bf3",
+   "bytes": 40817
+  },
+  {
+   "name": "NGA_SEQUOIA_ComplianceMatrix_UI_v001.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_ComplianceMatrix_UI_v001.html",
+   "sha256": "6e42609fcb25595138022d9d11cc2152a4eb5e7d528d8a9691f5b82aa0b79d4b",
+   "bytes": 38972
+  },
+  {
+   "name": "NGA_SEQUOIA_Suite_ReadOnly_v001.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_Suite_ReadOnly_v001--dc40e0e462.html",
+   "sha256": "dc40e0e462d99944fd1e51e807f04fc7ad3cd7f7f58173fb9cdef6eb08c902e9",
+   "bytes": 44970
+  },
+  {
+   "name": "NGA_SEQUOIA_Suite_ReadOnly_v001.html",
+   "aliases": [
+    "NGA_SEQUOIA_Suite_ReadOnly_v001(2).html"
+   ],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_Suite_ReadOnly_v001.html",
+   "sha256": "aac47eb60288a32bb23fcddd492743755e8677d3223bfbcee181d8967a51ff1b",
+   "bytes": 46485
+  },
+  {
+   "name": "NGA_SEQUOIA_UI_v019.html",
+   "aliases": [
+    "NGA_SEQUOIA_UI_v018.html"
+   ],
+   "copies": 3,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UI_v019.html",
+   "sha256": "b20fc7bac289eefc5ef8dd8fd5b1ab654e90947e123a5822edc547fb7d3b32e9",
+   "bytes": 98351
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v001.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v001--49cb3c4fa6.html",
+   "sha256": "49cb3c4fa6c9c4eee86e13279ab8fd076211a2220ec31b7391ce8e115f338643",
+   "bytes": 303337
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v001.html",
+   "aliases": [
+    "NGA_SEQUOIA_UNIFIED_All5_v002.html"
+   ],
+   "copies": 3,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v001.html",
+   "sha256": "f0988cd12b590681a1a615d9cfb0811ea8f12f0df8dbbb9d1f56ad44bae47edb",
+   "bytes": 304907
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v003.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v003--634fe903e7.html",
+   "sha256": "634fe903e722034fd93703b9b44b40ec01e396097a8e11208ccda7cc405d1d35",
+   "bytes": 309086
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v003.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v003.html",
+   "sha256": "c134375b41e0f78d0e53d68b2ee0bae80640be7e6c349bf3ae767d9e5aa8c175",
+   "bytes": 311182
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v003(1).html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v003_1.html",
+   "sha256": "78467a61535ff47de6364cbf7f539c778006c0f7e5c9841496f789bd2cb3f93d",
+   "bytes": 309104
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v004.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v004.html",
+   "sha256": "8d68833788637fa71f9044782dcaf05f4f1ead8b3c7d6293f0daf458cdfbfae6",
+   "bytes": 336004
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v005.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v005.html",
+   "sha256": "ec61c46c701a6a7e4a27ca77819be32e7f79768781be071addab6d3527b235c2",
+   "bytes": 336101
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v006.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v006.html",
+   "sha256": "2b013c81fbae57a8d5ed160ce1286d2787187968c2e31536dba3b01f965e2440",
+   "bytes": 342087
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v007.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v007.html",
+   "sha256": "c63c519d06d7152d47dd1da6883dca61466f9c5952d8221f89adf3e710fd2580",
+   "bytes": 353478
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v008.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v008.html",
+   "sha256": "f57b45e9da960561dc9a12a04f1f2be82d32d8e10fb44e05c2b7dae22ac4e586",
+   "bytes": 363924
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v009.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v009.html",
+   "sha256": "ed596f1373d6e15d44493c44902cce2d6e2cbf5c505db0630f4922fb85ea361c",
+   "bytes": 367362,
+   "loadNote": "Script error on startup in Chromium. Use this copy for source review."
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v010.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v010.html",
+   "sha256": "8ef28c94c8ff3de5f7759a04f69d0ccdaa8ffbe29e925f9e2e69ca25885d552b",
+   "bytes": 367476,
+   "loadNote": "Script error on startup in Chromium. Use this copy for source review."
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v011.html",
+   "aliases": [
+    "NGA_SEQUOIA_UNIFIED_All5_v012.html"
+   ],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v011.html",
+   "sha256": "d09dab470c7209e98ff78a88058609721535de27c0d7fb39990199bd7beecdb9",
+   "bytes": 367757,
+   "loadNote": "Script error on startup in Chromium. Use this copy for source review."
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v013.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v013--6d179b1abb.html",
+   "sha256": "6d179b1abba75b72a91f38e5effeb3f58a37865083beee8ab1c789f0cd7a940d",
+   "bytes": 435963
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v013.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v013.html",
+   "sha256": "0ddab02319fa3a4b0b2ba9489700d272162f683f6c485b8e6d102ff78160b111",
+   "bytes": 465458
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v014.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v014.html",
+   "sha256": "1930a9cf0467efa35494c73de3d9b928bb197c745c2476a09eb775b7992279c3",
+   "bytes": 464058
+  },
+  {
+   "name": "NGA_SEQUOIA_UNIFIED_All5_v015.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "planning",
+   "edited": false,
+   "path": "planning/NGA_SEQUOIA_UNIFIED_All5_v015.html",
+   "sha256": "18ab2638fef04668735a734ec5d45bf7623ca9dfeb09be990babb3c814ec6a1a",
+   "bytes": 490579
+  },
+  {
    "name": "Army_Vantage_Trinity_EDGE_v1_0_0.html",
    "aliases": [],
    "copies": 1,
@@ -5566,6 +6480,28 @@ const archiveCatalog = {
    "bytes": 2909996
   },
   {
+   "name": "DOC_Composer_EDGE_v2_5_1.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "policy",
+   "edited": true,
+   "path": "policy/DOC_Composer_EDGE_v2_5_1.html",
+   "sha256": "4b80593873fca7a2c0e914062b394d58bf3d533dd921ef9268b531354c4a490e",
+   "bytes": 2949032
+  },
+  {
+   "name": "DOC_Composer_EDGE_v2_5_2_RC1.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "policy",
+   "edited": true,
+   "path": "policy/DOC_Composer_EDGE_v2_5_2_RC1.html",
+   "sha256": "92ed098ffa34c5ded7cc1e7846d26562d63a0a1724415e13777ce09b0db9f778",
+   "bytes": 2999823
+  },
+  {
    "name": "DOC_Composer_EDGE_v2_5_2_RC52.html",
    "aliases": [
     "DOC_Composer_EDGE_v2_5_2_RC52.txt"
@@ -5588,6 +6524,17 @@ const archiveCatalog = {
    "path": "policy/DOC_Composer_EDGE_v2_5_2_RC54.html",
    "sha256": "ec712bcd173e96bc4af2cf46f7f56ace7fee6f5b001a301c70e6f8896109c066",
    "bytes": 3612393
+  },
+  {
+   "name": "DOC_Composer_EDGE_v2_5_2_RC55.html",
+   "aliases": [],
+   "copies": 1,
+   "kind": "HTML",
+   "group": "policy",
+   "edited": true,
+   "path": "policy/DOC_Composer_EDGE_v2_5_2_RC55.html",
+   "sha256": "cd8ea54f7478ead228c6b486c1cc0a7837f36d6a55226e469ca61d40e91d1b09",
+   "bytes": 3667708
   },
   {
    "name": "PATHFINDER_EDGE_v0_8_0.html",
@@ -5656,6 +6603,72 @@ const archiveCatalog = {
    "path": "policy/POLICY_FENCE_EDGE_GATE2_RC2.html",
    "sha256": "acb54dc4537a931e4f4794042ca7677fde5779034d22d6cc7b96d68bb2c20121",
    "bytes": 95671
+  },
+  {
+   "name": "POLICY_FENCE_EDGE_GATE3_RC3.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "policy",
+   "edited": false,
+   "path": "policy/POLICY_FENCE_EDGE_GATE3_RC3.html",
+   "sha256": "08c83356edcdc3c6cb21e9d3902b0f1411c16eb8eadf63731ac482876bcd4d7f",
+   "bytes": 103802
+  },
+  {
+   "name": "POLICY_FENCE_EDGE_GATE4_RC4.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "policy",
+   "edited": false,
+   "path": "policy/POLICY_FENCE_EDGE_GATE4_RC4.html",
+   "sha256": "5995e52baa053ed7d8b621a85af3cd7c9e3bcfb36c34620330e187362708a53b",
+   "bytes": 143853
+  },
+  {
+   "name": "POLICY_FENCE_EDGE_GATE5_RC5.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "policy",
+   "edited": false,
+   "path": "policy/POLICY_FENCE_EDGE_GATE5_RC5.html",
+   "sha256": "e7e6a680382ae08e0090a51486cca74d36771c672879f65f00e9c5316b3f528c",
+   "bytes": 146620
+  },
+  {
+   "name": "POLICY_FENCE_EDGE_GATE6_RC6.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "policy",
+   "edited": false,
+   "path": "policy/POLICY_FENCE_EDGE_GATE6_RC6.html",
+   "sha256": "27dbcfa30ea58835bdcdec247370476e10ae70018a6973665fbd670a38f1c022",
+   "bytes": 149932
+  },
+  {
+   "name": "POLICY_FENCE_EDGE_GATE6B_RC7.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "policy",
+   "edited": false,
+   "path": "policy/POLICY_FENCE_EDGE_GATE6B_RC7.html",
+   "sha256": "f2d51fa4fa67bcf83159a55898268df0d3f8c4f2288407efd3b341212b26ad96",
+   "bytes": 152504
+  },
+  {
+   "name": "POLICY_FENCE_EDGE_RC1.html",
+   "aliases": [],
+   "copies": 2,
+   "kind": "HTML",
+   "group": "policy",
+   "edited": false,
+   "path": "policy/POLICY_FENCE_EDGE_RC1.html",
+   "sha256": "5de32791cca24826397fda84ea73137c0607f256bff079f22e638b7f84c0e874",
+   "bytes": 50166
   },
   {
    "name": "POLY_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_0.html",
@@ -6094,9 +7107,10 @@ const archiveCatalog = {
   {
    "name": "WK33_RESONATOR_v010.html",
    "aliases": [
-    "RESONATOR_EDGE_v0_10_0_ENTERPRISE_POLICY_COHERENCE.html"
+    "RESONATOR_EDGE_v0_10_0_ENTERPRISE_POLICY_COHERENCE.html",
+    "WK33_RESONATOR_v010.txt"
    ],
-   "copies": 4,
+   "copies": 5,
    "kind": "HTML",
    "group": "policy",
    "edited": false,
@@ -7105,6 +8119,220 @@ const archiveCatalog = {
    "bytes": 9254
   },
   {
+   "name": "abp_v1.json",
+   "aliases": [],
+   "copies": 2,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/abp_v1.json",
+   "sha256": "01c1bdc0dfdffd02053be2649bb3ae6a0923cb5d924458e5a8e23c160d63e53a",
+   "bytes": 8311
+  },
+  {
+   "name": "abp_v1__crlf.json",
+   "aliases": [
+    "abp_v1.json"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/abp_v1__crlf.json",
+   "sha256": "153d709490d1b7bd2b007a94559a24275cf05c136d1bb326cb2f86b065c9580b",
+   "bytes": 8686
+  },
+  {
+   "name": "BPD_BPIM_DATA_SCHEMA.json",
+   "aliases": [],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/BPD_BPIM_DATA_SCHEMA.json",
+   "sha256": "24946c9a6e3cb2a9bc409fc27cc42540398b015fbc564f637b926c13fc092621",
+   "bytes": 3747
+  },
+  {
+   "name": "BPD_BPIM_EDGE_v1_0__ARCHITECTURE.md",
+   "aliases": [
+    "ARCHITECTURE.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/BPD_BPIM_EDGE_v1_0__ARCHITECTURE.md",
+   "sha256": "d3f4a300ba33e461ccba657da457aacd18d6447a825665d6fd18e2ac69c623da",
+   "bytes": 4032
+  },
+  {
+   "name": "BPD_BPIM_EDGE_v1_0__BUILD_NOTES.md",
+   "aliases": [
+    "BUILD_NOTES.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/BPD_BPIM_EDGE_v1_0__BUILD_NOTES.md",
+   "sha256": "80bb0ba6c8c1a6a94ed4e2aa11557e5161d695614eff184beaf72429f2c89417",
+   "bytes": 4843
+  },
+  {
+   "name": "BPD_BPIM_EDGE_v1_0__PROCESS_EVENT_LOG_TEMPLATE.csv",
+   "aliases": [
+    "PROCESS_EVENT_LOG_TEMPLATE.csv"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/BPD_BPIM_EDGE_v1_0__PROCESS_EVENT_LOG_TEMPLATE.csv",
+   "sha256": "09d371969c3dc88b2884cf32efdca36a48352e31dc589a83b1851615888e1d05",
+   "bytes": 647
+  },
+  {
+   "name": "BPD_BPIM_EDGE_v1_0__README.md",
+   "aliases": [
+    "README.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/BPD_BPIM_EDGE_v1_0__README.md",
+   "sha256": "3bedc6d5c6817ce0cff2308cc6460d467382a1a9c3086395d67d5780bbc26c72",
+   "bytes": 5509
+  },
+  {
+   "name": "BPD_BPIM_EDGE_v1_0__SEED_DATA.json",
+   "aliases": [
+    "SEED_DATA.json"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/BPD_BPIM_EDGE_v1_0__SEED_DATA.json",
+   "sha256": "ab90c4c64564ae88946ac0fbc627a8473a8fb9c2047121ce151d06192bd0f932",
+   "bytes": 35260
+  },
+  {
+   "name": "BPD_BPIM_EDGE_v1_0__STATIC_VALIDATION.json",
+   "aliases": [
+    "STATIC_VALIDATION.json"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/BPD_BPIM_EDGE_v1_0__STATIC_VALIDATION.json",
+   "sha256": "234cf90f4a837ccd46ca286d9c23d4803341467959f581e691d15e4daae97444",
+   "bytes": 2883
+  },
+  {
+   "name": "CERPA_APP_v3.pdf",
+   "aliases": [],
+   "copies": 2,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/CERPA_APP_v3.pdf",
+   "sha256": "d8052ce83b1e3651c1cb4a5b15428779784f557428e699f53243c41fd7f88343",
+   "bytes": 31044
+  },
+  {
+   "name": "CERPA_APP_v3.pptx",
+   "aliases": [],
+   "copies": 2,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/CERPA_APP_v3.pptx",
+   "sha256": "36284548b83ca1151082a587a36bbbcf5d1800df3fabbb59e2c1692043c82fea",
+   "bytes": 406043
+  },
+  {
+   "name": "CERPA_Workbook_v6_1_CHANGELOG.md",
+   "aliases": [
+    "CHANGELOG.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/CERPA_Workbook_v6_1_CHANGELOG.md",
+   "sha256": "2f01abc81f1e5155c42c47d86ad137c8acbd67cf7c70da1f3f8b1e68b1773a2a",
+   "bytes": 7145
+  },
+  {
+   "name": "CERPA_Workbook_v6_1_FINAL_data_export.xlsx",
+   "aliases": [],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/CERPA_Workbook_v6_1_FINAL_data_export.xlsx",
+   "sha256": "c10efe47131667ffb9967aed4dfdbd5207ef34147905a9ca4c2b0009f159bf21",
+   "bytes": 112852
+  },
+  {
+   "name": "CERPA_Workbook_v6_1_FINAL_Executive_Proof.pdf",
+   "aliases": [],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/CERPA_Workbook_v6_1_FINAL_Executive_Proof.pdf",
+   "sha256": "c4518f713f4dfa71e63508d50c8e953db64bb67e3fd2b0a49eda2a9c967ecc8c",
+   "bytes": 6446
+  },
+  {
+   "name": "CERPA_Workbookv1.xlsx",
+   "aliases": [],
+   "copies": 2,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/CERPA_Workbookv1.xlsx",
+   "sha256": "b5dac1e4d137d397ee3341e66f8fc294a3e414ae5327552c89d43b5bec908486",
+   "bytes": 42310
+  },
+  {
+   "name": "CERPA_Workbookv2.xlsx",
+   "aliases": [],
+   "copies": 2,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/CERPA_Workbookv2.xlsx",
+   "sha256": "8e5319ebc9c909b99b9f2a9fed247da99f70a838c3b5f686b043dc1f39f252c7",
+   "bytes": 34280
+  },
+  {
+   "name": "CERPA_Workbookv3.xlsx",
+   "aliases": [],
+   "copies": 2,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/CERPA_Workbookv3.xlsx",
+   "sha256": "689a50ba3ffa00f2411f7000e5f55322cb84b1e2427436b3ee6b16354eabd544",
+   "bytes": 44703
+  },
+  {
+   "name": "DEEP_SIGMA_BPD_BPIM_WORKBOOK_v1_0.xlsx",
+   "aliases": [],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/DEEP_SIGMA_BPD_BPIM_WORKBOOK_v1_0.xlsx",
+   "sha256": "cfb2c4340eaddb633c9bca881979fadfe5fcab28d08fd1ec25716d56fd5638ad",
+   "bytes": 55440
+  },
+  {
    "name": "Deep_Sigma_Coherence_Ops_EDGE_v1_4_5_User_Training__slides-export.pptx",
    "aliases": [],
    "copies": 1,
@@ -7114,6 +8342,41 @@ const archiveCatalog = {
    "path": "reference/Deep_Sigma_Coherence_Ops_EDGE_v1_4_5_User_Training__slides-export.pptx",
    "sha256": "4d7025e2f4209855bf61d0d873f9931cda1bb1498ab00fbcffbd01664904cd1d",
    "bytes": 217370
+  },
+  {
+   "name": "Deep_Sigma_Coherence_Suite_V01_Deck_v2.pptx",
+   "aliases": [],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/Deep_Sigma_Coherence_Suite_V01_Deck_v2.pptx",
+   "sha256": "310cc66aa192e21e8a3dc3dac850ff27f0187c95d0ff6937eedb55760925a60c",
+   "bytes": 145116
+  },
+  {
+   "name": "domino-delegation-encryption.md",
+   "aliases": [],
+   "copies": 2,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/domino-delegation-encryption.md",
+   "sha256": "3fd0938b30e4b5ad66d965dc36bb7015215234c19a0bc3e1ba5198007757ad7b",
+   "bytes": 4177
+  },
+  {
+   "name": "domino-delegation-encryption__crlf.md",
+   "aliases": [
+    "domino-delegation-encryption.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/domino-delegation-encryption__crlf.md",
+   "sha256": "1f874b92d364392fd4fdb6ff0b3396c514907a0c1ff508d955d545a8c49a71aa",
+   "bytes": 4239
   },
   {
    "name": "EDGE-Modules.md",
@@ -7160,6 +8423,72 @@ const archiveCatalog = {
    "bytes": 3352
   },
   {
+   "name": "EDGE_ABP_Original_README__crlf.md",
+   "aliases": [
+    "README.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/EDGE_ABP_Original_README__crlf.md.txt",
+   "sha256": "b0402cc287ec0f51db5c101c498eb28eeb16af6930ea95d88c44cf2e98d044c4",
+   "bytes": 11440
+  },
+  {
+   "name": "EDGE_and_ABP_Guide__43fd65e07.md",
+   "aliases": [
+    "README.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/EDGE_and_ABP_Guide__43fd65e07.md.txt",
+   "sha256": "43fd65e07bab05fd65a5584db17f0f68feae52cb8cb9fd3d947aadc6ab91c97b",
+   "bytes": 8399
+  },
+  {
+   "name": "EDGE_and_ABP_Guide__54cf41828.md",
+   "aliases": [
+    "EDGE_ABP_Original_README.md",
+    "README.md"
+   ],
+   "copies": 2,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/EDGE_and_ABP_Guide__54cf41828.md.txt",
+   "sha256": "54cf418284ef7d40abd504cfeef2d549da7f7f18d22e903d8705fc8c23e49f31",
+   "bytes": 11230
+  },
+  {
+   "name": "EDGE_and_ABP_Guide__60de5149d.md",
+   "aliases": [
+    "README.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/EDGE_and_ABP_Guide__60de5149d.md.txt",
+   "sha256": "60de5149da1973a229e6367a75ff70526207d7711c42cdb2e6202e11fefa6ecc",
+   "bytes": 7745
+  },
+  {
+   "name": "EDGE_and_ABP_Guide__8d242fa3f.md",
+   "aliases": [
+    "README.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/EDGE_and_ABP_Guide__8d242fa3f.md.txt",
+   "sha256": "8d242fa3f679a3d07c1bf54f4d94524ba4466b32abb1f77e724f0680d0989d40",
+   "bytes": 11062
+  },
+  {
    "name": "EDGE JRM.txt",
    "aliases": [],
    "copies": 6,
@@ -7169,6 +8498,30 @@ const archiveCatalog = {
    "path": "reference/EDGE_JRM.txt",
    "sha256": "8a5f889080f7fa6c59c79aeb5cfabb84e938cd1fc2daa5bde17667f0eea2346b",
    "bytes": 438
+  },
+  {
+   "name": "gate_abp.py",
+   "aliases": [],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/gate_abp.py",
+   "sha256": "3dc42cfcc6f3d6d7e838a9c81c1df495209bcb1f9e7ab680f92cf6c34c914e57",
+   "bytes": 9700
+  },
+  {
+   "name": "gate_abp__crlf.py",
+   "aliases": [
+    "gate_abp.py"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/gate_abp__crlf.py",
+   "sha256": "6948853fc9f90ae41e47687db70442375c0a8d7570dd24927080fdd896f0a2ba",
+   "bytes": 9976
   },
   {
    "name": "INSTALLATION_PROTECTION_EDGE_CURSOR_BUILD_v1_0.md",
@@ -7215,6 +8568,54 @@ const archiveCatalog = {
    "bytes": 201210
   },
   {
+   "name": "OCOM_REL_CON_2026-06-30.xlsx",
+   "aliases": [],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/OCOM_REL_CON_2026-06-30.xlsx",
+   "sha256": "b748fc4b4e5cfbdb0deee4fc5d1733ccc8618b68f57fd170a25a7c80392fa2b8",
+   "bytes": 212329
+  },
+  {
+   "name": "POLY_POLICY_ENGINE.edge.json",
+   "aliases": [],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/POLY_POLICY_ENGINE.edge.json",
+   "sha256": "ee6762b2f4395953f1ee75b01df88dfe7e3e6149f331e7b88cab72bd248b88d3",
+   "bytes": 7328
+  },
+  {
+   "name": "POLY_POLICY_ENGINE_v0_1_0__README.md",
+   "aliases": [
+    "README.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/POLY_POLICY_ENGINE_v0_1_0__README.md",
+   "sha256": "f07db6eba510303d6f8089dfa46ecc996965ec103ec6589b428e64fdfeeff3f3",
+   "bytes": 1164
+  },
+  {
+   "name": "POLY_POLICY_ENGINE_v0_1_0__RELATIONSHIP_EXAMPLES.md",
+   "aliases": [
+    "RELATIONSHIP_EXAMPLES.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/POLY_POLICY_ENGINE_v0_1_0__RELATIONSHIP_EXAMPLES.md",
+   "sha256": "a243e203a515ace4f3bed6eb30c89850a649c7a8d8b8a7dd36fa8b6ff0437d21",
+   "bytes": 1492
+  },
+  {
    "name": "PS2E_EDGE_v0_5_3_MANIFEST.md",
    "aliases": [],
    "copies": 1,
@@ -7235,6 +8636,28 @@ const archiveCatalog = {
    "path": "reference/PS2E_EDGE_v0_6_0_MANIFEST.md",
    "sha256": "db24d61f161b3cde12191a354cc1f85e19435d438b31b9adb85839cdfb0aa034",
    "bytes": 4938
+  },
+  {
+   "name": "RDF_Navigator_ArmyOrg_Pack_README.md",
+   "aliases": [],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RDF_Navigator_ArmyOrg_Pack_README.md",
+   "sha256": "25c22c41d05d8f9dc923f6a2d6deca390c8559d8d339db95ace0f40067971788",
+   "bytes": 6549
+  },
+  {
+   "name": "RDF_Navigator_ArmyOrg_Pack_v0_1.json",
+   "aliases": [],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RDF_Navigator_ArmyOrg_Pack_v0_1.json",
+   "sha256": "aa8b1e9736f8e7ef72c2318cd151a865fc616820c9d300d57ed1fb8bb62ab296",
+   "bytes": 62069
   },
   {
    "name": "RDF_Navigator_EDGE_Training.pptx",
@@ -7303,6 +8726,19 @@ const archiveCatalog = {
    "bytes": 9111
   },
   {
+   "name": "RESONATOR_EDGE_v0_10_0_ENTERPRISE_POLICY_COHERENCE__ENTERPRISE_POLICY_COHERENCE_ARCHITECTURE.md",
+   "aliases": [
+    "ENTERPRISE_POLICY_COHERENCE_ARCHITECTURE.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_10_0_ENTERPRISE_POLICY_COHERENCE__ENTERPRISE_POLICY_COHERENCE_ARCHITECTURE.md",
+   "sha256": "996f1df1a7c191ace8fc268a172ab328765d452e39334c227562f86b995363b1",
+   "bytes": 967
+  },
+  {
    "name": "RESONATOR_EDGE_v0_8_2_EVIDENCE.json",
    "aliases": [],
    "copies": 1,
@@ -7348,7 +8784,9 @@ const archiveCatalog = {
   },
   {
    "name": "RESONATOR_EDGE_v0_8_2_p1_COMPLETE_WORKBOOK__alternate__redacted.xlsx",
-   "aliases": [],
+   "aliases": [
+    "RESONATOR_EDGE_v0_8_2_p1_COMPLETE_WORKBOOK__alternate.xlsx"
+   ],
    "copies": 1,
    "kind": "Reference",
    "group": "reference",
@@ -7359,7 +8797,9 @@ const archiveCatalog = {
   },
   {
    "name": "RESONATOR_EDGE_v0_8_2_p1_COMPLETE_WORKBOOK__redacted.xlsx",
-   "aliases": [],
+   "aliases": [
+    "RESONATOR_EDGE_v0_8_2_p1_COMPLETE_WORKBOOK.xlsx"
+   ],
    "copies": 3,
    "kind": "Reference",
    "group": "reference",
@@ -7370,7 +8810,9 @@ const archiveCatalog = {
   },
   {
    "name": "RESONATOR_EDGE_v0_8_2_p1_CORPUS_WORKBOOK__redacted.xlsx",
-   "aliases": [],
+   "aliases": [
+    "RESONATOR_EDGE_v0_8_2_p1_CORPUS_WORKBOOK.xlsx"
+   ],
    "copies": 3,
    "kind": "Reference",
    "group": "reference",
@@ -7378,6 +8820,19 @@ const archiveCatalog = {
    "path": "reference/RESONATOR_EDGE_v0_8_2_p1_CORPUS_WORKBOOK__redacted.xlsx",
    "sha256": "35e865a37a5ad30b40e433d676115e7af1b4dae5cf6098d4ff21fc02780348f3",
    "bytes": 1329006
+  },
+  {
+   "name": "RESONATOR_EDGE_v0_8_2_p1_EXCEL_EXPORT_HOTFIX__README.txt",
+   "aliases": [
+    "README.txt"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_8_2_p1_EXCEL_EXPORT_HOTFIX__README.txt",
+   "sha256": "67d9d508a12875a372c0ac9c04cd89b6f1da88eff51c61da5e950ca873ba09c4",
+   "bytes": 483
   },
   {
    "name": "RESONATOR_EDGE_v0_8_2_p1_EXPORT_EVIDENCE.json",
@@ -7413,8 +8868,36 @@ const archiveCatalog = {
    "bytes": 2049250
   },
   {
+   "name": "RESONATOR_EDGE_v0_9_0_CLAUSE_ASSURANCE__CLAUSE_ASSURANCE_MODEL.md",
+   "aliases": [
+    "CLAUSE_ASSURANCE_MODEL.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_9_0_CLAUSE_ASSURANCE__CLAUSE_ASSURANCE_MODEL.md",
+   "sha256": "5ac7448867c8b6d7d56331a3ee32cab352dffabd2112c0ee08f89a4de4bbab94",
+   "bytes": 2280
+  },
+  {
+   "name": "RESONATOR_EDGE_v0_9_0_CLAUSE_ASSURANCE__KNOWN_LIMITS.md",
+   "aliases": [
+    "KNOWN_LIMITS.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_9_0_CLAUSE_ASSURANCE__KNOWN_LIMITS.md",
+   "sha256": "624f535f41f1b4086713848744070113e2ab4cffedff0576e27264eb7e159d8c",
+   "bytes": 1549
+  },
+  {
    "name": "RESONATOR_EDGE_v0_9_0_COMPLETE_WORKBOOK__redacted.xlsx",
-   "aliases": [],
+   "aliases": [
+    "RESONATOR_EDGE_v0_9_0_COMPLETE_WORKBOOK.xlsx"
+   ],
    "copies": 1,
    "kind": "Reference",
    "group": "reference",
@@ -7424,8 +8907,36 @@ const archiveCatalog = {
    "bytes": 2168806
   },
   {
+   "name": "RESONATOR_EDGE_v0_9_1_CLAUSE_QA_INTEGRITY_RC__KNOWN_LIMITS.md",
+   "aliases": [
+    "KNOWN_LIMITS.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_9_1_CLAUSE_QA_INTEGRITY_RC__KNOWN_LIMITS.md",
+   "sha256": "4b9c235e3fd4c0077c7960506202f3a45577ee2bce3947aa06203472baa53ebb",
+   "bytes": 1612
+  },
+  {
+   "name": "RESONATOR_EDGE_v0_9_1_CLAUSE_QA_INTEGRITY_RC__QA_METRIC_DEFINITIONS.md",
+   "aliases": [
+    "QA_METRIC_DEFINITIONS.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_9_1_CLAUSE_QA_INTEGRITY_RC__QA_METRIC_DEFINITIONS.md",
+   "sha256": "1d6bd60d21431b71fbd86ef485d6f11e8866d5adfb4c1a39918d13ec0bbede75",
+   "bytes": 1148
+  },
+  {
    "name": "RESONATOR_EDGE_v0_9_1_COMPLETE_WORKBOOK__redacted.xlsx",
-   "aliases": [],
+   "aliases": [
+    "RESONATOR_EDGE_v0_9_1_COMPLETE_WORKBOOK.xlsx"
+   ],
    "copies": 1,
    "kind": "Reference",
    "group": "reference",
@@ -7446,8 +8957,75 @@ const archiveCatalog = {
    "bytes": 428005
   },
   {
+   "name": "RESONATOR_EDGE_v0_9_2_ANALYSIS_WORKBOOK__redacted.xlsx",
+   "aliases": [
+    "RESONATOR_EDGE_v0_9_2_ANALYSIS_WORKBOOK.xlsx"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": true,
+   "path": "reference/RESONATOR_EDGE_v0_9_2_ANALYSIS_WORKBOOK__redacted.xlsx",
+   "sha256": "58e7c86be494595e9338a87767ab60f264beb102216160d73a1e11b78d23635e",
+   "bytes": 751915
+  },
+  {
+   "name": "RESONATOR_EDGE_v0_9_2_CLAUSE_QA_SAFETY_RC__KNOWN_LIMITS.md",
+   "aliases": [
+    "KNOWN_LIMITS.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_9_2_CLAUSE_QA_SAFETY_RC__KNOWN_LIMITS.md",
+   "sha256": "07ba9b710e66903d71dd2649499cf4f1f7cee60c0555335a4a8a586cd2d69f8c",
+   "bytes": 1604
+  },
+  {
+   "name": "RESONATOR_EDGE_v0_9_2_CLAUSE_QA_SAFETY_RC__QA_METRIC_DEFINITIONS.md",
+   "aliases": [
+    "QA_METRIC_DEFINITIONS.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_9_2_CLAUSE_QA_SAFETY_RC__QA_METRIC_DEFINITIONS.md",
+   "sha256": "4d5fb8e12f735e468ba0fd319225c9deeed60b11af90b28fdd4eebd20dc8e708",
+   "bytes": 1588
+  },
+  {
+   "name": "RESONATOR_EDGE_v0_9_2_CLAUSE_QA_SAFETY_RC__README.md",
+   "aliases": [
+    "README.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_9_2_CLAUSE_QA_SAFETY_RC__README.md",
+   "sha256": "fb3be570f45afce207a3ad3c0c74bd0d1aa6a6518a7b5195491b35a7570c8bea",
+   "bytes": 1843
+  },
+  {
+   "name": "RESONATOR_EDGE_v0_9_2_CLAUSE_QA_SAFETY_RC__RENDERER_INTEGRITY.md",
+   "aliases": [
+    "RENDERER_INTEGRITY.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_9_2_CLAUSE_QA_SAFETY_RC__RENDERER_INTEGRITY.md",
+   "sha256": "e35500f2847b1c45aa1201dcc86a8637085b62af2f423973cf8e2250288542c8",
+   "bytes": 900
+  },
+  {
    "name": "RESONATOR_EDGE_v0_9_2_COMPLETE_WORKBOOK__redacted.xlsx",
-   "aliases": [],
+   "aliases": [
+    "RESONATOR_EDGE_v0_9_2_COMPLETE_WORKBOOK.xlsx"
+   ],
    "copies": 1,
    "kind": "Reference",
    "group": "reference",
@@ -7455,6 +9033,30 @@ const archiveCatalog = {
    "path": "reference/RESONATOR_EDGE_v0_9_2_COMPLETE_WORKBOOK__redacted.xlsx",
    "sha256": "6d8c1bf546ed6f87b50c0714a27cb658bf983651fbd608f027efc2e7428cd53e",
    "bytes": 2192765
+  },
+  {
+   "name": "RESONATOR_EDGE_v0_9_2_CORPUS_WORKBOOK__redacted.xlsx",
+   "aliases": [
+    "RESONATOR_EDGE_v0_9_2_CORPUS_WORKBOOK.xlsx"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": true,
+   "path": "reference/RESONATOR_EDGE_v0_9_2_CORPUS_WORKBOOK__redacted.xlsx",
+   "sha256": "b920380b8429e7f1f30116de50145a24cb40fcc08aaef3d7aa025c045cf5a2e1",
+   "bytes": 1329198
+  },
+  {
+   "name": "RESONATOR_EDGE_v0_9_2_ONTOLOGY_WORKBOOK.xlsx",
+   "aliases": [],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_9_2_ONTOLOGY_WORKBOOK.xlsx",
+   "sha256": "51dd7596b2274635a5b1dace65f2a0ffe67bf37364ae8e6d89309a179055fcb7",
+   "bytes": 17626
   },
   {
    "name": "RESONATOR_EDGE_v0_9_2_SME_REVIEW_WORKBOOK.xlsx",
@@ -7477,6 +9079,32 @@ const archiveCatalog = {
    "path": "reference/RESONATOR_EDGE_v0_9_3_TARGET_AB_COMPLETE_WORKBOOK.xlsx",
    "sha256": "b7fc1d02263309324db63301e8be7141ceec546dbba86086db87bcfaaded967b",
    "bytes": 4245682
+  },
+  {
+   "name": "RESONATOR_EDGE_v0_9_4_SEMANTIC_COVERAGE__SEMANTIC_COVERAGE_ARCHITECTURE.md",
+   "aliases": [
+    "SEMANTIC_COVERAGE_ARCHITECTURE.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_9_4_SEMANTIC_COVERAGE__SEMANTIC_COVERAGE_ARCHITECTURE.md",
+   "sha256": "20615d8a8c2ecc4cef67eb63a70946ef2b39bdf94fdc9989dc48f2a7f2678090",
+   "bytes": 792
+  },
+  {
+   "name": "RESONATOR_EDGE_v0_9_5_PROVENANCE_LOCKSTEP_RC__PROVENANCE_LOCKSTEP_ARCHITECTURE.md",
+   "aliases": [
+    "PROVENANCE_LOCKSTEP_ARCHITECTURE.md"
+   ],
+   "copies": 1,
+   "kind": "Reference",
+   "group": "reference",
+   "edited": false,
+   "path": "reference/RESONATOR_EDGE_v0_9_5_PROVENANCE_LOCKSTEP_RC__PROVENANCE_LOCKSTEP_ARCHITECTURE.md",
+   "sha256": "4085b3bbcb70b6ddc5f3c02e6523718f0aac0e91d6e11d49cb3996ef82b601a2",
+   "bytes": 696
   }
  ]
 };

@@ -106,3 +106,87 @@ def test_offline_archive_search_and_navigation(width):
         expect(page).to_have_url((GALLERY / "index.html").as_uri())
         browser.close()
         assert not errors
+
+
+def test_archive_versions_aliases_and_builds():
+    files = inventory()["files"]
+    with sync_playwright() as runtime:
+        browser = runtime.chromium.launch(executable_path=os.getenv("EDGE_CHROMIUM"))
+        page = browser.new_page(offline=True, viewport={"width": 320, "height": 800})
+        page.goto((ARCHIVE / "index.html").as_uri())
+
+        def results(query):
+            page.fill("#query", query)
+            return page.locator("#results a").evaluate_all("rows => rows.map(a=>a.getAttribute('href'))")
+
+        expected = [row["path"] for row in files
+                    if re.search(r"(?i)(?:^|[^a-z0-9])v0[._]8[._]2(?!\d)", row["name"])]
+        assert expected and len(expected) <= 25
+        for version in ("0.8.2", "v0_8_2", "V0.8.2"):
+            assert results(version) == expected
+        assert results("RESONATOR 0.8.2") == [path for path in expected if "RESONATOR" in path]
+        alias = "NatLabCoOps_EDGE_v1.4.5.txt"
+        assert results(alias) == [row["path"] for row in files if alias in row["aliases"]]
+        expect(page.locator("#results .alias").first).to_contain_text(alias)
+        name = "CERPA_APPA_v3.html"
+        builds = [row for row in files if row["name"] == name]
+        assert len(builds) > 1 and results(name) == [row["path"] for row in builds]
+        for row in builds:
+            prefix = row["sha256"][:10]
+            expect(page.locator("#results a").filter(has_text=prefix)).to_have_count(1)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        first = builds[0]
+        for query in (first["path"], first["sha256"], "sha256:" + first["sha256"][:10]):
+            assert results(query) == [first["path"]]
+        expect(page.locator("#results .path")).to_have_text(first["path"])
+        page.fill("#query", "")
+        page.select_option("#kind", "Notes")
+        flagged = [item for item in files if item.get("loadNote")]
+        assert flagged
+        expect(page.locator("#count")).to_have_text(f"{len(flagged)} of {len(files)} files")
+        expect(page.locator("#results .note").first).to_have_text(flagged[0]["loadNote"])
+        browser.close()
+
+
+
+def test_quick_checkout_instructions(tmp_path):
+    page_path = tmp_path / "index.html"
+    page_path.write_bytes((ARCHIVE / "index.html").read_bytes())
+    with sync_playwright() as runtime:
+        browser = runtime.chromium.launch(executable_path=os.getenv("EDGE_CHROMIUM"))
+        page = browser.new_page(offline=True, viewport={"width": 320, "height": 800})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(page_path.as_uri())
+        expect(page.locator("#setup")).to_be_visible()
+        expect(page.locator("#setup pre")).to_have_text(
+            "git sparse-checkout set --no-cone '/README.md' '/public_demo/'")
+        expect(page.locator("#filters")).to_be_hidden()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert not errors
+        browser.close()
+
+
+def test_github_directory_includes_every_build():
+    guide = (GALLERY / "FILES.md").read_text(encoding="utf-8")
+    paths = re.findall(r"\]\(archive/([a-z-]+/[^()]+)\)", guide)
+    files = inventory()["files"]
+    assert sorted(paths) == sorted(item["path"] for item in files)
+    for item in files:
+        assert item["name"] in guide
+        if item.get("loadNote"):
+            assert item["loadNote"] in guide
+        assert item["sha256"][:10] in guide
+        for alias in item["aliases"]:
+            assert alias in guide
+    for page in [*REDIRECTS.values(), "policy-fence.html", "decision-memory.html", "coherence-ops.html"]:
+        assert f"]({page})" in guide
+
+
+def test_sequoia_companion_names():
+    for item in inventory()["files"]:
+        if item["name"].startswith("NGA_SEQUOIA_"):
+            page = ARCHIVE / item["path"]
+            links = re.findall(r"NGA_SEQUOIA_[A-Za-z0-9_]+\.html", page.read_text(encoding="utf-8"))
+            for name in set(links):
+                assert (page.parent / name).is_file(), (page, name)

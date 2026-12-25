@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RJI — Radiology Judgment Infrastructure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Serif:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   EDGE hardening pattern: ALL styles scoped to #edge-root with !important
+   ============================================================ */
+body { margin: 0 !important; background: #07090f !important; }
+
+#edge-root {
+  --bg: #0a0e16 !important;
+  --bg-elev: #11162400 !important;
+  --bg-card: #141a2a !important;
+  --bg-card-2: #182036 !important;
+  --border: #232b3d !important;
+  --border-strong: #2f3a52 !important;
+  --text: #e8e6e1 !important;
+  --text-dim: #9aa3b8 !important;
+  --text-mute: #5d6678 !important;
+  --accent: #d4a574 !important;
+  --accent-strong: #e7b478 !important;
+  --accent-dim: #8a6f4e !important;
+  --alert: #c4694a !important;
+  --alert-dim: #6e3c2a !important;
+  --good: #6aaaa6 !important;
+  --good-dim: #3d6663 !important;
+  --info: #7a96ba !important;
+
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(122, 150, 186, 0.06), transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, rgba(212, 165, 116, 0.04), transparent 60%),
+    var(--bg) !important;
+  color: var(--text) !important;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  min-height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  letter-spacing: 0.005em !important;
+}
+
+#edge-root *, #edge-root *::before, #edge-root *::after {
+  box-sizing: border-box !important;
+}
+
+/* Grid texture overlay for atmosphere */
+#edge-root::before {
+  content: '' !important;
+  position: fixed !important;
+  inset: 0 !important;
+  background-image:
+    linear-gradient(rgba(122, 150, 186, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(122, 150, 186, 0.025) 1px, transparent 1px) !important;
+  background-size: 60px 60px !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+}
+
+#edge-root .layout {
+  position: relative !important;
+  z-index: 1 !important;
+  max-width: 1380px !important;
+  margin: 0 auto !important;
+  padding: 28px 32px 32px !important;
+}
+
+/* ===== HEADER ===== */
+#edge-root .rji-header {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  padding-bottom: 22px !important;
+  border-bottom: 1px solid var(--border) !important;
+  margin-bottom: 22px !important;
+}
+#edge-root .brand { display: flex !important; align-items: center !important; gap: 18px !important; }
+#edge-root .brand-mark {
+  width: 56px !important; height: 56px !important;
+  border: 1px solid var(--accent) !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  font-family: 'IBM Plex Serif', serif !important;
+  font-weight: 600 !important; font-size: 22px !important;
+  color: var(--accent) !important;
+  background: linear-gradient(135deg, rgba(212,165,116,0.08), transparent) !important;
+  letter-spacing: 0.04em !important;
+}
+#edge-root .brand-title {
+  font-family: 'IBM Plex Serif', serif !important;
+  font-weight: 500 !important;
+  font-size: 22px !important;
+  color: var(--text) !important;
+  letter-spacing: 0.01em !important;
+}
+#edge-root .brand-sub {
+  font-size: 12.5px !important;
+  color: var(--text-dim) !important;
+  font-style: italic !important;
+  margin-top: 4px !important;
+  letter-spacing: 0.02em !important;
+}
+#edge-root .brand-attribution { text-align: right !important; }
+#edge-root .attr-line {
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 10px !important;
+  color: var(--text-mute) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.15em !important;
+}
+#edge-root .attr-name {
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 12px !important;
+  color: var(--accent) !important;
+  margin-top: 6px !important;
+  letter-spacing: 0.04em !important;
+}
+
+/* ===== STEP NAV ===== */
+#edge-root .step-nav {
+  display: grid !important;
+  grid-template-columns: repeat(8, 1fr) !important;
+  gap: 6px !important;
+  margin-bottom: 24px !important;
+}
+#edge-root .step-pill {
+  position: relative !important;
+  padding: 12px 14px 14px !important;
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  cursor: pointer !important;
+  text-align: left !important;
+  transition: all 180ms ease !important;
+}
+#edge-root .step-pill:hover { border-color: var(--border-strong) !important; }
+#edge-root .step-pill.active {
+  border-color: var(--accent) !important;
+  background: linear-gradient(180deg, rgba(212,165,116,0.10), var(--bg-card)) !important;
+}
+#edge-root .step-pill.visited {
+  border-color: var(--good-dim) !important;
+}
+#edge-root .step-pill.active.visited {
+  border-color: var(--accent) !important;
+}
+#edge-root .pill-num {
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 10px !important;
+  color: var(--text-mute) !important;
+  letter-spacing: 0.12em !important;
+}
+#edge-root .step-pill.active .pill-num { color: var(--accent) !important; }
+#edge-root .pill-label {
+  font-size: 12.5px !important;
+  color: var(--text-dim) !important;
+  font-weight: 500 !important;
+  margin-top: 4px !important;
+  line-height: 1.25 !important;
+}
+#edge-root .step-pill.active .pill-label { color: var(--text) !important; }
+#edge-root .step-pill.visited .pill-label { color: var(--text) !important; }
+
+/* ===== MAIN GRID ===== */
+#edge-root .rji-main {
+  display: grid !important;
+  grid-template-columns: 1.6fr 1fr !important;
+  gap: 22px !important;
+  align-items: stretch !important;
+}
+
+/* ===== STEP PANEL ===== */
+#edge-root .step-panel {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  padding: 28px 30px 24px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 640px !important;
+}
+#edge-root .step-eyebrow {
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 10px !important;
+  color: var(--accent) !important;
+  letter-spacing: 0.2em !important;
+  text-transform: uppercase !important;
+}
+#edge-root .step-title {
+  font-family: 'IBM Plex Serif', serif !important;
+  font-weight: 500 !important;
+  font-size: 28px !important;
+  color: var(--text) !important;
+  margin: 8px 0 6px !important;
+  letter-spacing: 0.005em !important;
+}
+#edge-root .step-summary {
+  color: var(--text-dim) !important;
+  font-size: 13.5px !important;
+  font-style: italic !important;
+  margin: 0 0 22px !important;
+  max-width: 70ch !important;
+}
+#edge-root .artifact-stage {
+  flex: 1 !important;
+  border-top: 1px solid var(--border) !important;
+  padding-top: 20px !important;
+  animation: fadeIn 280ms ease !important;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Artifact card */
+#edge-root .artifact {
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 12.5px !important;
+  color: var(--text) !important;
+}
+#edge-root .art-meta {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: baseline !important;
+  padding-bottom: 12px !important;
+  border-bottom: 1px dashed var(--border) !important;
+  margin-bottom: 16px !important;
+}
+#edge-root .art-id {
+  color: var(--accent) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.05em !important;
+}
+#edge-root .art-stamp {
+  color: var(--text-mute) !important;
+  font-size: 11px !important;
+}
+#edge-root .art-row {
+  display: grid !important;
+  grid-template-columns: 180px 1fr !important;
+  gap: 14px !important;
+  padding: 6px 0 !important;
+}
+#edge-root .art-key {
+  color: var(--text-mute) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  font-size: 10.5px !important;
+  padding-top: 2px !important;
+}
+#edge-root .art-val { color: var(--text) !important; }
+#edge-root .art-val.dim { color: var(--text-dim) !important; }
+#edge-root .art-val .em { color: var(--accent) !important; font-weight: 500 !important; }
+#edge-root .art-val .alert { color: var(--alert) !important; font-weight: 500 !important; }
+#edge-root .art-val .good { color: var(--good) !important; font-weight: 500 !important; }
+#edge-root .art-section {
+  margin-top: 18px !important;
+  padding-top: 14px !important;
+  border-top: 1px dashed var(--border) !important;
+}
+#edge-root .art-section-title {
+  font-size: 10.5px !important;
+  color: var(--accent) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.15em !important;
+  margin-bottom: 10px !important;
+}
+#edge-root .art-quote {
+  border-left: 2px solid var(--accent-dim) !important;
+  padding: 8px 14px !important;
+  color: var(--text-dim) !important;
+  font-family: 'IBM Plex Sans', sans-serif !important;
+  font-size: 13px !important;
+  font-style: italic !important;
+  line-height: 1.6 !important;
+  background: rgba(212, 165, 116, 0.03) !important;
+}
+#edge-root .art-callout {
+  margin-top: 14px !important;
+  padding: 10px 14px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--bg-card-2) !important;
+  font-size: 11.5px !important;
+}
+#edge-root .art-callout.warn { border-color: var(--alert-dim) !important; }
+#edge-root .art-callout.good { border-color: var(--good-dim) !important; }
+
+/* Confidence bar */
+#edge-root .conf-bar {
+  display: flex !important;
+  gap: 2px !important;
+  margin-top: 8px !important;
+}
+#edge-root .conf-cell {
+  flex: 1 !important;
+  height: 8px !important;
+  background: var(--bg-card-2) !important;
+}
+#edge-root .conf-cell.fill { background: var(--accent) !important; }
+
+/* Cluster list */
+#edge-root .cluster-grid {
+  display: grid !important;
+  grid-template-columns: repeat(6, 1fr) !important;
+  gap: 4px !important;
+  margin-top: 10px !important;
+  max-height: 140px !important;
+  overflow: hidden !important;
+}
+#edge-root .cluster-cell {
+  background: var(--bg-card-2) !important;
+  border: 1px solid var(--border) !important;
+  padding: 5px 6px !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 9.5px !important;
+  color: var(--text-dim) !important;
+  letter-spacing: 0.04em !important;
+}
+#edge-root .cluster-cell.hl {
+  border-color: var(--alert-dim) !important;
+  color: var(--alert) !important;
+}
+
+/* Monitoring chart */
+#edge-root .monitor-chart {
+  margin-top: 10px !important;
+  padding: 16px !important;
+  background: var(--bg-card-2) !important;
+  border: 1px solid var(--border) !important;
+}
+#edge-root .chart-row {
+  display: grid !important;
+  grid-template-columns: 130px 1fr 80px !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 6px 0 !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 11px !important;
+}
+#edge-root .chart-bar-track {
+  height: 14px !important;
+  background: var(--bg-card) !important;
+  position: relative !important;
+}
+#edge-root .chart-bar {
+  height: 100% !important;
+  background: var(--alert) !important;
+}
+#edge-root .chart-bar.good { background: var(--good) !important; }
+
+/* Search interface (step 8) */
+#edge-root .search-bar {
+  background: var(--bg-card-2) !important;
+  border: 1px solid var(--accent-dim) !important;
+  padding: 14px 16px !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 13px !important;
+  color: var(--text) !important;
+}
+#edge-root .search-bar .query {
+  color: var(--accent) !important;
+}
+#edge-root .search-stamp {
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 10.5px !important;
+  color: var(--good) !important;
+  letter-spacing: 0.1em !important;
+  margin-top: 12px !important;
+}
+#edge-root .answer-block {
+  margin-top: 12px !important;
+  padding: 14px 16px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--bg-card-2) !important;
+  font-family: 'IBM Plex Sans', sans-serif !important;
+  font-size: 13px !important;
+  color: var(--text) !important;
+  line-height: 1.65 !important;
+}
+#edge-root .answer-block .ref {
+  color: var(--accent) !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 11.5px !important;
+}
+
+/* Controls */
+#edge-root .step-controls {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding-top: 22px !important;
+  margin-top: 22px !important;
+  border-top: 1px solid var(--border) !important;
+}
+#edge-root .ctrl-btn {
+  background: transparent !important;
+  border: 1px solid var(--border-strong) !important;
+  color: var(--text) !important;
+  padding: 10px 22px !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 12px !important;
+  letter-spacing: 0.08em !important;
+  cursor: pointer !important;
+  transition: all 160ms ease !important;
+}
+#edge-root .ctrl-btn:hover:not(:disabled) {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+#edge-root .ctrl-btn:disabled {
+  opacity: 0.35 !important;
+  cursor: not-allowed !important;
+}
+#edge-root .ctrl-btn-primary {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+  background: rgba(212, 165, 116, 0.08) !important;
+}
+#edge-root .ctrl-btn-primary:hover:not(:disabled) {
+  background: rgba(212, 165, 116, 0.18) !important;
+}
+
+/* ===== LINEAGE PANEL ===== */
+#edge-root .lineage-panel {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  padding: 24px 22px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+#edge-root .lineage-eyebrow {
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 10px !important;
+  color: var(--text-mute) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.2em !important;
+}
+#edge-root .lineage-title {
+  font-family: 'IBM Plex Serif', serif !important;
+  font-weight: 500 !important;
+  font-size: 18px !important;
+  color: var(--text) !important;
+  margin: 6px 0 22px !important;
+}
+#edge-root .lineage-chain {
+  position: relative !important;
+  flex: 1 !important;
+}
+#edge-root .lineage-node {
+  position: relative !important;
+  padding: 12px 14px 12px 36px !important;
+  margin-bottom: 6px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--bg-card-2) !important;
+  opacity: 0.32 !important;
+  transition: opacity 320ms ease, border-color 320ms ease !important;
+}
+#edge-root .lineage-node.active {
+  opacity: 1 !important;
+  border-color: var(--accent) !important;
+  background: linear-gradient(90deg, rgba(212,165,116,0.10), var(--bg-card-2) 80%) !important;
+}
+#edge-root .lineage-node.visited {
+  opacity: 1 !important;
+  border-color: var(--good-dim) !important;
+}
+#edge-root .lineage-node.visited.active {
+  border-color: var(--accent) !important;
+}
+#edge-root .lineage-dot {
+  position: absolute !important;
+  left: 14px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 50% !important;
+  background: var(--border-strong) !important;
+  transition: all 240ms ease !important;
+}
+#edge-root .lineage-node.visited .lineage-dot {
+  background: var(--good) !important;
+  box-shadow: 0 0 0 3px rgba(106, 170, 166, 0.15) !important;
+}
+#edge-root .lineage-node.active .lineage-dot {
+  background: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(212, 165, 116, 0.25), 0 0 12px var(--accent) !important;
+}
+#edge-root .lineage-node:not(:last-child)::after {
+  content: '' !important;
+  position: absolute !important;
+  left: 18px !important;
+  bottom: -7px !important;
+  width: 2px !important;
+  height: 7px !important;
+  background: var(--border) !important;
+}
+#edge-root .lineage-node.visited:not(:last-child)::after {
+  background: var(--good-dim) !important;
+}
+#edge-root .node-num {
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 10px !important;
+  color: var(--text-mute) !important;
+  letter-spacing: 0.1em !important;
+}
+#edge-root .lineage-node.active .node-num { color: var(--accent) !important; }
+#edge-root .node-label {
+  font-size: 12.5px !important;
+  color: var(--text-dim) !important;
+  margin-top: 2px !important;
+  font-weight: 500 !important;
+}
+#edge-root .lineage-node.active .node-label,
+#edge-root .lineage-node.visited .node-label { color: var(--text) !important; }
+#edge-root .node-meta {
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 10px !important;
+  color: var(--text-mute) !important;
+  margin-top: 3px !important;
+  letter-spacing: 0.04em !important;
+}
+
+/* Lineage footer (patient strip) */
+#edge-root .lineage-footer {
+  margin-top: 18px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid var(--border) !important;
+  display: grid !important;
+  grid-template-columns: 80px 1fr !important;
+  gap: 6px 14px !important;
+  font-size: 11px !important;
+}
+#edge-root .lf-label {
+  font-family: 'IBM Plex Mono', monospace !important;
+  color: var(--text-mute) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  font-size: 10px !important;
+  padding-top: 1px !important;
+}
+#edge-root .lf-value {
+  color: var(--text-dim) !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+}
+
+/* ===== FOOTER ===== */
+#edge-root .rji-foot {
+  margin-top: 22px !important;
+  padding-top: 18px !important;
+  border-top: 1px solid var(--border) !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 10.5px !important;
+  color: var(--text-mute) !important;
+  letter-spacing: 0.06em !important;
+}
+
+/* Safety banner */
+#edge-root .safety-banner {
+  margin-bottom: 22px !important;
+  padding: 10px 16px !important;
+  border: 1px solid var(--alert-dim) !important;
+  background: rgba(196, 105, 74, 0.05) !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-size: 11px !important;
+  color: var(--alert) !important;
+  letter-spacing: 0.04em !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+#edge-root .safety-banner .sb-tag {
+  background: var(--alert-dim) !important;
+  color: var(--text) !important;
+  padding: 2px 8px !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.15em !important;
+}
+
+/* Responsive */
+@media (max-width: 1080px) {
+  #edge-root .rji-main { grid-template-columns: 1fr !important; }
+  #edge-root .step-nav { grid-template-columns: repeat(4, 1fr) !important; }
+}
+</style>
+</head>
+<body>
+<div id="edge-root">
+  <div class="layout">
+
+    <header class="rji-header">
+      <div class="brand">
+        <div class="brand-mark">RJI</div>
+        <div>
+          <div class="brand-title">Radiology Judgment Infrastructure</div>
+          <div class="brand-sub">Preserve why discordance occurred. Govern what changes. Remember why.</div>
+        </div>
+      </div>
+      <div class="brand-attribution">
+        <div class="attr-line">Powered by</div>
+        <div class="attr-name">Deep Sigma · CERPA · Coherence Ops</div>
+      </div>
+    </header>
+
+    <div class="safety-banner">
+      <span class="sb-tag">SHADOW MODE</span>
+      <span>RJI never alters clinical thresholds, scores physicians, or makes patient-facing decisions. It preserves rationale and governs change.</span>
+    </div>
+
+    <nav class="step-nav" id="stepNav"></nav>
+
+    <main class="rji-main">
+      <section class="step-panel">
+        <div>
+          <div class="step-eyebrow">Step <span id="stepNum">1</span> of 8</div>
+          <h2 class="step-title" id="stepTitle">AI Claim</h2>
+          <p class="step-summary" id="stepSummary">What the model said.</p>
+        </div>
+        <div class="artifact-stage" id="artifactStage"></div>
+        <div class="step-controls">
+          <button class="ctrl-btn" id="prevBtn">← Prev</button>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-mute);letter-spacing:0.1em;">
+            CASE RJI-2026-0419 · DEMO LINEAGE
+          </div>
+          <button class="ctrl-btn ctrl-btn-primary" id="nextBtn">Next →</button>
+        </div>
+      </section>
+
+      <aside class="lineage-panel">
+        <div>
+          <div class="lineage-eyebrow">Decision Lineage</div>
+          <div class="lineage-title">Case RJI-2026-0419</div>
+        </div>
+        <div class="lineage-chain" id="lineageChain"></div>
+        <div class="lineage-footer">
+          <div class="lf-label">Patient</div>
+          <div class="lf-value">67M · NSCLC s/p RT 2024</div>
+          <div class="lf-label">Site</div>
+          <div class="lf-value">Pilot — synthetic case</div>
+          <div class="lf-label">AI Model</div>
+          <div class="lf-value">ChestNoduleAI v2.4.1</div>
+          <div class="lf-label">Status</div>
+          <div class="lf-value" style="color:var(--good);">PATCH VALIDATED</div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="rji-foot">
+      <div>RJI Demo · v0.1 · No clinical decisions are taken by the system</div>
+      <div>CERPA-aligned · HIPAA-aware architecture · ACR Assess-AI coexistent</div>
+    </footer>
+
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ============================================================
+  // Step data — the 8-step lineage chain
+  // ============================================================
+  const STEPS = [
+    {
+      num: 1,
+      navLabel: 'AI Claim',
+      title: 'AI Claim',
+      summary: 'What the model said. Captured at inference time with full provenance — model, version, weights hash, input metadata, output.',
+      lineageLabel: 'AI Inference',
+      lineageMeta: 'INF-2026-0419-08231',
+      render: () => `
+        <div class="artifact">
+          <div class="art-meta">
+            <span class="art-id">INF-2026-0419-08231</span>
+            <span class="art-stamp">2026-04-19 · 09:23:11 UTC</span>
+          </div>
+          <div class="art-row"><div class="art-key">Model</div><div class="art-val">ChestNoduleAI · <span class="em">v2.4.1</span></div></div>
+          <div class="art-row"><div class="art-key">Vendor</div><div class="art-val dim">NoduleScreen Inc.</div></div>
+          <div class="art-row"><div class="art-key">FDA 510(k)</div><div class="art-val dim">K233xxx · cleared 2024-08</div></div>
+          <div class="art-row"><div class="art-key">Weights hash</div><div class="art-val dim">sha256:a4f1…c8e2</div></div>
+          <div class="art-row"><div class="art-key">Study</div><div class="art-val">Chest CT w/o contrast · 1.0mm thin</div></div>
+
+          <div class="art-section">
+            <div class="art-section-title">Inference Output</div>
+            <div class="art-row"><div class="art-key">Nodule confidence</div><div class="art-val"><span class="alert">0.87</span> &nbsp;&nbsp; (threshold 0.65)</div></div>
+            <div class="conf-bar">
+              ${Array.from({length: 20}, (_, i) => `<div class="conf-cell ${i < 17 ? 'fill' : ''}"></div>`).join('')}
+            </div>
+            <div class="art-row" style="margin-top:10px"><div class="art-key">Location</div><div class="art-val">RUL apex · sub-centimeter (8mm)</div></div>
+            <div class="art-row"><div class="art-key">Margins</div><div class="art-val">Spiculated</div></div>
+            <div class="art-row"><div class="art-key">Density</div><div class="art-val">Soft tissue</div></div>
+            <div class="art-row"><div class="art-key">Recommendation</div><div class="art-val"><span class="alert">Follow-up CT · 3 months</span></div></div>
+          </div>
+
+          <div class="art-callout">
+            <div style="color:var(--text-mute);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">RJI Capture</div>
+            <div style="color:var(--text-dim);font-size:11.5px;">Full inference card, weights provenance, and input metadata committed to lineage store. Immutable. Linked to study DICOM UID.</div>
+          </div>
+        </div>
+      `
+    },
+    {
+      num: 2,
+      navLabel: 'Radiologist Determination',
+      title: 'Radiologist Determination',
+      summary: 'What the human read. The radiologist disagrees — and tags the discordance with structured rationale. This is where institutional judgment enters the chain.',
+      lineageLabel: 'Radiologist Read',
+      lineageMeta: 'READ-2026-0419-1442',
+      render: () => `
+        <div class="artifact">
+          <div class="art-meta">
+            <span class="art-id">READ-2026-0419-1442</span>
+            <span class="art-stamp">2026-04-19 · 14:42 UTC</span>
+          </div>
+          <div class="art-row"><div class="art-key">Radiologist</div><div class="art-val">R. Chen, MD · Thoracic · Board-certified</div></div>
+          <div class="art-row"><div class="art-key">Read against AI</div><div class="art-val"><span class="em">YES</span> · AI surfaced after independent read</div></div>
+          <div class="art-row"><div class="art-key">Determination</div><div class="art-val"><span class="alert">AI FALSE POSITIVE</span></div></div>
+
+          <div class="art-section">
+            <div class="art-section-title">Findings</div>
+            <div class="art-quote">
+              "Stable fibrotic changes in the right upper lobe apex, consistent with post-radiation sequelae from 2024 radiotherapy.
+              Architecture and density match prior imaging. No nodular component. No new lesion."
+            </div>
+          </div>
+
+          <div class="art-section">
+            <div class="art-section-title">Impression</div>
+            <div class="art-quote" style="border-left-color:var(--good-dim);">
+              Post-radiation fibrosis. No nodule. No follow-up indicated beyond routine surveillance per oncology.
+            </div>
+          </div>
+
+          <div class="art-section">
+            <div class="art-section-title">Discordance Metadata</div>
+            <div class="art-row"><div class="art-key">Discordance tag</div><div class="art-val"><span class="alert">anatomical-misclassification</span></div></div>
+            <div class="art-row"><div class="art-key">Subtag</div><div class="art-val">post-rt-fibrosis-vs-nodule</div></div>
+            <div class="art-row"><div class="art-key">Rad confidence</div><div class="art-val good">High</div></div>
+            <div class="art-row"><div class="art-key">EHR context cited</div><div class="art-val">Prior thoracic RT 2024-09 · 60Gy/30fx</div></div>
+          </div>
+
+          <div class="art-callout warn">
+            <div style="color:var(--alert);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">No Performance Scoring</div>
+            <div style="color:var(--text-dim);font-size:11.5px;">RJI never assigns physician scorecards. The radiologist determination is captured as authoritative judgment, not as comparison evidence.</div>
+          </div>
+        </div>
+      `
+    },
+    {
+      num: 3,
+      navLabel: 'Outcome Evidence',
+      title: 'Outcome Evidence',
+      summary: 'What later showed. Six months on, follow-up imaging validates the radiologist. The outcome closes the loop — but for one case only.',
+      lineageLabel: 'Outcome Evidence',
+      lineageMeta: 'OUT-2026-1022-VAL',
+      render: () => `
+        <div class="artifact">
+          <div class="art-meta">
+            <span class="art-id">OUT-2026-1022-VAL</span>
+            <span class="art-stamp">2026-10-22 · follow-up CT · 186 days post-index</span>
+          </div>
+          <div class="art-row"><div class="art-key">Read by</div><div class="art-val">M. Suarez, MD · Thoracic</div></div>
+          <div class="art-row"><div class="art-key">Linked to</div><div class="art-val">INF-2026-0419-08231 · READ-2026-0419-1442</div></div>
+
+          <div class="art-section">
+            <div class="art-section-title">Comparison Finding</div>
+            <div class="art-quote">
+              "Stable from 2026-04-19 study. No interval growth. No new nodule.
+              Fibrotic changes unchanged. No suspicious feature."
+            </div>
+          </div>
+
+          <div class="art-section">
+            <div class="art-section-title">Outcome Resolution</div>
+            <div class="art-row"><div class="art-key">Evidence class</div><div class="art-val good">RAD-determination-validated</div></div>
+            <div class="art-row"><div class="art-key">Patient outcome</div><div class="art-val good">No biopsy. No incident. No additional workup.</div></div>
+            <div class="art-row"><div class="art-key">Harm avoided</div><div class="art-val dim">1 unnecessary biopsy referral · ~$1,800 cost · 6-month anxiety period averted</div></div>
+          </div>
+
+          <div class="art-callout good">
+            <div style="color:var(--good);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Loop Closed — One Case</div>
+            <div style="color:var(--text-dim);font-size:11.5px;">A single closed loop is anecdote. RJI's job begins when the institution sees this pattern repeat. Next: aggregation.</div>
+          </div>
+        </div>
+      `
+    },
+    {
+      num: 4,
+      navLabel: 'Pattern Cluster',
+      title: 'Pattern Cluster',
+      summary: 'What 23 cases shared. The same disagreement, recurring, with the same EHR context. Coherence Ops aggregates discordances into candidate patterns.',
+      lineageLabel: 'Pattern Cluster',
+      lineageMeta: 'PC-2026-Q1-NODULE-RT',
+      render: () => `
+        <div class="artifact">
+          <div class="art-meta">
+            <span class="art-id">PC-2026-Q1-NODULE-RT</span>
+            <span class="art-stamp">window: 2026-01-15 → 2026-04-19 · 94 days</span>
+          </div>
+          <div class="art-row"><div class="art-key">Detector</div><div class="art-val">Coherence Ops · discordance-cluster · v0.6</div></div>
+          <div class="art-row"><div class="art-key">Cases in cluster</div><div class="art-val"><span class="em">23</span> · all from same AI model + version</div></div>
+          <div class="art-row"><div class="art-key">Common AI claim</div><div class="art-val">Nodule confidence > 0.80 · spiculated · RUL/LUL</div></div>
+          <div class="art-row"><div class="art-key">Common rad determination</div><div class="art-val">Post-radiation fibrosis · no nodule</div></div>
+          <div class="art-row"><div class="art-key">Common EHR feature</div><div class="art-val"><span class="alert">Prior thoracic RT within 5y</span> (23/23)</div></div>
+          <div class="art-row"><div class="art-key">Follow-up status</div><div class="art-val">19/23 validated rad determination · 4/23 pending window</div></div>
+
+          <div class="art-section">
+            <div class="art-section-title">Source Cases (sampled)</div>
+            <div class="cluster-grid">
+              ${['RJI-2026-0118','RJI-2026-0122','RJI-2026-0203','RJI-2026-0215','RJI-2026-0221','RJI-2026-0301',
+                 'RJI-2026-0308','RJI-2026-0312','RJI-2026-0319','RJI-2026-0322','RJI-2026-0327','RJI-2026-0402',
+                 'RJI-2026-0405','RJI-2026-0410','RJI-2026-0411','RJI-2026-0415','RJI-2026-0416','RJI-2026-0418',
+                 'RJI-2026-0419','RJI-2026-0421','RJI-2026-0424','RJI-2026-0428','RJI-2026-0430']
+                .map(id => `<div class="cluster-cell ${id === 'RJI-2026-0419' ? 'hl' : ''}">${id}</div>`).join('')}
+            </div>
+          </div>
+
+          <div class="art-callout warn">
+            <div style="color:var(--alert);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Promotion Candidate</div>
+            <div style="color:var(--text-dim);font-size:11.5px;">A cluster is not yet a drift signature. It must clear thresholds, baseline comparison, and governance review before promotion.</div>
+          </div>
+        </div>
+      `
+    },
+    {
+      num: 5,
+      navLabel: 'Drift Signature',
+      title: 'Drift Signature',
+      summary: 'What the institution now formally knows. Promoted from cluster to drift signature with statistical baseline, risk quantification, and provenance to all source cases.',
+      lineageLabel: 'Drift Signature',
+      lineageMeta: 'DS-2026-RJI-0007',
+      render: () => `
+        <div class="artifact">
+          <div class="art-meta">
+            <span class="art-id">DS-2026-RJI-0007</span>
+            <span class="art-stamp">2026-04-20 · status: <span style="color:var(--alert);">CONFIRMED</span></span>
+          </div>
+          <div class="art-row"><div class="art-key">CERPA primitive</div><div class="art-val"><span class="em">cerpa:DriftSignature</span></div></div>
+          <div class="art-row"><div class="art-key">Promoted from</div><div class="art-val">PC-2026-Q1-NODULE-RT (23 cases)</div></div>
+          <div class="art-row"><div class="art-key">Governance review</div><div class="art-val good">AI Governance Cmte · 3/3 quorum · 2026-04-20</div></div>
+
+          <div class="art-section">
+            <div class="art-section-title">Pattern Statement</div>
+            <div class="art-quote">
+              ChestNoduleAI v2.4.1 systematically misclassifies post-radiation fibrosis as high-confidence spiculated nodules
+              in patients with EHR-documented prior thoracic radiation therapy within 5 years.
+            </div>
+          </div>
+
+          <div class="art-section">
+            <div class="art-section-title">Statistical Evidence</div>
+            <div class="art-row"><div class="art-key">Baseline FP rate</div><div class="art-val dim">1.2% (model spec sheet, general cohort)</div></div>
+            <div class="art-row"><div class="art-key">Observed in cohort</div><div class="art-val"><span class="alert">23/24 = 95.8%</span></div></div>
+            <div class="art-row"><div class="art-key">Significance</div><div class="art-val">p &lt; 0.001 · χ² test against baseline</div></div>
+            <div class="art-row"><div class="art-key">Validation rate</div><div class="art-val good">19/19 follow-ups confirmed rad determination</div></div>
+          </div>
+
+          <div class="art-section">
+            <div class="art-section-title">Risk Impact (avoided / pending)</div>
+            <div class="art-row"><div class="art-key">Follow-up CTs avoidable</div><div class="art-val">23 unnecessary 3-month follow-ups</div></div>
+            <div class="art-row"><div class="art-key">Cost exposure</div><div class="art-val">~$12,400 institutional cost</div></div>
+            <div class="art-row"><div class="art-key">Patient anxiety</div><div class="art-val">23 episodes prevented</div></div>
+            <div class="art-row"><div class="art-key">Missed true nodules</div><div class="art-val good">0 in cohort</div></div>
+          </div>
+
+          <div class="art-callout">
+            <div style="color:var(--accent);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Lineage Preserved</div>
+            <div style="color:var(--text-dim);font-size:11.5px;">Provenance back to all 23 source inferences, 23 reads, and 19 follow-ups. The drift signature is auditable to source.</div>
+          </div>
+        </div>
+      `
+    },
+    {
+      num: 6,
+      navLabel: 'Authorized Patch',
+      title: 'Authorized Patch',
+      summary: 'What the institution decided to do about it. The patch is governed — authority chain, scope, evaluation plan, and stop rules — not silently shipped.',
+      lineageLabel: 'Authorized Patch',
+      lineageMeta: 'APR-2026-RJI-0012',
+      render: () => `
+        <div class="artifact">
+          <div class="art-meta">
+            <span class="art-id">APR-2026-RJI-0012</span>
+            <span class="art-stamp">2026-04-29 approved · effective 2026-05-01</span>
+          </div>
+          <div class="art-row"><div class="art-key">CERPA primitive</div><div class="art-val"><span class="em">cerpa:AuthorizedPatchRecord</span></div></div>
+          <div class="art-row"><div class="art-key">Triggering drift</div><div class="art-val">DS-2026-RJI-0007</div></div>
+
+          <div class="art-section">
+            <div class="art-section-title">Authority Chain</div>
+            <div class="art-row"><div class="art-key">Dept chair</div><div class="art-val good">Dr. K. Patel ✓</div></div>
+            <div class="art-row"><div class="art-key">AI Governance Cmte</div><div class="art-val good">3/3 quorum ✓</div></div>
+            <div class="art-row"><div class="art-key">Vendor liaison</div><div class="art-val good">NoduleScreen Inc. ✓</div></div>
+            <div class="art-row"><div class="art-key">Compliance officer</div><div class="art-val good">✓ HIPAA + ACR practice parameter reviewed</div></div>
+          </div>
+
+          <div class="art-section">
+            <div class="art-section-title">Corrective Action</div>
+            <div class="art-quote">
+              Add EHR query for "prior thoracic radiation within 5y." When positive AND AI claim is nodule with spiculated margins in the irradiated field,
+              suppress the confidence flag and surface the raw model output to the radiologist with a context note.
+            </div>
+            <div class="art-row" style="margin-top:10px"><div class="art-key">Scope</div><div class="art-val">Display layer only · model unchanged</div></div>
+            <div class="art-row"><div class="art-key">Autonomous threshold changes</div><div class="art-val"><span class="alert">NONE</span></div></div>
+            <div class="art-row"><div class="art-key">Patient-facing changes</div><div class="art-val"><span class="alert">NONE</span></div></div>
+          </div>
+
+          <div class="art-section">
+            <div class="art-section-title">Evaluation Plan</div>
+            <div class="art-row"><div class="art-key">Window</div><div class="art-val">90 days prospective</div></div>
+            <div class="art-row"><div class="art-key">Primary endpoint</div><div class="art-val">Post-RT cohort FP rate</div></div>
+            <div class="art-row"><div class="art-key">Secondary</div><div class="art-val">Missed-nodule sensitivity audit (random N=85)</div></div>
+            <div class="art-row"><div class="art-key">Stop rule</div><div class="art-val">Any missed true nodule → immediate review</div></div>
+          </div>
+        </div>
+      `
+    },
+    {
+      num: 7,
+      navLabel: 'Monitored Improvement',
+      title: 'Monitored Improvement',
+      summary: 'What the patch actually did. 90-day prospective monitoring shows the FP rate collapsed in the targeted cohort with no degradation in true-nodule sensitivity.',
+      lineageLabel: 'Monitoring Report',
+      lineageMeta: 'MON-2026-Q3-RJI-0012',
+      render: () => `
+        <div class="artifact">
+          <div class="art-meta">
+            <span class="art-id">MON-2026-Q3-RJI-0012</span>
+            <span class="art-stamp">window: 2026-05-01 → 2026-07-30</span>
+          </div>
+          <div class="art-row"><div class="art-key">Linked patch</div><div class="art-val">APR-2026-RJI-0012</div></div>
+          <div class="art-row"><div class="art-key">Verdict</div><div class="art-val good">PATCH VALIDATED · no stop-rule triggers</div></div>
+
+          <div class="art-section">
+            <div class="art-section-title">Post-RT Cohort (N=43)</div>
+            <div class="monitor-chart">
+              <div class="chart-row">
+                <span style="color:var(--text-dim);">Pre-patch FP</span>
+                <div class="chart-bar-track"><div class="chart-bar" style="width:23%;"></div></div>
+                <span style="color:var(--alert);text-align:right;">23.0%</span>
+              </div>
+              <div class="chart-row">
+                <span style="color:var(--text-dim);">Post-patch FP</span>
+                <div class="chart-bar-track"><div class="chart-bar good" style="width:4.7%;"></div></div>
+                <span style="color:var(--good);text-align:right;">4.7%</span>
+              </div>
+            </div>
+            <div class="art-row" style="margin-top:10px"><div class="art-key">Relative reduction</div><div class="art-val good">79.6% ↓</div></div>
+            <div class="art-row"><div class="art-key">Absolute reduction</div><div class="art-val good">18.3 percentage points</div></div>
+          </div>
+
+          <div class="art-section">
+            <div class="art-section-title">General Cohort (N=1,247) — No Regression</div>
+            <div class="art-row"><div class="art-key">Sensitivity pre</div><div class="art-val">0.96</div></div>
+            <div class="art-row"><div class="art-key">Sensitivity post</div><div class="art-val good">0.96 (unchanged)</div></div>
+          </div>
+
+          <div class="art-section">
+            <div class="art-section-title">Missed-Nodule Audit (random N=85)</div>
+            <div class="art-row"><div class="art-key">Missed nodules attributable to patch</div><div class="art-val good">0</div></div>
+            <div class="art-row"><div class="art-key">Next review</div><div class="art-val dim">2026-10-30 · 180-day window</div></div>
+          </div>
+
+          <div class="art-callout good">
+            <div style="color:var(--good);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">Closed-Loop Evidence</div>
+            <div style="color:var(--text-dim);font-size:11.5px;">The patch worked — and the institution now has a defensible audit trail proving it worked, for whom, against what baseline, with what stop rules.</div>
+          </div>
+        </div>
+      `
+    },
+    {
+      num: 8,
+      navLabel: 'Rationale Retrieval',
+      title: 'Rationale Retrieval',
+      summary: 'Why did we change this? The whole lineage answers in under a second. This is what institutional memory looks like when it works.',
+      lineageLabel: 'Rationale Retrieval',
+      lineageMeta: 'QRY-2026-1104-0942',
+      render: () => `
+        <div class="artifact">
+          <div class="art-meta">
+            <span class="art-id">QRY-2026-1104-0942</span>
+            <span class="art-stamp">queried 6 months post-patch by new dept chair</span>
+          </div>
+
+          <div class="search-bar">
+            <span style="color:var(--text-mute);">&gt; </span><span class="query">Why did we change nodule confidence handling for post-radiation patients?</span>
+          </div>
+          <div class="search-stamp">RESOLVED · 0.4s · CERPA lineage walk</div>
+
+          <div class="answer-block">
+            On <span class="ref">2026-05-01</span>, <span class="ref">APR-2026-RJI-0012</span> was deployed in response to drift signature
+            <span class="ref">DS-2026-RJI-0007</span>, which documented 23 cases of <span class="ref">ChestNoduleAI v2.4.1</span>
+            misclassifying post-radiation fibrosis as spiculated nodules between 2026-01-15 and 2026-04-19. The patch suppresses
+            the AI confidence flag in patients with EHR-documented prior thoracic radiation within 5 years.
+            90-day monitoring (<span class="ref">MON-2026-Q3-RJI-0012</span>) showed a 79.6% relative reduction in post-RT cohort
+            false positives with no degradation in sensitivity. Authority chain: Dr. K. Patel, AI Governance Committee (3/3),
+            NoduleScreen Inc., Compliance.
+          </div>
+
+          <div class="art-section">
+            <div class="art-section-title">Full Lineage Surfaced</div>
+            <div class="art-row"><div class="art-key">Source inferences</div><div class="art-val">23 · all retrievable</div></div>
+            <div class="art-row"><div class="art-key">Radiologist reads</div><div class="art-val">23 · with original notes</div></div>
+            <div class="art-row"><div class="art-key">Follow-up confirmations</div><div class="art-val">19 to date</div></div>
+            <div class="art-row"><div class="art-key">Drift signature</div><div class="art-val">DS-2026-RJI-0007</div></div>
+            <div class="art-row"><div class="art-key">Authorized patch</div><div class="art-val">APR-2026-RJI-0012</div></div>
+            <div class="art-row"><div class="art-key">Monitoring report</div><div class="art-val">MON-2026-Q3-RJI-0012</div></div>
+          </div>
+
+          <div class="art-callout">
+            <div style="color:var(--accent);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;">The Category</div>
+            <div style="color:var(--text-dim);font-size:11.5px;line-height:1.6;">
+              Hospitals do not need another AI answer. They need to remember what their AI-assisted decisions taught them —
+              and to govern what changes in response. RJI captures the lineage. Coherence Ops detects the drift.
+              CERPA preserves the rationale. The institution learns.
+            </div>
+          </div>
+        </div>
+      `
+    }
+  ];
+
+  // ============================================================
+  // State + render
+  // ============================================================
+  let currentStep = 0;
+  let visitedSteps = new Set([0]);
+
+  const stepNavEl = document.getElementById('stepNav');
+  const stepNumEl = document.getElementById('stepNum');
+  const stepTitleEl = document.getElementById('stepTitle');
+  const stepSummaryEl = document.getElementById('stepSummary');
+  const artifactStageEl = document.getElementById('artifactStage');
+  const lineageChainEl = document.getElementById('lineageChain');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  function renderNav() {
+    stepNavEl.innerHTML = STEPS.map((s, i) => `
+      <button class="step-pill ${i === currentStep ? 'active' : ''} ${visitedSteps.has(i) ? 'visited' : ''}" data-step="${i}">
+        <div class="pill-num">STEP ${String(s.num).padStart(2, '0')}</div>
+        <div class="pill-label">${s.navLabel}</div>
+      </button>
+    `).join('');
+    stepNavEl.querySelectorAll('.step-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.step, 10);
+        gotoStep(idx);
+      });
+    });
+  }
+
+  function renderLineage() {
+    lineageChainEl.innerHTML = STEPS.map((s, i) => `
+      <div class="lineage-node ${i === currentStep ? 'active' : ''} ${visitedSteps.has(i) ? 'visited' : ''}">
+        <div class="lineage-dot"></div>
+        <div class="node-num">STEP ${String(s.num).padStart(2, '0')}</div>
+        <div class="node-label">${s.lineageLabel}</div>
+        <div class="node-meta">${s.lineageMeta}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderStep() {
+    const s = STEPS[currentStep];
+    stepNumEl.textContent = s.num;
+    stepTitleEl.textContent = s.title;
+    stepSummaryEl.textContent = s.summary;
+    artifactStageEl.innerHTML = s.render();
+    prevBtn.disabled = currentStep === 0;
+    nextBtn.disabled = currentStep === STEPS.length - 1;
+    nextBtn.textContent = currentStep === STEPS.length - 1 ? 'Complete ✓' : 'Next →';
+  }
+
+  function gotoStep(idx) {
+    if (idx < 0 || idx >= STEPS.length) return;
+    currentStep = idx;
+    visitedSteps.add(idx);
+    renderNav();
+    renderLineage();
+    renderStep();
+  }
+
+  prevBtn.addEventListener('click', () => gotoStep(currentStep - 1));
+  nextBtn.addEventListener('click', () => gotoStep(currentStep + 1));
+
+  // Keyboard nav
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') gotoStep(currentStep + 1);
+    else if (e.key === 'ArrowLeft') gotoStep(currentStep - 1);
+  });
+
+  // Initial render
+  renderNav();
+  renderLineage();
+  renderStep();
+})();
+</script>
+</body>
+</html>

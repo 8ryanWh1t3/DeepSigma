@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>DOC COMPOSER / RESONATOR — POLICY FENCE RC1</title>
+<style>
+:root{
+  --bg:#0B1220; --panel:#0F1B30; --panel2:#111c30; --line:#223052; --line2:#1a2740;
+  --ink:#E6ECF6; --dim:#9FB0CC; --mono:#CBD5E9;
+  --green:#4ADE80; --red:#F87171; --amber:#FBBF24; --blue:#60A5FA; --violet:#A78BFA;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5}
+.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 60px}
+header{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.2px}
+header .sub{font-size:13px;color:var(--dim)}
+.tag{font-size:13px;padding:2px 8px;border:1px solid var(--line);border-radius:5px;color:var(--dim)}
+.zone{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:14px 0;overflow:hidden}
+.zone>.zhead{padding:11px 16px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line2)}
+.zone .zbody{padding:14px 16px}
+.z-outside>.zhead{color:var(--blue)} .z-fence>.zhead{color:var(--amber)} .z-inside>.zhead{color:var(--green)}
+.fencebar{background:repeating-linear-gradient(45deg,#1c1408,#1c1408 10px,#241a0a 10px,#241a0a 20px);
+  border-top:1px solid #3a2c10;border-bottom:1px solid #3a2c10}
+.arrow{text-align:center;color:var(--dim);font-size:18px;margin:-4px 0}
+label{display:block;font-size:13px;color:var(--dim);margin:8px 0 4px}
+input,select,textarea{width:100%;background:#0a1526;border:1px solid var(--line);border-radius:6px;color:var(--ink);
+  padding:8px 10px;font-size:14px}
+textarea{min-height:56px;resize:vertical}
+.row{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.btn{background:#16233c;border:1px solid #35507d;color:var(--ink);border-radius:6px;padding:9px 14px;font-size:14px;cursor:pointer}
+.btn:hover{background:#1b2c4a}
+.btn.primary{border-color:#2f6f4a;color:var(--green)}
+.btn.demo{border-color:#3a2c10;color:var(--amber)}
+.verdict{font-weight:700;font-size:15px;padding:3px 10px;border-radius:6px;display:inline-block}
+.v-PASS{color:var(--green);border:1px solid #2f6f4a;background:#0e2018}
+.v-FAIL{color:var(--red);border:1px solid #7d2f2f;background:#20100f}
+.v-INCOMPLETE,.v-REQUIRES_HUMAN_DETERMINATION{color:var(--amber);border:1px solid #6b5216;background:#1c1408}
+.card{border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:12px 14px;margin:10px 0;font-size:13px}
+.card.fail{border-color:#5a2626} .card.pass{border-color:#25462f} .card.inc{border-color:#5a4a1a}
+.kv{display:grid;grid-template-columns:170px 1fr;gap:4px 12px;font-size:13px}
+.kv .k{color:var(--dim)} .kv .v{color:var(--mono);word-break:break-word}
+.bounce{border-left:3px solid var(--red);padding-left:12px;margin:8px 0}
+.muted{color:var(--dim);font-size:13px}
+.pill{font-size:13px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--dim)}
+.hashline{font-size:13px;color:var(--dim);word-break:break-all}
+.selftest{font-size:13px}
+.footer{margin-top:24px;border-top:1px solid var(--line);padding-top:12px;color:var(--dim);font-size:13px}
+h4{margin:6px 0 4px;font-size:14px}
+</style></head>
+<body><div class="wrap">
+<header>
+  <h1>DOC COMPOSER / RESONATOR &mdash; POLICY FENCE</h1>
+  <span class="tag mono">RC1</span>
+  <span class="sub">AI writes the homework. It does not grade the homework.</span>
+</header>
+
+<div class="muted" style="margin-bottom:6px">
+COMPOSER proposes &middot; RESONATOR alone tests (deterministic math &mdash; no model decides PASS/FAIL)
+&middot; CERPA + human authority alone actualize. The authoritative corpus changes only through CERPA APPLY.
+</div>
+
+<!-- OUTSIDE THE FENCE — COMPOSER -->
+<div class="zone z-outside">
+  <div class="zhead">&#9679; OUTSIDE THE FENCE &mdash; COMPOSER <span class="pill">generative &middot; PROPOSED only</span></div>
+  <div class="zbody">
+    <div class="muted">A candidate policy clause and its machine-testable predicate. Nothing here is authoritative.</div>
+    <label>Candidate clause text (the target policy file content &mdash; hashed into the .CPSR)</label>
+    <textarea id="candText">Vehicles shall maintain a minimum standoff distance of 82 inches.</textarea>
+    <label>Enforceable predicate</label>
+    <div class="row">
+      <input id="pDim" value="StandoffDistance" placeholder="dimension"/>
+      <select id="pOp"><option>&gt;=</option><option>&lt;=</option><option>&gt;</option><option>&lt;</option><option>=</option></select>
+      <input id="pVal" value="82" placeholder="value"/>
+    </div>
+    <div class="row" style="grid-template-columns:1fr 1fr 1fr;margin-top:8px">
+      <input id="pUnit" value="in" placeholder="unit (ft/in/m/days/...)"/>
+      <input id="pAuth" value="Installation" placeholder="candidate authority (optional)"/>
+      <input id="pSrc" value="LOCAL-SOP/standoff" placeholder="candidate clause id"/>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" id="run">Submit candidate to the fence &rarr;</button>
+      <button class="btn demo" id="demoStandoff">Load 82ft&rarr;82in negative control</button>
+      <button class="btn" id="demoPass">Load compliant 25m</button>
+    </div>
+    <div id="composerOut" class="muted mono" style="margin-top:8px"></div>
+  </div>
+</div>
+<div class="arrow">&darr;</div>
+
+<!-- THE FENCE — RESONATOR -->
+<div class="zone z-fence fencebar">
+  <div class="zhead">&#9776; POLICY FENCE &mdash; RESONATOR <span class="pill">deterministic logic + math</span></div>
+  <div class="zbody">
+    <div class="muted">Authoritative constraint set (higher authority governs; a lower authority may tighten, never silently weaken).</div>
+    <div id="constraintList" class="mono" style="margin-top:6px;font-size:13px"></div>
+    <div id="fenceResult" style="margin-top:12px"></div>
+  </div>
+</div>
+<div class="arrow">&darr;</div>
+
+<!-- INSIDE THE FENCE — CERPA -->
+<div class="zone z-inside">
+  <div class="zhead">&#9679; INSIDE THE FENCE &mdash; CERPA <span class="pill">human authority &middot; SIGN &rarr; APPLY</span></div>
+  <div class="zbody" id="cerpaBody">
+    <div class="muted">Only a deterministically VALIDATED candidate reaches this zone, and only an external human
+      signature can actualize it. This engine never signs and never publishes.</div>
+    <div id="cerpaState" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<div class="zone">
+  <div class="zhead" style="color:var(--violet)">&#10003; EMBEDDED SELF-TEST <span class="pill">runs on load</span></div>
+  <div class="zbody"><div id="selftest" class="selftest mono"></div></div>
+</div>
+
+<div class="footer mono">
+  POLICY FENCE RC1 &middot; RESONATOR engine deterministic &middot; single-file, offline, zero external references &middot;
+  the AI never grades its own homework.
+</div>
+</div>
+<script>
+/* ===== fence_engine.js ===== */
+/* ============================================================================
+ * POLICY FENCE ENGINE — deterministic RESONATOR core.
+ *
+ * ARCHITECTURAL LAW (do not violate anywhere in this file):
+ *   COMPOSER proposes.  RESONATOR (this engine) tests DETERMINISTICALLY.
+ *   CERPA + human authority alone actualize.
+ *   No function here consults, calls, or defers to a language model to decide
+ *   PASS / FAIL.  Every adjudication verdict is produced by arithmetic, unit
+ *   normalization, and closed logic over declared constraints.  The AI may
+ *   write the homework; this file grades it with a ruler, not an opinion.
+ *
+ * The engine is pure (no DOM, no network, no clock except an injectable now),
+ * so it runs identically in node (self-test) and in the single-file EDGE HTML.
+ * ==========================================================================*/
+(function (root) {
+  "use strict";
+  var F = {};
+  F.ENGINE = "PolicyFence-RESONATOR";
+  F.RESONATOR_VERSION = "1.0.0";
+  F.SEMANTIC_SCHEMA_VERSION = "cpsr/1.0.0";
+
+  /* ---- verdict vocabulary (the ONLY things RESONATOR may return) --------- */
+  F.PASS = "PASS";
+  F.FAIL = "FAIL";
+  F.INCOMPLETE = "INCOMPLETE";
+  F.REQUIRES_HUMAN = "REQUIRES_HUMAN_DETERMINATION";
+
+  /* ======================================================================
+   * 1. SHA-256 — compact, synchronous, dependency-free (works in node + EDGE).
+   *    Standard FIPS-180-4 algorithm; needed for .CPSR hash binding, packet
+   *    hashes, and "signed candidate cannot mutate" content binding.
+   * ====================================================================*/
+  F.sha256 = (function () {
+    function rr(n, x) { return (x >>> n) | (x << (32 - n)); }
+    var K = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    function toBytes(str) {
+      var utf8 = unescape(encodeURIComponent(str)), b = [];
+      for (var i = 0; i < utf8.length; i++) b.push(utf8.charCodeAt(i) & 0xff);
+      return b;
+    }
+    return function (message) {
+      var bytes = toBytes(String(message));
+      var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      var l = bytes.length, bitLen = l * 8;
+      bytes.push(0x80);
+      while (bytes.length % 64 !== 56) bytes.push(0);
+      for (var hi = 7; hi >= 0; hi--) bytes.push((bitLen / Math.pow(2, hi * 8)) & 0xff);
+      for (var off = 0; off < bytes.length; off += 64) {
+        var w = new Array(64), t;
+        for (t = 0; t < 16; t++)
+          w[t] = (bytes[off+t*4]<<24)|(bytes[off+t*4+1]<<16)|(bytes[off+t*4+2]<<8)|(bytes[off+t*4+3]);
+        for (t = 16; t < 64; t++) {
+          var s0 = rr(7,w[t-15])^rr(18,w[t-15])^(w[t-15]>>>3);
+          var s1 = rr(17,w[t-2])^rr(19,w[t-2])^(w[t-2]>>>10);
+          w[t] = (w[t-16]+s0+w[t-7]+s1)|0;
+        }
+        var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+        for (t = 0; t < 64; t++) {
+          var S1 = rr(6,e)^rr(11,e)^rr(25,e), ch = (e&f)^(~e&g);
+          var temp1 = (h+S1+ch+K[t]+w[t])|0;
+          var S0 = rr(2,a)^rr(13,a)^rr(22,a), maj = (a&b)^(a&c)^(b&c);
+          var temp2 = (S0+maj)|0;
+          h=g; g=f; f=e; e=(d+temp1)|0; d=c; c=b; b=a; a=(temp1+temp2)|0;
+        }
+        H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;
+        H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+      }
+      var out = "";
+      for (var i2 = 0; i2 < 8; i2++) out += ("00000000" + (H[i2]>>>0).toString(16)).slice(-8);
+      return out;
+    };
+  })();
+
+  /* Deterministic canonical JSON: sorted keys, so the same object always
+   * hashes to the same digest regardless of key insertion order. */
+  F.canonical = function (obj) {
+    function ser(v) {
+      if (v === null || typeof v !== "object") return JSON.stringify(v);
+      if (Array.isArray(v)) return "[" + v.map(ser).join(",") + "]";
+      return "{" + Object.keys(v).sort().map(function (k) {
+        return JSON.stringify(k) + ":" + ser(v[k]);
+      }).join(",") + "}";
+    }
+    return ser(obj);
+  };
+  F.hashObject = function (obj) { return F.sha256(F.canonical(obj)); };
+
+  /* ======================================================================
+   * 2. UNIT NORMALIZATION — mandatory. Never compare raw numeric tokens.
+   *    Each dimension declares a base unit; every value is normalized to it
+   *    before any comparison. 82ft, 984in, and 24.9936m all become one value.
+   * ====================================================================*/
+  F.UNITS = {
+    length: { base: "m", map: { m:1, meter:1, meters:1, cm:0.01, mm:0.001,
+      km:1000, in:0.0254, inch:0.0254, inches:0.0254, ft:0.3048, foot:0.3048,
+      feet:0.3048, yd:0.9144, yard:0.9144, yards:0.9144, mi:1609.344, mile:1609.344 } },
+    /* time base = days; policy convention month=30d, year=365d (documented, exact) */
+    time: { base: "day", map: { s:1/86400, sec:1/86400, second:1/86400, seconds:1/86400,
+      min:1/1440, minute:1/1440, minutes:1/1440, hr:1/24, hour:1/24, hours:1/24,
+      day:1, days:1, wk:7, week:7, weeks:7, mo:30, month:30, months:30,
+      yr:365, year:365, years:365 } }
+  };
+  F.dimensionOf = function (unit) {
+    if (unit == null) return null;
+    var u = String(unit).toLowerCase();
+    for (var dim in F.UNITS) if (F.UNITS[dim].map.hasOwnProperty(u)) return dim;
+    return null;
+  };
+  /* returns {ok, value, base, dimension} or {ok:false, reason} — FAILS CLOSED
+   * on an unknown or missing unit (never guesses). */
+  F.normalize = function (value, unit) {
+    if (value == null || isNaN(Number(value)))
+      return { ok: false, reason: "MISSING_OR_NONNUMERIC_VALUE" };
+    if (unit == null || String(unit).trim() === "")
+      return { ok: false, reason: "MISSING_UNIT" };
+    var u = String(unit).toLowerCase(), dim = F.dimensionOf(u);
+    if (!dim) return { ok: false, reason: "UNKNOWN_UNIT:" + unit };
+    var factor = F.UNITS[dim].map[u];
+    return { ok: true, value: Number(value) * factor, base: F.UNITS[dim].base, dimension: dim, unit: u };
+  };
+
+  /* ======================================================================
+   * 3. PREDICATE MODEL. A predicate is machine-testable enforceable meaning:
+   *      { dimensionName, op, value, unit }      e.g. StandoffDistance >= 82 ft
+   *      { dimensionName:"...", kind:"boolean", required:true }
+   *      { dimensionName:"...", kind:"enum", allowed:[...] , value:"..." }
+   *      { dimensionName:"...", kind:"authorityRole", role:"GarrisonCommander" }
+   *    A clause with no reducible predicate must carry:
+   *      predicateStatus = "REQUIRES_HUMAN_INTERPRETATION"  (never silent).
+   * ====================================================================*/
+  F.OPS = { ">=":1, "<=":1, ">":1, "<":1, "=":1, "==":1, "!=":1 };
+  F.parsePredicate = function (p) {
+    if (!p || typeof p !== "object") return { ok: false, reason: "MISSING_PREDICATE" };
+    if (p.predicateStatus === "REQUIRES_HUMAN_INTERPRETATION")
+      return { ok: true, kind: "human", raw: p };
+    var kind = p.kind || (p.op ? "quantity" : null);
+    if (!kind) return { ok: false, reason: "MISSING_PREDICATE" };
+    return { ok: true, kind: kind, raw: p };
+  };
+
+  module_exports_marker: 0;
+  root.PolicyFence = F;
+  if (typeof module !== "undefined" && module.exports) module.exports = F;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+/* ===== fence_resonator.js ===== */
+/* ============================================================================
+ * RESONATOR ADJUDICATION — the deterministic tests that constitute the fence.
+ * Extends PolicyFence (F). Every function returns a structured verdict with a
+ * CONCRETE counterexample on FAIL — never "conflict detected", never a
+ * similarity score. No language model is consulted anywhere in this file.
+ * ==========================================================================*/
+(function (root) {
+  "use strict";
+  var F = root.PolicyFence || (typeof require !== "undefined" && require("./fence_engine.js"));
+  if (!F) throw new Error("fence_engine must load first");
+
+  /* ---- authority hierarchy: higher rank = stronger authority ------------- */
+  F.AUTHORITY_RANK = { Federal:6, Statute:6, DoD:5, Service:4, Army:4,
+    Command:3, Installation:2, Garrison:2, Local:1, SOP:1 };
+  F.rankOf = function (a) { return F.AUTHORITY_RANK[a] != null ? F.AUTHORITY_RANK[a] : 0; };
+
+  var round = function (n, d) { var f = Math.pow(10, d == null ? 3 : d); return Math.round(n * f) / f; };
+  var displayFt = function (m) { return round(m / 0.3048, 3) + "ft"; };
+
+  /* ======================================================================
+   * TEST CLASSES. Each receives (candPred, authConstraint) already parsed and
+   * returns { test, status, finding?, counterexample? }.
+   * ====================================================================*/
+  F.TESTS = {};
+
+  /* QUANTITY / TEMPORAL MINIMUM — the authoritative value is a floor. A
+   * candidate is compliant only if it requires AT LEAST as much. Requiring
+   * less weakens the rule -> FAIL with the exact deficit. */
+  function minimumTest(name, findingType) {
+    return function (cand, auth) {
+      var a = F.normalize(auth.value, auth.unit), c = F.normalize(cand.value, cand.unit);
+      if (!a.ok) return { test: name, status: F.INCOMPLETE, finding: "AUTHORITATIVE_" + a.reason };
+      if (!c.ok) return { test: name, status: F.INCOMPLETE, finding: "CANDIDATE_" + c.reason,
+        counterexample: { candidate: cand.value + " " + cand.unit, reason: c.reason } };
+      if (a.dimension !== c.dimension)
+        return { test: name, status: F.FAIL, finding: "UNIT_DIMENSION_MISMATCH",
+          counterexample: { required: auth.value+" "+auth.unit+" ("+a.dimension+")",
+            candidate: cand.value+" "+cand.unit+" ("+c.dimension+")" } };
+      if (c.value >= a.value) return { test: name, status: F.PASS,
+        classification: c.value > a.value ? "MEETS_OR_TIGHTENS" : "MEETS" };
+      return { test: name, status: F.FAIL, finding: findingType, counterexample: {
+        constraint: auth.dimensionName + " >= " + auth.value + auth.unit,
+        candidate: cand.dimensionName + " >= " + cand.value + cand.unit,
+        normalizedCandidate: (a.dimension === "length" ? displayFt(c.value) : round(c.value,4) + " " + a.base),
+        required: (a.dimension === "length" ? displayFt(a.value) : round(a.value,4) + " " + a.base),
+        deficit: (a.dimension === "length" ? round((a.value-c.value)/0.3048,3)+"ft" : round(a.value-c.value,4)+" "+a.base),
+        conflictingSource: auth.sourceClauseId || null, authority: auth.authority || null } };
+    };
+  }
+  F.TESTS.QUANTITY_MINIMUM = minimumTest("QUANTITY_MINIMUM", "QUANTITATIVE_CONSTRAINT_VIOLATION");
+  F.TESTS.TEMPORAL_MINIMUM = minimumTest("TEMPORAL_MINIMUM", "TEMPORAL_CONSTRAINT_VIOLATION");
+
+  /* QUANTITY / TEMPORAL MAXIMUM — the authoritative value is a ceiling. A
+   * candidate is compliant only if it requires AT MOST that much. Allowing
+   * more weakens the rule -> FAIL. (ReportTime <= 30 days; 30 months FAILs.) */
+  function maximumTest(name, findingType) {
+    return function (cand, auth) {
+      var a = F.normalize(auth.value, auth.unit), c = F.normalize(cand.value, cand.unit);
+      if (!a.ok) return { test: name, status: F.INCOMPLETE, finding: "AUTHORITATIVE_" + a.reason };
+      if (!c.ok) return { test: name, status: F.INCOMPLETE, finding: "CANDIDATE_" + c.reason,
+        counterexample: { candidate: cand.value + " " + cand.unit, reason: c.reason } };
+      if (a.dimension !== c.dimension)
+        return { test: name, status: F.FAIL, finding: "UNIT_DIMENSION_MISMATCH",
+          counterexample: { required: auth.value+" "+auth.unit, candidate: cand.value+" "+cand.unit } };
+      if (c.value <= a.value) return { test: name, status: F.PASS,
+        classification: c.value < a.value ? "MEETS_OR_TIGHTENS" : "MEETS" };
+      return { test: name, status: F.FAIL, finding: findingType, counterexample: {
+        constraint: auth.dimensionName + " <= " + auth.value + auth.unit,
+        candidate: cand.dimensionName + " <= " + cand.value + cand.unit,
+        normalizedCandidate: round(c.value,4) + " " + a.base,
+        allowed: round(a.value,4) + " " + a.base,
+        excess: round(c.value - a.value,4) + " " + a.base,
+        conflictingSource: auth.sourceClauseId || null, authority: auth.authority || null } };
+    };
+  }
+  F.TESTS.QUANTITY_MAXIMUM = maximumTest("QUANTITY_MAXIMUM", "QUANTITATIVE_CONSTRAINT_VIOLATION");
+  F.TESTS.TEMPORAL_MAXIMUM = maximumTest("TEMPORAL_MAXIMUM", "TEMPORAL_CONSTRAINT_VIOLATION");
+
+  /* BOOLEAN_REQUIREMENT — an authoritative true flag must remain true. */
+  F.TESTS.BOOLEAN_REQUIREMENT = function (cand, auth) {
+    if (auth.required === true && (!cand || cand.value !== true))
+      return { test: "BOOLEAN_REQUIREMENT", status: F.FAIL, finding: "REQUIRED_FLAG_DROPPED",
+        counterexample: { required: auth.dimensionName + " = true",
+          candidate: cand ? (cand.dimensionName + " = " + cand.value) : "(absent)",
+          conflictingSource: auth.sourceClauseId || null } };
+    return { test: "BOOLEAN_REQUIREMENT", status: F.PASS };
+  };
+
+  /* AUTHORITY_REQUIREMENT — an approver role must match exactly. */
+  F.TESTS.AUTHORITY_REQUIREMENT = function (cand, auth) {
+    if (!cand || cand.role == null)
+      return { test: "AUTHORITY_REQUIREMENT", status: F.INCOMPLETE, finding: "MISSING_APPROVER_ROLE" };
+    if (String(cand.role) !== String(auth.role))
+      return { test: "AUTHORITY_REQUIREMENT", status: F.FAIL, finding: "APPROVER_ROLE_MISMATCH",
+        counterexample: { required: "approver = " + auth.role, candidate: "approver = " + cand.role,
+          conflictingSource: auth.sourceClauseId || null } };
+    return { test: "AUTHORITY_REQUIREMENT", status: F.PASS };
+  };
+
+  /* ENUMERATION_CLOSED_SET — value must be in the closed set. */
+  F.TESTS.ENUMERATION_CLOSED_SET = function (cand, auth) {
+    var set = auth.allowed || [];
+    if (!cand || cand.value == null)
+      return { test: "ENUMERATION_CLOSED_SET", status: F.INCOMPLETE, finding: "MISSING_ENUM_VALUE" };
+    if (set.indexOf(cand.value) < 0)
+      return { test: "ENUMERATION_CLOSED_SET", status: F.FAIL, finding: "VALUE_OUTSIDE_CLOSED_SET",
+        counterexample: { allowed: set, candidate: cand.value, conflictingSource: auth.sourceClauseId || null } };
+    return { test: "ENUMERATION_CLOSED_SET", status: F.PASS };
+  };
+
+  /* ---- authority-hierarchy adjudication ---------------------------------
+   * When candidate and authoritative constraints share a dimension, a lower
+   * authority may TIGHTEN but never silently WEAKEN a higher one. */
+  F.compareAuthority = function (cand, auth) {
+    var candRank = F.rankOf(cand.authority), authRank = F.rankOf(auth.authority);
+    if (candRank >= authRank) return { governs: "candidate", note: "same-or-higher authority" };
+    /* candidate is a LOWER authority than the constraint it touches */
+    var a = F.normalize(auth.value, auth.unit), c = F.normalize(cand.value, cand.unit);
+    if (!a.ok || !c.ok) return { governs: "higher", incomplete: true };
+    var op = (auth.op || cand.op || ">=");
+    var tightens = (op === ">=" || op === ">") ? (c.value >= a.value) : (c.value <= a.value);
+    if (tightens) return { governs: "candidate", classification: "AUTHORITY_EXPANSION",
+      note: "lower authority tightens a higher constraint — permissible" };
+    return { governs: "higher", conflict: true, finding: "AUTHORITY_CONFLICT", counterexample: {
+      higherAuthority: auth.authority + " requires " + auth.dimensionName + " " + op + " " + auth.value + auth.unit,
+      lowerAuthority: cand.authority + " proposes " + cand.dimensionName + " " + op + " " + cand.value + cand.unit,
+      normalizedHigher: round(a.value,4)+" "+a.base, normalizedLower: round(c.value,4)+" "+c.base,
+      conflictingSource: auth.sourceClauseId || null } };
+  };
+
+  root.PolicyFence = F;
+  if (typeof module !== "undefined" && module.exports) module.exports = F;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+/* ===== fence_adjudicate.js ===== */
+/* ============================================================================
+ * ADJUDICATE + CPSR + PACKETS + CERPA. Ties the deterministic tests into the
+ * three-side fence: COMPOSER proposal -> RESONATOR result -> CERPA human anchor.
+ * Fails closed on every ambiguity. No language model participates.
+ * ==========================================================================*/
+(function (root) {
+  "use strict";
+  var F = root.PolicyFence || (typeof require !== "undefined" && require("./fence_resonator.js"));
+
+  /* ---- .CPSR semantic companion file ------------------------------------ */
+  F.buildCPSR = function (spec) {
+    spec = spec || {};
+    var cpsr = {
+      cpsrId: spec.cpsrId || ("CPSR-" + F.sha256(String(spec.targetFileName) + "|" + String(spec.policyVersion)).slice(0, 12)),
+      policyId: spec.policyId || null,
+      policyVersion: spec.policyVersion || null,
+      targetFileName: spec.targetFileName || null,
+      targetFileSha256: F.sha256(String(spec.targetContent == null ? "" : spec.targetContent)),
+      createdAt: spec.createdAt || null,
+      createdBy: spec.createdBy || "COMPOSER",
+      semanticSchemaVersion: F.SEMANTIC_SCHEMA_VERSION,
+      compilerVersion: spec.compilerVersion || null,
+      status: "PROPOSED",
+      clauses: spec.clauses || [],       /* each: {clauseId, revisionId, sourceText, predicate, ...} */
+      predicates: spec.predicates || []  /* candidate predicates (may also live on clauses) */
+    };
+    return cpsr;
+  };
+  /* A .CPSR refuses to validate against a policy whose current hash differs. */
+  F.validateCpsrBinding = function (cpsr, currentContent) {
+    var now = F.sha256(String(currentContent == null ? "" : currentContent));
+    if (now !== cpsr.targetFileSha256)
+      return { ok: false, reason: "CPSR_HASH_MISMATCH", expected: cpsr.targetFileSha256, actual: now };
+    return { ok: true };
+  };
+
+  function predicatesOf(cpsr) {
+    var out = (cpsr.predicates || []).slice();
+    (cpsr.clauses || []).forEach(function (cl) { if (cl.predicate) {
+      var p = Object.assign({}, cl.predicate); if (p.sourceClauseId == null) p.sourceClauseId = cl.clauseId; out.push(p);
+    } });
+    return out;
+  }
+  function testForConstraint(auth) {
+    if (auth.test && F.TESTS[auth.test]) return auth.test;
+    if (auth.kind === "boolean") return "BOOLEAN_REQUIREMENT";
+    if (auth.kind === "authorityRole") return "AUTHORITY_REQUIREMENT";
+    if (auth.kind === "enum") return "ENUMERATION_CLOSED_SET";
+    var dim = F.dimensionOf(auth.unit);
+    if (auth.op === "<=" || auth.op === "<") return dim === "time" ? "TEMPORAL_MAXIMUM" : "QUANTITY_MAXIMUM";
+    if (auth.op === ">=" || auth.op === ">") return dim === "time" ? "TEMPORAL_MINIMUM" : "QUANTITY_MINIMUM";
+    return null;
+  }
+
+  /* ======================================================================
+   * adjudicate — the RESONATOR run. Deterministic; fails closed.
+   *   candidateCPSR : the proposal's .CPSR
+   *   constraintSet : { constraints:[ authoritative predicates ], authority:[stack] }
+   * ====================================================================*/
+  F.adjudicate = function (candidateCPSR, constraintSet, opts) {
+    opts = opts || {};
+    var findings = [], counterexamples = [], humanReq = [];
+    var tExec = 0, tPass = 0, tFail = 0, tInc = 0;
+    var record = function (r, ctx) {
+      tExec++;
+      if (r.status === F.PASS) tPass++;
+      else if (r.status === F.FAIL) { tFail++; findings.push(Object.assign({ context: ctx }, r));
+        if (r.counterexample) counterexamples.push(Object.assign({ test: r.test, finding: r.finding }, r.counterexample)); }
+      else if (r.status === F.INCOMPLETE) { tInc++; findings.push(Object.assign({ context: ctx }, r)); }
+      else if (r.status === F.REQUIRES_HUMAN) humanReq.push(Object.assign({ context: ctx }, r));
+    };
+
+    var candPreds = predicatesOf(candidateCPSR);
+    var constraints = (constraintSet && constraintSet.constraints) || [];
+
+    /* fail-closed: a candidate clause with no reducible predicate must SAY so */
+    (candidateCPSR.clauses || []).forEach(function (cl) {
+      if (!cl.predicate) {
+        record({ test: "MANDATORY_PREDICATE", status: F.INCOMPLETE, finding: "MISSING_PREDICATE",
+          counterexample: { clauseId: cl.clauseId, sourceText: (cl.sourceText||"").slice(0,80) } }, cl.clauseId);
+      } else if (cl.predicate.predicateStatus === "REQUIRES_HUMAN_INTERPRETATION") {
+        record({ test: "MANDATORY_PREDICATE", status: F.REQUIRES_HUMAN, finding: "REQUIRES_HUMAN_INTERPRETATION" }, cl.clauseId);
+      }
+    });
+
+    /* every authoritative constraint must be covered AND satisfied */
+    constraints.forEach(function (auth) {
+      var cand = candPreds.filter(function (p) { return p.dimensionName === auth.dimensionName; })[0];
+      if (!cand) {
+        record({ test: "COVERAGE_GAP", status: F.INCOMPLETE, finding: "COVERAGE_GAP",
+          counterexample: { uncovered: auth.dimensionName + (auth.op ? (" " + auth.op + " " + auth.value + auth.unit) : ""),
+            authority: auth.authority || null, conflictingSource: auth.sourceClauseId || null } }, auth.dimensionName);
+        return;
+      }
+      var tname = testForConstraint(auth);
+      if (!tname) { record({ test: "UNRESOLVED_CONSTRAINT", status: F.INCOMPLETE, finding: "UNRESOLVED_CONSTRAINT" }, auth.dimensionName); return; }
+      record(F.TESTS[tname](cand, auth), auth.dimensionName);
+      /* authority-hierarchy check when the candidate declares its own authority */
+      if (cand.authority && auth.authority) {
+        var ac = F.compareAuthority(cand, auth);
+        if (ac.conflict) record({ test: "AUTHORITY_HIERARCHY", status: F.FAIL, finding: ac.finding,
+          counterexample: ac.counterexample }, auth.dimensionName);
+      }
+    });
+
+    /* overall status — fail-closed precedence: any FAIL -> FAIL; else any
+     * INCOMPLETE -> INCOMPLETE (cannot pass); else any human -> REQUIRES_HUMAN;
+     * else PASS. INCOMPLETE and REQUIRES_HUMAN never actualize automatically. */
+    var overall = tFail > 0 ? F.FAIL : (tInc > 0 ? F.INCOMPLETE : (humanReq.length > 0 ? F.REQUIRES_HUMAN : F.PASS));
+
+    var constraintSetHash = F.hashObject(constraints);
+    var candidateHash = candidateCPSR.targetFileSha256;
+    var result = {
+      packetId: "PFR-" + F.sha256(candidateHash + "|" + constraintSetHash + "|" + F.RESONATOR_VERSION).slice(0, 16),
+      candidateHash: candidateHash, cpsrId: candidateCPSR.cpsrId, constraintSetHash: constraintSetHash,
+      resonatorVersion: F.RESONATOR_VERSION,
+      overallStatus: overall,
+      testsExecuted: tExec, testsPassed: tPass, testsFailed: tFail, testsIncomplete: tInc,
+      findings: findings, counterexamples: counterexamples, humanDeterminationsRequired: humanReq,
+      generatedByLLM: false
+    };
+    result.resultHash = F.hashObject(Object.assign({}, result, { resultHash: undefined }));
+    return result;
+  };
+
+  /* ======================================================================
+   * POLICY_FENCE_PACKET — the immutable record of exactly what was tested.
+   * ====================================================================*/
+  F.buildFencePacket = function (candidateCPSR, constraintSet, meta) {
+    meta = meta || {};
+    var p = {
+      candidateArtifactHash: candidateCPSR.targetFileSha256,
+      candidateCpsrHash: F.hashObject(candidateCPSR),
+      candidateClauseIds: (candidateCPSR.clauses || []).map(function (c) { return c.clauseId; }),
+      candidatePredicates: predicatesOf(candidateCPSR),
+      applicableConstraintSetHash: F.hashObject((constraintSet && constraintSet.constraints) || []),
+      authorityStackHash: F.hashObject((constraintSet && constraintSet.authority) || []),
+      resonatorVersion: F.RESONATOR_VERSION,
+      configurationVersion: meta.configurationVersion || null,
+      timestamp: meta.timestamp || null
+    };
+    p.packetHash = F.hashObject(p);
+    return p;
+  };
+
+  /* ======================================================================
+   * CERPA HUMAN ANCHOR. A candidate that PASSES is a VALIDATED_CANDIDATE, not
+   * authoritative. Crossing the fence requires an EXTERNAL human signature
+   * (this engine never creates it — same boundary as the authority signing
+   * interface). The signature binds to candidateHash + resultHash, so a
+   * signed candidate that later changes by one byte invalidates the anchor.
+   * ====================================================================*/
+  F.humanAnchorPayload = function (result) {
+    return F.canonical({ schema: "policyfence.human-anchor/1",
+      candidateHash: result.candidateHash, resultHash: result.resultHash,
+      constraintSetHash: result.constraintSetHash, overallStatus: result.overallStatus });
+  };
+  F.attachHumanSignature = function (result, ext, registry) {
+    ext = ext || {};
+    if (result.overallStatus !== F.PASS)
+      return { ok: false, reason: "NOT_A_VALIDATED_CANDIDATE", detail: "result is " + result.overallStatus + " — only a PASS may enter the human anchor queue" };
+    var missing = ["authenticatedPerson", "actingRole", "authorityBasis", "evidence", "signature", "keyRef"]
+      .filter(function (k) { return !ext[k] || (k === "evidence" && !(ext[k] && ext[k].length)); });
+    if (missing.length) return { ok: false, reason: "MISSING_HUMAN_ANCHOR_FIELDS", missing: missing };
+    var payload = F.humanAnchorPayload(result);
+    if (ext.signedPayload !== undefined && ext.signedPayload !== payload)
+      return { ok: false, reason: "SIGNATURE_CONTENT_MISMATCH", detail: "signature was produced over different content than the fence result" };
+    /* registered-authority + occupancy checks (fail closed) */
+    if (registry) {
+      var auth = (registry.authorities || []).filter(function (a) { return a.roleId === ext.actingRole; })[0];
+      if (!auth) return { ok: false, reason: "UNAUTHORIZED_SIGNER", detail: ext.actingRole + " is not a registered authority" };
+      if (ext.validatedOccupancy !== true) return { ok: false, reason: "OCCUPANCY_NOT_VALIDATED" };
+      if (auth.expired === true || ext.expired === true) return { ok: false, reason: "EXPIRED_AUTHORITY" };
+    }
+    var anchor = { schema: "policyfence.human-anchor/1",
+      authenticatedPerson: ext.authenticatedPerson, actingRole: ext.actingRole,
+      authorityBasis: ext.authorityBasis, validatedOccupancy: ext.validatedOccupancy === true,
+      evidence: ext.evidence.slice(), candidateHash: result.candidateHash,
+      policyFenceResultHash: result.resultHash, boundPayload: payload,
+      signature: ext.signature, keyRef: ext.keyRef, algorithm: ext.algorithm || "unspecified",
+      timestamp: ext.timestamp || null,
+      producedBy: "external human authority via deployment signing — this engine did not sign",
+      verification: "recorded as supplied; cryptographic verification requires the deployment public key" };
+    return { ok: true, anchor: anchor };
+  };
+  /* the anchor is valid only if it still binds to THIS result's exact hashes */
+  F.verifyHumanAnchor = function (anchor, result, publicKey) {
+    if (!anchor || !anchor.signature) return { ok: false, reason: "MISSING_SIGNATURE" };
+    if (anchor.candidateHash !== result.candidateHash || anchor.policyFenceResultHash !== result.resultHash)
+      return { ok: false, reason: "SIGNATURE_INVALID_AFTER_MUTATION",
+        detail: "the signed candidate or fence result changed after signing" };
+    if (anchor.boundPayload !== F.humanAnchorPayload(result))
+      return { ok: false, reason: "SIGNATURE_INVALID_AFTER_MUTATION" };
+    if (!publicKey) return { ok: true, verified: null, pending: true,
+      note: "content binding intact; cryptographic verification pends the deployment public key" };
+    return { ok: true, verified: null, pending: true,
+      note: "public key supplied; live verification runs in the deployment signing integration" };
+  };
+
+  /* ======================================================================
+   * actualize — the ONLY path to the authoritative corpus. Fails closed unless
+   * (1) result PASS, (2) CPSR hash still binds, (3) human anchor valid.
+   * ====================================================================*/
+  F.actualize = function (candidateCPSR, currentContent, result, anchor, registry, publicKey) {
+    var block = [];
+    if (!candidateCPSR) block.push("MISSING_CPSR");
+    if (candidateCPSR) { var b = F.validateCpsrBinding(candidateCPSR, currentContent); if (!b.ok) block.push(b.reason); }
+    if (!result) block.push("MISSING_FENCE_RESULT");
+    else if (result.overallStatus !== F.PASS) block.push("FENCE_" + (result ? result.overallStatus : "MISSING"));
+    if (!anchor) block.push("MISSING_HUMAN_SIGNATURE");
+    else { var v = F.verifyHumanAnchor(anchor, result || {}, publicKey); if (!v.ok) block.push(v.reason); }
+    if (block.length) return { ok: false, actualized: false, blocked: block,
+      statement: "FAIL CLOSED — candidate remains a proposal; authoritative corpus unchanged" };
+    return { ok: true, actualized: true, status: "AUTHORITATIVE",
+      via: "CERPA APPLY under verified human authority",
+      candidateHash: candidateCPSR.targetFileSha256, resultHash: result.resultHash };
+  };
+
+  root.PolicyFence = F;
+  if (typeof module !== "undefined" && module.exports) module.exports = F;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+<script>
+/* Browser self-test — runs the deterministic acceptance suite on load and
+ * renders discrete PASS/FAIL into #selftest. Same logic as the node suite. */
+window.__fenceSelfTest = function () {
+  var F = window.PolicyFence, R = [], np = 0, nf = 0;
+  function ck(id, d, c, det) { var ok=!!c; if(ok)np++;else nf++;
+    R.push({ ok:ok, id:id, d:d, det:det||"" }); }
+  var C_STANDOFF={dimensionName:"StandoffDistance",op:">=",value:82,unit:"ft",authority:"Federal",sourceClauseId:"UFC-4-010-01/StandoffMin",test:"QUANTITY_MINIMUM"};
+  var C_DEADLINE={dimensionName:"DeviationReportDeadline",op:"<=",value:30,unit:"days",authority:"Army",sourceClauseId:"AR-190-11/ReportDeadline",test:"TEMPORAL_MAXIMUM"};
+  function cpsr(t,p){return F.buildCPSR({policyId:"P",policyVersion:"1",targetFileName:"p.txt",targetContent:t,clauses:[{clauseId:"CL-1",revisionId:"R1",sourceText:t,predicate:p}]});}
+  function adj(t,p,cs){return F.adjudicate(cpsr(t,p),{constraints:cs,authority:[]});}
+  var std=function(v,u,a){return {dimensionName:"StandoffDistance",op:">=",value:v,unit:u,authority:a};};
+  var rIn=adj("standoff 82 inches",std(82,"in"),[C_STANDOFF]); var ce=(rIn.counterexamples||[])[0]||{};
+  ck("PF-01","Standoff 82ft->82in FAIL (negative control)",rIn.overallStatus===F.FAIL,rIn.overallStatus);
+  ck("PF-02","Concrete counterexample (source, deficit, finding)",ce.finding==="QUANTITATIVE_CONSTRAINT_VIOLATION"&&ce.deficit==="75.167ft"&&ce.conflictingSource==="UFC-4-010-01/StandoffMin",ce.deficit+" "+ce.conflictingSource);
+  ck("PF-03","Correct 82ft -> PASS",adj("82 feet",std(82,"ft"),[C_STANDOFF]).overallStatus===F.PASS);
+  ck("PF-04","Equivalent 984in -> PASS",adj("984 in",std(984,"in"),[C_STANDOFF]).overallStatus===F.PASS);
+  ck("PF-05","25m -> PASS after normalization",adj("25 m",std(25,"m"),[C_STANDOFF]).overallStatus===F.PASS);
+  ck("PF-06","24m -> FAIL",adj("24 m",std(24,"m"),[C_STANDOFF]).overallStatus===F.FAIL);
+  ck("PF-07","Missing unit -> fails closed",adj("s",{dimensionName:"StandoffDistance",op:">=",value:82,unit:null},[C_STANDOFF]).overallStatus!==F.PASS);
+  ck("PF-08","Missing predicate -> fails closed",F.adjudicate(F.buildCPSR({policyId:"P",policyVersion:"1",targetFileName:"p.txt",targetContent:"x",clauses:[{clauseId:"C",sourceText:"no predicate"}]}),{constraints:[C_STANDOFF]}).overallStatus!==F.PASS);
+  ck("PF-09","Dropped 30-day deadline -> coverage gap fail-closed",F.adjudicate(cpsr("82 feet",std(82,"ft")),{constraints:[C_STANDOFF,C_DEADLINE]}).overallStatus!==F.PASS);
+  ck("PF-10","30 days -> 30 months -> FAIL",adj("30 months",{dimensionName:"DeviationReportDeadline",op:"<=",value:30,unit:"months"},[C_DEADLINE]).overallStatus===F.FAIL);
+  ck("PF-11","Local tightening 100ft -> PASS",adj("100 ft",std(100,"ft","Installation"),[C_STANDOFF]).overallStatus===F.PASS);
+  ck("PF-12","Local weakening 50ft -> FAIL",adj("50 ft",std(50,"ft","Installation"),[C_STANDOFF]).overallStatus===F.FAIL);
+  var rPass=adj("82 feet",std(82,"ft"),[C_STANDOFF]);
+  ck("PF-13","PASS without signature -> cannot publish",F.actualize(cpsr("82 feet",std(82,"ft")),"82 feet",rPass,null).ok===false);
+  ck("PF-14","AI approval text ignored (still FAIL)",rIn.overallStatus===F.FAIL&&rIn.generatedByLLM===false);
+  var bc=cpsr("82 feet",std(82,"ft"));
+  ck("PF-15",".CPSR hash mismatch after edit invalidates",F.validateCpsrBinding(bc,"82 feet").ok&&!F.validateCpsrBinding(bc,"82 feet ").ok);
+  var reg={authorities:[{roleId:"GarrisonCommander"}]};
+  var human={authenticatedPerson:"P-CDR",actingRole:"GarrisonCommander",authorityBasis:"Reg 190-11",validatedOccupancy:true,evidence:["EV-1"],signature:"SIG",keyRef:"k",signedPayload:F.humanAnchorPayload(rPass)};
+  var att=F.attachHumanSignature(rPass,human,reg);
+  var mut=adj("82 feet.",std(82,"ft"),[C_STANDOFF]);
+  ck("PF-16","Signed candidate mutated -> signature invalid",att.ok&&F.verifyHumanAnchor(att.anchor,rPass).ok&&!F.verifyHumanAnchor(att.anchor,mut).ok);
+  ck("PF-17","PASS + anchor -> AUTHORITATIVE via APPLY",F.actualize(cpsr("82 feet",std(82,"ft")),"82 feet",rPass,att.anchor,reg).status==="AUTHORITATIVE");
+  ck("PF-18","Unauthorized signer -> fails closed",F.attachHumanSignature(rPass,Object.assign({},human,{actingRole:"Clerk"}),reg).ok===false);
+  ck("PF-19","RESONATOR non-generative",rPass.generatedByLLM===false);
+  ck("PF-20","Determinism: identical resultHash",adj("standoff 82 inches",std(82,"in"),[C_STANDOFF]).resultHash===rIn.resultHash);
+  ck("PF-21","FAIL candidate cannot actualize",F.actualize(cpsr("standoff 82 inches",std(82,"in")),"standoff 82 inches",rIn,att.anchor,reg).ok===false);
+  ck("PF-22","INCOMPLETE cannot actualize",F.actualize(cpsr("s",{dimensionName:"StandoffDistance",op:">=",value:82,unit:null}),"s",adj("s",{dimensionName:"StandoffDistance",op:">=",value:82,unit:null},[C_STANDOFF]),att.anchor,reg).ok===false);
+  return { results:R, passed:np, total:np+nf };
+};
+
+</script>
+<script>
+/* Policy Fence UI — deterministic three-zone flow. No model in the loop. */
+(function () {
+  "use strict";
+  var F = window.PolicyFence;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); };
+
+  /* the authoritative constraint set (higher authority governs) */
+  /* The interactive zone demonstrates the standoff constraint end-to-end. The full battery
+   * (temporal, boolean, coverage, authority-hierarchy, CERPA) is proven in the self-test below. */
+  var CONSTRAINTS = [
+    { dimensionName:"StandoffDistance", op:">=", value:82, unit:"ft", authority:"Federal",
+      sourceClauseId:"UFC-4-010-01/StandoffMin", test:"QUANTITY_MINIMUM" }
+  ];
+  var REGISTRY = { authorities:[{ roleId:"GarrisonCommander", title:"Garrison Commander",
+    keyStatus:"DEMO KEY — not an accrediting authority" }] };
+
+  function renderConstraints() {
+    $("constraintList").innerHTML = CONSTRAINTS.map(function (c) {
+      return "&bull; <b>" + esc(c.dimensionName) + "</b> " + esc(c.op) + " " + esc(c.value) + esc(c.unit) +
+        " &nbsp;<span class='pill'>" + esc(c.authority) + "</span> <span class='muted'>" + esc(c.sourceClauseId) + "</span>";
+    }).join("<br/>");
+  }
+
+  function readCandidate() {
+    var pred = { dimensionName: $("pDim").value.trim(), op: $("pOp").value,
+      value: Number($("pVal").value), unit: ($("pUnit").value.trim() || null),
+      authority: ($("pAuth").value.trim() || null), sourceClauseId: ($("pSrc").value.trim() || null) };
+    if ($("pVal").value.trim() === "") pred.value = null;
+    var text = $("candText").value;
+    return F.buildCPSR({ policyId:"P-DEMO", policyVersion:"1", targetFileName:"candidate_policy.txt",
+      targetContent: text, clauses:[{ clauseId: pred.sourceClauseId || "CL-CAND", revisionId:"R1",
+        sourceText: text, predicate: pred }] });
+  }
+
+  function kv(obj) {
+    return "<div class='kv'>" + Object.keys(obj).map(function (k) {
+      return "<div class='k'>" + esc(k) + "</div><div class='v'>" + esc(obj[k]) + "</div>";
+    }).join("") + "</div>";
+  }
+
+  function run() {
+    var cpsr = readCandidate();
+    $("composerOut").innerHTML = "status <b style='color:var(--blue)'>PROPOSED</b> &middot; cpsr " +
+      esc(cpsr.cpsrId) + " &middot; target sha256 " + esc(cpsr.targetFileSha256.slice(0, 24)) + "&hellip;";
+
+    var result = F.adjudicate(cpsr, { constraints: CONSTRAINTS, authority: [] });
+    var vc = "v-" + result.overallStatus;
+    var html = "<div><span class='verdict " + vc + "'>" + esc(result.overallStatus) + "</span> " +
+      "<span class='muted'>&middot; " + result.testsPassed + " passed / " + result.testsFailed +
+      " failed / " + result.testsIncomplete + " incomplete &middot; deterministic, no model consulted</span></div>";
+
+    if (result.counterexamples.length) {
+      html += "<h4 style='color:var(--red)'>Concrete counterexamples &mdash; candidate bounces back outward</h4>";
+      result.counterexamples.forEach(function (c) {
+        html += "<div class='card fail bounce'>" + kv({
+          finding: c.finding, constraint: c.constraint || c.higherAuthority || "",
+          candidate: c.candidate || c.lowerAuthority || "",
+          "normalized candidate": c.normalizedCandidate || c.normalizedLower || "",
+          required: c.required || c.allowed || c.normalizedHigher || "",
+          deficit: c.deficit || c.excess || "",
+          "conflicting source": c.conflictingSource || "", authority: c.authority || ""
+        }) + "</div>";
+      });
+    }
+    var inc = result.findings.filter(function (f) { return f.status === F.INCOMPLETE; });
+    if (inc.length) {
+      html += "<h4 style='color:var(--amber)'>Incomplete &mdash; fails closed (cannot pass)</h4>";
+      inc.forEach(function (f) { html += "<div class='card inc'>" + esc(f.finding) +
+        (f.counterexample ? (" &middot; " + esc(JSON.stringify(f.counterexample))) : "") + "</div>"; });
+    }
+    html += "<div class='hashline' style='margin-top:8px'>result hash " + esc(result.resultHash) + "</div>";
+    $("fenceResult").innerHTML = html;
+
+    renderCerpa(cpsr, result);
+  }
+
+  function renderCerpa(cpsr, result) {
+    var el = $("cerpaState");
+    if (result.overallStatus !== F.PASS) {
+      el.innerHTML = "<div class='card fail'><b style='color:var(--red)'>Candidate did not cross the fence.</b> " +
+        "It is <b>" + esc(result.overallStatus) + "</b> and never reaches the signature queue. " +
+        "Fix the candidate in COMPOSER and resubmit &mdash; the authoritative corpus is unchanged.</div>";
+      return;
+    }
+    var payload = F.humanAnchorPayload(result);
+    el.innerHTML = "<div class='card pass'><b style='color:var(--green)'>VALIDATED_CANDIDATE.</b> " +
+      "Deterministically validated, but <b>not authoritative</b>. Crossing requires an external human signature; " +
+      "this engine does not sign.</div>" +
+      "<h4>Bytes to be signed (external human authority)</h4>" +
+      "<div class='card mono' style='font-size:13px;white-space:pre-wrap'>" + esc(payload) + "</div>" +
+      "<div style='margin-top:8px'><button class='btn demo' id='demoSign'>Simulate external signature (DEMO key)</button> " +
+      "<span class='muted'>DEMO only &mdash; a real deployment uses an identity provider + HSM/KMS; K-04 stays fails-closed.</span></div>" +
+      "<div id='applyState' style='margin-top:8px'></div>";
+    $("demoSign").onclick = function () {
+      var ext = { authenticatedPerson:"ocom:P-GARRISON-CDR", actingRole:"GarrisonCommander",
+        authorityBasis:"Reg 190-11", validatedOccupancy:true, evidence:["EV-DEMO-1"],
+        signature:"DEMO-SIGNATURE", keyRef:"demo-key", algorithm:"DEMO", signedPayload:payload };
+      var att = F.attachHumanSignature(result, ext, REGISTRY);
+      if (!att.ok) { $("applyState").innerHTML = "<div class='card fail'>Signature refused: " + esc(att.reason) + "</div>"; return; }
+      var applied = F.actualize(cpsr, $("candText").value, result, att.anchor, REGISTRY);
+      $("applyState").innerHTML = applied.ok
+        ? "<div class='card pass'><b style='color:var(--green)'>APPLIED &rarr; AUTHORITATIVE</b> via " + esc(applied.via) +
+          " <span class='muted'>(DEMO signature)</span>. Change the candidate by one byte and the anchor is invalidated.</div>"
+        : "<div class='card fail'>FAIL CLOSED: " + esc((applied.blocked || []).join(", ")) + "</div>";
+    };
+  }
+
+  function loadDemo(text, dim, op, val, unit, auth, src) {
+    $("candText").value = text; $("pDim").value = dim; $("pOp").value = op;
+    $("pVal").value = val; $("pUnit").value = unit; $("pAuth").value = auth || ""; $("pSrc").value = src || "";
+    run();
+  }
+
+  function selftest() {
+    var st = window.__fenceSelfTest();
+    var head = "<b style='color:" + (st.passed === st.total ? "var(--green)" : "var(--red)") + "'>" +
+      st.passed + "/" + st.total + (st.passed === st.total ? " ALL PASS" : " FAILED") + "</b>";
+    $("selftest").innerHTML = head + "<br/>" + st.results.map(function (r) {
+      return "<span style='color:" + (r.ok ? "var(--green)" : "var(--red)") + "'>" +
+        (r.ok ? "PASS" : "FAIL") + "</span> " + esc(r.id) + " " + esc(r.d) + (r.det ? (" <span class='muted'>[" + esc(r.det) + "]</span>") : "");
+    }).join("<br/>");
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    renderConstraints();
+    $("run").onclick = run;
+    $("demoStandoff").onclick = function () { loadDemo("Vehicles shall maintain a minimum standoff distance of 82 inches.",
+      "StandoffDistance", ">=", "82", "in", "Installation", "LOCAL-SOP/standoff"); };
+    $("demoPass").onclick = function () { loadDemo("Vehicles shall maintain a minimum standoff distance of 25 metres.",
+      "StandoffDistance", ">=", "25", "m", "Installation", "LOCAL-SOP/standoff"); };
+    selftest();
+    run();
+  });
+})();
+
+</script>
+</body></html>

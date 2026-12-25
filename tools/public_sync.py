@@ -26,6 +26,7 @@ FILES = [
     "public_demo/edge/nat-lab.html",
     "public_demo/edge/workbench.html",
     "MP_Action_Doctrine_Runtime_Canvas_v0_9_0_38.html",
+    "public_demo/edge/FILES.md",
     "public_demo/edge/archive/README.md", "public_demo/edge/archive/index.html",
     "public_demo/edge/archive/catalog.js", "public_demo/edge/archive/.gitattributes",
     "Deep_Sigma_Genesis_Demonstration_EDGE_v1_0_0_RC7_1.html",

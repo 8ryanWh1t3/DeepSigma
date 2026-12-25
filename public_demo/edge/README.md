@@ -4,6 +4,8 @@
 
 [Home](../../README.md) · [How the rules work](../../docs/decision-replay.md) · [Design scope](../../docs/design-status.md)
 
+**Looking for a particular file?** [Browse every EDGE file on GitHub](FILES.md). Use Find in your browser to search original names and alternate filenames. Each link opens the corresponding file, including different builds that share a name.
+
 ## Choose a question
 
 | Question | Open locally | Try this | What to look for |
@@ -20,14 +22,14 @@
 | [Ontology Workbench](workbench.html) | Inspect an ontology and test constraints. |
 | [NAT LAB](nat-lab.html) | Compare explanations and corrections in a simulation. |
 | [MP Action Doctrine Canvas](doctrine-canvas.html) | Inspect a doctrine graph. This reference tool has optional voice controls. |
-| [Browse the archive on GitHub](archive/README.md) | Earlier versions, drafts, scenario files, fragments and supporting references, grouped by topic. |
+| [Browse the archive by topic](archive/README.md) | Earlier versions, drafts, scenario files, fragments and supporting references, grouped by topic. |
 | [Search locally](archive/index.html) | Open the archive index in your browser to search file names and filter by topic. |
 
 The four guided cases above are the starting point. Archive files preserve earlier behavior and may differ from the current design. Their presence does not qualify them for operations.
 
 ## Open the gallery
 
-GitHub shows HTML source. In a [source checkout](../../README.md#run-the-example), open [index.html](index.html) in a current browser. Keep the paths together so the gallery and return links work. The original root filenames now forward to the corresponding pages in this directory. Keep the directory structure intact when using an old bookmark.
+GitHub shows HTML source. For the complete gallery, use a source checkout with `public_demo/edge` and all of its subfolders. Open [index.html](index.html) in a current browser. If you used the [small checkout](../../README.md#run-the-example), run `git sparse-checkout set --no-cone '/README.md' '/public_demo/'` in the repository root to include the archive. Keep the paths together so the gallery and return links work. The original root filenames now forward to the corresponding pages in this directory. Keep the directory structure intact when using an old bookmark.
 
 For a quick tour, start with the two unit choices in **Policy Fence**. Then use **Coherence Operations** to see why a successful action and a verified effect need separate records.
 

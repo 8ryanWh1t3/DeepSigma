@@ -1,0 +1,408 @@
+<!--
+ DeepSigma Technical Architecture EDGE v1.0.0
+ ============================================================
+ Internal systems deep dive: ContextEnvelope, JRM, Trust Hardening,
+ MEE, AuthorityOps internals, Enterprise webhooks, Roadmap primitives
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"/>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>DeepSigma Technical Architecture — EDGE</title>
+<style>
+:root{--bg:#060a12;--card:#0d1520;--card2:#0a0f1a;--muted:#6b8099;--txt:#d8e4f0;--accent:#818cf8;--cyan:#22d3ee;--green:#10b981;--amber:#f59e0b;--red:#ef4444;--mag:#ff6bff;--line:#162030;--ok:#5dff93;--warn:#ffcc66;--bad:#ff6b6b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);font-size:13px}
+header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;background:rgba(6,10,18,.96)}
+header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent) 15%,var(--mag) 50%,var(--cyan) 85%,transparent)}
+.brand{font-weight:700;font-size:16px;background:linear-gradient(135deg,var(--cyan),var(--mag));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.brand small{display:block;-webkit-text-fill-color:var(--muted);font-size:10px;font-weight:400}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);padding:0 12px;background:rgba(6,10,18,.9);flex-wrap:wrap}
+.ttab{padding:9px 11px;font-size:9px;font-weight:600;color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;transition:all .15s;letter-spacing:.3px;text-transform:uppercase}
+.ttab:hover{color:var(--txt)}.ttab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+.main{height:calc(100vh - 98px);overflow-y:auto;padding:16px 20px;max-width:1200px;margin:0 auto}
+.main section{display:none}.main section.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px;letter-spacing:.4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.wire{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+.wire h4{margin:0 0 6px;font-size:10px;letter-spacing:.4px;text-transform:uppercase}
+.wr{display:flex;justify-content:space-between;padding:3px 0;font-size:11px;border-bottom:1px solid #0f1825;gap:8px}
+.wr:last-child{border:none}.wr .wl{color:var(--muted);min-width:90px;flex-shrink:0}.wr .wv{font-weight:500;text-align:right;flex:1}
+.code{background:#0a0e16;border:1px solid #1a2535;border-radius:6px;padding:10px;font-family:ui-monospace,Menlo,monospace;font-size:10px;line-height:1.6;color:var(--cyan);overflow-x:auto;margin:8px 0}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:8px;font-weight:700;letter-spacing:.3px;margin:2px}
+.t-core{color:var(--cyan);border:1px solid rgba(34,211,238,.2);background:rgba(34,211,238,.04)}
+.t-ent{color:var(--mag);border:1px solid rgba(255,107,255,.2);background:rgba(255,107,255,.04)}
+.t-road{color:var(--amber);border:1px solid rgba(245,158,11,.2);background:rgba(245,158,11,.04)}
+.t-sec{color:var(--red);border:1px solid rgba(239,68,68,.2);background:rgba(239,68,68,.04)}
+.t-ok{color:var(--green);border:1px solid rgba(16,185,129,.2);background:rgba(16,185,129,.04)}
+.pipe{display:flex;gap:0;margin:12px 0;flex-wrap:wrap}
+.pipe-step{padding:10px 14px;border:1px solid var(--line);background:var(--card2);font-size:10px;font-weight:600;text-align:center;flex:1;min-width:100px;position:relative}
+.pipe-step:first-child{border-radius:8px 0 0 8px}
+.pipe-step:last-child{border-radius:0 8px 8px 0}
+.pipe-step small{display:block;font-weight:400;font-size:8px;color:var(--muted);margin-top:2px}
+.pipe-step.p-active{border-color:rgba(34,211,238,.3);color:var(--cyan)}
+footer{padding:6px 16px;border-top:1px solid var(--line);font-size:8px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">DEEP SIGMA<small>Technical Architecture — Internal Systems Deep Dive v1.0.0</small></div>
+</header>
+<div class="tabs">
+  <button class="ttab active" data-t="overview">Overview</button>
+  <button class="ttab" data-t="envelope">ContextEnvelope</button>
+  <button class="ttab" data-t="jrm">JRM</button>
+  <button class="ttab" data-t="trust">Trust Hardening</button>
+  <button class="ttab" data-t="mee">MEE Internals</button>
+  <button class="ttab" data-t="authops">AuthorityOps Deep</button>
+  <button class="ttab" data-t="enterprise">Enterprise</button>
+  <button class="ttab" data-t="roadmap">Roadmap</button>
+</div>
+<div class="main">
+
+<!-- ═══ OVERVIEW ═══ -->
+<section id="s-overview" class="active">
+  <div style="text-align:center;margin-bottom:16px">
+    <div style="font-size:20px;font-weight:700">DeepSigma Internal Architecture</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">The engine room. Seven subsystems that make CERPA operational.</div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--cyan)">System Map</h3>
+    <div class="pipe">
+      <div class="pipe-step p-active" style="cursor:pointer" data-nav="envelope">ContextEnvelope<small>Ambient wrapping</small></div>
+      <div class="pipe-step p-active" style="cursor:pointer" data-nav="jrm">JRM<small>Judgment refinement</small></div>
+      <div class="pipe-step p-active" style="cursor:pointer" data-nav="trust">Trust Hardening<small>Three-move pipeline</small></div>
+      <div class="pipe-step p-active" style="cursor:pointer" data-nav="mee">MEE<small>Model exchange</small></div>
+      <div class="pipe-step p-active" style="cursor:pointer" data-nav="authops">AuthorityOps<small>Boundary enforce</small></div>
+      <div class="pipe-step p-active" style="cursor:pointer" data-nav="enterprise">Enterprise<small>Webhooks + telemetry</small></div>
+      <div class="pipe-step p-active" style="cursor:pointer" data-nav="roadmap">Roadmap<small>Next primitives</small></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="wire"><h4 style="color:var(--cyan)">Core (MIT License)</h4>
+      <div class="wr"><span class="wl">CERPA Engine</span><span class="wv">5 primitives, 4 artifacts, 3 substrates</span></div>
+      <div class="wr"><span class="wl">ContextEnvelope</span><span class="wv">Ambient context wrapping — log-agnostic</span></div>
+      <div class="wr"><span class="wl">JRM</span><span class="wv">Judgment Refinement Module — P0-P6 modes</span></div>
+      <div class="wr"><span class="wl">AuthorityOps</span><span class="wv">5 hard laws, role-bound authority gates</span></div>
+      <div class="wr"><span class="wl">MEE</span><span class="wv">Model Exchange Engine — adapter system</span></div>
+      <div class="wr"><span class="wl">Drift Detection</span><span class="wv">8 drift types, coherence scoring</span></div>
+      <div class="wr"><span class="wl">Episode Sealing</span><span class="wv">Hash-chained, cryptographic provenance</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--mag)">Enterprise Edition</h4>
+      <div class="wr"><span class="wl">Webhooks</span><span class="wv">Real-time drift event notifications</span></div>
+      <div class="wr"><span class="wl">Dashboards</span><span class="wv">Live governance telemetry</span></div>
+      <div class="wr"><span class="wl">TEC/C-TEC</span><span class="wv">Test/Enterprise/Compliance pipelines</span></div>
+      <div class="wr"><span class="wl">SAML SSO</span><span class="wv">Enterprise identity integration</span></div>
+      <div class="wr"><span class="wl">SCIM</span><span class="wv">Automated user provisioning</span></div>
+      <div class="wr"><span class="wl">Telemetry</span><span class="wv">OpenTelemetry-compatible metrics</span></div>
+      <div class="wr"><span class="wl">STRIDE</span><span class="wv">Threat modeling integration</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CONTEXT ENVELOPE ═══ -->
+<section id="s-envelope">
+  <div class="card">
+    <h3 style="color:var(--cyan)">ContextEnvelope — Ambient Context Wrapping</h3>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px">The hidden layer that wraps every CERPA primitive with full environmental context — without relying on logs. The AI doesn't just react. It remembers the full environmental state for every decision.</div>
+    <span class="tag t-core">CORE</span>
+  </div>
+  <div class="grid2">
+    <div class="wire"><h4 style="color:var(--cyan)">Envelope Fields</h4>
+      <div class="wr"><span class="wl" style="color:var(--cyan)">WHO</span><span class="wv">Actor identity — role, authority level, delegation chain</span></div>
+      <div class="wr"><span class="wl" style="color:var(--cyan)">WHEN</span><span class="wv">Timestamp with timezone, session context, temporal position in cycle</span></div>
+      <div class="wr"><span class="wl" style="color:var(--cyan)">WHERE</span><span class="wv">Organizational unit, deployment context, domain boundary</span></div>
+      <div class="wr"><span class="wl" style="color:var(--cyan)">WHY</span><span class="wv">Decision rationale — machine-readable justification, not just a comment</span></div>
+      <div class="wr"><span class="wl" style="color:var(--cyan)">CONSTRAINTS</span><span class="wv">Regulatory boundaries, policy limits, contractual requirements active at decision time</span></div>
+      <div class="wr"><span class="wl" style="color:var(--cyan)">SCOPE</span><span class="wv">Applicability boundary — what this decision covers and doesn't cover</span></div>
+      <div class="wr"><span class="wl" style="color:var(--cyan)">AUTHORITY</span><span class="wv">Approval chain — who authorized, at what level, under what delegation</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--cyan)">Key Properties</h4>
+      <div class="wr"><span class="wl">Log-Agnostic</span><span class="wv">Context is captured in the envelope, not in external logs. Self-contained.</span></div>
+      <div class="wr"><span class="wl">Ambient</span><span class="wv">Wraps automatically. No manual tagging required. Environmental state captured.</span></div>
+      <div class="wr"><span class="wl">Immutable</span><span class="wv">Once sealed, the envelope cannot be modified. Append or reopen only.</span></div>
+      <div class="wr"><span class="wl">Machine-Readable</span><span class="wv">WHY field is structured, not free text. Parseable for compliance queries.</span></div>
+      <div class="wr"><span class="wl">Composable</span><span class="wv">Envelopes compose across episodes. Parent-child provenance chains.</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--cyan)">Why This Matters</h3>
+    <div style="font-size:11px;color:var(--muted)">
+      Traditional AI governance relies on logs — external, fragmented, easily lost. ContextEnvelope makes the governance context <em>intrinsic</em> to the decision. When a regulator asks "why did the AI decide this?" — the answer is not in a log file. It's in the decision itself. The envelope travels with the decision across models, across deployments, across time. This is what kills decision amnesia: the decision carries its own memory.
+    </div>
+  </div>
+  <div class="code">
+// ContextEnvelope structure (simplified)
+{
+  "envelope_id": "CE-2026-0314-8a3f",
+  "who": {
+    "actor": "ReviewBoard.Chair",
+    "role": "Reviewer",
+    "authority_level": 3,
+    "delegation": "OPMG-2026-AUTH-042"
+  },
+  "when": {
+    "timestamp": "2026-03-14T14:22:18Z",
+    "session": "B-Q2-MAR-03",
+    "cycle_position": "REVIEW"
+  },
+  "where": {
+    "org_unit": "OPMG/APP",
+    "deployment": "CERPA-PILOT-001",
+    "domain": "defense.protection"
+  },
+  "why": {
+    "rationale_type": "severity_assessment",
+    "factors": ["evidence_complete","root_cause_identified"],
+    "confidence": 0.88
+  },
+  "constraints": ["AR_525_2","HIPAA_if_PII","CMMC_L2"],
+  "scope": "finding.F-184.review_decision",
+  "authority": {
+    "approver": "Board.Chair",
+    "gate": "BRQ >= 0.60",
+    "delegation_chain": ["OPMG.Director","Board.Chair"]
+  }
+}
+  </div>
+</section>
+
+<!-- ═══ JRM ═══ -->
+<section id="s-jrm">
+  <div class="card">
+    <h3 style="color:var(--accent)">JRM — Judgment Refinement Module</h3>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px">On-the-fly judgment refinement across 7 processing modes (P0-P6), 36 functions, and 3 cognitive domains. The subsystem that detects subtle drifts before they become failures.</div>
+    <span class="tag t-core">CORE</span>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--accent)">Processing Modes (P0-P6)</h3>
+    <div class="pipe">
+      <div class="pipe-step" style="color:var(--muted)">P0<small>Baseline</small></div>
+      <div class="pipe-step" style="color:var(--cyan)">P1<small>Detect</small></div>
+      <div class="pipe-step" style="color:var(--accent)">P2<small>Classify</small></div>
+      <div class="pipe-step" style="color:var(--amber)">P3<small>Assess</small></div>
+      <div class="pipe-step" style="color:var(--red)">P4<small>Decide</small></div>
+      <div class="pipe-step" style="color:var(--green)">P5<small>Correct</small></div>
+      <div class="pipe-step" style="color:var(--mag)">P6<small>Verify</small></div>
+    </div>
+  </div>
+  <div class="grid3">
+    <div class="wire"><h4 style="color:var(--cyan)">Domain 1: Perception (12 functions)</h4>
+      <div class="wr"><span class="wl">Signal Extract</span><span class="wv">Isolate governance-relevant signals from noise</span></div>
+      <div class="wr"><span class="wl">Pattern Match</span><span class="wv">Compare current state against Memory Graph patterns</span></div>
+      <div class="wr"><span class="wl">Anomaly Detect</span><span class="wv">Identify deviations beyond normal variance</span></div>
+      <div class="wr"><span class="wl">Context Resolve</span><span class="wv">Disambiguate using ContextEnvelope metadata</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--accent)">Domain 2: Reasoning (12 functions)</h4>
+      <div class="wr"><span class="wl">Drift Classify</span><span class="wv">Categorize into 8 drift types</span></div>
+      <div class="wr"><span class="wl">Root Cause</span><span class="wv">Trace drift to originating factor</span></div>
+      <div class="wr"><span class="wl">Impact Project</span><span class="wv">Estimate downstream consequences</span></div>
+      <div class="wr"><span class="wl">Authority Check</span><span class="wv">Verify action within role/state bounds</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--green)">Domain 3: Action (12 functions)</h4>
+      <div class="wr"><span class="wl">Patch Generate</span><span class="wv">Create corrective action targeting root cause</span></div>
+      <div class="wr"><span class="wl">Precision Score</span><span class="wv">Compute PPI for proposed patch</span></div>
+      <div class="wr"><span class="wl">Evidence Validate</span><span class="wv">Verify correction evidence meets threshold</span></div>
+      <div class="wr"><span class="wl">Memory Write</span><span class="wv">Index pattern in Memory Graph for future reference</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--accent)">JRM × CERPA Integration</h3>
+    <div style="font-size:10px;color:var(--muted)">JRM is not a separate system — it IS how each CERPA primitive processes information. When Review detects drift, JRM modes P1-P3 execute (detect → classify → assess). When Patch generates a correction, P4-P5 execute (decide → correct). When Apply validates, P6 executes (verify). The 36 functions are the computational atoms of governance decision-making.</div>
+  </div>
+</section>
+
+<!-- ═══ TRUST HARDENING ═══ -->
+<section id="s-trust">
+  <div class="card">
+    <h3 style="color:var(--red)">Three-Move Trust Hardening Pipeline</h3>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px">A chess-like three-move defense that cryptographically seals the system from development through production. Each move builds on the previous — you can't skip moves.</div>
+    <span class="tag t-sec">SECURITY</span>
+  </div>
+  <div class="card">
+    <h3>The Three Moves</h3>
+    <div class="pipe">
+      <div class="pipe-step" style="color:var(--amber);border-color:rgba(245,158,11,.3)">MOVE 1: Package<small>Cryptographic sealing of build artifacts</small></div>
+      <div class="pipe-step" style="color:var(--red);border-color:rgba(239,68,68,.3)">MOVE 2: Test Spine<small>Integrity verification across test suite</small></div>
+      <div class="pipe-step" style="color:var(--green);border-color:rgba(16,185,129,.3)">MOVE 3: Coherence Gate<small>Runtime coherence verification at deployment</small></div>
+    </div>
+  </div>
+  <div class="grid3">
+    <div class="wire"><h4 style="color:var(--amber)">Move 1: Package Sealing</h4>
+      <div class="wr"><span class="wl">What</span><span class="wv">Every build artifact is cryptographically signed</span></div>
+      <div class="wr"><span class="wl">Why</span><span class="wv">Prevents tainted upstream dependencies from entering the pipeline</span></div>
+      <div class="wr"><span class="wl">How</span><span class="wv">Hash-chain from source → build → artifact. Any modification breaks the chain.</span></div>
+      <div class="wr"><span class="wl">Blocks</span><span class="wv">Supply chain attacks, compromised dependencies, "implied authority" commits</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--red)">Move 2: Test Spine</h4>
+      <div class="wr"><span class="wl">What</span><span class="wv">Test suite verifies integrity of sealed artifacts under adversarial conditions</span></div>
+      <div class="wr"><span class="wl">Why</span><span class="wv">A sealed package that passes tests is provably correct AND integrity-verified</span></div>
+      <div class="wr"><span class="wl">How</span><span class="wv">Spine tests run against hash-verified artifacts. Results are themselves sealed.</span></div>
+      <div class="wr"><span class="wl">Blocks</span><span class="wv">Test environment manipulation, selective test suppression, false-pass scenarios</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--green)">Move 3: Coherence Gate</h4>
+      <div class="wr"><span class="wl">What</span><span class="wv">Runtime verification: deployed system matches sealed, tested artifact</span></div>
+      <div class="wr"><span class="wl">Why</span><span class="wv">Even sealed, tested code can be swapped at deployment. The gate catches it.</span></div>
+      <div class="wr"><span class="wl">How</span><span class="wv">Coherence check at startup: hash of running binary vs sealed artifact hash.</span></div>
+      <div class="wr"><span class="wl">Blocks</span><span class="wv">Runtime binary swap, deployment manipulation, hot-patch injection</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--red)">Why Three Moves, Not One</h3>
+    <div style="font-size:10px;color:var(--muted)">A single seal (Move 1 alone) can be bypassed by modifying tests. A seal + test (Moves 1-2) can be bypassed by swapping at deployment. All three moves together create a chain where each move verifies the output of the previous one. Like chess: a single piece can be captured, but three coordinated pieces control the board. This is why it's called "three-move" hardening — it's not a wall, it's a strategy.</div>
+  </div>
+</section>
+
+<!-- ═══ MEE ═══ -->
+<section id="s-mee">
+  <div class="card">
+    <h3 style="color:var(--green)">MEE — Model Exchange Engine Internals</h3>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px">The adapter system that makes governance model-agnostic. Swap the model, keep the governance. The model is a thruster. CERPA is the spacecraft.</div>
+    <span class="tag t-core">CORE</span>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--green)">Adapter Architecture</h3>
+    <div class="grid2">
+      <div class="wire"><h4 style="color:var(--green)">Supported Adapters</h4>
+        <div class="wr"><span class="wl" style="color:var(--cyan)">APEX</span><span class="wv">OpenAI GPT-4, GPT-4o, o1, o3 — API adapter</span></div>
+        <div class="wr"><span class="wl" style="color:var(--accent)">Claude</span><span class="wv">Anthropic Claude Opus, Sonnet, Haiku — API adapter</span></div>
+        <div class="wr"><span class="wl" style="color:var(--amber)">GGUF</span><span class="wv">Local models: Llama, Mistral, Phi, Gemma — file adapter</span></div>
+        <div class="wr"><span class="wl" style="color:var(--green)">Generic</span><span class="wv">Any model via standard OpenAI-compatible API</span></div>
+      </div>
+      <div class="wire"><h4 style="color:var(--green)">What Travels with the Envelope</h4>
+        <div class="wr"><span class="wl">DLR History</span><span class="wv">All Decision Logic Records from all prior models</span></div>
+        <div class="wr"><span class="wl">DS Records</span><span class="wv">Drift Signatures — drift history persists across model swaps</span></div>
+        <div class="wr"><span class="wl">Memory Graph</span><span class="wv">Full institutional memory — no model owns the memory</span></div>
+        <div class="wr"><span class="wl">Context Envelopes</span><span class="wv">All ambient context — the governance envelope is model-independent</span></div>
+        <div class="wr"><span class="wl">KPI Baselines</span><span class="wv">CIS, PAR, DES thresholds and historical values</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--green)">Swap Protocol</h3>
+    <div class="pipe">
+      <div class="pipe-step" style="color:var(--cyan)">1. Freeze<small>Seal current episode</small></div>
+      <div class="pipe-step" style="color:var(--accent)">2. Extract<small>Export governance envelope</small></div>
+      <div class="pipe-step" style="color:var(--amber)">3. Validate<small>Verify adapter compatibility</small></div>
+      <div class="pipe-step" style="color:var(--green)">4. Inject<small>Load envelope into new model</small></div>
+      <div class="pipe-step" style="color:var(--mag)">5. Verify<small>Coherence check on new model</small></div>
+    </div>
+    <div style="font-size:10px;color:var(--muted);margin-top:8px">The swap protocol takes seconds. Zero governance data is lost. The new model inherits the full decision history, drift patterns, and institutional memory of its predecessor. From the governance perspective, the model change is a non-event — it's just a new thruster on the same spacecraft.</div>
+  </div>
+</section>
+
+<!-- ═══ AUTHORITYOPS DEEP ═══ -->
+<section id="s-authops">
+  <div class="card">
+    <h3 style="color:var(--red)">AuthorityOps — Internal Architecture</h3>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px">The hard law enforcement layer. Non-negotiable. Non-configurable. Non-bypassable.</div>
+    <span class="tag t-sec">SECURITY</span>
+  </div>
+  <div class="grid2">
+    <div class="wire"><h4 style="color:var(--red)">The 5 Hard Laws (Immutable)</h4>
+      <div class="wr"><span class="wl" style="color:var(--bad)">Law 1</span><span class="wv">No self-certification of closure</span></div>
+      <div class="wr"><span class="wl" style="color:var(--bad)">Law 2</span><span class="wv">No closure without owner + patch + evidence</span></div>
+      <div class="wr"><span class="wl" style="color:var(--bad)">Law 3</span><span class="wv">No overwrite of historical canon</span></div>
+      <div class="wr"><span class="wl" style="color:var(--bad)">Law 4</span><span class="wv">Authority must be role-bound and state-bound</span></div>
+      <div class="wr"><span class="wl" style="color:var(--bad)">Law 5</span><span class="wv">No agent can self-promote its authority level</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--red)">Enforcement Mechanisms</h4>
+      <div class="wr"><span class="wl">Pre-Check</span><span class="wv">Authority verified BEFORE action executes</span></div>
+      <div class="wr"><span class="wl">State Machine</span><span class="wv">Only valid state transitions allowed (no skip-ahead)</span></div>
+      <div class="wr"><span class="wl">DENY Log</span><span class="wv">Every blocked action is logged with reason code</span></div>
+      <div class="wr"><span class="wl">Escalation</span><span class="wv">Blocked high-priority actions auto-escalate to next authority</span></div>
+      <div class="wr"><span class="wl">KRI Feed</span><span class="wv">SCT, COD, AUC metrics computed from enforcement events</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--red)">Anti-Agent-Washing</h3>
+    <div style="font-size:10px;color:var(--muted)">Agent washing = claiming AI is autonomous when it's actually ungoverned. AuthorityOps prevents this structurally: every decision has a captured authority chain in the ContextEnvelope. Every model swap is governed by MEE. Every canon change is append-only. You cannot claim governance you don't have — the sealed episodes prove or disprove the claim. This is why the DENY term scrubbing and extended allowlists exist: the system is built for high-stakes environments where false claims of autonomy are dangerous.</div>
+  </div>
+</section>
+
+<!-- ═══ ENTERPRISE ═══ -->
+<section id="s-enterprise">
+  <div class="card">
+    <h3 style="color:var(--mag)">Enterprise Edition — Operational Infrastructure</h3>
+    <span class="tag t-ent">ENTERPRISE</span>
+  </div>
+  <div class="grid2">
+    <div class="wire"><h4 style="color:var(--mag)">Webhooks — Real-Time Drift Alerts</h4>
+      <div class="wr"><span class="wl">drift.detected</span><span class="wv">Fires when any drift type crosses threshold</span></div>
+      <div class="wr"><span class="wl">authority.denied</span><span class="wv">Fires when AuthorityOps blocks an action</span></div>
+      <div class="wr"><span class="wl">episode.sealed</span><span class="wv">Fires when a CERPA cycle completes</span></div>
+      <div class="wr"><span class="wl">coherence.breach</span><span class="wv">Fires when CIS drops below configured threshold</span></div>
+      <div class="wr"><span class="wl">canon.modified</span><span class="wv">Fires when any reopen or version event occurs</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--mag)">TEC/C-TEC Pipelines</h4>
+      <div class="wr"><span class="wl">TEC</span><span class="wv">Test + Enterprise pipeline — CI/CD with governance gates</span></div>
+      <div class="wr"><span class="wl">C-TEC</span><span class="wv">Compliance pipeline — auto-generates audit reports</span></div>
+      <div class="wr"><span class="wl">HIPAA Report</span><span class="wv">Auto-maps episodes to HIPAA sections</span></div>
+      <div class="wr"><span class="wl">NIST AI RMF</span><span class="wv">Auto-maps KPIs to 53 subcategories</span></div>
+      <div class="wr"><span class="wl">EU AI Act</span><span class="wv">Auto-generates post-market monitoring reports</span></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="wire"><h4 style="color:var(--mag)">Identity Integration</h4>
+      <div class="wr"><span class="wl">SAML SSO</span><span class="wv">Enterprise single sign-on — Okta, Azure AD, Ping</span></div>
+      <div class="wr"><span class="wl">SCIM</span><span class="wv">Automated user provisioning and deprovisioning</span></div>
+      <div class="wr"><span class="wl">RBAC</span><span class="wv">Role-based access control mapped to CERPA 6-role model</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--mag)">Telemetry</h4>
+      <div class="wr"><span class="wl">OpenTelemetry</span><span class="wv">Compatible metrics export</span></div>
+      <div class="wr"><span class="wl">STRIDE</span><span class="wv">Threat modeling integration</span></div>
+      <div class="wr"><span class="wl">Dashboards</span><span class="wv">Live governance operations center</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ROADMAP ═══ -->
+<section id="s-roadmap">
+  <div class="card">
+    <h3 style="color:var(--amber)">Roadmap — Next Primitives</h3>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px">CERPA is the foundation. These are the primitive expansions for handling increasingly chaotic and adversarial domains.</div>
+    <span class="tag t-road">ROADMAP</span>
+  </div>
+  <div class="grid2">
+    <div class="wire"><h4 style="color:var(--amber)">ParadoxOps</h4>
+      <div class="wr"><span class="wl">Purpose</span><span class="wv">Govern decisions where competing objectives are irreconcilable</span></div>
+      <div class="wr"><span class="wl">Use Case</span><span class="wv">Climate AI: optimize cost vs emissions vs reliability simultaneously</span></div>
+      <div class="wr"><span class="wl">Mechanism</span><span class="wv">Explicit paradox detection, documented trade-off selection, sealed rationale</span></div>
+      <div class="wr"><span class="wl">Status</span><span class="wv">Conceptual — architecture defined, primitives pending</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--amber)">DecisionSurface</h4>
+      <div class="wr"><span class="wl">Purpose</span><span class="wv">Map the full topology of decision space for a governance domain</span></div>
+      <div class="wr"><span class="wl">Use Case</span><span class="wv">Smart city: visualize how traffic decisions affect energy, safety, waste</span></div>
+      <div class="wr"><span class="wl">Mechanism</span><span class="wv">Multi-dimensional decision mapping with cross-domain impact scoring</span></div>
+      <div class="wr"><span class="wl">Status</span><span class="wv">Conceptual — aligns with CDI (Cross-Domain Impact Index)</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--amber)">IntelOps</h4>
+      <div class="wr"><span class="wl">Purpose</span><span class="wv">Governance for intelligence and signals processing AI</span></div>
+      <div class="wr"><span class="wl">Use Case</span><span class="wv">SIGINT: AI-native signal processing with governed authority chains</span></div>
+      <div class="wr"><span class="wl">Mechanism</span><span class="wv">Classification-aware CERPA cycle with compartmentalized Memory Graph</span></div>
+      <div class="wr"><span class="wl">Status</span><span class="wv">Architecture defined — DoD-aligned primitives</span></div>
+    </div>
+    <div class="wire"><h4 style="color:var(--amber)">ReOps v2</h4>
+      <div class="wr"><span class="wl">Purpose</span><span class="wv">Next-generation reflective data lake with emergent structure</span></div>
+      <div class="wr"><span class="wl">Use Case</span><span class="wv">Enterprise: conversations become institutional memory automatically</span></div>
+      <div class="wr"><span class="wl">Mechanism</span><span class="wv">ABCDE framework + pattern extraction + Memory Graph auto-indexing</span></div>
+      <div class="wr"><span class="wl">Status</span><span class="wv">v1.004 deployed. v2 architecture in design.</span></div>
+    </div>
+  </div>
+</section>
+
+</div>
+<footer>Deep Sigma — Technical Architecture EDGE v1.0.0 — Internal Systems Reference</footer>
+<script>
+(function(){"use strict";
+var tabs=document.querySelectorAll(".ttab"),secs=document.querySelectorAll(".main section");
+function openTab(n){tabs.forEach(function(t){t.classList.toggle("active",t.getAttribute("data-t")===n)});secs.forEach(function(s){s.classList.toggle("active",s.id==="s-"+n)})}
+tabs.forEach(function(t){t.addEventListener("click",function(){openTab(t.getAttribute("data-t"))})});
+document.querySelectorAll("[data-nav]").forEach(function(c){c.addEventListener("click",function(){openTab(c.getAttribute("data-nav"))})});
+})();
+</script>
+</body>
+</html>

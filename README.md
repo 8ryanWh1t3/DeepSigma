@@ -6,7 +6,7 @@ A museum operator marks a catalog error fixed. **Who checked?** Deep Sigma repla
 
 [Run the Python demo](#run-the-example) to see three outcomes. A **CLOSED** result means the fictional case passed its checks. The replay cannot authorize or apply a change.
 
-**Prefer a browser?** [Explore four offline EDGE demos](public_demo/edge/README.md). Start with an 82-inch draft that should say 82 feet. [Browse earlier EDGE files](public_demo/edge/archive/README.md) separately.
+**Prefer a browser?** [Explore four offline EDGE demos](public_demo/edge/README.md). Start with an 82-inch draft that should say 82 feet. [Find a specific EDGE file](public_demo/edge/FILES.md) by name or topic.
 
 ## Read the replay
 
@@ -29,15 +29,15 @@ Use Python 3.11 or newer with `venv` and an internet connection for the dependen
 <details>
 <summary>Need a copy of the source?</summary>
 
-For a smaller checkout, use a recent version of Git. These commands get the root files and the demo from the default branch. They skip the artwork and other packages.
+For a smaller checkout, use a recent version of Git. These commands get the README and demos from the default branch. When reviewing the EDGE pull request, use the checkout instructions in its description to get the proposed files.
 
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/8ryanWh1t3/DeepSigma.git
 cd DeepSigma
-git sparse-checkout set --no-cone '/README.md' '/public_demo/' '!/public_demo/edge/archive/'
+git sparse-checkout set --no-cone '/README.md' '/public_demo/' '!/public_demo/edge/archive/*' '/public_demo/edge/archive/index.html'
 ```
 
-The smaller checkout includes the guided demos and omits the archive. To open historical files, read the other guides locally or run the full contributor checks, run `git sparse-checkout disable` first.
+The smaller checkout includes the guided demos and an archive setup page. To add the historical files, run `git sparse-checkout set --no-cone '/README.md' '/public_demo/'` from the repository root, then reload the archive. To get the entire repository, use `git sparse-checkout disable`.
 
 </details>
 

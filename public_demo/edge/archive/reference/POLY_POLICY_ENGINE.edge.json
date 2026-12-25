@@ -1,0 +1,311 @@
+{
+  "edge_file": {
+    "name": "POLY_POLICY_SEMANTIC_SIMILARITY_ENGINE",
+    "version": "0.1.0",
+    "mode": "document_batch_process",
+    "purpose": "Compare policy meaning across documents at sentence, sentence-group, and paragraph levels.",
+    "governance": {
+      "human_review_required": true,
+      "source_text_immutable": true,
+      "derived_records_reversible": true,
+      "every_finding_requires_citation": true,
+      "model_may_not_invent_authority": true
+    }
+  },
+  "pipeline": [
+    {
+      "stage": "01_INVENTORY",
+      "inputs": [
+        "pdf",
+        "docx",
+        "txt",
+        "md",
+        "html"
+      ],
+      "actions": [
+        "assign document_id",
+        "capture title, version, date, issuing authority, document type",
+        "calculate source hash",
+        "preserve original filename"
+      ],
+      "outputs": [
+        "document_inventory.jsonl"
+      ]
+    },
+    {
+      "stage": "02_EXTRACT",
+      "actions": [
+        "extract text without rewriting",
+        "retain page, section, paragraph, and sentence boundaries",
+        "retain tables as structured blocks",
+        "flag unreadable or ambiguous regions"
+      ],
+      "outputs": [
+        "document_blocks.jsonl"
+      ]
+    },
+    {
+      "stage": "03_SEGMENT",
+      "actions": [
+        "segment by section",
+        "segment by paragraph",
+        "segment paragraph into sentence groups",
+        "segment groups into sentences",
+        "preserve parent-child links"
+      ],
+      "outputs": [
+        "semantic_units.jsonl"
+      ]
+    },
+    {
+      "stage": "04_NORMALIZE",
+      "actions": [
+        "extract policy elements",
+        "normalize actors and organizations",
+        "normalize modal authority",
+        "normalize dates, frequency, thresholds, and conditions",
+        "retain exact source text"
+      ],
+      "outputs": [
+        "policy_claims.jsonl"
+      ]
+    },
+    {
+      "stage": "05_CANDIDATE_GENERATION",
+      "actions": [
+        "retrieve likely matches using semantic embeddings",
+        "filter by actor, action, object, topic, and authority",
+        "generate cross-document and within-document candidate pairs"
+      ],
+      "outputs": [
+        "candidate_pairs.jsonl"
+      ]
+    },
+    {
+      "stage": "06_COMPARE",
+      "actions": [
+        "compare sentence to sentence",
+        "compare sentence group to sentence group",
+        "compare paragraph to paragraph",
+        "score multiple semantic dimensions",
+        "classify relationship",
+        "identify stronger, weaker, broader, narrower, or conflicting language"
+      ],
+      "outputs": [
+        "similarity_records.jsonl"
+      ]
+    },
+    {
+      "stage": "07_GRAPH",
+      "actions": [
+        "create nodes for documents, sections, paragraphs, sentence groups, sentences, claims, actors, actions, objects, conditions, authorities, and outcomes",
+        "create typed edges for containment and semantic relationships",
+        "retain confidence and evidence on every derived edge"
+      ],
+      "outputs": [
+        "nodes.csv",
+        "edges.csv",
+        "policy_graph.json"
+      ]
+    },
+    {
+      "stage": "08_REVIEW",
+      "actions": [
+        "prioritize contradictions",
+        "prioritize near-duplicates with authority differences",
+        "prioritize gaps and orphan requirements",
+        "send low-confidence findings to human review"
+      ],
+      "outputs": [
+        "review_queue.csv"
+      ]
+    },
+    {
+      "stage": "09_REPORT",
+      "actions": [
+        "produce executive summary",
+        "produce duplicate policy report",
+        "produce contradiction report",
+        "produce refinement and supersession report",
+        "produce coverage matrix"
+      ],
+      "outputs": [
+        "analysis_report.md"
+      ]
+    }
+  ],
+  "semantic_unit_schema": {
+    "unit_id": "string",
+    "unit_type": [
+      "document",
+      "section",
+      "paragraph",
+      "sentence_group",
+      "sentence"
+    ],
+    "document_id": "string",
+    "parent_id": "string|null",
+    "sequence": "integer",
+    "source_text": "string",
+    "normalized_text": "string",
+    "page": "integer|null",
+    "section_path": "string|null",
+    "citation": "string",
+    "source_hash": "string"
+  },
+  "policy_claim_schema": {
+    "claim_id": "string",
+    "unit_id": "string",
+    "actor": [
+      "string"
+    ],
+    "action": [
+      "string"
+    ],
+    "object": [
+      "string"
+    ],
+    "condition": [
+      "string"
+    ],
+    "authority": {
+      "modal": "shall|must|will|should|may|prohibited|unknown",
+      "strength": "0-100"
+    },
+    "constraint": [
+      "string"
+    ],
+    "outcome": [
+      "string"
+    ],
+    "timing": [
+      "string"
+    ],
+    "scope": [
+      "string"
+    ],
+    "exception": [
+      "string"
+    ],
+    "evidence": [
+      "string"
+    ],
+    "source_citation": "string",
+    "extraction_confidence": "0-1"
+  },
+  "similarity_record_schema": {
+    "comparison_id": "string",
+    "left_unit_id": "string",
+    "right_unit_id": "string",
+    "comparison_level": "sentence|sentence_group|paragraph",
+    "scores": {
+      "lexical": "0-100",
+      "semantic": "0-100",
+      "functional": "0-100",
+      "actor": "0-100",
+      "action": "0-100",
+      "object": "0-100",
+      "authority": "0-100",
+      "condition": "0-100",
+      "scope": "0-100",
+      "timing": "0-100",
+      "outcome": "0-100",
+      "conflict": "0-100",
+      "coverage": "0-100",
+      "refinement": "0-100"
+    },
+    "relationship": [
+      "DUPLICATE",
+      "EQUIVALENT",
+      "OVERLAPPING",
+      "REFINING",
+      "EXTENDING",
+      "RESTRICTING",
+      "CONTRADICTING",
+      "SUPERSEDING",
+      "IMPLEMENTING",
+      "EXEMPTING",
+      "DEPENDENT_ON",
+      "UNRELATED"
+    ],
+    "direction": "left_to_right|right_to_left|bidirectional|none",
+    "rationale": "string",
+    "evidence_spans": {
+      "left": [
+        "string"
+      ],
+      "right": [
+        "string"
+      ]
+    },
+    "confidence": "0-1",
+    "human_review_required": "boolean"
+  },
+  "graph_schema": {
+    "node_types": [
+      "DOCUMENT",
+      "SECTION",
+      "PARAGRAPH",
+      "SENTENCE_GROUP",
+      "SENTENCE",
+      "CLAIM",
+      "ACTOR",
+      "ACTION",
+      "OBJECT",
+      "CONDITION",
+      "AUTHORITY",
+      "CONSTRAINT",
+      "OUTCOME",
+      "TIMING",
+      "SCOPE",
+      "EXCEPTION"
+    ],
+    "edge_types": [
+      "CONTAINS",
+      "EXPRESSES",
+      "ASSIGNS_TO",
+      "REQUIRES_ACTION",
+      "ACTS_ON",
+      "APPLIES_WHEN",
+      "HAS_AUTHORITY",
+      "HAS_CONSTRAINT",
+      "SEEKS_OUTCOME",
+      "OCCURS_AT",
+      "HAS_SCOPE",
+      "HAS_EXCEPTION",
+      "DUPLICATES",
+      "EQUIVALENT_TO",
+      "OVERLAPS",
+      "REFINES",
+      "EXTENDS",
+      "RESTRICTS",
+      "CONTRADICTS",
+      "SUPERSEDES",
+      "IMPLEMENTS",
+      "EXEMPTS",
+      "DEPENDS_ON"
+    ]
+  },
+  "thresholds": {
+    "candidate_semantic_min": 62,
+    "duplicate_min": 92,
+    "equivalent_min": 86,
+    "contradiction_conflict_min": 70,
+    "auto_accept_confidence_min": 0.92,
+    "mandatory_human_review_below": 0.8
+  },
+  "review_priority": [
+    "CONTRADICTING",
+    "SUPERSEDING",
+    "RESTRICTING",
+    "DUPLICATE",
+    "EQUIVALENT",
+    "REFINING",
+    "EXTENDING",
+    "OVERLAPPING",
+    "IMPLEMENTING",
+    "DEPENDENT_ON",
+    "EXEMPTING",
+    "UNRELATED"
+  ]
+}
