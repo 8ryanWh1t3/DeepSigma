@@ -16,6 +16,7 @@ PAGES = ["README.md", "PUBLIC_SYNC.md", "docs/README.md",
          "docs/loan-intake.md", "docs/loan-queue.md", "docs/loan-handoff.md",
          "docs/loan-sources.md", "docs/loan-windows.md", "docs/loan-pair.md", "docs/loan-reading.md",
          "docs/loan-preflight.md", "pyONTOLOGY/docs/ARCHITECTURE.md",
+         "archive/README.md", "pyAltCog/README.md", "pyDOGE/README.md", "pyONTOLOGY/README.md",
          "starter/README.md", "starter/NOTICE.md"]
 
 

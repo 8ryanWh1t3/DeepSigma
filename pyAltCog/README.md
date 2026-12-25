@@ -39,7 +39,7 @@ Run this in `pyAltCog/` with Python 3.10 or newer to use the current source.
 python -m pip install -e .
 ```
 
-**Archive.** The wheel at `dist/pyaltcog-0.1.0-py3-none-any.whl`, its checksum, `BUILD_REPORT.md` and `VALIDATION.json` belong to v0.1.0. That wheel predates the promotion check for stale scores.
+**Earlier build.** The [0.1.0 wheel and its records](../archive/pyAltCog-0.1.0/) are available for comparison. The earlier wheel predates the check for stale scores during promotion.
 
 ## 30-second example
 

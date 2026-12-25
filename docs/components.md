@@ -2,22 +2,13 @@
 
 [Home](../README.md) · [Repository map](README.md) · [Verification evidence](evidence.md)
 
-**32 components.** Follow a component name to its source or artifact. The rights column links to the relevant notice when available.
+**32 components.** [Active (8)](#active) · [Reference (13)](#reference) · [Candidate (1)](#candidate) · [Required inputs (2)](#required-inputs) · [Archive (8)](#archive)
 
-## Reading the checks
+Choose by role first. A passing check does not approve a release. The [decision replay](../README.md#run-the-example) works on its own.
 
-- **Tested (13)** — The repository runner exercises selected behavior.
-- **Dependency (2)** — The runner uses this input while checking another component.
-- **Manual (7)** — A separate command is documented. Follow the component setup instructions first.
-- **Unverified (10)** — The repository runner provides no behavioral check for this entry.
+## Active
 
-Check labels describe coverage. See [verification evidence](evidence.md) for results and [catalog data](../components.json) for commands, prerequisites and component notes.
-
-The [three layers](decision-replay.md) describe recorded activity, the structure of the world model and the physics of the rules. Each component has its own terms. An unspecified license leaves reuse rights unresolved.
-
-## Active (8)
-
-Start here for the current public examples and maintained source.
+Start here for maintained source and examples. For the Python libraries, use each source folder's setup instructions. The 0.1.0 wheels in the archive belong to earlier builds of pyAltCog, pyDOGE and pyONTOLOGY.
 
 | Component | Version | Purpose | Layers | Checks | Rights |
 |---|---|---|---|---|---|
@@ -30,9 +21,9 @@ Start here for the current public examples and maintained source.
 | [Ontology Workbench](../WORKBENCH.html) | 0.10.0 | Inspect graphs, query relationships and check supported constraints in a browser. | Structure, Physics | Tested | Unspecified |
 | [NAT LAB simulation](../Deep_Sigma_NAT_LAB_SIM_v0_4_1.html) | 0.4.1 | Explore competing explanations, correction choices and their effects on a simulated decision history. | Activity, Physics | Tested | Unspecified |
 
-## Reference (13)
+## Reference
 
-These tools, prototypes and vocabularies support specific tasks.
+Use these tools, prototypes and vocabularies for specific tasks. Test coverage and maintenance status are separate.
 
 | Component | Version | Purpose | Layers | Checks | Rights |
 |---|---|---|---|---|---|
@@ -50,29 +41,45 @@ These tools, prototypes and vocabularies support specific tasks.
 | [MP Action Doctrine Runtime Canvas](../MP_Action_Doctrine_Runtime_Canvas_v0_9_0_38.html) | 0.9.0 RC38 | Inspect synthetic doctrine objects and their relationships on an interactive canvas. | Activity, Structure | Unverified | Unspecified |
 | [VINCULUM Folding](../VINCULUM_FOLDING_ADDON_v0.1.0) | 0.1.0 | Summarize an episode while retaining the evidence needed to reconstruct each finding. | All three | Tested | [Unspecified](../VINCULUM_FOLDING_ADDON_v0.1.0/NOTICE.md) |
 
-## Candidate (1)
+## Candidate
 
-Release approval remains pending. Consult the component's acceptance criteria.
+Release approval is pending. Read the [acceptance criteria](../v82_ACCEPTANCE.md) and [validation report](../v82_VALIDATION.md) before evaluation.
 
 | Component | Version | Purpose | Layers | Checks | Rights |
 |---|---|---|---|---|---|
 | [VINCULUM pyLib](../v82_VINCULUM.zip) | 0.8.2 | Evaluate model review, human approval and observed outcomes under separate closure rules. | All three | Unverified | [All rights reserved](../v82_VALIDATION.md) |
 
-## Historical (10)
+## Required inputs
 
-These versions preserve earlier behavior or supply a pinned build input.
+Keep these historical versions in place. The Core build reads the base wheel. The Folding test imports the host for one handoff.
 
 | Component | Version | Purpose | Layers | Checks | Rights |
 |---|---|---|---|---|---|
-| [Decision Operations Ontology](../DOO) | 0.2 | Preserve the earlier modular decision vocabulary and its original constraints. | Structure, Physics | Unverified | [Unspecified](../DOO/README.md) |
 | [Deep Sigma Core base](../OPENSHELL/dist/deepsigma-2.1.2-py3-none-any.whl) | 2.1.2 | Supply the pinned package files used to rebuild the OpenShell integration. | All three | Dependency | [MIT](../OPENSHELL/LICENSE) |
-| [pyAltCog wheel](../pyAltCog/dist/pyaltcog-0.1.0-py3-none-any.whl) | 0.1.0 | Preserve the earlier alternative explanation engine for comparison. | Activity, Physics | Unverified | [MIT](../pyAltCog/LICENSE) |
-| [pyDOGE wheel](../pyDOGE/dist/deep_sigma_pydoge-0.1.0-py3-none-any.whl) | 0.1.0 | Preserve the earlier work and decision diagnostics for comparison. | All three | Unverified | [MIT](../pyDOGE/LICENSE) |
-| [pyONTOLOGY wheel](../pyONTOLOGY/dist/deep_sigma_pyontology-0.1.0-py3-none-any.whl) | 0.1.0 | Preserve the earlier cross-vocabulary matching implementation for comparison. | Structure, Physics | Unverified | [MIT](../pyONTOLOGY/LICENSE) |
 | [VINCULUM pyLib](../vinculum-pylib-v0.7.0) | 0.7.0 | Pair language and numeric representations and report agreement, conflict and uncertainty. | Structure, Physics | Dependency | Unspecified |
-| [VINCULUM pyLib](../pyVINCULUM-v0.5.2) | 0.5.2 | Compare language and numerical claims while accounting for uncertainty on both sides. | Structure, Physics | Unverified | Unspecified |
-| [VINCULUM pyLib](../PyVinculum-v0.5.0) | 0.5.0 | Measure the tension between probabilistic interpretations and deterministic constraints. | Structure, Physics | Unverified | Unspecified |
-| [VINCULUM pyLib](../pyVinculum) | 0.4.0 | Check historical governance records and the handoff from composition to decision review. | Activity, Physics | Manual | Unspecified |
-| [VINCULUM Runtime](../M) | 0.5.0 | Connect model adapters, context limits and human escalation in the consolidated runtime harness. | Activity, Physics | Unverified | Unspecified |
 
-Generated from [components.json](../components.json). After editing the data, run `python tools/component_catalog.py refresh`.
+## Archive
+
+See the [archive index](../archive/README.md) for former locations and current alternatives. Compare pyLib versions in separate environments because they share the same import name.
+
+| Component | Version | Purpose | Layers | Checks | Rights |
+|---|---|---|---|---|---|
+| [Decision Operations Ontology](../archive/DOO-0.2) | 0.2 | Preserve the earlier modular decision vocabulary and its original constraints. | Structure, Physics | Unverified | [Unspecified](../archive/DOO-0.2/README.md) |
+| [pyAltCog wheel](../archive/pyAltCog-0.1.0/dist/pyaltcog-0.1.0-py3-none-any.whl) | 0.1.0 | Preserve the earlier alternative explanation engine for comparison. | Activity, Physics | Unverified | [MIT](../pyAltCog/LICENSE) |
+| [pyDOGE wheel](../archive/pyDOGE-0.1.0/dist/deep_sigma_pydoge-0.1.0-py3-none-any.whl) | 0.1.0 | Preserve the earlier work and decision diagnostics for comparison. | All three | Unverified | [MIT](../pyDOGE/LICENSE) |
+| [pyONTOLOGY wheel](../archive/pyONTOLOGY-0.1.0/dist/deep_sigma_pyontology-0.1.0-py3-none-any.whl) | 0.1.0 | Preserve the earlier cross-vocabulary matching implementation for comparison. | Structure, Physics | Unverified | [MIT](../pyONTOLOGY/LICENSE) |
+| [VINCULUM pyLib](../archive/vinculum-pylib-0.5.2) | 0.5.2 | Compare language and numerical claims while accounting for uncertainty on both sides. | Structure, Physics | Unverified | Unspecified |
+| [VINCULUM pyLib](../archive/vinculum-pylib-0.5.0) | 0.5.0 | Measure the tension between probabilistic interpretations and deterministic constraints. | Structure, Physics | Unverified | Unspecified |
+| [VINCULUM pyLib](../archive/vinculum-pylib-0.4.0) | 0.4.0 | Check historical governance records and the handoff from composition to decision review. | Activity, Physics | Manual | Unspecified |
+| [VINCULUM Runtime](../archive/vinculum-runtime-0.5.0) | 0.5.0 | Connect model adapters, context limits and human escalation in the consolidated runtime harness. | Activity, Physics | Unverified | Unspecified |
+
+## Reading the checks
+
+- **Tested (13)** — The repository runner exercises selected behavior.
+- **Dependency (2)** — The runner uses this input while checking another component.
+- **Manual (7)** — A separate command is documented. Follow the component setup instructions first.
+- **Unverified (10)** — The repository runner provides no behavioral check for this entry.
+
+See the [three layers](decision-replay.md) for the architecture. Each component has its own terms. An unspecified license leaves reuse rights unresolved.
+
+Generated from [components.json](../components.json), which lists commands, prerequisites and notes. After editing the data, run `python tools/component_catalog.py refresh`.

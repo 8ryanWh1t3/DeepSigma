@@ -11,7 +11,7 @@
 | How does the design fit together? | [Three layers](decision-replay.md) | [Diagram guide](diagrams.md) |
 | How do we measure a group of decisions? | [Coherence Index (CI8)](coherence.md) | Run `python -m public_demo ci8` after the [example setup](../README.md#run-the-example). |
 | Can a faster workflow still miss a deadline? | [Compare the same two requests](paired-checks.md) | [Museum loan examples](#museum-loan-examples) |
-| Which components are current? | [Component catalog](components.md) | [Build checks](build-checks.md) and [component notices](#component-notices) |
+| Which version should I use? | [Active components](components.md#active) | [Build checks](build-checks.md) and [earlier versions](../archive/README.md) |
 | What is ready for use? | [Public design status](design-status.md) | [Starter status](../starter/README.md) and [release evidence](evidence.md) |
 
 The catalog example follows **one decision**. CI8 uses a **separate group of synthetic measurements**. Its score cannot close the catalog case or authorize a change.
@@ -48,37 +48,24 @@ The catalog example follows **one decision**. CI8 uses a **separate group of syn
 
 </details>
 
-## Decision components
+## Choose a component
 
-The public demo runs independently. The [component catalog](components.md) lists verification scope and reuse terms. The [machine-readable catalog](../components.json) also lists dependencies and versions. Use each component’s own setup instructions.
+Start with the [active catalog](components.md#active) for current source versions and links. The [decision replay](../README.md#run-the-example) runs on its own. You can try it without installing the component libraries.
 
-| Task | Component | Public source |
-|---|---|---|
-| Test alternative explanations before promotion | [pyAltCog](../pyAltCog/) | 0.1.2 |
-| Compare episodes and observed outcomes | [pyCONTRAST](../pyCONTRAST/) | 0.1.2 |
-| Preserve snapshots of work and decisions | [pyDOGE](../pyDOGE/) | 0.1.1 |
-| Reconcile terminology across vocabularies | [pyONTOLOGY](../pyONTOLOGY/) | 0.1.2 |
-| Rebuild Core and exercise the policy bridge | [OpenShell](../OPENSHELL/) | 2.1.2+reconciled.2 |
-| Define the vocabulary for decisions | [Decision Operations Ontology](../DOO_v0.3/) | [0.3 draft](../DOO_v0.3/CONFORMANCE.md) |
-| Trace dependencies between decisions | [Cartography](../pyCART_v0_1_0/) | 0.1.0 |
-
-## Browser demonstrations
-
-Download a local copy of [Workbench](../WORKBENCH.html) to inspect graphs or [NAT LAB](../Deep_Sigma_NAT_LAB_SIM_v0_4_1.html) to simulate decisions. Open the HTML file in a browser. The [demo checks](../tests/demo_checks.cjs) document the supported query and state transitions.
-
-## Other prototypes and references
-
-| Area | Projects |
+| Task | Where to start |
 |---|---|
-| Evidence and observations | [Voice semantics](../pyVSA/) · [Multimodal discovery](../pyOVIS_v0.1.0/) · [Pattern triage](../pyGreyZone/) |
-| Coordination and measurement | [P2P C2](../P2PC2/) · [Liddell Lens](../WK38%20LIDDELL%20LENS/DEEP_SIGMA_Liddell_Lens_v1_0_0/) · [Zipf Compensator](../WK38_DEEP_SIGMA_ZIPF_COMPENSATOR/) |
-| Earlier vocabulary | [DOO 0.2](../DOO/) · [Migration to 0.3](../DOO_v0.3/migration/) |
+| Compare explanations or decision histories | [pyAltCog](../pyAltCog/) and [pyCONTRAST](../pyCONTRAST/) |
+| Trace work to decisions or reconcile vocabulary | [pyDOGE](../pyDOGE/) and [pyONTOLOGY](../pyONTOLOGY/) |
+| Rebuild Core and exercise the policy bridge | [Core with OpenShell](../OPENSHELL/) |
+| Inspect graphs or simulate choices in a browser | [Workbench](../WORKBENCH.html) and [NAT LAB](../Deep_Sigma_NAT_LAB_SIM_v0_4_1.html) |
 
-### VINCULUM versions
+For the browser examples, open a local copy of the HTML file. The [demo checks](../tests/demo_checks.cjs) cover selected behavior. For the Python libraries, follow the setup instructions in each source folder.
 
-Start with the [0.8.2 candidate validation](../v82_VALIDATION.md), [acceptance criteria](../v82_ACCEPTANCE.md) and [release metadata](../v82_RELEASE.json). The [candidate archive](../v82_VINCULUM.zip) remains subject to separate release review.
+## References and earlier versions
 
-Earlier work includes [0.4.0](../pyVinculum/), [0.5.0](../PyVinculum-v0.5.0/), [0.5.2](../pyVINCULUM-v0.5.2/), [0.7.0](../vinculum-pylib-v0.7.0/), the [runtime harness](../M/M_README.md) and the [folding add-on](../VINCULUM_FOLDING_ADDON_v0.1.0/). Use separate environments for distributions that share a Python import name. Historical wheels and reports describe the versions they shipped with.
+- **Reference tools.** The [reference catalog](components.md#reference) includes the DOO 0.3 draft, Cartography, Folding, Liddell Lens and other prototypes.
+- **VINCULUM.** The [0.8.2 candidate](components.md#candidate) awaits separate approval. The [Folding check](../VINCULUM_FOLDING_ADDON_v0.1.0/tests/test_host_integration.py) still uses the [0.7.0 host](components.md#required-inputs). The top-level `VINCULUM/` folder contains artwork.
+- **Earlier versions.** The [archive index](../archive/README.md) maps previous paths to preserved files and explains which source to use now.
 
 ## For maintainers
 
