@@ -45,6 +45,9 @@ CHECKS = {
 }
 # verify.py runs these special cases outside its package loop.
 TESTED = {
+    "Deep_Sigma_Genesis_Demonstration_EDGE_v1_0_0_RC7_1.html",
+    "public_demo/edge/policy-fence.html", "public_demo/edge/decision-memory.html",
+    "public_demo/edge/coherence-ops.html",
     *PACKAGES, "public_demo", "OPENSHELL", "WORKBENCH.html",
     "Deep_Sigma_NAT_LAB_SIM_v0_4_1.html", "VINCULUM_FOLDING_ADDON_v0.1.0",
     "WK38 LIDDELL LENS/DEEP_SIGMA_Liddell_Lens_v1_0_0",

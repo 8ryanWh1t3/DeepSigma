@@ -1,0 +1,29 @@
+# Deep Sigma EDGE gallery
+
+**Who checked the fix?** Try four fictional museum cases. Each runs in your browser with JavaScript enabled. You play the roles. No server, account or Python setup is needed.
+
+[Home](../../README.md) · [How the rules work](../../docs/decision-replay.md) · [Design scope](../../docs/design-status.md)
+
+## Choose a question
+
+| Question | Open locally | Try this | What to look for |
+|---|---|---|---|
+| Can we act? | [Policy Fence](policy-fence.html) | Compare 82 inches with an 82-foot minimum. Choose **Try 25 metres**, check the source, approve and simulate Apply. | The change passes the length check. After Apply it stays on **HOLD** pending an observation. Editing any field clears the approval. |
+| Why did we act? | [Decision Memory Register](decision-memory.html) | In **DC-001**, compare the dry trial and the wet season. Remove the independent observation or the lesson. | The expected gain was 10–12%. Admissions fell 22%. Only the independently checked correction can close. |
+| Did the fix work? | [Coherence Operations](coherence-ops.html) | Choose **Independent match**, then **Remember** and **Keep the lesson**. Withdraw approval. | A work receipt alone leaves the case on **HOLD**. The complete record closes. Expired authority puts it back on hold. |
+| What if evidence changes? | [Genesis](../../Deep_Sigma_Genesis_Demonstration_EDGE_v1_0_0_RC7_1.html) | Choose **Model version deprecated**. Review, draft, approve and apply. Compare the operator's account with the auditor's check. Verify and record a lesson. | Only the use restriction closes. The underlying science still needs a retest. Changing the observation reopens the case. |
+
+## Open the gallery
+
+GitHub shows HTML source. In a [source checkout](../../README.md#run-the-example), open [index.html](index.html) in a current browser. Keep the paths together so the gallery and return links work. The small checkout in the README includes all four demos, including Genesis at the repository root.
+
+For a quick tour, start with the two unit choices in **Policy Fence**. Then use **Coherence Operations** to see why a successful action and a verified effect need separate records.
+
+## What stays local?
+
+- The examples use invented data and cannot change an external system. They illustrate the [three layers](../../docs/decision-replay.md) in JavaScript. The [Python replay](../replay.py) remains the executable reference for the catalog example.
+- Policy Fence uses a temporary browser key to illustrate a signed approval. Anyone can play the curator. A browser without Ed25519 support keeps approval unavailable.
+- Genesis keeps the current demonstration history in local storage when available. **Reset demo** clears it. The other three pages keep their changes in memory.
+- The [browser tests](../../tests/test_edge.py) exercise local navigation, mobile widths, evidence withdrawal and the closure rules. Passing a demo grants no real authority and produces no operational score.
+
+[Starter distribution remains paused.](../../starter/README.md)

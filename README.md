@@ -6,6 +6,8 @@ A museum operator marks a catalog error fixed. **Who checked?** Deep Sigma repla
 
 [Run the Python demo](#run-the-example) to see three outcomes. A **CLOSED** result means the fictional case passed its checks. The replay cannot authorize or apply a change.
 
+**Prefer a browser?** [Explore four offline EDGE demos](public_demo/edge/README.md). Start with an 82-inch draft that should say 82 feet.
+
 ## Read the replay
 
 In [one catalog correction](docs/evidence.md#what-closes-the-catalog-case), a reviewer approves the fix at hour 4, an operator applies it at hour 5, and an auditor checks the result at hour 6. The record ends with a lesson at hour 7.
@@ -95,11 +97,14 @@ Use a full checkout with Python 3.11+ and Node.js 22+. If you used the smaller c
 
 ```sh
 python -m pip install -r tools/requirements-test.txt
+python -m playwright install --only-shell chromium
 python tools/component_catalog.py check
 python tools/diagrams.py check
 python tools/public_sync.py check
 python tools/verify.py
 ```
+
+The [offline browser tests](tests/test_edge.py) use Chromium. Set `EDGE_CHROMIUM` to an existing Chromium executable to use it in place of the Playwright browser install.
 
 [GitHub Actions](.github/workflows/verify.yml) checks [five packages against both source and installed wheels](docs/build-checks.md) and runs the Linux filesystem cases. Follow the [sync checklist](PUBLIC_SYNC.md) when changing a component. The [component notices](docs/README.md#component-notices) describe the different terms that apply across this repository.
 

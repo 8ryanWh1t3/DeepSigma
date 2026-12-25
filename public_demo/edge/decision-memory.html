@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Decision Memory Register · Deep Sigma EDGE</title>
+<style>
+:root { color-scheme: light; --ink:#10283d; --soft:#465f70; --teal:#137268; --line:#d4ddda; --gold:#edbc61 }
+* { box-sizing:border-box }
+body { margin:0; background:#f7f5ee; color:var(--ink); font:1rem/1.5 system-ui,sans-serif; overflow-wrap:anywhere }
+main,nav,footer { width:min(1120px,93%); margin:auto }
+header { background:var(--ink); color:white }
+nav,footer,.row { display:flex; gap:.6rem 1rem; align-items:center; justify-content:space-between; flex-wrap:wrap }
+nav { padding:.85rem 0 }
+nav a { color:white; text-underline-offset:.25rem; padding:.3rem 0 }
+nav a:hover { color:var(--gold) }
+nav strong { letter-spacing:.02em }
+nav span { color:var(--gold); margin-left:.5rem }
+main { padding:2rem 0 }
+h1,h2,h3,p,ol { margin:0 }
+h1,h2 { line-height:1.12; letter-spacing:-.03em }
+h1 { font-size:clamp(1.85rem,4vw,2.85rem); margin:.35rem 0 .6rem }
+h2 { font-size:clamp(1.5rem,3vw,2.05rem) }
+h3 { font-size:1rem }
+.note,small,footer { color:var(--soft); font-size:.9rem }
+.kicker { color:var(--teal); font:700 .8rem/1.4 ui-monospace,monospace; letter-spacing:.075em; text-transform:uppercase }
+.layout { display:grid; grid-template-columns:minmax(235px, .95fr) minmax(0,2.55fr); gap:1.25rem; margin-top:1.45rem; align-items:start }
+.sidebar,article { min-width:0 }
+.panel { border:1px solid var(--line); border-radius:1rem; background:white; padding:clamp(1rem,2.1vw,1.45rem) }
+.panel + .panel { margin-top:1rem }
+button,input { font:inherit; accent-color:var(--teal) }
+button,summary,.option,input[type=checkbox] { cursor:pointer }
+:focus-visible { outline:3px solid #b74d06; outline-offset:3px }
+nav a:focus-visible { outline-color:var(--gold) }
+input[type=search] { width:100%; min-width:0; border:1px solid #829397; color:var(--ink); padding:.62rem .7rem; border-radius:.55rem; margin:.5rem 0 .75rem }
+#matches { display:grid; gap:.45rem }
+button { color:var(--ink); background:white; padding:.6rem .75rem; min-height:44px; border:1px solid var(--line); border-radius:.55rem; text-align:left; font-weight:650; line-height:1.25 }
+button:hover,summary:hover { color:var(--teal); border-color:var(--teal) }
+button[aria-pressed=true] { color:white; background:var(--ink); border-color:var(--ink) }
+button .kicker { display:block; font-size:.75rem; margin-bottom:.13rem }
+button[aria-pressed=true] .kicker { color:var(--gold) }
+#count { margin-top:.75rem }
+#question { margin:.5rem 0 }
+#rationale { max-width:67ch }
+.metrics { background:var(--ink); color:white; border-radius:.8rem; padding:1rem 1.2rem; margin:1.1rem 0 }
+.metrics .kicker { color:#b6e6db }
+.figures { display:grid; grid-template-columns:1fr 1fr; margin:.6rem 0; line-height:1.2; gap:.8rem }
+.figures div+div { border-left:1px solid #647484; padding-left:1rem }
+.figures b { display:block; font-size:clamp(1.5rem,3vw,2.05rem); margin-top:.2rem; letter-spacing:-.03em }
+#actual { color:var(--gold) }
+#baseline { color:#d7e0e8 }
+.column { display:grid; grid-template-columns:1fr 1fr; gap:1rem }
+.column h3, .evidence h3 { margin-bottom:.18rem }
+small { display:block; margin-top:.4rem }
+.evidence { margin-top:.9rem; border-top:1px solid var(--line); padding-top:.85rem }
+.evidence small { margin-top:.65rem }
+.verdict { padding:.9rem 1rem; border-radius:.75rem; background:#e3f2ec; color:#10564f; margin-top:1rem }
+.verdict[data-result=HOLD] { background:#fff2d4; color:#704100 }
+#status { font:800 1rem/1.4 ui-monospace,monospace; letter-spacing:.055em }
+#reason { margin-top:.2rem }
+#checks { border:none; padding:0; margin:.6rem 0 0; display:flex; flex-wrap:wrap; gap:0 1.2rem }
+legend { padding:0 }
+.option { display:flex; align-items:center; min-height:44px; gap:.55rem; font-weight:600 }
+input[type=checkbox] { width:1.2rem; height:1.2rem; flex:none; margin:0 }
+summary { font-weight:700; padding:.7rem 0; min-height:44px; color:var(--ink) }
+details.panel { padding-block:.65rem }
+ol { list-style:none; padding:0 0 0 .35rem }
+li { position:relative; border-left:2px solid var(--line); padding:0 0 1.2rem 1.25rem }
+li::before { position:absolute; content:""; background:var(--teal); left:-.4rem; top:.28rem; width:.7rem; height:.7rem; border-radius:50% }
+li:last-child { padding-bottom:.2rem }
+li.missing::before { background:var(--gold) }
+li p { margin-top:.3rem }
+#history-note { margin:.45rem 0 1.2rem }
+footer { border-top:1px solid var(--line); padding:1rem 0 2rem }
+[hidden] { display:none !important }
+@media (max-width:760px) {
+  .layout { grid-template-columns:1fr; gap:.9rem; margin-top:1rem }
+  main { padding:1rem 0 }
+  #matches { display:flex; flex-wrap:wrap }
+  #matches button { flex:1 1 7rem; font-size:.92rem; padding:.45rem }
+  .sidebar { padding:.85rem }
+  #count { margin-top:.5rem }
+}
+@media (max-width:510px) {
+  .column { grid-template-columns:1fr }
+  .metrics { padding:.85rem .75rem }
+  .figures { gap:.4rem }
+  .figures div+div { padding-left:.5rem }
+  .figures b { font-size:1.4rem }
+}
+</style>
+</head>
+<body>
+<header><nav aria-label="Gallery"><strong>Deep Sigma <span>EDGE</span></strong><a href="index.html">← EDGE gallery</a></nav></header>
+<main>
+  <div class="kicker">Fictional museum · Record replay</div>
+  <h1>Decision Memory Register</h1>
+  <p>Find out why the museum made a decision, what changed and who checked the fix.</p>
+  <noscript>Enable JavaScript to explore the three fictional records offline.</noscript>
+  <div class="layout" id="workspace" hidden>
+    <aside class="sidebar panel" aria-label="Why retrieval">
+      <label class="kicker" for="whysearch">Why retrieval</label>
+      <input type="search" id="whysearch" placeholder="Try rain or DC-002" autocomplete="off" spellcheck="false">
+      <div id="matches" role="group" aria-label="Select a decision"></div>
+      <p class="note" id="count" role="status"></p>
+    </aside>
+    <article id="answer" aria-labelledby="question">
+      <section class="panel">
+        <div class="row"><span class="kicker" id="caseId"></span><span class="note">Decision owner · Curator</span></div>
+        <h2 id="question"></h2>
+        <p id="rationale"></p>
+        <div class="metrics">
+          <p class="kicker" id="measure"></p>
+          <div class="figures">
+            <div>Expected<b id="expected"></b></div>
+            <div>Observed<b id="actual"></b></div>
+          </div>
+          <span id="baseline"></span>
+        </div>
+        <div class="column">
+          <div><h3>What we assumed</h3><p id="assumption"></p><small id="evidence"></small></div>
+          <div><h3>What changed</h3><p id="observed"></p><small id="source"></small></div>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="replay">
+        <div class="row"><h2 id="replay">Did the correction work?</h2><span class="kicker" id="patchId"></span></div>
+        <div class="evidence">
+          <h3>Duty manager’s approval · Hour 4</h3>
+          <p id="approval"></p>
+          <small id="action"></small>
+          <small id="target"></small>
+        </div>
+        <fieldset id="checks">
+          <legend class="note">Uncheck a record to see what the remaining evidence proves.</legend>
+          <label class="option"><input id="includeObservation" type="checkbox" checked>Independent observation</label>
+          <label class="option"><input id="includeLesson" type="checkbox" checked>Retained lesson</label>
+        </fieldset>
+        <div class="verdict" role="status" aria-atomic="true" id="verdict">
+          <strong id="status"></strong>
+          <p id="reason"></p>
+        </div>
+        <div class="evidence" id="observationBlock">
+          <h3>What the auditor observed</h3>
+          <p id="observation"></p><small id="checkSource"></small>
+        </div>
+        <div class="evidence" id="lessonBlock">
+          <h3>Lesson for next time</h3>
+          <p id="lesson"></p>
+        </div>
+      </section>
+      <details class="panel" id="history">
+        <summary>Trace the decision history</summary>
+        <p class="note" id="history-note">The review clock starts at hour 0. The duty manager’s authority expires at hour 30. The deadline is hour 28. All times are fictional.</p>
+        <ol id="timeline"></ol>
+      </details>
+    </article>
+  </div>
+</main>
+<footer><span>These examples replay fictional records. They cannot approve or apply a change.</span><span>Public edition · 1.0.0</span></footer>
+<script>
+"use strict";
+// Public excerpt of the register. All source notes, counts and roles are invented.
+// Each record keeps its original basis, superseded assumption and later correction.
+const decisions = [
+  {
+    id: "DC-001", title: "Courtyard entrance",
+    question: "Why did we move the queue outside?",
+    rationale: "During the dry-season trial, the courtyard admitted 112 visitors per hour. The indoor lobby admitted 100. The museum chose the courtyard to shorten the wait.",
+    evidence: "Admission counter · 30 dry days",
+    assumption: "The courtyard would stay usable during rain.",
+    measure: "Visitor admissions per hour", expected: "+10–12%", result: "−22%",
+    observed: "Rain slowed admissions to 78 per hour over 14 days. The trial had missed wet weather.",
+    baseline: "100 visitors per hour in the lobby", source: "Wet-season admission log",
+    patch: "Use the indoor lobby on rainy days.",
+    target: "At least 100 lobby admissions in one rainy hour.",
+    applied: "The entrance team moved the queue indoors and changed the signs.",
+    observation: "An independent count at the lobby door found 102 admissions in the next rainy hour.",
+    check: "Manual door tally", lesson: "Test each entrance in both seasons. Review the route again before the next rainy season."
+  },
+  {
+    id: "DC-002", title: "School visits",
+    question: "Why did we start both tours together?",
+    rationale: "Two small groups entered in eight minutes during the trial. The museum tried one arrival time to simplify school bookings.",
+    evidence: "School booking desk · Trial arrivals",
+    assumption: "Both groups would fit in the coatroom.",
+    measure: "Time to admit both groups", expected: "8 min", result: "19 min",
+    observed: "Two full classes arrived together. The second class waited for space.",
+    baseline: "Both groups through the coatroom", source: "Arrival desk log",
+    patch: "Space the two start times ten minutes apart.",
+    target: "Neither group waits longer than five minutes for coatroom space.",
+    applied: "The booking team published separate arrival times.",
+    observation: "An independent observer timed the next two classes. They waited two and four minutes.",
+    check: "Observer’s waiting-time log", lesson: "Check coatroom capacity against the largest booked class before setting the next timetable."
+  },
+  {
+    id: "DC-003", title: "Gallery maps",
+    question: "Why did we print one batch of maps?",
+    rationale: "The last three weekend counts averaged 160 map pickups per day. A single morning batch would free staff for the welcome desk.",
+    evidence: "Print room ledger · Three weekends",
+    assumption: "The exhibition opening would draw a typical weekend crowd.",
+    measure: "Maps requested on opening day", expected: "160", result: "214",
+    observed: "The desk ran out by noon and logged 54 unfilled requests.",
+    baseline: "One morning batch of 160 maps", source: "Welcome desk request log",
+    patch: "Print a reserve of 80 maps for opening days.",
+    target: "Fill every request during the next opening.",
+    applied: "The print team delivered 240 maps before the next opening.",
+    observation: "An independent observer counted 216 requests and 216 handouts over the next opening day.",
+    check: "Visitor services tally", lesson: "Separate opening days from ordinary weekends when forecasting the next print run."
+  }
+];
+
+// Keep a source and actor on every step. The clock starts when the desk reviews the incident.
+const edition = "1.0.0";
+const stages = ["CLAIM", "EVENT", "REVIEW", "PATCH", "APPROVE", "APPLY", "VERIFY", "LESSON"];
+function gatherChain(id, includeObservation = true, includeLesson = true) {
+  const d = decisions.find(item => item.id === id);
+  if (!d) return null;
+  const patch = id + "-P1";
+  const roles = {approver: "Duty manager", applier: "Operations lead", verifier: "Independent auditor"};
+  const rows = [
+    [0, "Curator", d.evidence, d.rationale],
+    [1, "Desk lead", d.source, d.observed],
+    [2, roles.approver, "Review notes", "The manager reviewed the evidence and rejected the original assumption."],
+    [3, roles.applier, "Change request", d.patch],
+    [4, roles.approver, "Signed decision", "The manager approved " + patch + ". Acceptance test · " + d.target],
+    [5, roles.applier, "Work log", d.applied],
+    [24, roles.verifier, d.check, includeObservation ? d.observation : ""],
+    [25, "Curator", "Learning register", includeLesson ? d.lesson : ""]
+  ];
+  const events = rows.map(([hour, actor, source, text], index) => ({
+    id: index === 3 ? patch : id + "-" + (index + 1), stage: stages[index], hour, actor, source, text,
+    ...(index >= 4 ? {patch} : {}),
+    ...(index === 6 ? {observed: text, verified: Boolean(text)} : {}),
+    ...(index === 7 ? {record: text} : {})
+  }));
+  return {id, version: edition, roles, events, expires: 30, deadline: 28, revokedAt: null};
+}
+
+// A small replay of the supplied examples only. It cannot authorize or change anything.
+function memoryVerdict(chain) {
+  const hold = reason => ({status: "HOLD", reason});
+  const present = value => typeof value === "string" && value.trim().length > 0;
+  if (!chain || !Array.isArray(chain.events) || !chain.roles ||
+      !Number.isFinite(chain.deadline) || !Number.isFinite(chain.expires) ||
+      (chain.revokedAt !== null && !Number.isFinite(chain.revokedAt))) {
+    return hold("The record or its authority window is missing.");
+  }
+  const {events, roles, id} = chain;
+  const original = decisions.find(item => item.id === id);
+  if (!original || chain.version !== edition || events.length !== stages.length || new Set(events.map(e => e?.id)).size !== stages.length)
+    return hold("The decision history is incomplete.");
+  for (const [i, event] of events.entries()) {
+    const expectedId = id + "-" + (i === 3 ? "P1" : i + 1);
+    if (!event || event.stage !== stages[i] || event.id !== expectedId ||
+        !present(event.actor) || !present(event.source) || (i < 6 && !present(event.text)))
+      return hold("A record is missing, out of order or belongs to a different decision.");
+    if (!Number.isFinite(event.hour) || event.hour < 0 || (i && event.hour <= events[i - 1].hour) ||
+        event.hour > chain.deadline || event.hour >= chain.expires ||
+        (chain.revokedAt !== null && event.hour >= chain.revokedAt))
+      return hold("The record falls outside its allowed time or sequence.");
+  }
+  const [claim, , review, patch, approval, apply, verify, lesson] = events;
+  const expected = gatherChain(id);
+  if (chain.expires > expected.expires || chain.deadline > expected.deadline ||
+      Object.keys(expected.roles).some(key => roles[key] !== expected.roles[key]))
+    return hold("The role or authority window differs from the museum’s grant.");
+  if (new Set([roles.approver, roles.applier, roles.verifier]).size !== 3 ||
+      review.actor !== roles.approver || approval.actor !== roles.approver ||
+      apply.actor !== roles.applier || verify.actor !== roles.verifier ||
+      [claim.actor, patch.actor].some(actor => [roles.approver, roles.verifier].includes(actor)))
+    return hold("Approval, action and verification require independent roles.");
+  if (patch.id !== id + "-P1" || patch.text !== original.patch ||
+      [approval, apply, verify, lesson].some(event => event.patch !== patch.id))
+    return hold("The records refer to different corrections.");
+  if (verify.verified !== true || verify.observed !== original.observation ||
+      verify.source !== original.check || events.slice(0, 6).some(e => e.source === verify.source))
+    return hold("The work log alone cannot prove the result. Include an independent observation.");
+  if (lesson.record !== original.lesson)
+    return hold("The correction was verified. Include the lesson for the next decision.");
+  if (events.some((e, i) => ["actor", "source", "text", "hour"].some(k => e[k] !== expected.events[i][k])))
+    return hold("The history differs from the original museum record.");
+  return {status: "CLOSED", reason: "An independent check confirmed the correction. The original decision and lesson remain on file."};
+}
+</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const showText = (id, value) => { byId(id).textContent = value; };
+const registerButtons = [];
+let selected = decisions[0];
+function renderReplay() {
+  if (!selected) return;
+  const chain = gatherChain(selected.id, byId("includeObservation").checked, byId("includeLesson").checked);
+  const result = memoryVerdict(chain);
+  const [, , , patch, , apply, verify, lesson] = chain.events;
+  showText("patchId", patch.id);
+  showText("approval", patch.text);
+  showText("target", "Acceptance test · " + selected.target);
+  showText("action", "Hour " + apply.hour + " · " + apply.text);
+  showText("status", result.status);
+  showText("reason", result.reason);
+  byId("verdict").dataset.result = result.status;
+  byId("observationBlock").hidden = !verify.observed;
+  byId("lessonBlock").hidden = !lesson.record;
+  showText("observation", verify.observed);
+  showText("checkSource", verify.source + " · Hour " + verify.hour);
+  showText("lesson", lesson.record);
+
+  byId("timeline").replaceChildren(...chain.events.map(event => {
+    const li = document.createElement("li");
+    const title = document.createElement("h3");
+    const details = document.createElement("p");
+    const attribution = document.createElement("small");
+    title.textContent = event.stage + " · Hour " + event.hour;
+    details.textContent = event.text || "Record omitted from this replay.";
+    attribution.textContent = event.id + (event.text ? " · " + event.actor + " · " + event.source : "");
+    li.classList.toggle("missing", !event.text);
+    li.append(title, details, attribution);
+    return li;
+  }));
+}
+
+function whyAnswer(d) {
+  selected = d;
+  byId("answer").hidden = !d;
+  for (const button of registerButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.why === d?.id));
+  }
+  if (!d) return;
+  showText("caseId", d.id + " · " + d.title);
+  showText("question", d.question);
+  for (const key of ["rationale","assumption","measure","expected","observed","source","evidence"]) {
+    showText(key, d[key]);
+  }
+  showText("baseline", "Reference · " + d.baseline);
+  showText("actual", d.result);
+  renderReplay();
+}
+
+function viewWhy() {
+  const query = byId("whysearch").value.trim().toLowerCase();
+  const matches = decisions.filter((d, i) => {
+    const match = Object.values(d).join(" ").toLowerCase().includes(query);
+    registerButtons[i].hidden = !match;
+    return match;
+  });
+  whyAnswer(matches.includes(selected) ? selected : matches[0]);
+  const count = matches.length;
+  showText("count", count ? count + (count === 1 ? " match" : " matches") + " · Showing " + selected.title :
+    "No match. Clear the search to see all three decisions.");
+}
+
+for (const d of decisions) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.why = d.id;
+  button.setAttribute("aria-controls", "answer");
+  const label = document.createElement("span");
+  label.className = "kicker";
+  label.textContent = d.id;
+  button.append(label, d.title);
+  button.addEventListener("click", () => {
+    selected = d;
+    viewWhy();
+  });
+  byId("matches").append(button);
+  registerButtons.push(button);
+}
+byId("whysearch").addEventListener("input", viewWhy);
+byId("checks").addEventListener("change", renderReplay);
+viewWhy();
+byId("workspace").hidden = false;
+</script>
+</body>
+</html>

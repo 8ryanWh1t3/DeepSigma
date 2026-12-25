@@ -9,7 +9,7 @@ import pytest
 from tools.diagrams import slug
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ["README.md", "PUBLIC_SYNC.md", "docs/README.md",
+PAGES = ["README.md", "public_demo/edge/README.md", "PUBLIC_SYNC.md", "docs/README.md",
          "docs/decision-replay.md", "docs/coherence.md", "docs/design-status.md",
          "docs/images/README.md", "docs/components.md", "docs/diagrams.md", "docs/evidence.md", "docs/build-checks.md",
          "docs/paired-checks.md", "docs/feasibility.md", "docs/loan-corrections.md",
