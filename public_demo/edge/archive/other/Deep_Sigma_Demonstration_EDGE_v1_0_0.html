@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Sigma · §5D Demonstration EDGE v1.0.0 · The One Question</title>
+<style>
+/* ============================================================
+   DEEP SIGMA — §5D ONE-QUESTION DEMONSTRATION EDGE v1.0.0
+   Single file. Offline. localStorage persistence. No deps.
+
+   Purpose: run the §5D leadership demonstration live against a
+   bounded operational thread. Answers the one question that
+   unifies the portfolio:
+
+     "When this decision, assumption, person or policy changes,
+      what else is affected — and can we explain why?"
+
+   Five moves:
+     1 THREAD        one governed mission spine
+     2 CHANGE        change exactly one node
+     3 BLAST RADIUS  the graph shows everything now exposed
+     4 WHY           pull any node's reasoning live, under 60s
+     5 PATCH         correct at the source; exposure clears
+
+   CERPA (Claim · Event · Review · Patch · Apply) holds the
+   chain of custody under every link. Blast radius is curated
+   invalidation propagation, not naive transitive closure —
+   the system explains WHY a node is exposed, node by node.
+
+   Sample thread is SYNTHETIC & ILLUSTRATIVE. Swap real
+   billet / policy number / program before any real briefing.
+   ============================================================ */
+:root{
+  --bg:#0B1220; --bg2:#0E1626; --panel:#111c30; --panel2:#16223a;
+  --line:#1f2b45; --line2:#2a3a5c;
+  --ink:#E6EDF7; --ink-dim:#8AA0C0; --ink-faint:#5D7193;
+  --accent:#4ADE80; --intel:#22d3ee; --reops:#facc15; --auth:#60a5fa;
+  --drift:#f87171; --amber:#fbbf24; --patch:#4ade80;
+  --mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --radius:10px; --radius-sm:7px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.4;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* head */
+.head{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(13,19,34,.6),transparent)}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand .sig{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--intel)}
+.brand .nm{font-family:var(--mono);font-size:13px;letter-spacing:1px;color:var(--ink)}
+.brand .nm b{color:var(--accent)}
+.brand .nm span{color:var(--ink-faint)}
+.head .spacer{flex:1}
+.synth{font-family:var(--mono);font-size:12px;color:var(--reops);border:1px solid rgba(250,204,21,.3);border-radius:20px;padding:3px 9px;letter-spacing:.5px}
+.btn{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--line2);color:var(--ink);border-radius:var(--radius-sm);padding:6px 11px;cursor:pointer;transition:.12s;white-space:nowrap}
+.btn:hover{border-color:var(--ink-faint);background:var(--panel2)}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn.primary{background:rgba(74,222,128,.12);border-color:var(--accent);color:var(--accent)}
+.btn.danger{color:var(--drift);border-color:rgba(248,113,113,.35)}
+.btn.sm{font-size:12px;padding:4px 9px}
+
+/* step rail */
+.steprail{display:flex;gap:0;align-items:stretch;padding:8px 16px;border-bottom:1px solid var(--line);background:rgba(13,19,34,.4)}
+.step{flex:1;display:flex;align-items:center;gap:9px;padding:6px 12px;border-right:1px solid var(--line);position:relative;opacity:.5;transition:.18s}
+.step:last-child{border-right:none}
+.step.on{opacity:1}
+.step.done{opacity:.85}
+.step .num{font-family:var(--mono);font-size:12px;font-weight:800;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--line2);color:var(--ink-faint);flex:0 0 auto}
+.step.on .num{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px rgba(74,222,128,.12)}
+.step.done .num{border-color:var(--accent);background:rgba(74,222,128,.16);color:var(--accent)}
+.step .lbl{font-family:var(--mono);font-size:12px;letter-spacing:.6px;color:var(--ink-dim)}
+.step.on .lbl{color:var(--ink)}
+
+/* body */
+.body{display:flex;flex:1;min-height:0}
+.stagewrap{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.stagebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid var(--line);background:rgba(13,19,34,.3)}
+.stagebar .grp{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--ink-faint);margin-right:2px}
+.stagebar .exposure{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--ink-dim)}
+.stagebar .exposure b{font-size:16px}
+.stagebar .exposure.hot b{color:var(--drift)}
+.stagebar .exposure.clear b{color:var(--accent)}
+.stage{flex:1;overflow:auto;background:radial-gradient(1200px 700px at 60% 35%,rgba(34,211,238,.04),transparent),var(--bg)}
+svg{display:block;width:100%;height:100%;min-width:1080px;min-height:560px}
+
+/* nodes */
+.node{cursor:pointer}
+.node .box{transition:.18s}
+.nlabel{font-family:var(--mono);font-size:13px;font-weight:700;fill:var(--ink)}
+.nsub{font-family:var(--sans);font-size:11px;fill:var(--ink-dim)}
+.ntype{font-family:var(--mono);font-size:9px;letter-spacing:1.2px;fill:var(--ink-faint)}
+.elabel{font-family:var(--mono);font-size:9.5px;letter-spacing:.5px;fill:var(--ink-faint)}
+
+/* right panel */
+.panel{width:392px;flex:0 0 auto;border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--bg2);overflow:hidden}
+.panelscroll{flex:1;overflow:auto;padding:14px}
+.ptitle{font-family:var(--mono);font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--ink-faint);margin:0 0 10px}
+.phead{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.phead .dot{width:11px;height:11px;border-radius:50%;margin-top:5px;flex:0 0 auto}
+.phead .nm{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--ink);line-height:1.25}
+.phead .ty{font-family:var(--mono);font-size:10px;letter-spacing:1.4px;color:var(--ink-faint);text-transform:uppercase}
+.statebadge{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.5px;padding:3px 9px;border-radius:20px;border:1px solid;margin-bottom:12px}
+.sb-governed{color:var(--accent);border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.07)}
+.sb-changed{color:var(--amber);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+.sb-exposed{color:var(--drift);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08)}
+
+.why{border:1px solid rgba(248,113,113,.32);background:rgba(248,113,113,.05);border-radius:var(--radius-sm);padding:11px 12px;margin-bottom:13px}
+.why h6{font-family:var(--mono);font-size:10px;letter-spacing:1.2px;color:var(--drift);margin:0 0 7px;text-transform:uppercase}
+.why p{margin:0;font-size:13px;color:var(--ink);line-height:1.5}
+.timer{display:flex;align-items:center;gap:9px;margin-top:10px}
+.timer .val{font-family:var(--mono);font-size:20px;font-weight:800;color:var(--accent)}
+.timer .bar{flex:1;height:7px;border-radius:4px;background:var(--panel);border:1px solid var(--line2);overflow:hidden;position:relative}
+.timer .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);width:1%}
+.timer .cap{font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+
+.cerpa{margin-bottom:13px}
+.crow{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:none}
+.crow .k{font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:1px;width:62px;flex:0 0 auto;padding-top:1px}
+.crow .v{font-size:12.5px;color:var(--ink);line-height:1.45}
+.crow .v .none{color:var(--ink-faint)}
+.k-C{color:var(--intel)} .k-E{color:var(--reops)} .k-R{color:var(--auth)} .k-P{color:var(--patch)} .k-A{color:var(--accent)}
+
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line)}
+.kv .k{color:var(--ink-dim)} .kv .v{font-family:var(--mono);color:var(--ink);text-align:right}
+
+.empty{color:var(--ink-faint);font-size:13px;text-align:center;padding:40px 16px;line-height:1.6}
+.empty .big{font-size:30px;display:block;margin-bottom:10px;opacity:.5}
+
+.patchbox{border:1px solid var(--line2);background:var(--panel);border-radius:var(--radius-sm);padding:12px;margin-top:6px}
+.patchbox h6{font-family:var(--mono);font-size:10px;letter-spacing:1.2px;color:var(--patch);margin:0 0 8px;text-transform:uppercase}
+.patchbox p{margin:0 0 11px;font-size:12.5px;color:var(--ink-dim);line-height:1.5}
+
+/* footer presenter */
+.foot{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line);background:linear-gradient(0deg,rgba(13,19,34,.6),transparent)}
+.foot .cue{font-family:var(--mono);font-size:10px;letter-spacing:1.4px;color:var(--accent);flex:0 0 auto}
+.foot .line{font-size:13.5px;color:var(--ink);font-style:italic;flex:1;line-height:1.4}
+.foot .savetag{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.foot .savetag b{color:var(--patch)}
+
+.toast{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);color:var(--ink);font-family:var(--mono);font-size:13px;padding:9px 16px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transition:.25s;pointer-events:none;z-index:50}
+.toast.show{opacity:1;bottom:84px}
+
+@keyframes pulseRed{0%,100%{stroke-opacity:.9}50%{stroke-opacity:.35}}
+@keyframes dash{to{stroke-dashoffset:-16}}
+.exposed-edge{stroke:var(--drift);stroke-width:2.2;fill:none;stroke-dasharray:6 5;animation:dash 1s linear infinite;opacity:.85}
+.ring-changed{animation:pulseRed 1.6s ease-in-out infinite}
+.menu{position:absolute;background:var(--panel2);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:6px;z-index:40;box-shadow:0 12px 34px rgba(0,0,0,.5);min-width:248px}
+.menu .mi{padding:9px 11px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--ink-dim);display:flex;flex-direction:column;gap:2px}
+.menu .mi:hover{background:var(--panel);color:var(--ink)}
+.menu .mi .t{font-family:var(--mono);font-size:12.5px;color:var(--ink)}
+.menu .mi .d{font-size:11px;color:var(--ink-faint)}
+.menu .mh{font-family:var(--mono);font-size:10px;letter-spacing:1.2px;color:var(--ink-faint);padding:4px 11px 7px;text-transform:uppercase}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="head">
+    <div class="brand">
+      <span class="sig">Σ</span>
+      <span class="nm">DEEP SIGMA · <b>§5D DEMONSTRATION</b> · <span>THE ONE QUESTION</span></span>
+    </div>
+    <div class="spacer"></div>
+    <span class="synth">SYNTHETIC · ILLUSTRATIVE</span>
+    <button class="btn sm" id="btnNotes" title="Toggle presenter cue line">PRESENTER ▾</button>
+    <button class="btn sm danger" id="btnReset">RESET</button>
+  </div>
+
+  <div class="steprail" id="steprail"></div>
+
+  <div class="body">
+    <div class="stagewrap">
+      <div class="stagebar">
+        <span class="grp">MISSION SPINE</span>
+        <button class="btn sm" id="btnChange">⚡ CHANGE A NODE ▾</button>
+        <button class="btn sm primary" id="btnPatch" disabled>✓ ISSUE PATCH</button>
+        <span class="grp" style="margin-left:6px">LEGEND</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--accent)">● governed</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--amber)">● changed</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--drift)">● exposed</span>
+        <span class="exposure" id="exposure">EXPOSURE <b>0</b></span>
+      </div>
+      <div class="stage" id="stage"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panelscroll" id="panel"></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span class="cue">SAY ▸</span>
+    <span class="line" id="cueline"></span>
+    <span class="savetag">state <b id="savestate">saved</b></span>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ========================= DATA: the synthetic operational thread ========================= */
+const KEY="dsedge.demo5d.v1";
+
+// node layout (viewBox 0 0 1180 600)
+const NODES=[
+  {id:"person",   type:"PERSON",    nm:"MAJ J. Reyes",            sub:"Autonomy T&E Lead",                 x:120, y:64},
+  {id:"org",      type:"ORG",       nm:"RCV Project Office",      sub:"PEO GCS",                           x:120, y:300},
+  {id:"duty",     type:"DUTY",      nm:"Auton. Maneuver Cert.",   sub:"Safety certification authority",    x:360, y:64},
+  {id:"policy",   type:"POLICY",    nm:"AR 71-9(S)",              sub:"Auton. engagement authorization",   x:640, y:60},
+  {id:"program",  type:"PROGRAM",   nm:"RCV-M Increment 2",       sub:"Autonomy increment",                x:360, y:300},
+  {id:"benchmark",type:"BENCHMARK", nm:"Disengagement Rate",      sub:"≤ 1 per 1,000 km (degraded comms)", x:360, y:454},
+  {id:"assessment",type:"ASSESSMENT",nm:"APPA Q2 FY26",           sub:"Autonomy readiness assessment",     x:636, y:454},
+  {id:"claim",    type:"CLAIM",     nm:"Safe Auton. Maneuver",    sub:"…under degraded comms",             x:636, y:300},
+  {id:"decision", type:"DECISION",  nm:"Approve Inc. 2 Fielding", sub:"Limited fielding",                  x:930, y:178},
+  {id:"outcome",  type:"OUTCOME",   nm:"Deployed · 3 BCTs",       sub:"Limited operational deployment",    x:930, y:412}
+];
+const NODEW=204, NODEH=58;
+const N=Object.fromEntries(NODES.map(n=>[n.id,n]));
+
+// structural (governed) relationships — dim, always shown
+const EDGES=[
+  ["person","duty","holds"],
+  ["org","person","assigns"],
+  ["org","program","owns"],
+  ["duty","policy","governed by"],
+  ["duty","program","certifies"],
+  ["program","benchmark","measured by"],
+  ["assessment","program","evaluates"],
+  ["assessment","benchmark","applies"],
+  ["claim","assessment","derived from"],
+  ["claim","policy","authorized by"],
+  ["decision","claim","based on"],
+  ["decision","policy","authority"],
+  ["outcome","decision","produced by"]
+];
+
+// CERPA chain-of-custody per node (Claim · Event · Review · Patch · Apply)
+const CERPA={
+  person:{C:"MAJ J. Reyes holds Autonomy T&E certification authority for RCV-M.",E:"Assumption of duties 04 JAN 26.",R:"Orders verified; ALS issued by PEO GCS.",P:"—",A:"Active assignment."},
+  org:{C:"RCV Project Office (PEO GCS) owns the RCV-M autonomy program.",E:"Charter, FY26.",R:"PEO GCS.",P:"—",A:"Active."},
+  duty:{C:"Autonomous maneuver safety certification is a governed duty.",E:"Duty bound to AR 71-9(S) at assignment.",R:"Safety authority concurrence.",P:"—",A:"Active duty, held by Reyes."},
+  policy:{C:"AR 71-9(S) permits autonomous engagement in degraded comms, autonomy-only.",E:"Policy in force as of FY26 Q1.",R:"HQDA proponent.",P:"—",A:"Effective basis for the Increment 2 authorization."},
+  program:{C:"RCV-M Autonomy Increment 2 is in limited-fielding maturity.",E:"Milestone B exit, MAR 26.",R:"Acquisition authority.",P:"—",A:"Active program of record."},
+  benchmark:{C:"Safe autonomy threshold = disengagement ≤ 1 per 1,000 km under degraded comms.",E:"Threshold set at Inc. 2 entry.",R:"T&E methodology board.",P:"—",A:"Governing benchmark for the claim."},
+  assessment:{C:"APPA Q2 FY26 rates RCV-M autonomy readiness against the benchmark.",E:"FY26 Q2 field trial, 11,420 km, 9 disengagements.",R:"APPA panel 14 MAY 26 — concur w/ caveat (degraded-comms subset thin, n≈2,140 km).",P:"—",A:"Effective basis for the claim, 16 MAY 26."},
+  claim:{C:"RCV-M sustains safe autonomous maneuver under degraded comms (≤ 1 / 1,000 km).",E:"Derived from APPA Q2 trial results.",R:"APPA panel — concur with caveat on degraded-comms sample.",P:"—",A:"Effective 16 MAY 26; basis for Increment 2 decision."},
+  decision:{C:"Approve RCV-M Autonomy Increment 2 limited fielding.",E:"Increment 2 Decision Review, 21 MAY 26.",R:"PEO GCS; concurrence of T&E, Safety, and Autonomy Authority.",P:"—",A:"Effective 23 MAY 26; fielding order issued."},
+  outcome:{C:"Limited operational deployment to 3 BCTs.",E:"Fielding executed 02 JUN 26.",R:"Continuous monitoring under Reflex cadence.",P:"—",A:"Active deployment."}
+};
+
+// triggers — curated invalidation propagation (what actually breaks, and WHY)
+const TRIGGERS={
+  policy_revised:{
+    label:"Policy AR 71-9(S) revised",
+    desc:"Degraded-comms autonomy now requires human-on-the-loop confirmation",
+    changes:"policy",
+    changeNote:"REV 11 JUN 26 — degraded-comms autonomy requires human-on-the-loop confirmation.",
+    exposes:{
+      claim:"The claim's authorization basis cites AR 71-9(S) as it read before 11 JUN. The revised policy now requires human-on-the-loop confirmation in degraded comms. The unqualified autonomy assertion no longer holds.",
+      decision:"Approval stands on a claim whose authorization basis is now invalid, and on policy authority that has changed. The decision's authority is no longer current.",
+      outcome:"Fielded to 3 BCTs under an authorization that has since been revised. The deployment is currently operating outside the policy as written."
+    },
+    patch:{
+      title:"Re-baseline under AR 71-9(S) Rev",
+      body:"Re-scope the claim to 'safe autonomous maneuver under degraded comms WITH human-on-the-loop confirmation, per AR 71-9(S) Rev'; re-authorize the Increment 2 decision under the revised policy; re-validate the deployment.",
+      P:"Re-scope claim + re-authorize decision under AR 71-9(S) Rev; HOTL confirmation required in degraded comms.",
+      A:"Patch applied 11 JUN 26; authorization basis current; exposure cleared."
+    }
+  },
+  assumption_expired:{
+    label:"Critical assumption expires",
+    desc:"The 'degraded-comms' assumption under the claim passes its review date",
+    changes:"claim",
+    changeNote:"Critical assumption 'degraded-comms sample is representative' past review date — no longer current.",
+    exposes:{
+      decision:"The decision is based on a claim that rests on a 'degraded-comms' assumption whose review date has passed. The assumption is no longer current; the decision inherits a stale basis.",
+      outcome:"Produced by a decision now resting on an unreviewed assumption. The deployment's evidentiary basis is past currency."
+    },
+    patch:{
+      title:"Re-review the assumption",
+      body:"Re-validate the degraded-comms representativeness assumption with current trial data; refresh the claim's review date; re-confirm the decision basis.",
+      P:"Assumption re-reviewed against current data; review date refreshed.",
+      A:"Patch applied; assumption current; exposure cleared."
+    }
+  },
+  person_rotates:{
+    label:"Person rotates out",
+    desc:"MAJ Reyes PCS — certification authority vacates",
+    changes:"person",
+    changeNote:"PCS — MAJ Reyes departs; certification authority unassigned.",
+    exposes:{
+      duty:"Certification authority was held by MAJ Reyes. On rotation, duty ownership and certification continuity are unassigned.",
+      assessment:"The Q2 assessment was conducted under Reyes' authority. Authorship continuity and any pending sign-off are now orphaned."
+    },
+    patch:{
+      title:"Reassign certification authority",
+      body:"Issue a new ALS reassigning Autonomous Maneuver Certification authority; transfer assessment ownership; confirm continuity before next cycle.",
+      P:"New ALS issued; duty + assessment ownership reassigned.",
+      A:"Patch applied; continuity restored; exposure cleared."
+    }
+  },
+  decision_reopened:{
+    label:"Decision reopened",
+    desc:"Increment 2 fielding decision reopened for review",
+    changes:"decision",
+    changeNote:"Reopened for review — authorization provisional pending re-close.",
+    exposes:{
+      outcome:"The decision that authorized this fielding has been reopened for review. The deployment's authorization is provisional until the decision re-closes."
+    },
+    patch:{
+      title:"Re-close the decision",
+      body:"Complete the decision review, record disposition, and re-close the authorization; restore the deployment to a current authorization basis.",
+      P:"Decision review completed; disposition recorded; authorization re-closed.",
+      A:"Patch applied; authorization current; exposure cleared."
+    }
+  }
+};
+
+const STEPS=[
+  {k:"THREAD",      cue:"Here's one real mission spine — person, policy, program, claim, decision, outcome — every link governed, every link with a chain of custody."},
+  {k:"CHANGE",      cue:"Watch. I change exactly one thing — the kind of thing that changes in your command every single day."},
+  {k:"BLAST RADIUS",cue:"This is the question you ask every day and can't answer in under three months. You just watched it answered in seconds — and I can prove every link."},
+  {k:"WHY",         cue:"Pick any affected node. Here's exactly why it's exposed — pulled live, well under a minute."},
+  {k:"PATCH",       cue:"I correct it at the source. The exposure clears. Coherence restored — and the correction is on the record."}
+];
+
+const TYPECOLOR={PERSON:"--auth",ORG:"--ink-dim",DUTY:"--auth",POLICY:"--reops",PROGRAM:"--intel",BENCHMARK:"--intel",ASSESSMENT:"--reops",CLAIM:"--intel",DECISION:"--accent",OUTCOME:"--accent"};
+
+/* ========================= STATE ========================= */
+let S=load();
+function fresh(){return{step:0,trigger:null,selected:null,patched:false,ledger:[],lastWhy:null,notes:true};}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(fresh(),JSON.parse(r));}catch(e){}return fresh();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));flash();}catch(e){}}
+function flash(){const t=document.getElementById("savestate");if(!t)return;t.textContent="saved";}
+
+/* node state resolver */
+function nodeState(id){
+  if(!S.trigger)return "governed";
+  const T=TRIGGERS[S.trigger];
+  if(S.patched)return "governed";
+  if(id===T.changes)return "changed";
+  if(T.exposes[id])return "exposed";
+  return "governed";
+}
+function exposedIds(){if(!S.trigger||S.patched)return[];return Object.keys(TRIGGERS[S.trigger].exposes);}
+
+/* ========================= RENDER: step rail ========================= */
+function renderRail(){
+  const el=document.getElementById("steprail");
+  el.innerHTML=STEPS.map((s,i)=>{
+    const cls=i===S.step?"on":(i<S.step?"done":"");
+    const mark=i<S.step?"✓":(i+1);
+    return `<div class="step ${cls}"><span class="num">${mark}</span><span class="lbl">${s.k}</span></div>`;
+  }).join("");
+  document.getElementById("cueline").textContent = S.notes ? STEPS[S.step].cue : "";
+}
+
+/* ========================= RENDER: graph ========================= */
+function center(n){return{x:n.x+NODEW/2,y:n.y+NODEH/2};}
+function anchorEdge(a,b){
+  // edge from a-box border toward b center
+  const ca=center(a),cb=center(b);
+  const dx=cb.x-ca.x,dy=cb.y-ca.y;
+  const hx=NODEW/2,hy=NODEH/2;
+  const sx=Math.abs(dx)<1e-6?Infinity:hx/Math.abs(dx);
+  const sy=Math.abs(dy)<1e-6?Infinity:hy/Math.abs(dy);
+  const t=Math.min(sx,sy);
+  return{x:ca.x+dx*t,y:ca.y+dy*t};
+}
+function renderGraph(){
+  const exp=exposedIds();
+  const T=S.trigger?TRIGGERS[S.trigger]:null;
+  let s=`<svg viewBox="0 0 1180 600" preserveAspectRatio="xMidYMid meet">`;
+
+  // structural edges
+  for(const [a,b,lbl] of EDGES){
+    const pa=anchorEdge(N[a],N[b]), pb=anchorEdge(N[b],N[a]);
+    const mx=(pa.x+pb.x)/2, my=(pa.y+pb.y)/2-2;
+    s+=`<line x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}" stroke="var(--line2)" stroke-width="1.3" opacity=".6"/>`;
+    s+=`<text class="elabel" x="${mx}" y="${my}" text-anchor="middle">${lbl}</text>`;
+  }
+
+  // exposure edges: from changed node to each exposed node
+  if(T && !S.patched){
+    const c=center(N[T.changes]);
+    for(const eid of exp){
+      const pe=center(N[eid]);
+      s+=`<path class="exposed-edge" d="M ${c.x} ${c.y} Q ${(c.x+pe.x)/2} ${(c.y+pe.y)/2-40} ${pe.x} ${pe.y}"/>`;
+    }
+  }
+
+  // nodes
+  for(const n of NODES){
+    const st=nodeState(n.id);
+    let ring="var(--line2)", glow="", ringw=1.4, ringcls="";
+    if(st==="governed"){ring="rgba(74,222,128,.55)";}
+    if(st==="changed"){ring="var(--amber)";ringw=2.4;glow="filter:drop-shadow(0 0 8px rgba(251,191,36,.45))";ringcls="ring-changed";}
+    if(st==="exposed"){ring="var(--drift)";ringw=2.2;glow="filter:drop-shadow(0 0 7px rgba(248,113,113,.4))";}
+    const sel=S.selected===n.id?'stroke-dasharray="2 3"':"";
+    const tc=`var(${TYPECOLOR[n.type]||"--ink-dim"})`;
+    s+=`<g class="node" data-id="${n.id}" style="${glow}">
+      <rect class="box ${ringcls}" x="${n.x}" y="${n.y}" rx="9" width="${NODEW}" height="${NODEH}"
+            fill="var(--panel)" stroke="${ring}" stroke-width="${ringw}" ${sel}/>
+      ${S.selected===n.id?`<rect x="${n.x-3}" y="${n.y-3}" rx="11" width="${NODEW+6}" height="${NODEH+6}" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".55"/>`:""}
+      <text class="ntype" x="${n.x+13}" y="${n.y+17}" fill="${tc}">${n.type}</text>
+      <text class="nlabel" x="${n.x+13}" y="${n.y+35}">${n.nm}</text>
+      <text class="nsub" x="${n.x+13}" y="${n.y+50}">${n.sub}</text>
+      <circle cx="${n.x+NODEW-15}" cy="${n.y+15}" r="4.5" fill="${st==='governed'?'var(--accent)':st==='changed'?'var(--amber)':'var(--drift)'}"/>
+    </g>`;
+  }
+  s+=`</svg>`;
+  document.getElementById("stage").innerHTML=s;
+  document.querySelectorAll(".node").forEach(g=>{
+    g.addEventListener("click",()=>selectNode(g.getAttribute("data-id")));
+  });
+
+  // exposure counter
+  const ex=document.getElementById("exposure");
+  const c=exp.length;
+  ex.className="exposure "+(S.trigger?(S.patched?"clear":"hot"):"");
+  ex.innerHTML=`EXPOSURE <b>${S.patched?0:c}</b>`;
+}
+
+/* ========================= RENDER: right panel ========================= */
+function renderPanel(){
+  const p=document.getElementById("panel");
+  if(!S.selected){
+    p.innerHTML=`<div class="empty"><span class="big">Σ</span>
+      Select any node to inspect its chain of custody.<br><br>
+      ${S.trigger?'A change is active. <b style="color:var(--drift)">Red</b> nodes are exposed — click one to pull its reasoning live.':'Use <b style="color:var(--amber)">⚡ Change a Node</b> to begin the demonstration.'}
+    </div>`;
+    return;
+  }
+  const n=N[S.selected];
+  const st=nodeState(n.id);
+  const cer=Object.assign({},CERPA[n.id]);
+  const T=S.trigger?TRIGGERS[S.trigger]:null;
+  // overlay change/patch into CERPA where relevant
+  if(T && !S.patched && n.id===T.changes){cer.P=cer.P;cer.changeNote=T.changeNote;}
+  if(T && S.patched){cer.P=T.patch.P;cer.A=T.patch.A;}
+
+  const sb = st==="governed"?["sb-governed","GOVERNED · CURRENT"]:st==="changed"?["sb-changed","CHANGED · SOURCE OF DRIFT"]:["sb-exposed","EXPOSED · BASIS NO LONGER CURRENT"];
+  const dotcol = st==="governed"?"var(--accent)":st==="changed"?"var(--amber)":"var(--drift)";
+
+  let html=`<div class="ptitle">Node Inspector</div>
+    <div class="phead"><span class="dot" style="background:${dotcol}"></span>
+      <div><div class="ty">${n.type}</div><div class="nm">${n.nm}</div>
+      <div style="font-size:12px;color:var(--ink-dim);margin-top:2px">${n.sub}</div></div></div>
+    <span class="statebadge ${sb[0]}">${sb[1]}</span>`;
+
+  // change note on the changed node
+  if(T && !S.patched && n.id===T.changes){
+    html+=`<div class="why" style="border-color:rgba(251,191,36,.32);background:rgba(251,191,36,.05)">
+      <h6 style="color:var(--amber)">What changed</h6><p>${T.changeNote}</p></div>`;
+  }
+
+  // WHY-retrieval for exposed nodes
+  if(st==="exposed"){
+    html+=`<div class="why"><h6>Why is this exposed?</h6><p>${T.exposes[n.id]}</p>`;
+    if(S.lastWhy && S.lastWhy.id===n.id){
+      const ms=S.lastWhy.ms;
+      const pct=Math.max(1,Math.min(100,(ms/60000)*100));
+      html+=`<div class="timer">
+        <span class="val">${(ms/1000).toFixed(2)}s</span>
+        <div class="bar"><i style="width:${pct.toFixed(3)}%"></i></div>
+        <span class="cap">of 60s budget</span></div>`;
+    }
+    html+=`</div>`;
+  }
+
+  // CERPA chain of custody
+  html+=`<div class="ptitle" style="margin-top:4px">Chain of Custody · CERPA</div><div class="cerpa">`;
+  const order=[["C","CLAIM",cer.C],["E","EVENT",cer.E],["R","REVIEW",cer.R],["P","PATCH",cer.P],["A","APPLY",cer.A]];
+  for(const [k,lbl,v] of order){
+    const val = (v&&v!=="—")?v:`<span class="none">— none recorded —</span>`;
+    html+=`<div class="crow"><div class="k k-${k}">${k} · ${lbl}</div><div class="v">${val}</div></div>`;
+  }
+  html+=`</div>`;
+
+  // patch action surfaced from exposed/changed node
+  if(T && !S.patched && (st==="exposed"||st==="changed")){
+    html+=`<div class="patchbox"><h6>Correct at the source</h6>
+      <p><b style="color:var(--ink)">${T.patch.title}.</b> ${T.patch.body}</p>
+      <button class="btn primary" id="btnPatchInline">✓ ISSUE PATCH &amp; APPLY</button></div>`;
+  }
+  if(S.patched && (st==="governed") && T && (T.changes===n.id || (T.exposes[n.id]))){
+    html+=`<div class="patchbox" style="border-color:rgba(74,222,128,.3)"><h6>Restored</h6>
+      <p>Basis re-established under the patch. This node is current again, and the correction is on the record.</p></div>`;
+  }
+
+  p.innerHTML=html;
+  const ib=document.getElementById("btnPatchInline");
+  if(ib)ib.addEventListener("click",issuePatch);
+}
+
+/* ========================= INTERACTIONS ========================= */
+function selectNode(id){
+  S.selected=id;
+  const st=nodeState(id);
+  if(st==="exposed"){
+    // time the why-retrieval, render, then measure
+    const t0=performance.now();
+    renderPanel();renderGraph();
+    const t1=performance.now();
+    S.lastWhy={id,ms:Math.max(0.3,t1-t0)};
+    if(S.step<3)setStep(3);
+    renderPanel();renderRail();save();
+    return;
+  }
+  renderAll();save();
+}
+
+function setStep(i){S.step=Math.max(S.step,i);}
+
+function openChangeMenu(anchorBtn){
+  closeMenus();
+  const m=document.createElement("div");
+  m.className="menu";m.id="changemenu";
+  m.innerHTML=`<div class="mh">Change exactly one node</div>`+
+    Object.entries(TRIGGERS).map(([k,t])=>
+      `<div class="mi" data-k="${k}"><span class="t">${t.label}</span><span class="d">${t.desc}</span></div>`).join("");
+  document.body.appendChild(m);
+  const r=anchorBtn.getBoundingClientRect();
+  m.style.left=r.left+"px";m.style.top=(r.bottom+6)+"px";
+  m.querySelectorAll(".mi").forEach(mi=>mi.addEventListener("click",()=>{applyChange(mi.getAttribute("data-k"));closeMenus();}));
+  setTimeout(()=>document.addEventListener("click",outside),0);
+  function outside(e){if(!m.contains(e.target)&&e.target!==anchorBtn){closeMenus();document.removeEventListener("click",outside);}}
+}
+function closeMenus(){document.querySelectorAll(".menu").forEach(x=>x.remove());}
+
+function applyChange(k){
+  const T=TRIGGERS[k];
+  S.trigger=k;S.patched=false;S.selected=T.changes;S.lastWhy=null;
+  setStep(2);
+  log(`CHANGE · ${T.label} — ${Object.keys(T.exposes).length} node(s) exposed`);
+  document.getElementById("btnPatch").disabled=false;
+  renderAll();save();
+  toast(`Change applied — ${Object.keys(T.exposes).length} node(s) now exposed`);
+}
+
+function issuePatch(){
+  if(!S.trigger||S.patched)return;
+  const T=TRIGGERS[S.trigger];
+  S.patched=true;setStep(4);
+  log(`PATCH · ${T.patch.title} — exposure cleared`);
+  document.getElementById("btnPatch").disabled=true;
+  // keep selected node so the operator sees it return to governed
+  renderAll();save();
+  toast("Patch applied — exposure cleared, coherence restored");
+}
+
+function resetDemo(){
+  S=fresh();save();renderAll();
+  document.getElementById("btnPatch").disabled=true;
+  toast("Demonstration reset");
+}
+
+function log(msg){
+  const ts=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  S.ledger.unshift({ts,msg});
+}
+
+let toastT=null;
+function toast(msg){
+  const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+function renderAll(){renderRail();renderGraph();renderPanel();}
+
+/* ========================= WIRE-UP ========================= */
+document.getElementById("btnChange").addEventListener("click",e=>{e.stopPropagation();openChangeMenu(e.currentTarget);});
+document.getElementById("btnPatch").addEventListener("click",issuePatch);
+document.getElementById("btnReset").addEventListener("click",resetDemo);
+document.getElementById("btnNotes").addEventListener("click",e=>{
+  S.notes=!S.notes;e.currentTarget.textContent=S.notes?"PRESENTER ▾":"PRESENTER ▸";
+  renderRail();save();
+});
+
+// init
+if(S.trigger)document.getElementById("btnPatch").disabled=S.patched;
+document.getElementById("btnNotes").textContent=S.notes?"PRESENTER ▾":"PRESENTER ▸";
+renderAll();
+</script>
+</body>
+</html>

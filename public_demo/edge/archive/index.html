@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>EDGE archive · Deep Sigma</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#10283d;--muted:#435b67;--teal:#116e63;--line:#ccd6d5}
+body{margin:0;color:var(--ink);background:#f7f5ee;font:16px/1.5 system-ui,sans-serif}
+header{background:var(--ink);color:white}
+nav,main{width:min(1160px,92%);margin:auto}
+nav,.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+nav{padding:17px 0}
+nav span{color:#edbc61;font:700 24px Georgia,serif;padding-right:9px}
+nav a{color:white}
+a{color:var(--teal);text-underline-offset:3px}
+h1{margin:24px 0 8px;font:500 clamp(40px,5vw,62px)/1.1 Georgia,serif;letter-spacing:-.04em}
+p{margin:5px 0;max-width:82ch;color:var(--muted)}
+form{display:grid;grid-template-columns:2fr 1.35fr 1fr auto;gap:12px;align-items:end;margin:24px 0 18px}
+label{font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--teal);min-width:0}
+select,input,button{display:block;min-height:45px;background:white;color:var(--ink);border:1px solid #879b9f;border-radius:7px;font:16px system-ui,sans-serif;padding:9px 12px}
+select,input{width:100%;margin-top:5px}
+select,button,summary{cursor:pointer}
+button{background:var(--ink);color:white;font-weight:600}
+button:hover{background:var(--teal)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #ba6515;outline-offset:3px}
+#count{font-size:15px}
+.list{background:white;border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}
+article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:16px;padding:14px 18px;border-top:1px solid var(--line)}
+article:first-child{border:0}
+article:hover{background:#f5f9fa}
+article a{color:var(--ink);font-weight:680;overflow-wrap:anywhere}
+small,summary{font-size:14px;color:var(--muted)}
+details{margin-top:4px;overflow-wrap:anywhere}
+summary{color:var(--teal);font-size:13px}
+code{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.kind{font:650 12px/1.6 ui-monospace,monospace;color:var(--teal);background:#e6f4ef;border-radius:5px;padding:3px 8px}
+.edited{color:#824419;background:#fff0d1}
+#pages{margin-bottom:36px}
+#empty{margin:30px auto;text-align:center}
+@media(max-width:920px){form{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}label:first-child{grid-column:1/-1}form button{grid-column:2}}
+@media(max-width:550px){form{grid-template-columns:1fr 1fr;gap:9px}label:nth-child(2){grid-column:1/-1}article{gap:6px;display:flex;flex-direction:column;padding:14px}.kind{order:-1}#pages{font-size:14px}button{font-size:14px}}
+</style>
+</head>
+<body>
+<header><nav><strong><span aria-hidden="true">Σ</span>Deep Sigma</strong><a href="../index.html">← EDGE gallery</a></nav></header>
+<main>
+<h1>EDGE archive</h1>
+<p>Search earlier builds, drafts, scenarios and supporting files by their original names. Choose a file to open it. Details show its alternate names and checksum.</p>
+<p><b>Historical material.</b> These versions may use network services, need separate inputs or follow earlier rules. Use fictional data. For the current walkthroughs, return to the gallery.</p>
+<form id="filters" role="search">
+<label>Find a file<input type="search" id="query" autocomplete="off" placeholder="Try CERPA, Genesis or 0.8.2"></label>
+<label>Topic<select id="group"><option value="">All topics</option></select></label>
+<label>Show<select id="kind"><option value="">All files</option><option>HTML</option><option>Fragment</option><option>Reference</option><option>Edited</option></select></label>
+<button type="reset">Clear filters</button>
+</form>
+<div class="row"><strong id="count" role="status">Open this page beside catalog.js with JavaScript enabled.</strong><small>Edited copies have privacy changes.</small></div>
+<section class="list" id="results" aria-label="Matching files"></section>
+<p id="empty" hidden>No matches. Try a shorter filename or clear the filters.</p>
+<div class="row" id="pages"><button id="previous">Previous</button><span id="page"></span><button id="next">Next</button></div>
+</main>
+<script src="catalog.js"></script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const {groups,files}=archiveCatalog;
+const batch=25;
+let start=0;
+for(const [key,label] of Object.entries(groups))el('group').add(new Option(label,key));
+function normal(text){return text.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+const names=files.map(item=>normal([item.name,...item.aliases,item.path,groups[item.group],item.sha256].join(' ')));
+function append(to,tag,text){
+ const node=document.createElement(tag);
+ node.textContent=text;
+ to.append(node);
+ return node;
+}
+function show(){
+ const words=normal(el('query').value).split(' ');
+ const topic=el('group').value,kind=el('kind').value;
+ const matches=files.filter((item,i)=>
+   (!topic||item.group===topic) && (!kind||(kind==='Edited'?item.edited:item.kind===kind)) &&
+   words.every(word=>names[i].includes(word)));
+ const stop=Math.min(matches.length,start+batch);
+ const list=el('results');
+ list.replaceChildren();
+ el('count').textContent=matches.length+' of '+files.length+' files';
+ el('empty').hidden=matches.length!==0;
+ list.hidden=matches.length===0;
+ el('previous').disabled=start===0;
+ el('next').disabled=stop===matches.length;
+ el('page').textContent=matches.length?(start+1)+'–'+stop+' of '+matches.length:'';
+ for(const item of matches.slice(start,stop)){
+  const row=append(list,'article',''), description=append(row,'div','');
+  const link=append(description,'a',item.name);
+  link.href=item.path;
+  const info=append(description,'div','');
+  append(info,'small',groups[item.group]+' · '+(item.bytes/1024).toFixed(1)+' KB · '+item.sha256.slice(0,10));
+  const details=append(description,'details','');
+  append(details,'summary',item.aliases.length?'Details and other names':'File details');
+  append(details,'p','Path · '+item.path);
+  if(item.aliases.length)append(details,'p','Also saved as '+item.aliases.join(', '));
+  append(details,'code','SHA-256 · '+item.sha256);
+  const tag=append(row,'span',item.kind+(item.edited?' · Edited':''));
+  tag.className='kind'+(item.edited?' edited':'');
+ }
+}
+function filter(){start=0;show()}
+el('filters').addEventListener('input',filter);
+el('filters').addEventListener('submit',e=>{e.preventDefault();filter()});
+el('filters').addEventListener('reset',()=>setTimeout(filter,0));
+function move(n){start+=n*batch;show();el('count').scrollIntoView({block:'start'})}
+el('next').onclick=()=>move(1);
+el('previous').onclick=()=>move(-1);
+show();
+</script>
+</body>
+</html>

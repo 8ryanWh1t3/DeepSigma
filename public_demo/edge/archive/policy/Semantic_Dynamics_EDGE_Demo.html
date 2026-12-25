@@ -1,0 +1,1910 @@
+<!doctype html>
+<html lang="en" data-visualize-standalone>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Semantic Dynamics Edge Demo</title>
+<style>:root {
+  color-scheme: light dark;
+  background-color: transparent !important;
+
+  /* Agent-facing contract; keep in sync with SKILL.md. */
+  --background: var(
+    --main-surface-primary,
+    light-dark(#fbf6e9, #123b4a)
+  );
+  --foreground: light-dark(#123b4a, #fbf6e9);
+  --card: light-dark(
+    color-mix(in srgb, #f4e8ca 58%, transparent),
+    color-mix(in srgb, #fbf6e9 8%, transparent)
+  );
+  --card-foreground: var(--foreground);
+  --popover: light-dark(#fbf6e9, #123b4a);
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(#0e6f73, #f4e8ca);
+  --primary-foreground: light-dark(#fbf6e9, #123b4a);
+  --secondary: light-dark(#f4e8ca, color-mix(in srgb, #fbf6e9 12%, #123b4a));
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted-foreground: light-dark(#53643f, color-mix(in srgb, #f4e8ca 76%, transparent));
+  --accent: light-dark(color-mix(in srgb, #b58417 18%, #fbf6e9), color-mix(in srgb, #b58417 24%, #123b4a));
+  --accent-foreground: var(--primary);
+  --destructive: #a94732;
+  --border: light-dark(color-mix(in srgb, #123b4a 14%, transparent), color-mix(in srgb, #f4e8ca 17%, transparent));
+  --input: light-dark(
+    rgb(26 28 31 / 11.8%),
+    color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+  );
+  --ring: light-dark(#0e6f73, #f4e8ca);
+  --font-size-base: 14px;
+  --red: light-dark(rgb(186 38 35), rgb(250 66 62));
+  --green: light-dark(rgb(0 162 64), rgb(64 201 119));
+
+  /* Internal implementation variables; not part of the agent contract. */
+  --font-sans: -apple-system, system-ui, "Segoe UI", sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --font-size-normal: max(11px, var(--font-size-base));
+  --font-size-tooltip: calc(var(--font-size-base) - 1px);
+  --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+  --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+  --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+  --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+  --font-weight-normal: 430;
+  --font-weight-medium: 500;
+  --line-height-normal: calc(var(--font-size-normal) * 1.5);
+  --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+  --line-height-small: calc(var(--font-size-small) + 4px);
+  --radius: 10px;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+  --checkmark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z'/%3E%3C/svg%3E");
+
+  /* Legacy aliases; not part of the current agent contract. */
+  --viz-bg: transparent;
+  --viz-panel: var(--card);
+  --viz-border: var(--border);
+  --viz-text: var(--foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-accent: var(--primary);
+  --viz-accent-text: var(--primary-foreground);
+  --viz-accent-bg: var(--accent);
+  --viz-font-size: var(--font-size-base);
+  --viz-warning: var(--destructive);
+  --color-background-primary: var(--background);
+  --color-text-primary: var(--foreground);
+  --color-border-secondary: var(--border);
+}
+
+:root[data-visualize-standalone] {
+  background-color: var(--background) !important;
+}
+
+/* Generic mobile code-block hosts provide light/dark mode but no series palette.
+   AppBlock hosts set all six variables themselves. */
+:root:not([data-app-block-surface]) {
+  --viz-series-1: #0e6f73;
+  --viz-series-2: #53643f;
+  --viz-series-3: #655174;
+  --viz-series-4: #a94732;
+  --viz-series-5: #b58417;
+  --viz-series-6: #123b4a;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html > body {
+  margin: 0;
+  padding: 5px;
+  color: var(--foreground);
+  background: transparent !important;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-normal);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+}
+
+:root:not([data-app-block-surface]) > body {
+  padding: 12px;
+}
+
+a {
+  color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+  cursor: pointer;
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 0.5px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-block: 0;
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+b,
+strong,
+th {
+  font-weight: var(--font-weight-medium);
+}
+
+code:not(pre code) {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  word-break: break-word;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+}
+
+.table :is(th, td) {
+  padding-block: 10px;
+  padding-inline: 0 24px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table-responsive > .table :is(th, td) {
+  overflow-wrap: break-word;
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.table :is(caption, thead th) {
+  font-weight: 600;
+}
+
+.table thead th {
+  padding-block: 8px;
+  border-bottom-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.table.table-sm :is(th, td) {
+  padding-block: 6px;
+}
+
+.table.table-sm :is(th, td):not(:last-child) {
+  padding-inline-end: 16px;
+}
+
+.table :is(.text-end, [align="right"]) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(.text-center, [align="center"]) {
+  text-align: center;
+}
+
+.table .text-nowrap {
+  white-space: nowrap;
+}
+
+#widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent !important;
+}
+
+.card {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-2xl);
+  color: var(--card-foreground);
+  background: var(--card);
+}
+
+#widget > :not(.card) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(
+    20rem,
+    var(--tooltip-available-width, calc(100vw - 10px)),
+    calc(100vw - 10px)
+  );
+  max-height: min(
+    var(--tooltip-available-height, calc(100vh - 10px)),
+    calc(100vh - 10px)
+  );
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: none;
+  font-size: var(--font-size-tooltip);
+  line-height: var(--line-height-tooltip);
+  overflow-wrap: break-word;
+  white-space: normal;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The bundled tooltip runtime owns [data-tooltip]. AppBlock's CSS-only
+   pseudo-tooltip can widen dense grids even while hidden. */
+main [data-tooltip]::after {
+  content: none;
+}
+
+.viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+  gap: 10px;
+}
+
+.viz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-stat-value {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+.viz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.viz-badge {
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  color: var(--accent-foreground);
+  background: var(--accent);
+  font-weight: var(--font-weight-medium);
+}
+
+small,
+.text-small,
+.viz-badge {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.text-muted {
+  color: var(--muted-foreground);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-controls > .form-label {
+  display: grid;
+  min-width: min(100%, 260px);
+  flex: 1 1 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 0;
+}
+
+.viz-controls > .form-label > :is(.form-control, .form-range, .form-select) {
+  grid-column: 1 / -1;
+}
+
+.btn,
+.form-check-input,
+.form-control,
+.form-range,
+.form-select {
+  font: inherit;
+}
+
+.btn {
+  appearance: button;
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: var(--cursor-interaction, pointer);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.btn:is(.btn-block, .viz-tile) {
+  inline-size: 100%;
+}
+
+.btn.viz-tile {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+a.btn {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn-primary {
+  border-color: transparent;
+  color: var(--interactive-label-primary-default, var(--primary-foreground));
+  background: var(--interactive-bg-primary-default, var(--foreground));
+  background-clip: padding-box;
+}
+
+.btn-primary .text-muted {
+  color: color-mix(
+    in srgb,
+    var(--interactive-label-primary-default, var(--primary-foreground)) 50%,
+    transparent
+  );
+}
+
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background-clip: padding-box;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+[data-lucide] {
+  stroke-width: 1.6;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  color: var(--foreground);
+  background: var(--secondary);
+}
+
+.form-control::placeholder {
+  color: var(--muted-foreground);
+}
+
+.form-control[type="file"] {
+  padding: 0;
+  overflow: hidden;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control[type="file"]::file-selector-button {
+  min-height: 26px;
+  margin-right: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--input);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: inherit;
+  font: inherit;
+}
+
+.form-control[type="file"]:not(:disabled):hover::file-selector-button {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-control-color[type="color"] {
+  width: 40px;
+  height: 28px;
+  padding: 3px;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control-color[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.form-control-color[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 4px);
+}
+
+textarea.form-control {
+  height: auto;
+  min-height: 72px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.form-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.form-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 32px 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  color: var(--foreground);
+  background-color: var(--secondary);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+    linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 10px) 50%;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-select:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-select:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-check {
+  display: flex;
+  min-height: 20px;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-check-input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid var(--input);
+  color: var(--primary-foreground);
+  background-color: transparent;
+  cursor: var(--cursor-interaction, default);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+  border-color: var(--input);
+  border-radius: var(--radius-sm);
+  background-color: var(--secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input:not(:disabled):not(:checked):hover {
+  background-color: var(--card);
+}
+
+.form-check:not(.form-switch) .form-check-input[type="checkbox"]:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type="checkbox"]:checked::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary-foreground);
+  content: "";
+  mask: var(--checkmark-image) center / 12px 12px no-repeat;
+}
+
+.form-check-input[type="radio"] {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+}
+
+.form-check-input[type="radio"]:checked {
+  border: 2px solid var(--primary);
+  background:
+    radial-gradient(circle, var(--primary-foreground) 0 2.5px, transparent 3px),
+    var(--primary);
+}
+
+.form-check:not(.form-switch) .form-check-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+
+.form-switch .form-check-input:disabled,
+.form-switch .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-check-label {
+  color: var(--foreground);
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-switch .form-check-input {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: none;
+  transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid light-dark(var(--primary-foreground), var(--foreground));
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+  box-shadow: var(--shadow-sm);
+  content: "";
+  transform: translate(2px, -50%);
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input:checked {
+  background: var(--primary);
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translate(14px, -50%);
+}
+
+.form-switch .form-check-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.form-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  border: 0;
+  accent-color: var(--primary);
+  background: linear-gradient(
+      color-mix(in srgb, var(--foreground) 7%, transparent),
+      color-mix(in srgb, var(--foreground) 7%, transparent)
+    )
+    center / 100% 2px no-repeat;
+}
+
+.form-range::-webkit-slider-runnable-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-webkit-slider-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range::-moz-range-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.btn:not(.btn-primary, .viz-tile):is(
+    [aria-pressed="true"],
+    [aria-selected="true"],
+    .is-selected
+  ) {
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.btn.viz-tile:is([aria-pressed="true"], [aria-selected="true"], .is-selected) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#widget > svg {
+  width: 100%;
+}
+
+.text-warning,
+.text-destructive {
+  color: var(--destructive);
+}
+</style>
+</head>
+<body>
+<section id="semanticDynamicsEdgeDemo" aria-label="Semantic Dynamics EDGE runtime demo">
+  <style>
+    #semanticDynamicsEdgeDemo {
+      --sd-calm: var(--viz-series-2);
+      --sd-watch: var(--viz-series-5);
+      --sd-risk: var(--destructive);
+      --sd-flow: var(--viz-series-1);
+      color: var(--foreground);
+      display: grid;
+      gap: 1rem;
+      width: 100%;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-kicker,
+    #semanticDynamicsEdgeDemo .sd-readout,
+    #semanticDynamicsEdgeDemo .sd-selection,
+    #semanticDynamicsEdgeDemo .sd-file-status {
+      color: var(--muted-foreground);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-kicker {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: space-between;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-metrics {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    #semanticDynamicsEdgeDemo .sd-metric-label {
+      color: var(--muted-foreground);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-metric-value {
+      display: block;
+      font-size: clamp(1.45rem, 4vw, 2.25rem);
+      font-variant-numeric: tabular-nums;
+      font-weight: 760;
+      line-height: 1.05;
+      margin-top: 0.2rem;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-metric-note {
+      color: var(--muted-foreground);
+      display: block;
+      font-size: 0.72rem;
+      margin-top: 0.35rem;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-controls {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-modules {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    #semanticDynamicsEdgeDemo .sd-selection {
+      min-height: 2.35rem;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-plot {
+      min-height: 13rem;
+      position: relative;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-plot svg {
+      display: block;
+      height: 13rem;
+      overflow: visible;
+      width: 100%;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-gridline {
+      stroke: var(--border);
+      stroke-width: 1;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-threshold {
+      stroke: var(--sd-risk);
+      stroke-dasharray: 7 6;
+      stroke-width: 1.5;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-area {
+      fill: color-mix(in srgb, var(--sd-flow) 18%, transparent);
+      transition: d 260ms ease;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-line {
+      fill: none;
+      stroke: var(--sd-flow);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 4;
+      transition: points 260ms ease;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-point {
+      fill: var(--background);
+      stroke: var(--sd-flow);
+      stroke-width: 3;
+      transition: cx 260ms ease, cy 260ms ease;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-point-current {
+      fill: var(--sd-watch);
+      stroke: var(--foreground);
+    }
+
+    #semanticDynamicsEdgeDemo .sd-axis {
+      color: var(--muted-foreground);
+      display: grid;
+      font-size: 0.68rem;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      margin-top: -0.6rem;
+      text-align: center;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-readout {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.75rem;
+      justify-content: space-between;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-cerpa {
+      display: grid;
+      gap: 0;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-cerpa li {
+      align-items: center;
+      color: var(--muted-foreground);
+      display: grid;
+      font-size: 0.72rem;
+      gap: 0.35rem;
+      justify-items: center;
+      min-width: 0;
+      position: relative;
+      text-align: center;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-cerpa li::after {
+      background: var(--border);
+      content: "";
+      height: 2px;
+      left: calc(50% + 0.9rem);
+      position: absolute;
+      top: 0.9rem;
+      width: calc(100% - 1.8rem);
+    }
+
+    #semanticDynamicsEdgeDemo .sd-cerpa li:last-child::after {
+      display: none;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-cerpa-dot {
+      align-items: center;
+      background: var(--muted);
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      color: var(--muted-foreground);
+      display: inline-flex;
+      font-size: 0.68rem;
+      font-weight: 700;
+      height: 1.8rem;
+      justify-content: center;
+      width: 1.8rem;
+      z-index: 1;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-cerpa li.is-complete {
+      color: var(--foreground);
+    }
+
+    #semanticDynamicsEdgeDemo .sd-cerpa li.is-complete::after {
+      background: var(--sd-flow);
+    }
+
+    #semanticDynamicsEdgeDemo .sd-cerpa li.is-complete .sd-cerpa-dot {
+      background: var(--sd-flow);
+      border-color: var(--sd-flow);
+      color: var(--primary-foreground);
+    }
+
+    #semanticDynamicsEdgeDemo .sd-cerpa li.is-current .sd-cerpa-dot {
+      background: var(--sd-watch);
+      border-color: var(--foreground);
+      color: var(--foreground);
+      transform: scale(1.08);
+    }
+
+    #semanticDynamicsEdgeDemo .sd-ledger {
+      display: grid;
+      gap: 0;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-ledger-row {
+      align-items: baseline;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      font-size: 0.76rem;
+      gap: 0.55rem;
+      grid-template-columns: 5.4rem 7.4rem minmax(0, 1fr) 5.8rem;
+      padding: 0.5rem 0;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-ledger-row:last-child {
+      border-bottom: 0;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-ledger-type {
+      font-weight: 700;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-ledger-id {
+      color: var(--muted-foreground);
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+      font-size: 0.7rem;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-ledger-state {
+      color: var(--muted-foreground);
+      text-align: right;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-file-row {
+      align-items: end;
+      display: grid;
+      gap: 0.65rem;
+      grid-template-columns: minmax(12rem, 1fr) auto auto;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-file-field {
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-file-status {
+      min-height: 1.2rem;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-api {
+      color: var(--muted-foreground);
+      font-size: 0.74rem;
+    }
+
+    #semanticDynamicsEdgeDemo .sd-api code {
+      color: var(--foreground);
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    }
+
+    @media (max-width: 620px) {
+      #semanticDynamicsEdgeDemo .sd-metrics {
+        grid-template-columns: 1fr;
+      }
+
+      #semanticDynamicsEdgeDemo .sd-modules {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      #semanticDynamicsEdgeDemo .sd-ledger-row {
+        gap: 0.2rem 0.55rem;
+        grid-template-columns: 1fr auto;
+      }
+
+      #semanticDynamicsEdgeDemo .sd-ledger-detail {
+        grid-column: 1 / -1;
+      }
+
+      #semanticDynamicsEdgeDemo .sd-ledger-state {
+        text-align: left;
+      }
+
+      #semanticDynamicsEdgeDemo .sd-file-row {
+        align-items: stretch;
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #semanticDynamicsEdgeDemo *,
+      #semanticDynamicsEdgeDemo *::before,
+      #semanticDynamicsEdgeDemo *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+
+  <div class="sd-kicker">
+    <span class="viz-badge">EDGE v1.0 · SD-001 · offline runtime</span>
+    <span>TRINITY → governed EDGE contract → ARMY VANTAGE</span>
+  </div>
+
+  <div class="viz-grid sd-metrics" aria-label="Semantic telemetry">
+    <div class="card">
+      <span class="sd-metric-label">Drift velocity</span>
+      <strong class="sd-metric-value text-primary" id="sdDriftValue">0.06 σ/day</strong>
+      <span class="sd-metric-note" id="sdDriftNote">Stable against the authorized baseline</span>
+    </div>
+    <div class="card">
+      <span class="sd-metric-label">Conflict load</span>
+      <strong class="sd-metric-value" id="sdConflictValue">0.12</strong>
+      <span class="sd-metric-note" id="sdConflictNote">One bounded, low-weight contradiction</span>
+    </div>
+    <div class="card">
+      <span class="sd-metric-label">Fracture risk</span>
+      <strong class="sd-metric-value" id="sdFractureValue">8%</strong>
+      <span class="sd-metric-note" id="sdFractureNote">Identity invariants remain intact</span>
+    </div>
+  </div>
+
+  <div class="viz-controls sd-controls" aria-label="Scenario controls">
+    <button class="btn" id="sdInjectConflict" type="button">Inject 60-day conflict</button>
+    <button class="btn" id="sdAddEvidence" type="button">Add field evidence</button>
+    <button class="btn btn-primary" id="sdRunCerpa" type="button">Run CERPA intervention</button>
+    <button class="btn btn-ghost" id="sdReset" type="button">Reset</button>
+  </div>
+
+  <div class="viz-grid sd-modules" id="sdModuleGrid" aria-label="Semantic control modules">
+    <button class="btn viz-tile is-active" type="button" data-module="porosity" aria-pressed="true">Porosity Gate</button>
+    <button class="btn viz-tile" type="button" data-module="topology" aria-pressed="false">Topology Validator</button>
+    <button class="btn viz-tile" type="button" data-module="revision" aria-pressed="false">Revision Engine</button>
+    <button class="btn viz-tile" type="button" data-module="conflict" aria-pressed="false">Conflict Container</button>
+    <button class="btn viz-tile" type="button" data-module="compression" aria-pressed="false">Compression Guard</button>
+    <button class="btn viz-tile" type="button" data-module="dynamics" aria-pressed="false">Dynamics Orchestrator</button>
+  </div>
+  <p class="sd-selection" id="sdModuleDetail" aria-live="polite"><strong>Porosity Gate:</strong> too closed rejects useful novelty; too open admits noise and unvetted claims; the operating window admits evidence with provenance.</p>
+
+  <div class="sd-plot" aria-label="Semantic trajectory plot">
+    <svg viewBox="0 0 720 220" role="img" aria-labelledby="sdPlotTitle sdPlotDesc" preserveAspectRatio="none">
+      <title id="sdPlotTitle">Meaning-state deviation over the decision episode</title>
+      <desc id="sdPlotDesc">The line rises as a conflicting sixty-day rule enters the system, crosses the intervention threshold, and returns toward baseline after a governed CERPA patch.</desc>
+      <line class="sd-gridline" x1="35" y1="180" x2="685" y2="180"></line>
+      <line class="sd-gridline" x1="35" y1="145" x2="685" y2="145"></line>
+      <line class="sd-gridline" x1="35" y1="110" x2="685" y2="110"></line>
+      <line class="sd-gridline" x1="35" y1="75" x2="685" y2="75"></line>
+      <line class="sd-threshold" x1="35" y1="91" x2="685" y2="91"></line>
+      <path class="sd-area" id="sdAreaPath" d=""></path>
+      <polyline class="sd-line" id="sdTrajectoryLine" points=""></polyline>
+      <g id="sdTrajectoryPoints"></g>
+    </svg>
+    <div class="sd-axis" aria-hidden="true">
+      <span>T0</span><span>Event</span><span>Review</span><span>Threshold</span><span>Patch</span><span>Apply</span><span>Outcome</span>
+    </div>
+  </div>
+
+  <div class="sd-readout" aria-live="polite">
+    <span id="sdRuntimeReadout">Owner: TRINITY / PATHFINDER · Meaning State: APPLIED</span>
+    <span id="sdSecondaryReadout">Retention 96% · Propagation 100% · Recovery —</span>
+  </div>
+
+  <ol class="sd-cerpa" id="sdCerpaSteps" aria-label="CERPA transaction">
+    <li class="is-current" data-step="0"><span class="sd-cerpa-dot">C</span><span>Claim</span></li>
+    <li data-step="1"><span class="sd-cerpa-dot">E</span><span>Event</span></li>
+    <li data-step="2"><span class="sd-cerpa-dot">R</span><span>Review</span></li>
+    <li data-step="3"><span class="sd-cerpa-dot">P</span><span>Patch</span></li>
+    <li data-step="4"><span class="sd-cerpa-dot">A</span><span>Apply</span></li>
+  </ol>
+
+  <div class="sd-ledger" id="sdLedger" role="list" aria-label="EDGE provenance ledger"></div>
+
+  <div class="sd-file-row">
+    <label class="sd-file-field" for="sdImportFile">
+      <span class="form-label">Import EDGE snapshot</span>
+      <input class="form-control" id="sdImportFile" type="file" accept=".edge,.json,application/json">
+    </label>
+    <button class="btn" id="sdExportEdge" type="button">Export .edge</button>
+    <button class="btn btn-ghost" id="sdCopyEdge" type="button">Copy JSON</button>
+  </div>
+  <p class="sd-file-status" id="sdFileStatus" aria-live="polite">Ready. The file contract includes ontology objects, CERPA receipts, thresholds, telemetry, and the current runtime state.</p>
+
+  <details class="sd-api">
+    <summary>JavaScript API</summary>
+    <code>window.DeepSigmaSemanticDynamicsEDGE.snapshot()</code>
+    <span> · </span>
+    <code>.dispatch("conflict" | "evidence" | "cerpa" | "reset")</code>
+  </details>
+
+  <script>
+    (() => {
+      const root = document.getElementById("semanticDynamicsEdgeDemo");
+      if (!root || root.dataset.initialized === "true") return;
+      root.dataset.initialized = "true";
+
+      const moduleDetails = {
+        porosity: "<strong>Porosity Gate:</strong> too closed rejects useful novelty; too open admits noise and unvetted claims; the operating window admits evidence with provenance.",
+        topology: "<strong>Topology Validator:</strong> tests whether a transformation preserves identity, dependency, scope, and consequence across contexts.",
+        revision: "<strong>Revision Engine:</strong> converts challenged meaning into a versioned PatchID with blast-radius analysis and rollback conditions.",
+        conflict: "<strong>Conflict Container:</strong> keeps contradictory claims queryable without allowing one contradiction to invalidate the entire graph.",
+        compression: "<strong>Compression Guard:</strong> measures which required dimensions survive summarization, translation, and decision-ready packaging.",
+        dynamics: "<strong>Dynamics Orchestrator:</strong> monitors rates, thresholds, intervention timing, recovery, and outcome feedback across all five controls."
+      };
+
+      const phaseProfiles = [
+        {
+          name: "baseline",
+          meaningState: "APPLIED",
+          owner: "TRINITY / PATHFINDER",
+          drift: 0.06,
+          conflict: 0.12,
+          fracture: 0.08,
+          retention: 0.96,
+          propagation: 1,
+          recovery: null,
+          notes: {
+            drift: "Stable against the authorized baseline",
+            conflict: "One bounded, low-weight contradiction",
+            fracture: "Identity invariants remain intact"
+          },
+          trajectory: [0.05, 0.06, 0.05, 0.06, 0.06, 0.05, 0.06]
+        },
+        {
+          name: "conflict-detected",
+          meaningState: "CHALLENGED",
+          owner: "TRINITY / PATHFINDER",
+          drift: 0.58,
+          conflict: 0.82,
+          fracture: 0.67,
+          retention: 0.78,
+          propagation: 0.71,
+          recovery: null,
+          notes: {
+            drift: "The 60-day rule diverges from the 30-day baseline",
+            conflict: "Competing directives now affect the same scope",
+            fracture: "Downstream reporting logic is at risk"
+          },
+          trajectory: [0.05, 0.12, 0.28, 0.55, 0.72, 0.78, 0.82]
+        },
+        {
+          name: "evidence-reviewed",
+          meaningState: "CHALLENGED",
+          owner: "TRINITY / RESONATOR",
+          drift: 0.46,
+          conflict: 0.73,
+          fracture: 0.54,
+          retention: 0.86,
+          propagation: 0.79,
+          recovery: null,
+          notes: {
+            drift: "Field evidence narrows the source of divergence",
+            conflict: "Contradiction is bounded to one reporting context",
+            fracture: "Dependency centrality remains elevated"
+          },
+          trajectory: [0.05, 0.12, 0.28, 0.55, 0.68, 0.61, 0.57]
+        },
+        {
+          name: "patch-authorized",
+          meaningState: "AUTHORIZED",
+          owner: "TRINITY / COMPOSER",
+          drift: 0.24,
+          conflict: 0.42,
+          fracture: 0.31,
+          retention: 0.92,
+          propagation: 0.88,
+          recovery: 2.1,
+          notes: {
+            drift: "Patch restores the authorized reporting window",
+            conflict: "The superseded directive remains traceable",
+            fracture: "Rollback and blast-radius controls are active"
+          },
+          trajectory: [0.05, 0.12, 0.28, 0.55, 0.68, 0.43, 0.31]
+        },
+        {
+          name: "outcome-verified",
+          meaningState: "APPLIED",
+          owner: "TRINITY / COMPOSER",
+          drift: 0.08,
+          conflict: 0.15,
+          fracture: 0.10,
+          retention: 0.94,
+          propagation: 1,
+          recovery: 4.2,
+          notes: {
+            drift: "Observed outcomes have returned near baseline",
+            conflict: "The disagreement is resolved but auditable",
+            fracture: "Identity and dependency checks pass"
+          },
+          trajectory: [0.05, 0.12, 0.28, 0.55, 0.68, 0.32, 0.10]
+        }
+      ];
+
+      const ledgerTemplates = [
+        { type: "Claim", id: "CLM-30D", detail: "Qualifying deviations must be reported within 30 days.", state: "Applied" },
+        { type: "Event", id: "EVT-60D", detail: "A competing 60-day directive enters the same reporting scope.", state: "Detected" },
+        { type: "Review", id: "REV-014", detail: "Provenance, scope, dependency, and field evidence assembled.", state: "Complete" },
+        { type: "Patch", id: "PAT-008", detail: "30-day rule restored; 60-day directive retained as superseded evidence.", state: "Authorized" },
+        { type: "Apply", id: "APL-031", detail: "Army Vantage artifacts updated; outcome verification receipt filed.", state: "Verified" }
+      ];
+
+      const els = {
+        driftValue: root.querySelector("#sdDriftValue"),
+        driftNote: root.querySelector("#sdDriftNote"),
+        conflictValue: root.querySelector("#sdConflictValue"),
+        conflictNote: root.querySelector("#sdConflictNote"),
+        fractureValue: root.querySelector("#sdFractureValue"),
+        fractureNote: root.querySelector("#sdFractureNote"),
+        moduleGrid: root.querySelector("#sdModuleGrid"),
+        moduleDetail: root.querySelector("#sdModuleDetail"),
+        trajectoryLine: root.querySelector("#sdTrajectoryLine"),
+        areaPath: root.querySelector("#sdAreaPath"),
+        points: root.querySelector("#sdTrajectoryPoints"),
+        runtimeReadout: root.querySelector("#sdRuntimeReadout"),
+        secondaryReadout: root.querySelector("#sdSecondaryReadout"),
+        cerpaSteps: [...root.querySelectorAll("#sdCerpaSteps li")],
+        ledger: root.querySelector("#sdLedger"),
+        conflict: root.querySelector("#sdInjectConflict"),
+        evidence: root.querySelector("#sdAddEvidence"),
+        run: root.querySelector("#sdRunCerpa"),
+        reset: root.querySelector("#sdReset"),
+        importFile: root.querySelector("#sdImportFile"),
+        exportEdge: root.querySelector("#sdExportEdge"),
+        copyEdge: root.querySelector("#sdCopyEdge"),
+        fileStatus: root.querySelector("#sdFileStatus")
+      };
+
+      let phase = 0;
+      let selectedModule = "porosity";
+      let running = false;
+      let timers = [];
+
+      const clampPhase = value => Math.max(0, Math.min(4, Number.isFinite(Number(value)) ? Number(value) : 0));
+      const clearTimers = () => {
+        timers.forEach(timer => window.clearTimeout(timer));
+        timers = [];
+      };
+
+      function pointCoordinates(values) {
+        return values.map((value, index) => {
+          const x = 35 + index * (650 / (values.length - 1));
+          const y = 180 - Math.max(0, Math.min(1, value)) * 140;
+          return { x, y };
+        });
+      }
+
+      function renderTrajectory(values) {
+        const coords = pointCoordinates(values);
+        const points = coords.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+        els.trajectoryLine.setAttribute("points", points);
+        const area = `M 35 180 L ${coords.map(point => `${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" L ")} L 685 180 Z`;
+        els.areaPath.setAttribute("d", area);
+        els.points.replaceChildren(...coords.map((point, index) => {
+          const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          circle.setAttribute("cx", point.x.toFixed(1));
+          circle.setAttribute("cy", point.y.toFixed(1));
+          circle.setAttribute("r", index === phase + 1 || (phase === 4 && index === 6) ? "6" : "4.5");
+          circle.setAttribute("class", `sd-point${index === phase + 1 || (phase === 4 && index === 6) ? " sd-point-current" : ""}`);
+          return circle;
+        }));
+      }
+
+      function renderLedger() {
+        const rows = ledgerTemplates.slice(0, phase + 1).map(entry => {
+          const row = document.createElement("div");
+          row.className = "sd-ledger-row";
+          row.setAttribute("role", "listitem");
+
+          const type = document.createElement("span");
+          type.className = "sd-ledger-type";
+          type.textContent = entry.type;
+
+          const id = document.createElement("span");
+          id.className = "sd-ledger-id";
+          id.textContent = entry.id;
+
+          const detail = document.createElement("span");
+          detail.className = "sd-ledger-detail";
+          detail.textContent = entry.detail;
+
+          const state = document.createElement("span");
+          state.className = "sd-ledger-state";
+          state.textContent = entry.state;
+
+          row.append(type, id, detail, state);
+          return row;
+        });
+        els.ledger.replaceChildren(...rows);
+      }
+
+      function render() {
+        const profile = phaseProfiles[phase];
+        els.driftValue.textContent = `${profile.drift.toFixed(2)} σ/day`;
+        els.driftNote.textContent = profile.notes.drift;
+        els.conflictValue.textContent = profile.conflict.toFixed(2);
+        els.conflictNote.textContent = profile.notes.conflict;
+        els.fractureValue.textContent = `${Math.round(profile.fracture * 100)}%`;
+        els.fractureNote.textContent = profile.notes.fracture;
+        els.runtimeReadout.textContent = `Owner: ${profile.owner} · Meaning State: ${profile.meaningState}`;
+        els.secondaryReadout.textContent = `Retention ${Math.round(profile.retention * 100)}% · Propagation ${Math.round(profile.propagation * 100)}% · Recovery ${profile.recovery === null ? "—" : `${profile.recovery.toFixed(1)} days`}`;
+        renderTrajectory(profile.trajectory);
+        renderLedger();
+
+        els.cerpaSteps.forEach((step, index) => {
+          step.classList.toggle("is-complete", index < phase);
+          step.classList.toggle("is-current", index === phase);
+        });
+
+        els.moduleGrid.querySelectorAll("[data-module]").forEach(button => {
+          const active = button.dataset.module === selectedModule;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        els.moduleDetail.innerHTML = moduleDetails[selectedModule];
+      }
+
+      function setPhase(nextPhase, statusText) {
+        phase = clampPhase(nextPhase);
+        render();
+        if (statusText) els.fileStatus.textContent = statusText;
+      }
+
+      function injectConflict() {
+        clearTimers();
+        running = false;
+        els.run.disabled = false;
+        els.run.textContent = "Run CERPA intervention";
+        setPhase(1, "Event EVT-60D registered. Drift, conflict load, and fracture risk crossed their watch bands.");
+      }
+
+      function addEvidence() {
+        clearTimers();
+        running = false;
+        els.run.disabled = false;
+        els.run.textContent = "Run CERPA intervention";
+        setPhase(2, "Review REV-014 complete. The contradiction is now scoped, evidenced, and ready for governed revision.");
+      }
+
+      function runCerpa() {
+        if (running) return;
+        clearTimers();
+        running = true;
+        els.run.disabled = true;
+        els.run.textContent = "Running CERPA…";
+        root.setAttribute("aria-busy", "true");
+
+        const sequence = [];
+        for (let next = Math.max(phase + 1, 1); next <= 4; next += 1) sequence.push(next);
+        if (sequence.length === 0) sequence.push(2, 3, 4);
+        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const interval = reducedMotion ? 0 : 380;
+
+        sequence.forEach((nextPhase, index) => {
+          timers.push(window.setTimeout(() => {
+            const statuses = {
+              1: "Event EVT-60D detected and entered into the provenance ledger.",
+              2: "Review REV-014 bounded the contradiction and verified its evidence.",
+              3: "Patch PAT-008 authorized with rollback and blast-radius controls.",
+              4: "Apply receipt APL-031 verified. Army Vantage projection is synchronized."
+            };
+            setPhase(nextPhase, statuses[nextPhase]);
+            if (index === sequence.length - 1) {
+              running = false;
+              els.run.disabled = false;
+              els.run.textContent = "Run CERPA intervention";
+              root.removeAttribute("aria-busy");
+            }
+          }, interval * index));
+        });
+      }
+
+      function reset() {
+        clearTimers();
+        running = false;
+        phase = 0;
+        selectedModule = "porosity";
+        els.run.disabled = false;
+        els.run.textContent = "Run CERPA intervention";
+        root.removeAttribute("aria-busy");
+        els.importFile.value = "";
+        els.fileStatus.textContent = "Runtime reset to the authorized 30-day baseline.";
+        render();
+      }
+
+      function snapshot() {
+        const profile = phaseProfiles[phase];
+        return {
+          edgeVersion: "1.0.0",
+          kind: "deep-sigma.semantic-dynamics.edge",
+          profile: {
+            id: "SD-EDGE-DEMO-001",
+            engine: "Trinity",
+            projection: "Army Vantage",
+            generatedAt: new Date().toISOString(),
+            classification: "DEMO / UNCLASSIFIED"
+          },
+          ontology: {
+            objects: [
+              { id: "CLM-30D", type: "Claim", meaningState: profile.meaningState, text: ledgerTemplates[0].detail },
+              { id: "EVT-60D", type: "Event", active: phase >= 1, text: ledgerTemplates[1].detail },
+              { id: "REV-014", type: "Review", active: phase >= 2, text: ledgerTemplates[2].detail },
+              { id: "PAT-008", type: "Patch", active: phase >= 3, text: ledgerTemplates[3].detail },
+              { id: "APL-031", type: "ApplyReceipt", active: phase >= 4, text: ledgerTemplates[4].detail }
+            ],
+            links: [
+              { from: "EVT-60D", relation: "challenges", to: "CLM-30D" },
+              { from: "REV-014", relation: "reviews", to: "EVT-60D" },
+              { from: "PAT-008", relation: "revises", to: "CLM-30D" },
+              { from: "APL-031", relation: "applies", to: "PAT-008" }
+            ]
+          },
+          contracts: {
+            meaningStates: ["Observed", "Interpreted", "Proposed", "Challenged", "Authorized", "Applied", "Reinforced", "Superseded"],
+            cerpa: ["Claim", "Event", "Review", "Patch", "Apply"],
+            porosityWindow: {
+              tooClosed: "Rejects useful novelty and prevents corrective evidence from entering.",
+              operatingWindow: "Admits evidence with provenance, scope, and review conditions.",
+              tooOpen: "Admits noise, manipulation, and unvetted claims faster than governance can resolve them."
+            },
+            telemetryDefinitions: {
+              flowRate: "Authorized meaning transitions per reporting period.",
+              driftVelocity: "Semantic distance from baseline divided by elapsed time.",
+              revisionLatency: "Time from threshold crossing to authorized PatchID.",
+              conflictLoad: "Weighted sum of active contradictions.",
+              fractureRisk: "Failed overlap constraints × dependency centrality × consequence.",
+              recoveryTime: "Time from threshold crossing to verified restoration.",
+              retentionRatio: "Required semantic dimensions preserved after transformation.",
+              propagationCompleteness: "Affected artifacts with successful Apply receipts."
+            }
+          },
+          runtime: {
+            phase,
+            phaseName: profile.name,
+            selectedModule,
+            owner: profile.owner,
+            meaningState: profile.meaningState,
+            telemetry: {
+              driftVelocity: profile.drift,
+              conflictLoad: profile.conflict,
+              fractureRisk: profile.fracture,
+              retentionRatio: profile.retention,
+              propagationCompleteness: profile.propagation,
+              recoveryTimeDays: profile.recovery
+            },
+            trajectory: profile.trajectory,
+            ledger: ledgerTemplates.slice(0, phase + 1)
+          }
+        };
+      }
+
+      function exportEdge() {
+        const payload = JSON.stringify(snapshot(), null, 2);
+        const blob = new Blob([payload], { type: "application/json" });
+        const href = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = href;
+        anchor.download = "semantic-dynamics-demo.edge";
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+        els.fileStatus.textContent = "Exported semantic-dynamics-demo.edge with the current runtime and receipts.";
+      }
+
+      async function copyEdge() {
+        const payload = JSON.stringify(snapshot(), null, 2);
+        try {
+          await navigator.clipboard.writeText(payload);
+          els.fileStatus.textContent = "EDGE JSON copied to the clipboard.";
+        } catch (error) {
+          els.fileStatus.textContent = "Clipboard access was unavailable. Use Export .edge instead.";
+        }
+      }
+
+      function loadEdge(payload) {
+        if (!payload || payload.kind !== "deep-sigma.semantic-dynamics.edge" || !payload.runtime) {
+          throw new Error("Not a Deep Sigma Semantic Dynamics EDGE snapshot.");
+        }
+        clearTimers();
+        running = false;
+        phase = clampPhase(payload.runtime.phase);
+        if (moduleDetails[payload.runtime.selectedModule]) selectedModule = payload.runtime.selectedModule;
+        els.run.disabled = false;
+        els.run.textContent = "Run CERPA intervention";
+        root.removeAttribute("aria-busy");
+        render();
+        els.fileStatus.textContent = `Imported ${payload.profile && payload.profile.id ? payload.profile.id : "EDGE snapshot"} at phase ${phaseProfiles[phase].name}.`;
+        return snapshot();
+      }
+
+      function importEdge(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.addEventListener("load", () => {
+          try {
+            loadEdge(JSON.parse(String(reader.result)));
+          } catch (error) {
+            els.fileStatus.textContent = error instanceof Error ? error.message : "The selected EDGE file could not be loaded.";
+          }
+        });
+        reader.addEventListener("error", () => {
+          els.fileStatus.textContent = "The selected EDGE file could not be read.";
+        });
+        reader.readAsText(file);
+      }
+
+      function dispatch(action) {
+        const actions = { conflict: injectConflict, evidence: addEvidence, cerpa: runCerpa, reset };
+        if (!actions[action]) throw new Error(`Unknown Semantic Dynamics action: ${action}`);
+        actions[action]();
+        return snapshot();
+      }
+
+      els.conflict.addEventListener("click", injectConflict);
+      els.evidence.addEventListener("click", addEvidence);
+      els.run.addEventListener("click", runCerpa);
+      els.reset.addEventListener("click", reset);
+      els.exportEdge.addEventListener("click", exportEdge);
+      els.copyEdge.addEventListener("click", copyEdge);
+      els.importFile.addEventListener("change", event => importEdge(event.target.files && event.target.files[0]));
+      els.moduleGrid.addEventListener("click", event => {
+        const button = event.target.closest("[data-module]");
+        if (!button || !moduleDetails[button.dataset.module]) return;
+        selectedModule = button.dataset.module;
+        render();
+      });
+
+      window.DeepSigmaSemanticDynamicsEDGE = Object.freeze({
+        version: "1.0.0",
+        snapshot,
+        load: loadEdge,
+        dispatch,
+        exportFile: exportEdge
+      });
+
+      render();
+    })();
+  </script>
+</section>
+
+<script id="codex-visualization-floating-ui-core" src="https://unpkg.com/@floating-ui/core@1.7.3/dist/floating-ui.core.umd.min.js"></script>
+<script id="codex-visualization-floating-ui-dom" src="https://unpkg.com/@floating-ui/dom@1.7.4/dist/floating-ui.dom.umd.min.js"></script>
+<script id="codex-visualization-lucide" async src="https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js"></script>
+<script id="codex-visualization-tooltip">/* oxlint-disable typescript/no-unsafe-argument, typescript/no-unsafe-call, typescript/no-unsafe-return */
+// Runs inside the visualization sandbox, not the host webview.
+(() => {
+  if (window.FloatingUIDOM == null) {
+    return;
+  }
+  const { autoUpdate, computePosition, flip, offset, shift, size } =
+    window.FloatingUIDOM;
+  const tooltipPlacements = new Set(["top", "right", "bottom", "left"]);
+  const tooltipId = `codex-visualization-tooltip-${
+    window.crypto?.randomUUID?.() ?? Date.now().toString(36)
+  }`;
+  const tooltipGap = 5;
+  const hoverDelay = 700;
+  const skipDelay = 300;
+  let activeTrigger = null;
+  let pendingTrigger = null;
+  let tooltip = null;
+  let openTimeout = null;
+  let autoUpdateCleanup = null;
+  let positionRequest = 0;
+  let skipDelayUntil = 0;
+
+  const getTrigger = (target) =>
+    target?.nodeType === Node.ELEMENT_NODE
+      ? target.closest("[data-tooltip]")
+      : null;
+  const containsTarget = (trigger, target) =>
+    target?.nodeType != null && trigger.contains(target);
+  const getContent = (trigger) =>
+    trigger.getAttribute("data-tooltip")?.trim() ?? "";
+  const getPlacement = (trigger) => {
+    const placement = trigger.getAttribute("data-tooltip-placement");
+    return tooltipPlacements.has(placement) ? placement : "top";
+  };
+  const getTooltip = () => {
+    if (tooltip == null) {
+      tooltip = document.createElement("div");
+      tooltip.id = tooltipId;
+      tooltip.className = "tooltip";
+      tooltip.setAttribute("role", "tooltip");
+    }
+    return tooltip;
+  };
+  const setDescribedBy = (trigger, described) => {
+    const ids = new Set(
+      (trigger.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .filter(Boolean),
+    );
+    if (described) {
+      ids.add(tooltipId);
+    } else {
+      ids.delete(tooltipId);
+    }
+    if (ids.size === 0) {
+      trigger.removeAttribute("aria-describedby");
+    } else {
+      trigger.setAttribute("aria-describedby", [...ids].join(" "));
+    }
+  };
+  const clearOpenTimeout = () => {
+    if (openTimeout != null) {
+      window.clearTimeout(openTimeout);
+      openTimeout = null;
+    }
+    pendingTrigger = null;
+  };
+  const closeTooltip = (activateSkipDelay = true) => {
+    clearOpenTimeout();
+    positionRequest += 1;
+    autoUpdateCleanup?.();
+    autoUpdateCleanup = null;
+    if (activeTrigger == null) {
+      return;
+    }
+    setDescribedBy(activeTrigger, false);
+    activeTrigger = null;
+    tooltip?.remove();
+    if (activateSkipDelay) {
+      skipDelayUntil = Date.now() + skipDelay;
+    }
+  };
+  const updatePosition = (trigger, floating) => {
+    const request = ++positionRequest;
+    void computePosition(trigger, floating, {
+      middleware: [
+        offset(tooltipGap),
+        flip({ padding: tooltipGap }),
+        shift({ padding: tooltipGap }),
+        size({
+          padding: tooltipGap,
+          apply({ availableHeight, availableWidth, elements }) {
+            elements.floating.style.setProperty(
+              "--tooltip-available-width",
+              `${Math.max(0, availableWidth)}px`,
+            );
+            elements.floating.style.setProperty(
+              "--tooltip-available-height",
+              `${Math.max(0, availableHeight)}px`,
+            );
+          },
+        }),
+      ],
+      placement: getPlacement(trigger),
+      strategy: "fixed",
+    })
+      .then(({ x, y }) => {
+        if (activeTrigger !== trigger || request !== positionRequest) {
+          return;
+        }
+        const scale = window.devicePixelRatio || 1;
+        floating.style.transform = `translate(${Math.round(x * scale) / scale}px, ${Math.round(y * scale) / scale}px)`;
+        floating.style.visibility = "visible";
+      })
+      .catch(() => {
+        if (activeTrigger === trigger && request === positionRequest) {
+          closeTooltip(false);
+        }
+      });
+  };
+  const openTooltip = (trigger) => {
+    const content = getContent(trigger);
+    if (!trigger.isConnected || content.length === 0) {
+      return;
+    }
+    clearOpenTimeout();
+    if (activeTrigger === trigger) {
+      return;
+    }
+    closeTooltip();
+    const floating = getTooltip();
+    floating.textContent = content;
+    floating.style.visibility = "hidden";
+    floating.style.transform = "translate(0, 0)";
+    document.body.appendChild(floating);
+    activeTrigger = trigger;
+    setDescribedBy(trigger, true);
+    autoUpdateCleanup = autoUpdate(trigger, floating, () => {
+      updatePosition(trigger, floating);
+    });
+  };
+  const requestOpen = (trigger, immediate = false) => {
+    if (
+      getContent(trigger).length === 0 ||
+      activeTrigger === trigger ||
+      pendingTrigger === trigger
+    ) {
+      return;
+    }
+    clearOpenTimeout();
+    pendingTrigger = trigger;
+    const delay =
+      immediate || activeTrigger != null || Date.now() < skipDelayUntil
+        ? 0
+        : hoverDelay;
+    if (delay === 0) {
+      openTooltip(trigger);
+      return;
+    }
+    openTimeout = window.setTimeout(() => {
+      openTimeout = null;
+      pendingTrigger = null;
+      openTooltip(trigger);
+    }, delay);
+  };
+  const handlePointerOpen = (event) => {
+    if (event.pointerType === "touch") {
+      return;
+    }
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    requestOpen(trigger);
+  };
+  const handleLeave = (event) => {
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handleFocusIn = (event) => {
+    const trigger = getTrigger(event.target);
+    if (trigger?.matches(":focus-visible")) {
+      requestOpen(trigger, true);
+    }
+  };
+  const handleKeyDown = (event) => {
+    if (event.key === "Escape") {
+      closeTooltip();
+    }
+  };
+  const handleContextMenu = (event) => {
+    const trigger = getTrigger(event.target);
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const destroy = () => {
+    closeTooltip(false);
+    document.removeEventListener("pointerover", handlePointerOpen);
+    document.removeEventListener("pointerout", handleLeave);
+    document.removeEventListener("focusin", handleFocusIn);
+    document.removeEventListener("focusout", handleLeave);
+    document.removeEventListener("keydown", handleKeyDown);
+    document.removeEventListener("contextmenu", handleContextMenu);
+    tooltip = null;
+  };
+
+  document.addEventListener("pointerover", handlePointerOpen);
+  document.addEventListener("pointerout", handleLeave);
+  document.addEventListener("focusin", handleFocusIn);
+  document.addEventListener("focusout", handleLeave);
+  document.addEventListener("keydown", handleKeyDown);
+  document.addEventListener("contextmenu", handleContextMenu);
+  window.addEventListener("pagehide", destroy, { once: true });
+})();
+</script>
+<script id="codex-visualization-lucide-initialization">(() => {
+  const initialize = () => {
+    globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
+  };
+  if (globalThis.lucide != null) {
+    initialize();
+    return;
+  }
+  document
+    .getElementById("codex-visualization-lucide")
+    ?.addEventListener("load", initialize, { once: true });
+})();
+</script>
+</body>
+</html>

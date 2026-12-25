@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#443B35">
+  <title>Deep Sigma Coherence Operations CONOPS EDGE v1.0</title>
+  <style>
+    :root {
+      /* Sanzo Wada — August Combination 45. Derived surfaces mix only these colors. */
+      --purple: #B73F74;
+      --ink: #443B35;
+      --buff: #FDC57E;
+      --teal: #00939B;
+      --paper: color-mix(in srgb, var(--buff) 94%, var(--ink) 6%);
+      --paper-teal: color-mix(in srgb, var(--buff) 87%, var(--teal) 13%);
+      --paper-purple: color-mix(in srgb, var(--buff) 88%, var(--purple) 12%);
+      --paper-ink: color-mix(in srgb, var(--buff) 80%, var(--ink) 20%);
+      --purple-dark: color-mix(in srgb, var(--purple) 55%, var(--ink) 45%);
+      --teal-dark: color-mix(in srgb, var(--teal) 35%, var(--ink) 65%);
+      --ink-soft: color-mix(in srgb, var(--ink) 82%, var(--buff) 18%);
+      --rule: color-mix(in srgb, var(--ink) 36%, var(--buff) 64%);
+      --shadow: color-mix(in srgb, var(--ink) 28%, transparent 72%);
+      --rail-width: 18.25rem;
+      --measure: 78rem;
+      --radius: 0.55rem;
+      --sans: "Aptos", "Segoe UI", Arial, Helvetica, sans-serif;
+      --display: "Arial Narrow", "Aptos Narrow", "Franklin Gothic Medium", Arial, sans-serif;
+      --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+    button, input, select { font: inherit; }
+    button, a, input, select { -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; }
+    h1, h2, h3, h4, p { margin-top: 0; }
+    h1, h2, h3, .display {
+      font-family: var(--display);
+      letter-spacing: -0.025em;
+    }
+    h1 { font-size: clamp(2.65rem, 7vw, 6.35rem); line-height: 0.88; margin-bottom: 1.35rem; }
+    h2 { font-size: clamp(2rem, 4vw, 3.65rem); line-height: 1; margin-bottom: 1rem; }
+    h3 { font-size: 1.28rem; line-height: 1.15; }
+    h4 { font-size: 1rem; }
+    p { max-width: 76ch; }
+    :focus-visible { outline: 0.22rem solid var(--purple); outline-offset: 0.18rem; }
+    [hidden] { display: none !important; }
+
+    .skip-link {
+      position: fixed;
+      top: 0.5rem;
+      left: 0.5rem;
+      z-index: 100;
+      transform: translateY(-180%);
+      padding: 0.65rem 0.9rem;
+      background: var(--buff);
+      color: var(--ink);
+      border: 0.14rem solid var(--ink);
+      font-weight: 800;
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: var(--rail-width) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .rail {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: auto;
+      color: var(--buff);
+      background: var(--ink);
+      border-right: 0.42rem solid var(--teal);
+    }
+    .rail-brand { padding: 1.25rem 1.15rem 0.95rem; border-bottom: 0.1rem solid color-mix(in srgb, var(--buff) 28%, var(--ink) 72%); }
+    .eyebrow, .label, .doc-code, .step-kicker, .field-label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      line-height: 1.35;
+      letter-spacing: 0.095em;
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+    .rail-title { margin: 0.4rem 0 0.15rem; font-family: var(--display); font-size: 1.55rem; line-height: 1; }
+    .rail-meta { color: color-mix(in srgb, var(--buff) 75%, var(--ink) 25%); font-size: 0.78rem; }
+    .mode-strip { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 0.1rem solid color-mix(in srgb, var(--buff) 28%, var(--ink) 72%); }
+    .mode-strip a { display: grid; place-items: center; min-height: 2.75rem; padding: 0.55rem 0.25rem; text-align: center; text-decoration: none; font-family: var(--mono); font-size: 0.66rem; font-weight: 800; text-transform: uppercase; border-right: 0.08rem solid color-mix(in srgb, var(--buff) 28%, var(--ink) 72%); }
+    .mode-strip a:last-child { border-right: 0; }
+    .mode-strip a:hover, .mode-strip a:focus-visible { color: var(--ink); background: var(--buff); }
+    .rail-nav { display: grid; padding: 0.8rem 0; }
+    .rail-nav a {
+      display: grid;
+      grid-template-columns: 2.2rem 1fr;
+      gap: 0.45rem;
+      align-items: baseline;
+      min-height: 2.75rem;
+      padding: 0.56rem 1rem;
+      color: color-mix(in srgb, var(--buff) 78%, var(--ink) 22%);
+      text-decoration: none;
+      border-left: 0.28rem solid transparent;
+      font-size: 0.84rem;
+      line-height: 1.2;
+    }
+    .rail-nav a span:first-child { font-family: var(--mono); font-size: 0.66rem; opacity: 0.74; }
+    .rail-nav a:hover, .rail-nav a[aria-current="location"] { color: var(--buff); background: color-mix(in srgb, var(--purple) 48%, var(--ink) 52%); border-left-color: var(--buff); }
+    .rail-footer { margin-top: auto; padding: 1rem; border-top: 0.1rem solid color-mix(in srgb, var(--buff) 28%, var(--ink) 72%); }
+    .rail-footer p { margin: 0.2rem 0; font-size: 0.72rem; color: color-mix(in srgb, var(--buff) 72%, var(--ink) 28%); }
+
+    .content { min-width: 0; }
+    .masthead {
+      position: relative;
+      min-height: 92vh;
+      padding: clamp(2.25rem, 6vw, 6.5rem) clamp(1.25rem, 5vw, 5.5rem) 3rem;
+      display: grid;
+      align-content: center;
+      overflow: hidden;
+      background:
+        linear-gradient(115deg, transparent 0 63%, color-mix(in srgb, var(--teal) 42%, transparent 58%) 63% 70%, transparent 70%),
+        linear-gradient(30deg, transparent 0 76%, color-mix(in srgb, var(--purple) 44%, transparent 56%) 76% 82%, transparent 82%),
+        var(--buff);
+      border-bottom: 0.5rem solid var(--ink);
+    }
+    .masthead::after {
+      content: "";
+      position: absolute;
+      width: min(43vw, 34rem);
+      aspect-ratio: 1;
+      right: -12vw;
+      bottom: -43%;
+      border: clamp(2rem, 6vw, 5rem) solid var(--purple);
+      border-radius: 50%;
+      opacity: 0.65;
+    }
+    .masthead-inner { position: relative; z-index: 1; max-width: 72rem; }
+    .title-rule { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1.25rem; }
+    .title-rule::before { content: ""; width: 4rem; height: 0.35rem; background: var(--teal); }
+    .title-rule .eyebrow { font-size: 0.82rem; }
+    .title-accent { color: var(--purple); }
+    .deck { max-width: 56rem; font-size: clamp(1.1rem, 2vw, 1.5rem); line-height: 1.42; font-weight: 650; }
+    .status-line { display: flex; flex-wrap: wrap; gap: 0.55rem; margin: 1.6rem 0; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2rem;
+      padding: 0.35rem 0.58rem;
+      border: 0.11rem solid var(--ink);
+      background: var(--paper);
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .tag.status { color: var(--buff); background: var(--purple-dark); }
+    .tag.offline { color: var(--buff); background: var(--teal-dark); }
+    .action-row { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.8rem; }
+    .button {
+      min-height: 2.75rem;
+      padding: 0.66rem 0.9rem;
+      border: 0.12rem solid var(--ink);
+      border-radius: 0.2rem;
+      color: var(--ink);
+      background: var(--paper);
+      box-shadow: 0.2rem 0.2rem 0 var(--ink);
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .button:hover { transform: translate(-0.08rem, -0.08rem); box-shadow: 0.3rem 0.3rem 0 var(--ink); }
+    .button:active { transform: translate(0.1rem, 0.1rem); box-shadow: 0.1rem 0.1rem 0 var(--ink); }
+    .button.primary { color: var(--buff); background: var(--ink); }
+    .button.teal { color: var(--buff); background: var(--teal-dark); }
+    .button.purple { color: var(--buff); background: var(--purple-dark); }
+    .button.small { min-height: 2.75rem; padding: 0.5rem 0.7rem; font-size: 0.82rem; }
+    .button[aria-pressed="true"] { color: var(--buff); background: var(--ink); box-shadow: inset 0 0 0 0.18rem var(--buff); }
+    .button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .chapter {
+      max-width: var(--measure);
+      margin: 0 auto;
+      padding: clamp(4rem, 8vw, 7.5rem) clamp(1.15rem, 5vw, 4.75rem);
+      border-bottom: 0.12rem solid var(--rule);
+      scroll-margin-top: 1rem;
+    }
+    .chapter-head { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 1rem; align-items: start; margin-bottom: 2rem; }
+    .chapter-no { font-family: var(--mono); font-size: 1.05rem; font-weight: 900; color: var(--purple-dark); border-top: 0.45rem solid var(--purple); padding-top: 0.55rem; }
+    .chapter-summary { max-width: 64rem; font-size: 1.08rem; font-weight: 620; }
+    .section-band {
+      margin: 2.4rem 0 1.1rem;
+      padding: 0.55rem 0.75rem;
+      color: var(--buff);
+      background: var(--ink);
+      border-left: 0.55rem solid var(--teal);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+    .grid-2, .grid-3, .grid-4 { display: grid; gap: 1rem; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card {
+      position: relative;
+      padding: 1.15rem;
+      background: var(--paper-teal);
+      border: 0.12rem solid var(--ink);
+      border-radius: var(--radius);
+      box-shadow: 0.28rem 0.28rem 0 var(--rule);
+    }
+    .card.purple { background: var(--paper-purple); }
+    .card.ink { color: var(--buff); background: var(--ink); }
+    .card.buff { background: var(--buff); }
+    .card h3 { margin: 0.35rem 0 0.65rem; }
+    .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+    .card ul { padding-left: 1.2rem; }
+    .callout {
+      margin: 1.5rem 0;
+      padding: clamp(1.1rem, 3vw, 2rem);
+      color: var(--buff);
+      background: var(--ink);
+      border-left: 0.75rem solid var(--purple);
+    }
+    .callout .lead { max-width: 60rem; margin: 0; font-family: var(--display); font-size: clamp(1.35rem, 2.4vw, 2rem); line-height: 1.2; }
+    .callout.teal { border-left-color: var(--teal); }
+    .source-note { font-size: 0.78rem; color: var(--ink-soft); }
+
+    .control-block { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; margin: 1.2rem 0; }
+    .doc-control { margin: 0; display: grid; grid-template-columns: 10rem 1fr; border: 0.12rem solid var(--ink); background: var(--buff); }
+    .doc-control dt, .doc-control dd { margin: 0; padding: 0.65rem 0.75rem; border-bottom: 0.08rem solid var(--rule); }
+    .doc-control dt { font-family: var(--mono); font-size: 0.7rem; font-weight: 800; text-transform: uppercase; background: var(--paper-ink); }
+    .doc-control dd { font-weight: 650; }
+    .doc-control dt:last-of-type, .doc-control dd:last-of-type { border-bottom: 0; }
+
+    .problem-chain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 1rem 0; border: 0.12rem solid var(--ink); }
+    .problem-node { position: relative; min-height: 10.5rem; padding: 1rem; background: var(--buff); border-right: 0.12rem solid var(--ink); }
+    .problem-node:last-child { border-right: 0; }
+    .problem-node::after { content: ">"; position: absolute; z-index: 2; right: -0.78rem; top: 43%; display: grid; place-items: center; width: 1.45rem; height: 1.45rem; color: var(--buff); background: var(--ink); border-radius: 50%; font-family: var(--mono); font-weight: 900; }
+    .problem-node:last-child::after { display: none; }
+
+    .intent-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; }
+    .task-list { list-style: none; padding: 0; margin: 0; counter-reset: keytask; }
+    .task-list li { counter-increment: keytask; display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.7rem; padding: 0.8rem 0; border-bottom: 0.08rem solid var(--rule); }
+    .task-list li::before { content: counter(keytask, decimal-leading-zero); font-family: var(--mono); color: var(--purple-dark); font-weight: 900; }
+
+    .state-switcher, .thread-switcher, .overlay-switcher { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    .state-detail { margin-top: 1rem; padding: 1.25rem; border: 0.16rem solid var(--ink); background: var(--paper-purple); }
+    .state-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
+    .state-code { display: inline-grid; place-items: center; width: 2.8rem; height: 2.8rem; color: var(--buff); background: var(--ink); border-radius: 50%; font-family: var(--mono); font-weight: 900; }
+    .state-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; margin-top: 1rem; }
+    .state-field { padding-top: 0.6rem; border-top: 0.22rem solid var(--teal); }
+    .state-field p { margin: 0.25rem 0 0; font-size: 0.88rem; }
+
+    .operational-flow { display: grid; grid-template-columns: repeat(6, minmax(7rem, 1fr)); margin: 1.3rem 0; overflow-x: auto; border: 0.12rem solid var(--ink); }
+    .flow-step { min-width: 8.4rem; padding: 1rem 0.8rem; border-right: 0.1rem solid var(--ink); background: var(--buff); }
+    .flow-step:nth-child(2n) { background: var(--paper-teal); }
+    .flow-step:last-child { border-right: 0; }
+    .flow-num { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-bottom: 0.55rem; color: var(--buff); background: var(--purple-dark); border-radius: 50%; font-family: var(--mono); font-weight: 900; }
+    .flow-step b { display: block; font-family: var(--display); font-size: 1.08rem; }
+    .flow-step small { display: block; margin-top: 0.35rem; }
+
+    .domain-handoff { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 1.2rem 0; border: 0.14rem solid var(--ink); }
+    .domain-card { padding: 1rem; border-right: 0.1rem solid var(--ink); }
+    .domain-card:last-child { border-right: 0; }
+    .domain-card .domain-name { font-family: var(--display); font-size: 1.7rem; font-weight: 900; }
+    .domain-card:nth-child(1) { background: var(--paper-teal); }
+    .domain-card:nth-child(2) { background: var(--paper-purple); }
+    .domain-card:nth-child(3) { background: var(--buff); }
+
+    .thread-console { margin-top: 1.2rem; border: 0.16rem solid var(--ink); background: var(--buff); box-shadow: 0.45rem 0.45rem 0 var(--ink); }
+    .thread-controls { display: grid; gap: 1rem; padding: 1rem; color: var(--buff); background: var(--ink); }
+    .thread-control-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem; }
+    .field { display: grid; gap: 0.35rem; }
+    .field label { font-family: var(--mono); font-size: 0.7rem; font-weight: 800; text-transform: uppercase; }
+    .field select, .field input[type="search"] { min-height: 2.75rem; padding: 0.55rem 0.65rem; color: var(--ink); background: var(--buff); border: 0.12rem solid var(--buff); }
+    .check {
+      display: inline-flex;
+      gap: 0.45rem;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0.35rem 0.55rem;
+      border: 0.08rem solid color-mix(in srgb, var(--buff) 42%, var(--ink) 58%);
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 750;
+    }
+    .check input { width: 1.1rem; height: 1.1rem; accent-color: var(--purple); }
+    .step-ribbon { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); overflow-x: auto; border-bottom: 0.12rem solid var(--ink); }
+    .step-button { min-width: 0; min-height: 4.9rem; padding: 0.55rem; color: var(--ink); background: var(--paper-teal); border: 0; border-right: 0.08rem solid var(--ink); cursor: pointer; text-align: left; }
+    .step-button:last-child { border-right: 0; }
+    .step-button[aria-current="step"] { color: var(--buff); background: var(--purple-dark); }
+    .step-button .step-kicker { display: block; opacity: 0.8; }
+    .step-button b { display: block; margin-top: 0.25rem; }
+    .packet { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.65fr); }
+    .packet-main { padding: clamp(1rem, 3vw, 2rem); border-right: 0.12rem solid var(--ink); }
+    .packet-side { padding: 1rem; background: var(--paper-purple); }
+    .packet-title { font-size: clamp(1.65rem, 3.5vw, 2.75rem); margin: 0.35rem 0 0.8rem; }
+    .packet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+    .packet-field { padding: 0.75rem; border-top: 0.23rem solid var(--teal); background: var(--paper); }
+    .packet-field p { margin: 0.25rem 0 0; font-size: 0.88rem; }
+    .authority-overlay { border-top-color: var(--purple); }
+    .artifact-overlay { border-top-style: double; }
+    .ai-overlay { border-top-style: dashed; }
+    .role-status { padding: 0.8rem; border: 0.12rem solid var(--ink); background: var(--buff); }
+    .step-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1rem; }
+    .thread-fallbacks { padding: 1rem; border-top: 0.12rem solid var(--ink); background: var(--paper-ink); }
+
+    .phase-list { display: grid; gap: 0.8rem; }
+    .phase { display: grid; grid-template-columns: 3.5rem minmax(12rem, 0.7fr) minmax(0, 1.3fr); gap: 0.9rem; padding: 1rem; border: 0.11rem solid var(--ink); background: var(--buff); }
+    .phase-num { display: grid; place-items: center; width: 3rem; height: 3rem; color: var(--buff); background: var(--ink); font-family: var(--mono); font-size: 1.1rem; font-weight: 900; border-radius: 50%; }
+
+    .lane-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 0.12rem solid var(--ink); }
+    .lane { min-height: 14rem; padding: 1rem; border-right: 0.1rem solid var(--ink); }
+    .lane:last-child { border-right: 0; }
+    .lane:nth-child(1) { background: var(--paper-teal); }
+    .lane:nth-child(2) { background: var(--paper-purple); }
+    .lane:nth-child(3) { color: var(--buff); background: var(--ink); }
+    .lane-code { font-family: var(--mono); font-size: 2.5rem; font-weight: 900; line-height: 1; }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 0.11rem solid var(--ink); background: var(--buff); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.72rem 0.78rem; border-right: 0.07rem solid var(--rule); border-bottom: 0.07rem solid var(--rule); text-align: left; vertical-align: top; }
+    th { color: var(--buff); background: var(--ink); font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; }
+    tr:last-child td { border-bottom: 0; }
+    th:last-child, td:last-child { border-right: 0; }
+    tbody tr:nth-child(even) { background: var(--paper-teal); }
+    caption { padding: 0.7rem; text-align: left; font-weight: 800; }
+    .proposed { display: inline-block; padding: 0.15rem 0.35rem; color: var(--buff); background: var(--purple-dark); font-family: var(--mono); font-size: 0.64rem; font-weight: 900; }
+
+    .artifact-flow { display: grid; grid-template-columns: repeat(5, minmax(8.5rem, 1fr)); overflow-x: auto; margin: 1.2rem 0; border: 0.12rem solid var(--ink); }
+    .artifact-node { min-width: 9rem; padding: 1rem; border-right: 0.1rem solid var(--ink); background: var(--paper-teal); }
+    .artifact-node:last-child { border-right: 0; }
+    .artifact-node b { font-family: var(--display); font-size: 1.15rem; }
+
+    .risk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+    .risk { padding: 1rem; border: 0.11rem solid var(--ink); background: var(--paper-purple); }
+    .risk-meta { margin-top: 0.65rem; padding-top: 0.6rem; border-top: 0.08rem solid var(--rule); font-size: 0.78rem; }
+
+    details { border: 0.11rem solid var(--ink); background: var(--buff); }
+    details + details { margin-top: 0.6rem; }
+    summary { min-height: 2.75rem; padding: 0.72rem 0.9rem; cursor: pointer; font-weight: 850; background: var(--paper-teal); }
+    details > div { padding: 1rem; border-top: 0.08rem solid var(--ink); }
+    .annex-tools { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.7rem; margin: 1rem 0; }
+    .catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+    .catalog-item { padding: 0.85rem; border: 0.09rem solid var(--ink); background: var(--paper); }
+    .catalog-item p { margin: 0.35rem 0 0; font-size: 0.86rem; }
+    .catalog-id { font-family: var(--mono); font-size: 0.66rem; font-weight: 800; color: var(--purple-dark); }
+    .matrix-table .lens-head { min-width: 9.5rem; }
+    .matrix-cell { min-width: 14rem; }
+    .matrix-cell b { display: block; margin: 0.25rem 0; }
+    .matrix-cell small { display: block; margin-top: 0.35rem; }
+    .source-register { columns: 2 22rem; column-gap: 1rem; }
+    .source-register article { break-inside: avoid; margin-bottom: 0.7rem; padding: 0.8rem; border-left: 0.28rem solid var(--teal); background: var(--paper-teal); }
+
+    .end-state-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 0.14rem solid var(--ink); }
+    .end-condition { min-height: 11rem; padding: 1rem; border-right: 0.08rem solid var(--ink); border-bottom: 0.08rem solid var(--ink); background: var(--buff); }
+    .end-condition:nth-child(3n) { border-right: 0; }
+    .end-condition:nth-last-child(-n + 3) { border-bottom: 0; }
+    .end-condition .mark { font-family: var(--mono); font-size: 1.5rem; font-weight: 900; color: var(--teal-dark); }
+
+    .toast {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 90;
+      max-width: min(27rem, calc(100vw - 2rem));
+      padding: 0.8rem 1rem;
+      color: var(--buff);
+      background: var(--ink);
+      border-left: 0.45rem solid var(--teal);
+      box-shadow: 0.3rem 0.3rem 0 var(--purple);
+      font-weight: 750;
+    }
+    .print-only { display: none; }
+    .mono { font-family: var(--mono); }
+
+    @media (max-width: 1080px) {
+      :root { --rail-width: 15.5rem; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .state-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .packet { grid-template-columns: 1fr; }
+      .packet-main { border-right: 0; border-bottom: 0.12rem solid var(--ink); }
+    }
+    @media (max-width: 860px) {
+      .app-shell { display: block; }
+      .rail { position: sticky; z-index: 50; height: auto; max-height: none; border-right: 0; border-bottom: 0.3rem solid var(--teal); }
+      .rail-brand { display: flex; gap: 0.7rem; align-items: baseline; padding: 0.75rem 0.85rem 0.55rem; }
+      .rail-title { font-size: 1.05rem; }
+      .rail-meta, .rail-footer { display: none; }
+      .mode-strip { position: absolute; right: 0.5rem; top: 0.35rem; width: 15rem; border: 0; }
+      .rail-nav { display: flex; overflow-x: auto; padding: 0; }
+      .rail-nav a { flex: 0 0 auto; display: block; padding: 0.6rem 0.75rem; border-left: 0; border-bottom: 0.24rem solid transparent; }
+      .rail-nav a span:first-child { margin-right: 0.35rem; }
+      .rail-nav a:hover, .rail-nav a[aria-current="location"] { border-left: 0; border-bottom-color: var(--buff); }
+      .masthead { min-height: 79vh; }
+      .chapter { scroll-margin-top: 7.5rem; }
+      .step-ribbon { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(7.5rem, 1fr); }
+      .chapter-head { grid-template-columns: 1fr; gap: 0.35rem; }
+      .chapter-no { width: 4rem; }
+      .control-block, .intent-grid, .thread-control-grid { grid-template-columns: 1fr; }
+      .problem-chain { grid-template-columns: 1fr 1fr; }
+      .problem-node:nth-child(2) { border-right: 0; }
+      .problem-node:nth-child(-n + 2) { border-bottom: 0.12rem solid var(--ink); }
+      .problem-node:nth-child(2)::after { display: none; }
+      .domain-handoff, .lane-grid { grid-template-columns: 1fr; }
+      .domain-card, .lane { border-right: 0; border-bottom: 0.1rem solid var(--ink); }
+      .domain-card:last-child, .lane:last-child { border-bottom: 0; }
+      .end-state-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .end-condition:nth-child(3n) { border-right: 0.08rem solid var(--ink); }
+      .end-condition:nth-child(2n) { border-right: 0; }
+      .end-condition:nth-last-child(-n + 3) { border-bottom: 0.08rem solid var(--ink); }
+      .end-condition:nth-last-child(-n + 2) { border-bottom: 0; }
+    }
+    @media (max-width: 620px) {
+      .rail-brand { display: block; padding-right: 0.6rem; }
+      .mode-strip { position: static; width: auto; }
+      .grid-2, .grid-3, .grid-4, .risk-grid, .catalog-grid, .state-fields, .packet-grid { grid-template-columns: 1fr; }
+      .problem-chain { grid-template-columns: 1fr; }
+      .problem-node { min-height: auto; border-right: 0; border-bottom: 0.1rem solid var(--ink); }
+      .problem-node::after { display: none; }
+      .doc-control { grid-template-columns: 1fr; }
+      .doc-control dt { border-bottom: 0; padding-bottom: 0.2rem; }
+      .doc-control dd { padding-top: 0.15rem; }
+      .phase { grid-template-columns: 3rem 1fr; }
+      .phase > div:last-child { grid-column: 1 / -1; }
+      .annex-tools { grid-template-columns: 1fr; }
+      .end-state-board { grid-template-columns: 1fr; }
+      .end-condition, .end-condition:nth-child(2n), .end-condition:nth-child(3n) { border-right: 0; border-bottom: 0.08rem solid var(--ink); }
+      .end-condition:last-child { border-bottom: 0; }
+      h1 { font-size: clamp(2.4rem, 18vw, 4.25rem); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+      .button:hover { transform: none; }
+    }
+
+    @media (forced-colors: active) {
+      * { forced-color-adjust: auto; }
+      .card, .state-detail, .thread-console, .risk, details, .lane, .domain-card { border: 0.13rem solid CanvasText; }
+      .tag, .button { border: 0.13rem solid ButtonText; }
+    }
+
+    @page { size: letter; margin: 0.58in 0.55in 0.65in; }
+    @media print {
+      :root { --paper: var(--buff); --paper-teal: var(--buff); --paper-purple: var(--buff); --paper-ink: var(--buff); }
+      html { scroll-behavior: auto; }
+      body { background: var(--buff); font-size: 9.2pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .app-shell { display: block; }
+      .rail, .screen-only, .toast, .thread-controls, .step-actions, .annex-tools, .thread-console { display: none !important; }
+      .masthead { min-height: 9.3in; padding: 0.45in; break-after: page; }
+      .masthead::after { bottom: -28%; }
+      .chapter { max-width: none; margin: 0; padding: 0.18in 0; border-bottom: 0; break-before: page; scroll-margin: 0; }
+      .chapter:first-of-type { break-before: auto; }
+      .chapter-head { grid-template-columns: 0.55in 1fr; margin-bottom: 0.16in; }
+      h1 { font-size: 43pt; }
+      h2 { font-size: 24pt; }
+      h3 { font-size: 13pt; }
+      .card, .risk, .phase, .state-detail, .thread-console, details, .callout { box-shadow: none; break-inside: avoid; }
+      .grid-2, .grid-3, .grid-4, .risk-grid { gap: 0.1in; }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .state-fields { grid-template-columns: repeat(3, 1fr); }
+      .problem-chain { grid-template-columns: repeat(4, 1fr); }
+      .domain-handoff, .lane-grid { grid-template-columns: repeat(3, 1fr); }
+      .packet { grid-template-columns: 1.35fr 0.65fr; }
+      .packet-main { border-right: 0.12rem solid var(--ink); border-bottom: 0; }
+      .print-only { display: block !important; }
+      .print-page-footer { position: fixed; left: 0; right: 0; bottom: -0.46in; display: flex !important; justify-content: space-between; padding-top: 0.06in; border-top: 0.07rem solid var(--ink); font-family: var(--mono); font-size: 6.5pt; }
+      .screen-thread { display: none !important; }
+      #threadPrintPacket { display: none !important; }
+      #threadsPrintAll { display: block !important; }
+      #catalogGrid, #catalogCount { display: none !important; }
+      #catalogPrintAll { display: block !important; }
+      .table-wrap { overflow: visible; }
+      table { font-size: 7.7pt; }
+      thead { display: table-header-group; }
+      tr, img { break-inside: avoid; }
+      details > div { display: block !important; }
+      details summary { list-style: none; }
+      details summary::after { content: ""; }
+      .catalog-grid { grid-template-columns: repeat(2, 1fr); }
+      .source-register { columns: 2; }
+      body.print-brief .chapter { display: none !important; }
+      body.print-brief #command-brief,
+      body.print-brief #mission-intent,
+      body.print-brief #end-state { display: block !important; }
+      body.print-brief .masthead { display: none !important; }
+      body.print-brief #command-brief { break-before: auto; }
+      body.print-thread .chapter { display: none !important; }
+      body.print-thread #operational-threads { display: block !important; break-before: auto; }
+      body.print-thread #threadPrintPacket { display: block !important; }
+      body.print-thread #threadsPrintAll,
+      body.print-thread .masthead { display: none !important; }
+      body.print-thread .chapter-head + .chapter-summary { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#command-brief">Skip to CONOPS</a>
+  <div class="app-shell">
+    <aside class="rail" aria-label="CONOPS outline">
+      <div class="rail-brand">
+        <div class="eyebrow">Deep Sigma</div>
+        <div class="rail-title">COHERENCE OPS</div>
+        <div class="rail-meta">CONOPS EDGE · v1.0 · Working Draft</div>
+      </div>
+      <div class="mode-strip" aria-label="Primary modes">
+        <a href="#command-brief">Read</a>
+        <a href="#operational-threads">Run</a>
+        <a href="#annexes">Reference</a>
+      </div>
+      <nav class="rail-nav" id="outlineNav">
+        <a href="#command-brief"><span>00</span><span>Command Brief</span></a>
+        <a href="#situation"><span>01</span><span>Situation</span></a>
+        <a href="#mission-intent"><span>02</span><span>Mission &amp; Intent</span></a>
+        <a href="#employment"><span>03</span><span>Concept of Employment</span></a>
+        <a href="#operational-threads"><span>04</span><span>Operational Threads</span></a>
+        <a href="#execution"><span>05</span><span>Execution &amp; Coordination</span></a>
+        <a href="#command-governance"><span>06</span><span>Command &amp; Governance</span></a>
+        <a href="#sustainment"><span>07</span><span>Sustainment &amp; Integration</span></a>
+        <a href="#assessment"><span>08</span><span>Assessment</span></a>
+        <a href="#risks"><span>09</span><span>Risks &amp; Assumptions</span></a>
+        <a href="#end-state"><span>10</span><span>End State</span></a>
+        <a href="#annexes"><span>A</span><span>Reference Annexes</span></a>
+      </nav>
+      <div class="rail-footer">
+        <p>Purpose: describe employment.</p>
+        <p>Architecture supports the concept.</p>
+        <p>AI accelerates; authority remains human.</p>
+      </div>
+    </aside>
+
+    <div class="content">
+      <header class="masthead" id="top">
+        <div class="masthead-inner">
+          <div class="title-rule"><span class="eyebrow">Concept of Operations</span></div>
+          <h1>COHERENCE<br><span class="title-accent">OPERATIONS</span><br>CONOPS</h1>
+          <p class="deck">How an organization detects coherence loss, governs correction, verifies restored alignment, and retains the reason for change.</p>
+          <div class="status-line">
+            <span class="tag status">Working Draft</span>
+            <span class="tag">Version 1.0</span>
+            <span class="tag">11 August 2026</span>
+            <span class="tag offline">Single-file / Offline</span>
+          </div>
+          <div class="action-row screen-only" aria-label="Document actions">
+            <button class="button primary" type="button" id="copyMission">Copy Mission</button>
+            <button class="button teal" type="button" data-print="brief">Print Command Brief</button>
+            <button class="button" type="button" data-print="full">Print Full CONOPS</button>
+            <button class="button purple" type="button" id="exportConops">Export CONOPS Package</button>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content">
+        <section class="chapter" id="command-brief" aria-labelledby="command-brief-title">
+          <div class="chapter-head">
+            <div class="chapter-no">00</div>
+            <div><div class="eyebrow">Command Brief</div><h2 id="command-brief-title">The operating contract</h2></div>
+          </div>
+          <p class="chapter-summary">Coherence Ops is employed when evidence, authoritative meaning, or decision conditions change materially. It carries that change from detection through authorized correction, independent verification, and institutional memory.</p>
+
+          <div class="callout teal">
+            <div class="eyebrow">BLUF</div>
+            <p class="lead">Coherence Ops enables an organization to continuously reconcile what current evidence supports, what the institution authoritatively means, and what it decides—then convert material change into governed, verified action through CERPA.</p>
+          </div>
+
+          <div class="control-block">
+            <dl class="doc-control">
+              <dt>Document</dt><dd>Deep Sigma Coherence Operations CONOPS EDGE</dd>
+              <dt>Status</dt><dd>Working draft; not yet approved for operational employment</dd>
+              <dt>Purpose</dt><dd>Describe how the capability is employed, commanded, sustained, and assessed</dd>
+              <dt>Scope</dt><dd>Organization-neutral pilot through federated operating capability</dd>
+              <dt>Owner</dt><dd>Deep Sigma · Coherence Ops</dd>
+              <dt>Authority</dt><dd>Designated by the adopting organization before Phase 1</dd>
+            </dl>
+            <article class="card ink">
+              <div class="label">Operational promise</div>
+              <h3>Every material change gets a complete journey.</h3>
+              <p>Trigger → affected-object map → evidence and authority review → bounded patch → controlled application → verification → remembered outcome.</p>
+              <p><b>Closure invariant:</b> “Patch issued” is not mission complete. The cycle closes only when every approved target is verified and residual risk is recorded.</p>
+            </article>
+          </div>
+
+          <div class="grid-4">
+            <article class="card"><div class="label">Operational problem</div><h3>Meaning moves faster than governance.</h3><p>Evidence changes, policy diverges, assumptions expire, and decisions outlive their rationale.</p></article>
+            <article class="card purple"><div class="label">Mission</div><h3>Detect, judge, correct, verify.</h3><p>Move material change through a visible, authorized, and evidence-backed cycle.</p></article>
+            <article class="card"><div class="label">Main effort</div><h3>Complete CERPA cycles.</h3><p>Restore coherence across every affected object without allowing automation to inherit authority.</p></article>
+            <article class="card purple"><div class="label">End state</div><h3>Observably self-correcting.</h3><p>Why is retrievable, drift is visible, corrections propagate, and learning survives turnover.</p></article>
+          </div>
+        </section>
+
+        <section class="chapter" id="situation" aria-labelledby="situation-title">
+          <div class="chapter-head">
+            <div class="chapter-no">01</div>
+            <div><div class="eyebrow">Situation</div><h2 id="situation-title">AI removed the time buffer</h2></div>
+          </div>
+          <p class="chapter-summary">Organizations already have systems of record for money, people, tasks, and data. They do not have a durable system of record for judgment: what was known, assumed, authorized, expected, observed, and changed.</p>
+
+          <div class="section-band">1.1 Current operating condition</div>
+          <div class="problem-chain" role="list" aria-label="Coherence failure chain">
+            <article class="problem-node" role="listitem"><div class="label">01 / Velocity</div><h3>Decision tempo rises</h3><p>Humans and AI produce more claims, artifacts, and decisions in less time.</p></article>
+            <article class="problem-node" role="listitem"><div class="label">02 / Fragmentation</div><h3>Context separates</h3><p>Evidence, authority, policy, rationale, outcomes, and ownership live in different systems.</p></article>
+            <article class="problem-node" role="listitem"><div class="label">03 / Drift</div><h3>Conditions silently change</h3><p>Assumptions expire, meaning diverges, and expected outcomes decouple from reality.</p></article>
+            <article class="problem-node" role="listitem"><div class="label">04 / Exposure</div><h3>Damage appears downstream</h3><p>The organization discovers incoherence after rework, delay, contradictory action, or mission effect.</p></article>
+          </div>
+
+          <div class="section-band">1.2 Operational problem statement</div>
+          <div class="callout">
+            <p class="lead">The organization cannot reliably detect when its beliefs, authoritative account, and decisions diverge; determine the operational significance of that divergence; or prove that corrective action reached every affected target.</p>
+          </div>
+
+          <div class="grid-3">
+            <article class="card"><div class="label">Threat / Internal</div><h3>Coherence debt</h3><p>Expired assumptions, hidden contradictions, orphaned decisions, stale artifacts, and lost rationale compound faster than they are reconciled.</p></article>
+            <article class="card purple"><div class="label">Threat / AI-enabled</div><h3>Authority and confidence creep</h3><p>Automation can make unsupported inferences appear authoritative or apply change beyond the approved boundary.</p></article>
+            <article class="card"><div class="label">Threat / Adversarial</div><h3>False-claim injection</h3><p>Coordinated narratives can exploit fragmented evidence, ambiguous authority, and slow correction pathways.</p></article>
+          </div>
+
+          <div class="section-band">1.3 Assumptions, constraints, and dependencies</div>
+          <div class="grid-3">
+            <article class="card buff"><div class="label">Assumptions</div><ul><li>Competent authorities remain identifiable.</li><li>Source systems can expose stable identifiers or controlled exports.</li><li>Owners will capture rationale for in-scope decisions.</li><li>Pilot metrics and thresholds are pre-registered.</li></ul></article>
+            <article class="card buff"><div class="label">Constraints</div><ul><li>AI does not establish organizational truth or authority.</li><li>Security, privacy, records, legal, and release rules remain controlling.</li><li>People are not scored, surveilled, or punished by coherence measures.</li><li>Red-lane application is never autonomous.</li></ul></article>
+            <article class="card buff"><div class="label">Dependencies</div><ul><li>Named sponsor and approval authority.</li><li>Decision-rights and separation matrix.</li><li>Data handling and access rules.</li><li>System and artifact owners able to verify application.</li></ul></article>
+          </div>
+        </section>
+
+        <section class="chapter" id="mission-intent" aria-labelledby="mission-title">
+          <div class="chapter-head">
+            <div class="chapter-no">02</div>
+            <div><div class="eyebrow">Mission &amp; Intent</div><h2 id="mission-title">What Coherence Ops must accomplish</h2></div>
+          </div>
+          <div class="callout teal">
+            <div class="eyebrow">Mission</div>
+            <p class="lead" id="missionText">Coherence Ops continuously detects material changes in organizational truth, authoritative meaning, and decision conditions; determines their operational significance; governs corrective action through CERPA; verifies complete actualization; and retains the resulting learning.</p>
+          </div>
+
+          <div class="intent-grid">
+            <div>
+              <div class="section-band">2.1 Executive intent</div>
+              <article class="card ink">
+                <div class="label">Purpose</div>
+                <h3>Preserve decision quality and institutional learning at AI speed.</h3>
+                <p>Make coherence loss visible early enough to act, and make the reason for action retrievable long after the original decision makers depart.</p>
+              </article>
+              <div class="section-band">2.2 Key tasks</div>
+              <ol class="task-list">
+                <li>Bind material claims to evidence, source, confidence, owner, and refresh condition.</li>
+                <li>Maintain one authoritative organizational account with explicit precedence and scope.</li>
+                <li>Capture material decisions with rationale, assumptions, authority, expected outcome, and kill conditions.</li>
+                <li>Detect expiry, contradiction, drift, outcome gaps, and affected-object changes.</li>
+                <li>Route material events to the correct authority and prevent self-approval beyond delegation.</li>
+                <li>Apply bounded corrections to every approved target and independently verify closure.</li>
+                <li>Retain decision, outcome, patch, and verification lineage in shared memory.</li>
+              </ol>
+            </div>
+            <div>
+              <div class="section-band">2.3 Scope</div>
+              <article class="card"><h3>In scope</h3><p>Decision-relevant claims, assumptions, policies, doctrine, official commitments, decisions, rationale, outcomes, governed artifacts, events, patches, and verification evidence inside an authorized mission thread.</p></article>
+              <article class="card purple" style="margin-top:1rem"><h3>Explicitly excluded</h3><p>Replacing command or statutory authority; autonomous red-lane change; classification or release decisions by AI; covert workforce monitoring; personal performance scoring; and an unvalidated composite score acting as a stop-work authority.</p></article>
+              <div class="section-band">2.4 Acceptable risk</div>
+              <article class="card buff"><p>Temporary incompleteness may be accepted by the competent authority when visible, time-bounded, owned, and paired with a collection, review, or containment plan. Unattributed authority, untraceable evidence, unverified red-lane application, and coercive use are not accepted.</p></article>
+            </div>
+          </div>
+        </section>
+
+        <section class="chapter" id="employment" aria-labelledby="employment-title">
+          <div class="chapter-head">
+            <div class="chapter-no">03</div>
+            <div><div class="eyebrow">Concept of Employment</div><h2 id="employment-title">One loop, three operating states</h2></div>
+          </div>
+          <p class="chapter-summary">Coherence Ops runs continuously in Normal operations, concentrates effort when material change creates cross-boundary risk, and shifts to controlled incident response when mission, law, security, public trust, or irreversibility is at stake.</p>
+
+          <div class="section-band">3.1 Select operating state</div>
+          <div class="state-switcher screen-only" id="employmentStates" aria-label="Operating states"></div>
+          <div class="state-detail screen-only" id="employmentStateDetail" aria-live="polite"></div>
+          <div class="print-only" id="statesPrint"></div>
+
+          <div class="section-band">3.2 Main operational sequence</div>
+          <div class="operational-flow" role="list" aria-label="Coherence Ops operational sequence">
+            <article class="flow-step" role="listitem"><span class="flow-num">1</span><b>Detect</b><small>A material event enters the governed queue.</small></article>
+            <article class="flow-step" role="listitem"><span class="flow-num">2</span><b>Scope</b><small>Objects, owners, authority, dependencies, and blast radius are mapped.</small></article>
+            <article class="flow-step" role="listitem"><span class="flow-num">3</span><b>Adjudicate</b><small>Evidence, meaning, alternatives, authority, and risk are reviewed.</small></article>
+            <article class="flow-step" role="listitem"><span class="flow-num">4</span><b>Patch</b><small>A bounded correction package, rollback, and verification plan are approved.</small></article>
+            <article class="flow-step" role="listitem"><span class="flow-num">5</span><b>Apply</b><small>Authorized owners actualize change only to approved targets.</small></article>
+            <article class="flow-step" role="listitem"><span class="flow-num">6</span><b>Verify</b><small>Every target, outcome condition, residual risk, and learning record is checked.</small></article>
+          </div>
+
+          <div class="section-band">3.3 Domain handoffs</div>
+          <div class="domain-handoff" id="domainHandoff"></div>
+
+          <div class="section-band">3.4 CERPA and Trinity placement</div>
+          <div class="grid-2">
+            <article class="card"><div class="label">CERPA / Change protocol</div><h3>Claim → Event → Review → Patch → Apply</h3><p>CERPA governs the movement of change across all three domains. It is not a fourth domain. Human authority is decisive at Review and Apply.</p></article>
+            <article class="card purple"><div class="label">Trinity / Execution engines</div><h3>PATHFINDER → RESONATOR → COMPOSER</h3><p>Navigate affected meaning, test contradiction and drift, then actualize only the approved correction through bounded interfaces.</p></article>
+          </div>
+          <p class="source-note">The formal v2.0/v2.1 ontologies define the domains, functions, events, lenses, and 18 cells. CERPA and Trinity are the proposed operational layer added by this CONOPS and require formal semantic binding before production.</p>
+        </section>
+
+        <section class="chapter" id="operational-threads" aria-labelledby="threads-title">
+          <div class="chapter-head">
+            <div class="chapter-no">04</div>
+            <div><div class="eyebrow">Run Operational Thread</div><h2 id="threads-title">See who acts until closure</h2></div>
+          </div>
+          <p class="chapter-summary">Choose a trigger, operating state, and role. The thread exposes the current action, lead and supporting actors, authority, timing rule, required evidence, decision gate, AI boundary, and exit condition.</p>
+
+          <div class="thread-console">
+            <div class="thread-controls screen-only">
+              <div>
+                <div class="field-label">Trigger / Thread</div>
+                <div class="thread-switcher" id="threadSwitcher"></div>
+              </div>
+              <div class="thread-control-grid">
+                <div>
+                  <div class="field-label">Operating state</div>
+                  <div class="state-switcher" id="threadStates"></div>
+                </div>
+                <div class="field">
+                  <label for="roleSelect">My role</label>
+                  <select id="roleSelect"></select>
+                </div>
+              </div>
+              <div>
+                <div class="field-label">Overlays</div>
+                <div class="overlay-switcher">
+                  <label class="check"><input type="checkbox" id="showAuthority" checked> Authority</label>
+                  <label class="check"><input type="checkbox" id="showArtifacts" checked> Artifacts</label>
+                  <label class="check"><input type="checkbox" id="showAi" checked> AI boundary</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="step-ribbon screen-thread" id="stepRibbon" role="group" aria-label="Operational thread steps"></div>
+            <div class="packet screen-thread">
+              <div class="packet-main" id="threadPacket" tabindex="-1" aria-live="polite"></div>
+              <aside class="packet-side" id="rolePanel" aria-label="Selected role status"></aside>
+            </div>
+            <div class="thread-fallbacks screen-thread" id="threadFallback"></div>
+          </div>
+          <div class="print-only" id="threadPrintPacket"></div>
+          <div class="print-only" id="threadsPrintAll"></div>
+
+          <noscript>
+            <div class="callout"><p class="lead">JavaScript is disabled. Core CONOPS narrative remains available. Operational threads: expired assumption, policy contradiction, and outcome drift—each proceeds through detection, scope, review, patch, controlled application, verification, and memory.</p></div>
+          </noscript>
+        </section>
+
+        <section class="chapter" id="execution" aria-labelledby="execution-title">
+          <div class="chapter-head">
+            <div class="chapter-no">05</div>
+            <div><div class="eyebrow">Execution &amp; Coordination</div><h2 id="execution-title">Build capability through evidence gates</h2></div>
+          </div>
+          <p class="chapter-summary">The organization advances only when each phase produces its required operational evidence. Calendar time never substitutes for an exit gate.</p>
+
+          <div class="section-band">5.1 Phases and exit gates</div>
+          <div class="phase-list" id="phaseList"></div>
+
+          <div class="section-band">5.2 Coordinating instructions</div>
+          <div class="grid-3">
+            <article class="card"><div class="label">Cadence</div><h3>Scheduled + event-driven</h3><p>Daily queue triage, weekly assumption and decision review, periodic corpus tests, and immediate routing for chartered material events.</p></article>
+            <article class="card purple"><div class="label">Reporting</div><h3>Report by state and lane</h3><p>Normal activity enters routine health reporting. Elevated cases receive a named owner and case brief. Incident cases follow the competent authority’s command and reporting channel.</p></article>
+            <article class="card"><div class="label">Change control</div><h3>No silent promotion</h3><p>Every authoritative change carries a version, authority basis, target manifest, rollback method, verification evidence, and residual-risk disposition.</p></article>
+          </div>
+
+          <div class="section-band">5.3 Tasks by operational role</div>
+          <div class="table-wrap"><table><caption>Role tasks and prohibited shortcuts</caption><thead><tr><th>Role</th><th>Primary task</th><th>Cannot do alone</th></tr></thead><tbody id="roleTasksBody"></tbody></table></div>
+        </section>
+
+        <section class="chapter" id="command-governance" aria-labelledby="governance-title">
+          <div class="chapter-head">
+            <div class="chapter-no">06</div>
+            <div><div class="eyebrow">Command &amp; Governance</div><h2 id="governance-title">AI accelerates judgment; it never inherits authority</h2></div>
+          </div>
+          <p class="chapter-summary">Command relationships and statutory authorities remain intact. Coherence Ops makes decision rights, evidence, separation, and execution visible; it does not create authority.</p>
+
+          <div class="section-band">6.1 Decision and application lanes</div>
+          <div class="lane-grid">
+            <article class="lane"><div class="lane-code">G</div><h3>Green / Pre-authorized</h3><p>Local, reversible, low blast radius, explicitly bounded. Automation may apply only when pre-authorized, fully logged, observable, and rollback-ready.</p><p><b>Authority:</b> delegated owner inside charter.</p></article>
+            <article class="lane"><div class="lane-code">A</div><h3>Amber / Material review</h3><p>Cross-team, policy-relevant, materially consequential, or uncertain. Domain steward and affected owner review are required.</p><p><b>Authority:</b> designated approval authority.</p></article>
+            <article class="lane"><div class="lane-code">R</div><h3>Red / Named authority</h3><p>Mission-critical, statutory, classified, public, irreversible, adversarial, or cross-authority. Independent review and verification are mandatory.</p><p><b>Authority:</b> competent named authority; no autonomous Apply.</p></article>
+          </div>
+
+          <div class="section-band">6.2 Separation of duties</div>
+          <div class="grid-4">
+            <article class="card"><div class="label">Propose</div><h3>Case owner / author</h3><p>Frames the issue and correction; does not self-approve beyond delegation.</p></article>
+            <article class="card purple"><div class="label">Approve</div><h3>Designated authority</h3><p>Selects disposition and accepts residual risk inside a valid authority basis.</p></article>
+            <article class="card"><div class="label">Apply</div><h3>Target owner</h3><p>Executes only the approved version and supplies execution evidence.</p></article>
+            <article class="card purple"><div class="label">Verify</div><h3>Independent assessor</h3><p>Confirms target completeness, intended effect, rollback posture, and closure evidence.</p></article>
+          </div>
+
+          <div class="section-band">6.3 Human–AI operating boundary</div>
+          <div class="table-wrap"><table><caption>Allowed assistance, retained human authority, and prohibited AI action</caption><thead><tr><th>AI may assist</th><th>Human authority retains</th><th>AI must never</th></tr></thead><tbody id="aiBoundaryBody"></tbody></table></div>
+
+          <div class="section-band">6.4 Non-coercion doctrine</div>
+          <div class="callout"><p class="lead">Measure the work, not the worker. Coherence Ops evaluates provenance, completeness, contradiction, decision coverage, propagation, verification, retrieval, burden, and system behavior—not personal worth, loyalty, or performance.</p></div>
+        </section>
+
+        <section class="chapter" id="sustainment" aria-labelledby="sustainment-title">
+          <div class="chapter-head">
+            <div class="chapter-no">07</div>
+            <div><div class="eyebrow">Sustainment &amp; Integration</div><h2 id="sustainment-title">Connect systems without replacing them</h2></div>
+          </div>
+          <p class="chapter-summary">Coherence Ops remains a semantic and governance layer across existing systems of record. It stores governed judgment and lineage while source systems retain authoritative custody of their native records.</p>
+
+          <div class="section-band">7.1 Information and artifact flow</div>
+          <div class="artifact-flow" role="list" aria-label="Information and artifact flow">
+            <article class="artifact-node" role="listitem"><div class="label">Sources</div><b>Records &amp; evidence</b><p>Controlled documents, databases, sensors, messages, policies, and outcomes.</p></article>
+            <article class="artifact-node" role="listitem"><div class="label">Governed objects</div><b>Claims &amp; meaning</b><p>Evidence, assumptions, canon, authority, decisions, events, and owners.</p></article>
+            <article class="artifact-node" role="listitem"><div class="label">Decision memory</div><b>DLR / RS / DS / MG</b><p>Rationale, learning, drift instances, and cross-domain lineage.</p></article>
+            <article class="artifact-node" role="listitem"><div class="label">Change control</div><b>CERPA package</b><p>Disposition, target manifest, patch, rollback, and verification plan.</p></article>
+            <article class="artifact-node" role="listitem"><div class="label">Targets</div><b>Authorized systems</b><p>Updated by owners; actualization evidence returns to shared memory.</p></article>
+          </div>
+
+          <div class="section-band">7.2 Technical employment principles</div>
+          <div class="grid-3">
+            <article class="card"><div class="label">Identity</div><h3>Stable objects before automation</h3><p>Claims, clauses, decisions, assumptions, artifacts, events, authorities, and outcomes require durable identifiers and versioned relationships.</p></article>
+            <article class="card purple"><div class="label">Seams</div><h3>Open, bounded interfaces</h3><p>Use portable event contracts and RDF/JSON-LD or equivalent exports. No engine receives an unrestricted path to authoritative targets.</p></article>
+            <article class="card"><div class="label">Boundaries</div><h3>Enclave-aware by design</h3><p>Access labels, release review, data minimization, prohibited joins, and separate graphs prevent unauthorized inference across boundaries.</p></article>
+          </div>
+
+          <div class="section-band">7.3 Degraded and manual operations</div>
+          <article class="card ink"><h3>The loop survives tool loss.</h3><p>When automated retrieval, graph services, models, or target interfaces are unavailable, operators continue with a controlled CERPA ledger, manual affected-object manifest, designated approval signature, versioned patch package, execution receipts, and independent verification checklist. Backfill to the Memory Graph occurs only after integrity review.</p></article>
+        </section>
+
+        <section class="chapter" id="assessment" aria-labelledby="assessment-title">
+          <div class="chapter-head">
+            <div class="chapter-no">08</div>
+            <div><div class="eyebrow">Assessment</div><h2 id="assessment-title">Baseline first. Floors second. Scale last.</h2></div>
+          </div>
+          <p class="chapter-summary">The pilot proves operational effect, not merely that forms can be completed or graph nodes created. Every quantitative floor remains proposed until the adopting organization pre-registers definitions, samples, thresholds, and decision consequences.</p>
+
+          <div class="grid-3">
+            <article class="card"><div class="label">MOE</div><h3>Does coherence improve?</h3><p>WHY retrieval, expired-assumption exposure, CERPA closure, propagation completeness, restoration time, escape rate, outcome learning, and mission effect.</p></article>
+            <article class="card purple"><div class="label">MOP</div><h3>Is the system operating?</h3><p>DLR and provenance coverage, event triage, target verification, role participation, and required artifact completeness.</p></article>
+            <article class="card"><div class="label">Guardrail</div><h3>Did control remain intact?</h3><p>Authority traceability, unauthorized actualization, non-coercion violations, release errors, and red-lane automation attempts.</p></article>
+          </div>
+
+          <div class="section-band">8.1 Proposed pilot measures</div>
+          <div class="table-wrap"><table><caption>Working measurement contract; proposed floors require Phase 0 approval</caption><thead><tr><th>Measure</th><th>Definition</th><th>Proposed floor</th><th>Class</th></tr></thead><tbody id="metricsBody"></tbody></table></div>
+
+          <div class="section-band">8.2 Pilot acceptance decision</div>
+          <div class="grid-3">
+            <article class="card"><div class="label">Go</div><h3>Scale within boundary</h3><p>Pre-registered floors met, guardrails intact, mission effect favorable or non-degrading, burden acceptable, and no unaccepted critical residual risk.</p></article>
+            <article class="card purple"><div class="label">Hold</div><h3>Correct before expansion</h3><p>Mechanics work but one or more operational floors, dependencies, user-burden limits, or authority controls require remediation.</p></article>
+            <article class="card"><div class="label">Stop</div><h3>Do not operationalize</h3><p>Unauthorized actualization, coercive use, uncontained information spill, repeated red-event misses, or material mission degradation.</p></article>
+          </div>
+          <p class="source-note">The Coherence Index from the v2.0 specification remains an experimental, advisory hypothesis. It does not authorize stop-work, personnel action, or scale decisions until independently validated.</p>
+        </section>
+
+        <section class="chapter" id="risks" aria-labelledby="risks-title">
+          <div class="chapter-head">
+            <div class="chapter-no">09</div>
+            <div><div class="eyebrow">Risks &amp; Assumptions</div><h2 id="risks-title">Design for the failure modes</h2></div>
+          </div>
+          <p class="chapter-summary">The highest risks come from confusing visibility with authority, signals with truth, a patch with closure, and a measurement system with a people-control system.</p>
+
+          <div class="risk-grid" id="riskGrid"></div>
+
+          <div class="section-band">9.1 Assumption management</div>
+          <div class="grid-3">
+            <article class="card"><div class="label">Own</div><h3>Every material assumption has an owner.</h3><p>No high-risk decision rests on an orphaned assumption.</p></article>
+            <article class="card purple"><div class="label">Expire</div><h3>Validity is a condition, not a belief.</h3><p>Review dates and evidence triggers force refresh, waiver, containment, or correction.</p></article>
+            <article class="card"><div class="label">Expose</div><h3>Dependencies remain visible.</h3><p>Affected decisions, artifacts, authorities, and mission threads are retrievable before the assumption is used.</p></article>
+          </div>
+        </section>
+
+        <section class="chapter" id="end-state" aria-labelledby="end-state-title">
+          <div class="chapter-head">
+            <div class="chapter-no">10</div>
+            <div><div class="eyebrow">End State</div><h2 id="end-state-title">The organization is observably self-correcting</h2></div>
+          </div>
+          <p class="chapter-summary">Coherence becomes infrastructure when the organization can prove that material changes are detected, governed, propagated, verified, and remembered without transferring authority to AI or turning governance into surveillance.</p>
+
+          <div class="end-state-board">
+            <article class="end-condition"><div class="mark">01</div><h3>Claims remain evidence-bound.</h3><p>Decision-relevant assertions retain source, confidence, ownership, and current status.</p></article>
+            <article class="end-condition"><div class="mark">02</div><h3>Assumptions have half-lives.</h3><p>Material assumptions expire into review instead of silently becoming fact.</p></article>
+            <article class="end-condition"><div class="mark">03</div><h3>Meaning has precedence.</h3><p>Policy, doctrine, commitments, and artifacts resolve to an authoritative account and scope.</p></article>
+            <article class="end-condition"><div class="mark">04</div><h3>Decisions keep their why.</h3><p>Authority, options, rationale, assumptions, outcomes, and kill conditions remain retrievable.</p></article>
+            <article class="end-condition"><div class="mark">05</div><h3>Corrections reach every target.</h3><p>Target manifests, versions, execution evidence, verification, and residual risk prove closure.</p></article>
+            <article class="end-condition"><div class="mark">06</div><h3>Learning survives turnover.</h3><p>Decision and outcome lineage lets future actors retrieve why in 60 seconds or less.</p></article>
+          </div>
+
+          <div class="callout teal"><p class="lead">The final measure is not whether the organization generated more cognition. It is whether clearer perception produced better, faster, more defensible action—and whether the organization remembers what it learned.</p></div>
+        </section>
+
+        <section class="chapter" id="annexes" aria-labelledby="annexes-title">
+          <div class="chapter-head">
+            <div class="chapter-no">A</div>
+            <div><div class="eyebrow">Reference Mode</div><h2 id="annexes-title">Architecture behind the employment concept</h2></div>
+          </div>
+          <p class="chapter-summary">These annexes preserve the three-domain catalog, CERPA gates, Trinity engines, 18-cell matrix, terminology, sources, and formal-section crosswalk. They support the CONOPS; they are not the operational narrative.</p>
+
+          <details open>
+            <summary>Annex A · Three-domain architecture, CERPA, and Trinity</summary>
+            <div>
+              <div class="domain-handoff" id="annexDomains"></div>
+              <div class="section-band">CERPA stage gates</div>
+              <div class="catalog-grid" id="cerpaAnnex"></div>
+              <div class="section-band">Trinity execution engines</div>
+              <div class="grid-3" id="trinityAnnex"></div>
+            </div>
+          </details>
+
+          <details>
+            <summary>Annex B · Six-lens × three-domain operating matrix</summary>
+            <div>
+              <p>The six lenses are concurrent operating views—not a workflow. Source labels and normalized CONOPS labels remain visible where they differ.</p>
+              <div class="table-wrap"><table class="matrix-table"><caption>Canonical 18-cell Coherence Ops operating matrix</caption><thead><tr><th>Lens</th><th>IntelOps</th><th>FranOps</th><th>ReOps</th></tr></thead><tbody id="matrixBody"></tbody></table></div>
+            </div>
+          </details>
+
+          <details>
+            <summary>Annex C · Function and event catalog</summary>
+            <div>
+              <div class="annex-tools screen-only">
+                <div class="field"><label for="catalogSearch">Search</label><input id="catalogSearch" type="search" placeholder="ID, name, or description"></div>
+                <div class="field"><label for="catalogDomain">Domain</label><select id="catalogDomain"><option value="all">All domains</option><option value="intelops">IntelOps</option><option value="franops">FranOps</option><option value="reops">ReOps</option></select></div>
+                <div class="field"><label for="catalogType">Type</label><select id="catalogType"><option value="all">Functions + events</option><option value="function">Functions</option><option value="event">Events</option></select></div>
+              </div>
+              <p class="mono" id="catalogCount" aria-live="polite"></p>
+              <div class="catalog-grid" id="catalogGrid"></div>
+              <div class="print-only" id="catalogPrintAll"></div>
+            </div>
+          </details>
+
+          <details>
+            <summary>Annex D · Terminology and ontology disposition</summary>
+            <div>
+              <div class="table-wrap"><table><caption>Canonical terminology resolutions</caption><thead><tr><th>Term</th><th>CONOPS use</th><th>Disposition</th></tr></thead><tbody id="terminologyBody"></tbody></table></div>
+              <div class="callout"><p>The v2.0/v2.1 ontologies remain descriptive sources, not yet a normative executable contract. CERPA, Apply Verification, Trinity, explicit roles, event-to-function bindings, and decision-rights relationships require formalization before implementation conformance can be claimed.</p></div>
+            </div>
+          </details>
+
+          <details>
+            <summary>Annex E · Formal CONOPS section crosswalk</summary>
+            <div class="table-wrap"><table><caption>Formal content coverage</caption><thead><tr><th>#</th><th>Section</th><th>EDGE location</th><th>Status</th></tr></thead><tbody id="crosswalkBody"></tbody></table></div>
+          </details>
+
+          <details>
+            <summary>Annex F · Source register and exclusions</summary>
+            <div>
+              <div class="source-register" id="sourceRegister"></div>
+              <article class="card purple" style="margin-top:1rem"><div class="label">Source disposition</div><p>The supplied LinkedIn MHTML capture is treated as a nonnormative concept-development archive. Unverified ROI estimates, franchise-loss figures, invented universal response times, and unsupported scenario percentages were excluded from the operational concept.</p></article>
+            </div>
+          </details>
+        </section>
+      </main>
+
+      <footer class="chapter" aria-label="Document footer">
+        <div class="grid-2">
+          <div><div class="eyebrow">Deep Sigma</div><h3>Coherence Operations CONOPS EDGE v1.0</h3><p>Working draft. Defines a proposed concept and target capability; it does not claim deployment, approval, or operational effect.</p></div>
+          <div><div class="eyebrow">Visual system</div><p>Sanzo Wada August Combination 45: Rosolanc Purple, Dull Purplish Black, Cinnamon Buff, and Peacock Blue. All derived surfaces mix only those four canonical colors.</p></div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="print-only print-page-footer" aria-hidden="true"><span>DEEP SIGMA · COHERENCE OPS CONOPS EDGE v1.0 · WORKING DRAFT</span><span>11 AUGUST 2026</span></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script id="architectureModel" type="application/json">{"meta":{"title":"Deep Sigma Coherence Operations Concept of Operations","artifact":"CONOPS EDGE","version":"1.0","status":"WORKING DRAFT","date":"2026-08-11","modelRevision":"Coherence Ops v2.1 / CONOPS employment model 2026-08-11","palette":{"month":"August","combination":45,"source":"Sanzo Wada August Combination 45, preserved in the established Deep Sigma UI","renderingPolicy":"The four source colors are canonical; derived tints and alpha surfaces may mix only those colors.","colors":{"rosolancPurple":"#B73F74","dullPurplishBlack":"#443B35","cinnamonBuff":"#FDC57E","peacockBlue":"#00939B"}},"bluf":"Coherence Ops enables an organization to continuously reconcile what current evidence supports, what the institution authoritatively means, and what it decides—then convert material change into governed, verified action through CERPA."},"domains":[{"id":"intelops","code":"INTEL","name":"IntelOps","subtitle":"Truth Management","question":"What does current evidence support?","mission":"Govern evidence-bound claims, assumptions, confidence, contradiction, provenance, and collection need.","objects":["Claim","Evidence","Source","Assumption","Confidence","Contradiction","Prime Packet"],"boundary":"IntelOps assesses support under uncertainty. It does not turn institutional preference or model agreement into truth.","functions":[["INTEL-F01","Claim Registry","Central register for claims with evidence, confidence, source status, owner, and validation state."],["INTEL-F02","Evidence-Provenance Ledger","Traceable evidence chain connecting claims to original sources and versions."],["INTEL-F03","Assumption Half-Life Engine","Tracks temporal validity and triggers review as assumptions approach or exceed refresh conditions."],["INTEL-F04","Confidence Calibration","Compares stated confidence with outcomes and evidence quality."],["INTEL-F05","Contradiction Graph","Maps conflicting claims and tracks disposition."],["INTEL-F06","Blast Radius Simulation","Models downstream impact when a claim or assumption changes."],["INTEL-F07","Memory Graph Lineage","Tracks how beliefs derive, change, and propagate over time."],["INTEL-F08","Prime Packet Generator","Produces a decision-ready evidence package with provenance, assumptions, uncertainty, and impact."],["INTEL-F09","Safe Summary / Release Drafting","Drafts access-appropriate summaries for authorized release review; does not decide classification or downgrade."],["INTEL-F10","Collection Gap Detection","Identifies missing evidence and proposes prioritized collection tasks."],["INTEL-F11","Multi-Model Disagreement Monitor","Uses model agreement and disagreement only as uncertainty signals requiring evidence-based review."],["INTEL-F12","Patch and Version Governance","Controls claim and assumption updates with traceable versions and disposition."]],"events":[["INTEL-E01","Claim Created","A new material claim enters governed consideration."],["INTEL-E02","Evidence Attached / Updated","Evidence is linked, changed, withdrawn, or superseded."],["INTEL-E03","Source Credibility Shift","A source status or reliability assessment changes materially."],["INTEL-E04","Assumption Near Expiry","An assumption approaches its approved refresh condition."],["INTEL-E05","Assumption Expired","An assumption exceeds its validity condition without approved waiver or refresh."],["INTEL-E06","Contradiction Detected","A logical or evidentiary inconsistency is identified."],["INTEL-E07","Confidence Drop","A claim falls below an approved confidence or evidence threshold."],["INTEL-E08","Model Consensus Split","Models materially disagree; this is an uncertainty signal, not a truth verdict."],["INTEL-E09","Blast Radius Escalation","The affected scope exceeds expected bounds."],["INTEL-E10","Prime Packet Sealed","A decision-ready evidence package is versioned and approved for use."],["INTEL-E11","Patch Issued","A governed correction to an evidence/claim object is approved."],["INTEL-E12","Narrative Attack Detected","A suspected coordinated effort to inject or amplify false claims requires red-lane review."]]},{"id":"franops","code":"FRAN","name":"FranOps","subtitle":"Institutional Meaning Management","question":"What is the authoritative organizational account?","mission":"Govern doctrine, policy, official positions, commitments, meaning precedence, continuity, and derived communications.","objects":["Canon","Commitment","Policy","Doctrine","Position","Artifact","Audience"],"boundary":"FranOps governs what the institution authoritatively states or commits to. Canon does not manufacture factual truth.","functions":[["FRAN-F01","Canon Registry","Authoritative register for official institutional assertions, positions, commitments, and precedence. Evidence-supported factual claims remain governed by IntelOps."],["FRAN-F02","Meaning Relationship Graph","Connects authoritative concepts, commitments, doctrine, policy, audiences, and derived artifacts."],["FRAN-F03","Timeline Validity Engine","Tests chronological and version consistency."],["FRAN-F04","Role Fidelity Model","Tests whether institutional roles and spokesperson positions remain consistent with authority and adopted meaning."],["FRAN-F05","Tone Fidelity Model","Tests whether communications retain approved intent and voice."],["FRAN-F06","Onboarding Clarity Analyzer","Measures how rapidly a new stakeholder can understand authoritative meaning and rationale."],["FRAN-F07","Coherence Metrics and Drift Radar","Monitors contradictions, saturation, ambiguity, and meaning drift."],["FRAN-F08","Canon Control","Governs meaning change through approval, version, exception, and release workflows."],["FRAN-F09","Impact Radius Simulator","Models downstream effects of an authoritative meaning change."],["FRAN-F10","Continuity Repair Protocol","Responds to severe breaks in authoritative meaning and published artifacts."],["FRAN-F11","Artifact Pipeline","Produces controlled artifacts from authoritative meaning."],["FRAN-F12","Canon Retrieval and WHY Lookup","Retrieves authoritative meaning, rationale, authority, and affected versions."]],"events":[["FRAN-E01","Canon Change Proposed","A modification to the authoritative institutional account is submitted."],["FRAN-E02","Canon Change Approved","An authorized modification is approved."],["FRAN-E03","Canon Change Rejected","A proposed modification is denied or returned."],["FRAN-E04","Contradiction Detected","Conflicting authoritative statements or commitments are identified."],["FRAN-E05","Timeline Break Detected","Chronology or version sequence is inconsistent."],["FRAN-E06","Role Fidelity Violation","A role or spokesperson position conflicts with established authority or meaning."],["FRAN-E07","Tone Drift Signal","A communication deviates materially from approved intent or voice."],["FRAN-E08","Onboarding Friction Spike","Comprehension or WHY-retrieval performance degrades."],["FRAN-E09","Narrative Saturation Threshold","The authoritative account becomes too complex for reliable use."],["FRAN-E10","Canon Inflation Event","Unbounded additions reduce precedence, clarity, or maintainability."],["FRAN-E11","Continuity Repair Declared","A severe meaning break enters red-lane response."],["FRAN-E12","Continuity Patch Shipped","An approved repair is released to controlled targets."],["FRAN-E13","Impact Radius Report Generated","Affected meanings, decisions, artifacts, and audiences are enumerated."],["FRAN-E14","Artifact Pipeline Release","New or corrected artifacts are published under version control."]]},{"id":"reops","code":"RE","name":"ReOps","subtitle":"Decision Management","question":"What was decided, why, under what authority, and with what result?","mission":"Govern decision episodes, rationale, assumptions, authority, expected outcomes, drift, reflection, correction, and decision lineage.","objects":["Decision","Option","DLR","Outcome","Reflection Summary","Kill Condition","Patch"],"boundary":"ReOps preserves and governs judgment. It does not replace the accountable decision authority.","functions":[["RE-F01","Decision Episode Orchestration","Coordinates a decision from initiation through commitment, outcome, review, and correction."],["RE-F02","DLR Capture Engine","Captures and structures Decision Logic Records at commitment time."],["RE-F03","Seal and Provenance Control","Creates tamper-evident decision versions with authority and provenance."],["RE-F04","Assumption Half-Life Tracking","Monitors decision assumptions and approved refresh conditions."],["RE-F05","Blast Radius Estimator","Estimates affected mission threads, artifacts, decisions, and owners."],["RE-F06","Drift Detection Pipeline","Monitors divergence among intent, assumptions, action, and outcome."],["RE-F07","Severity and Escalation Logic","Routes events by mission risk and approved decision lane."],["RE-F08","Reflection Summary Capture and Learning","Captures outcome-time learning through a review session and resulting Reflection Summary."],["RE-F09","Patch Mechanism","Creates bounded correction packages with target, rollback, and verification."],["RE-F10","Memory Graph Lineage Builder","Maintains decision lineage across evidence, versions, outcomes, and patches."],["RE-F11","WHY Retrieval","Retrieves authority, rationale, evidence, assumptions, status, and outcome."],["RE-F12","Non-Coercion Guardrails","Prevents people scoring, surveillance, punishment pathways, and unauthorized actualization."]],"events":[["RE-E01","Decision Initiated","A new material decision episode begins."],["RE-E02","Decision Committed","An authorized decision is versioned and active."],["RE-E03","Option Rejected","An alternative and its rejection rationale are preserved."],["RE-E04","Assumption Near Expiry","A decision assumption approaches its refresh condition."],["RE-E05","Assumption Expired","A decision rests on an expired, unwaived assumption."],["RE-E06","Drift Detected","Intent, execution, artifact, or outcome materially diverges."],["RE-E07","Threshold Breach","An approved operational or guardrail threshold is crossed."],["RE-E08","Kill Switch Activated","A pre-defined stop or containment condition is met under named authority."],["RE-E09","Outcome Observed","A decision result or material second-order effect is recorded."],["RE-E10","Reflection Session Completed","A formal outcome review concludes and produces a Reflection Summary."],["RE-E11","Patch Issued","A decision correction is authorized."],["RE-E12","Memory Graph Updated","Decision lineage is updated with new evidence, outcome, review, or patch."]]}],"sourceLabels":{"INTEL-F01":"Claim Registry","INTEL-F02":"Evidence-Provenance Ledger","INTEL-F03":"Assumption Half-Life Engine","INTEL-F04":"Confidence Calibration","INTEL-F05":"Contradiction Graph","INTEL-F06":"Blast Radius Simulation (Intel)","INTEL-F07":"Memory Graph Lineage","INTEL-F08":"Prime Packet Generator","INTEL-F09":"Safe Summary/Downgrade Control","INTEL-F10":"Collection Gap Autopilot","INTEL-F11":"Multi-LLM Consensus Monitor","INTEL-F12":"Patch & Version Governance","FRAN-F01":"Canon Registry (Source of Truth)","FRAN-F02":"Lore Graph Engine","FRAN-F03":"Timeline Validity Engine","FRAN-F04":"Character Fidelity Model","FRAN-F05":"Tone Fidelity Model","FRAN-F06":"Onboarding Clarity Analyzer","FRAN-F07":"Coherence Metrics + Drift Radar","FRAN-F08":"Canon Control (Version+Governance)","FRAN-F09":"Impact Radius Simulator","FRAN-F10":"Retcon Protocol (Incident Response)","FRAN-F11":"Artifact Pipeline (Lore → Product)","FRAN-F12":"Canon Retrieval + Why Lookup","RE-F01":"Decision Episode Orchestration","RE-F02":"DLR Capture Engine","RE-F03":"Seal & Provenance Control","RE-F04":"Assumption Half-Life Tracking","RE-F05":"Blast Radius Estimator","RE-F06":"Drift Detection Pipeline","RE-F07":"Severity Scoring & Escalation Logic","RE-F08":"RS Capture & Learning Structurer","RE-F09":"Patch Mechanism","RE-F10":"Memory Graph Lineage Builder","RE-F11":"Why Retrieval (\u003c60s)","RE-F12":"Non-Coercion Guardrails","INTEL-E01":"Claim Created","INTEL-E02":"Evidence Attached/Updated","INTEL-E03":"Source Credibility Shift","INTEL-E04":"Assumption Near Expiry","INTEL-E05":"Assumption Expired","INTEL-E06":"Contradiction Detected","INTEL-E07":"Confidence Drop","INTEL-E08":"Model Consensus Split","INTEL-E09":"Blast Radius Escalation","INTEL-E10":"Prime Packet Sealed","INTEL-E11":"Patch Issued","INTEL-E12":"Narrative Attack Detected (optional but lethal)","FRAN-E01":"Canon Change Proposed","FRAN-E02":"Canon Change Approved","FRAN-E03":"Canon Change Rejected","FRAN-E04":"Contradiction Detected","FRAN-E05":"Timeline Break Detected","FRAN-E06":"Character Fidelity Violation","FRAN-E07":"Tone Drift Signal","FRAN-E08":"Onboarding Friction Spike","FRAN-E09":"Narrative Saturation Threshold","FRAN-E10":"Canon Inflation Event","FRAN-E11":"Retcon Declared (Incident)","FRAN-E12":"Retcon Patch Shipped","FRAN-E13":"Impact Radius Report Generated","FRAN-E14":"Artifact Pipeline Release","RE-E01":"Decision Initiated","RE-E02":"Decision Committed","RE-E03":"Option Rejected","RE-E04":"Assumption Near Expiry","RE-E05":"Assumption Expired","RE-E06":"Drift Detected","RE-E07":"Threshold Breach","RE-E08":"Kill Switch Activated","RE-E09":"Outcome Observed","RE-E10":"Reflection Session Completed","RE-E11":"Patch Issued","RE-E12":"Memory Graph Updated"},"trinity":[{"name":"PATHFINDER","verb":"Navigate","purpose":"Exposes objects, relationships, authority, history, gaps, and blast radius.","boundary":"Does not decide significance or authorize action."},{"name":"RESONATOR","verb":"Test","purpose":"Surfaces and tests alignment, contradiction, drift, confidence, completeness, and candidate significance factors.","boundary":"Produces signals and evidence; accountable humans determine significance and it does not declare organizational truth."},{"name":"COMPOSER","verb":"Actualize","purpose":"Drafts governed artifacts and applies approved change through a bounded facade.","boundary":"Cannot reach targets or promote versions outside explicit authority."}],"cerpa":[{"id":"claim","letter":"C","name":"Claim","purpose":"Make the material assertion, assumption, condition, or proposed meaning explicit and addressable.","input":"Evidence, source, confidence, owner, authority context, refresh condition.","gate":"Is it explicit, traceable, owned, bounded, and suitable for governed consideration?","output":"Claim or assumption object with provenance and status.","prohibition":"No untraceable assertion becomes decision input."},{"id":"event","letter":"E","name":"Event","purpose":"Recognize a material change that requires triage, monitoring, collection, correction, or escalation.","input":"New evidence, expiry, contradiction, drift, outcome, authority change, or affected-object change.","gate":"What changed, how material is it, what is affected, and which lane applies?","output":"Triaged event with case owner, severity, affected scope, and response window.","prohibition":"An alert never auto-authorizes correction."},{"id":"review","letter":"R","name":"Review","purpose":"Test evidence, assumptions, alternatives, authority, conflict, blast radius, and acceptable risk.","input":"Claim, event, source packet, affected-object map, prior rationale, and domain assessments.","gate":"What remains true, what must change, who may decide, and what evidence is sufficient?","output":"Authorized disposition: dismiss, monitor, collect, correct, patch, escalate, contain, or accept risk.","prohibition":"A case owner cannot self-approve beyond delegated authority."},{"id":"patch","letter":"P","name":"Patch","purpose":"Create a bounded correction package that addresses cause and consequence without exceeding authority.","input":"Approved disposition, target manifest, proposed versions, owners, rollback, and verification plan.","gate":"Does the patch correct the approved problem across every affected target with controlled risk?","output":"Approved patch package with scope, versions, authority, rollback, and verification criteria.","prohibition":"No direct edit outside the approved target manifest."},{"id":"apply","letter":"A","name":"Apply","purpose":"Execute the authorized change, verify complete actualization, record outcome conditions, and update memory.","input":"Approved patch, controlled targets, execution plan, observer, rollback readiness, and closure criteria.","gate":"Was every target changed as intended, independently verified, and recorded with residual risk?","output":"Application and verification record, updated objects, review condition, residual risk, and graph lineage.","prohibition":"The cycle cannot close on “patch issued.”"}],"lenses":[{"id":"prime","name":"PRIME","subtitle":"Constitution","function":"Define governance invariants, schemas, authority boundaries, and non-negotiable controls.","failure":"Constitutional drift: the rules themselves become incoherent.","cells":{"intelops":{"id":"LENS-P-I","sourceEvent":"Doctrine Update","event":"Doctrine Update","desc":"Truth types, evidence minimums, confidence scale, and half-life defaults.","outputs":["Confidence scale","Evidence standard","Assumption defaults"]},"franops":{"id":"LENS-P-F","sourceEvent":"Canon Tier Update","event":"Canon Tier Update","desc":"Authority tiers, precedence, conflict resolution, and meaning controls.","outputs":["Canon hierarchy","Precedence rules","Conflict standard"]},"reops":{"id":"LENS-P-R","sourceEvent":"Artifact Standard Update","event":"Artifact Standard","desc":"DLR, Reflection Summary, patch, verification, and Memory Graph schemas.","outputs":["DLR schema","Sealing rules","Review templates"]}}},{"id":"executive","name":"EXECUTIVE","subtitle":"Decision-ready","function":"Convert complexity into decision-ready truth, meaning, risk, options, and accountability.","failure":"Decision quality collapse: leaders receive noise without traceable significance.","cells":{"intelops":{"id":"LENS-E-I","sourceEvent":"Prime Packet Brief","event":"Prime Packet Brief","desc":"Top claims, evidence, uncertainty, assumptions, and blast radius.","outputs":["Prime Packet","Risk summary","Blast radius map"]},"franops":{"id":"LENS-E-F","sourceEvent":"Canon Change Approval","event":"Canon Change Approval","desc":"Authority, meaning impact, severity, affected audiences, and release plan.","outputs":["Impact assessment","Authority basis","Release plan"]},"reops":{"id":"LENS-E-R","sourceEvent":"Decision Gate Review","event":"Decision Gate Review","desc":"Options, rationale, assumptions, kill conditions, and owner.","outputs":["Options matrix","DLR draft","Owner assignment"]}}},{"id":"operations","name":"OPERATIONS","subtitle":"Daily loop","function":"Run the daily coherence maintenance loop across evidence, artifacts, decisions, outcomes, and patches.","failure":"Loop closure failure: work is initiated but outcomes and corrections do not complete.","cells":{"intelops":{"id":"LENS-O-I","sourceEvent":"Collection Task Spawn","event":"Collection Task Spawn","desc":"A material evidence gap creates a bounded collection requirement.","outputs":["Collection task","Gap report","Priority queue"]},"franops":{"id":"LENS-O-F","sourceEvent":"Continuity Check Run","event":"Continuity Check Run","desc":"New or changed artifacts are compared with authoritative meaning and contradictions.","outputs":["Diff report","Contradiction list","Continuity status"]},"reops":{"id":"LENS-O-R","sourceEvent":"Outcome Review","event":"Outcome Review","desc":"Expected and observed outcomes are compared and learning is recorded.","outputs":["Reflection Summary","Outcome log","Learning entry"]}}},{"id":"aitech","name":"AI / TECH","subtitle":"Automation","function":"Automate retrieval, comparison, detection, scoring support, drafting, and safe observation inside approved boundaries.","failure":"Automation blindness: false confidence, alert fatigue, missed signals, or unauthorized action.","cells":{"intelops":{"id":"LENS-A-I","sourceEvent":"Assumption Expiry Alert","event":"Assumption Expiry Alert","desc":"Approved time or evidence conditions trigger refresh and review.","outputs":["Expiry alert","Refresh task","Dependency list"]},"franops":{"id":"LENS-A-F","sourceEvent":"Contradiction Graph Spike","event":"Contradiction Spike","desc":"Timeline, meaning, policy, or tone conflicts exceed an approved threshold.","outputs":["Conflict signal","Relationship graph","Resolution queue"]},"reops":{"id":"LENS-A-R","sourceEvent":"Drift Trigger","event":"Drift Trigger","desc":"Intent, assumption, artifact, execution, or outcome drift creates a case.","outputs":["Drift signal","Affected decisions","Escalation ticket"]}}},{"id":"human","name":"HUMAN","subtitle":"Adoption + trust","function":"Build comprehension, professional judgment, challenge, adoption, and behavior change without coercion.","failure":"Adoption collapse: the system exists but is bypassed when pressure rises.","cells":{"intelops":{"id":"LENS-H-I","sourceEvent":"Analyst Calibration Check","event":"Analytic Calibration Review","desc":"Claims and confidence statements are compared with evidence and outcomes without ranking people.","outputs":["Calibration finding","Evidence gap","Training need"]},"franops":{"id":"LENS-H-F","sourceEvent":"Creator Alignment Session","event":"Creator Alignment Session","desc":"Authors align intent, authority, meaning, audience, and unresolved debt.","outputs":["Alignment record","Meaning debt list","Style guidance"]},"reops":{"id":"LENS-H-R","sourceEvent":"Onboarding Recall Win","event":"Onboarding Recall Win","desc":"A new stakeholder retrieves decision why within the target time.","outputs":["Recall time","Success record","Friction finding"]}}},{"id":"icon","name":"ICON","subtitle":"Recognition + ritual","function":"Create rapid recognition, visible status, and stable operating rituals without relying on color alone.","failure":"Ritual decay: symbols lose meaning, recognition slows, and institutional memory fades.","cells":{"intelops":{"id":"LENS-I-I","sourceEvent":"Truth Status Light","event":"Truth Status Marker","desc":"Labeled evidence and confidence state remains visible at the point of use.","outputs":["Supported","Watch","Expired"]},"franops":{"id":"LENS-I-F","sourceEvent":"SEV Retcon Banner","event":"Severity / Repair Banner","desc":"Labeled event severity and continuity-repair status remain visible.","outputs":["SEV-1","SEV-2","SEV-3"]},"reops":{"id":"LENS-I-R","sourceEvent":"Seal / Patch Badge","event":"Seal / Patch Badge","desc":"Decision, patch, application, and verification states remain recognizable.","outputs":["Sealed","Patched","Verified"]}}}],"vignettes":[{"id":"assumption","name":"Expired assumption","origin":"IntelOps entry","summary":"A decision-critical assumption expires while dependent policy and decisions remain active.","steps":[["Detect","IntelOps emits Assumption Expired with evidence, owner, dependency list, and current decision exposure.","INTEL-E05 + affected object identifiers"],["Navigate","PATHFINDER maps the claim, decisions, canon, artifacts, owners, authorities, and dependent mission threads.","Blast radius and authority map"],["Test","RESONATOR compares current evidence, confidence, prior rationale, and affected meaning, surfacing contradiction and candidate significance factors for accountable review.","Evidence gap + drift signals"],["Review","The CERPA owner convenes the proper SMEs; the designated authority selects refresh, waiver, containment, or correction.","Review disposition + authority basis"],["Patch","COMPOSER drafts bounded updates with a target manifest, versions, rollback method, and verification plan.","Approved patch package"],["Apply","Controlled owners update approved targets; automation is limited to the assigned lane and recorded.","Applied versions + execution evidence"],["Verify","An independent verifier checks every target, residual risk, and intended effect.","Propagation verification record"],["Remember","The Reflection Summary and Memory Graph retain what changed, why, what happened, and when to review again.","Closed CERPA cycle + new review condition"]]},{"id":"contradiction","name":"Policy contradiction","origin":"FranOps entry","summary":"Two authoritative artifacts direct incompatible action across the same scope.","steps":[["Detect","FranOps identifies conflicting clauses, versions, scopes, and apparent authorities.","FRAN-E04 + contradiction object"],["Navigate","PATHFINDER resolves precedence, affected work, decisions, owners, and downstream artifacts.","Precedence map + impact radius"],["Test","RESONATOR distinguishes genuine contradiction from scoped exception, local variation, or supersession.","Relationship finding + confidence"],["Review","Policy, legal, mission, and artifact owners determine the authoritative disposition.","Decision Logic Record + authority basis"],["Patch","COMPOSER produces the bounded clause and artifact changes with change log and rollback.","Patch package + target manifest"],["Apply","Authorized owners publish controlled versions and notify affected operators.","Released artifacts + notifications"],["Verify","Verification proves every affected artifact, index, and operational surface resolves to the approved meaning.","Propagation completeness result"],["Remember","The relationship, supersession, rationale, exception boundary, and outcome enter shared memory.","Updated canon + Memory Graph"]]},{"id":"outcome","name":"Outcome drift","origin":"ReOps entry","summary":"Observed results diverge materially from the expected outcome and kill conditions approach.","steps":[["Detect","ReOps records the outcome gap and links it to the original DLR, assumptions, and thresholds.","RE-E09 + drift signal"],["Navigate","PATHFINDER exposes the decision chain, evidence, affected artifacts, owners, and second-order dependencies.","Decision lineage + blast radius"],["Test","RESONATOR separates observation from interpretation and tests which assumption, action, or context changed.","Cause hypotheses + uncertainty"],["Review","The decision owner and designated authority select continue, modify, pause, rollback, or terminate.","Authorized disposition"],["Patch","COMPOSER drafts the decision, process, policy, or artifact corrections within approved scope.","Bounded patch + verification plan"],["Apply","Controlled owners execute the decision correction and any approved rollback.","Applied action + system evidence"],["Verify","The verifier confirms application and establishes the next outcome observation condition.","Verification + next review_due_at"],["Remember","A Reflection Summary captures learning; the graph connects expectation, reality, correction, and new evidence.","Closed cycle + reusable learning"]]}],"roles":[["Executive Sponsor / Commander","Establishes intent, scope, risk posture, and priorities; accepts residual risk only inside assigned authority and escalates nondelegable statutory, legal, security, privacy, records, classification, or mission risk."],["Designated Approval Authority","Approves authoritative changes and residual risk inside an explicitly assigned legal, policy, mission, or system boundary."],["Coherence Council","Adjudicates cross-domain conflicts, PRIME changes, exceptions, and severe events without superseding statutory authority."],["Coherence Ops Lead","Operates the capability, assigns CERPA cases, maintains cadence, reports health, and escalates overdue risk."],["IntelOps Steward","Owns claim, evidence, provenance, confidence, contradiction, and assumption standards."],["FranOps Steward","Owns canon, official commitments, meaning precedence, policy alignment, and artifact coherence."],["ReOps Steward","Owns Decision Logic Records, rationale, review conditions, outcomes, and decision lineage."],["Decision Owner","Owns the decision, assumptions, kill conditions, expected outcome, scheduled review, and risk response."],["CERPA Case Owner","Moves the case through all five stages and maintains completeness; cannot self-approve outside delegation."],["Reviewer / SME","Tests evidence, assumptions, alternatives, authority, conflicts, and blast radius; independent for high-risk changes."],["Patch Author","Creates the bounded correction, target manifest, rollback method, and verification plan."],["System / Artifact Owner","Executes an approved application to the controlled target and supplies execution evidence; does not self-approve a material change."],["Verifier / Assessor","Confirms every approved target changed as intended and records objective Apply evidence."],["Security / Privacy / Records Officials","Govern access, classification, release, retention, redaction, legal hold, and disposition."],["AI / Tech Operator","Monitors models, rules, alert quality, automation lanes, rollback readiness, and unauthorized behavior."]],"aiBoundaries":[["Retrieve and relate governed objects","Approve authoritative meaning or a material decision","Invent authority, provenance, evidence, or outcome"],["Extract claims, evidence, assumptions, and candidate relationships","Accept evidence sufficiency and residual risk","Represent model agreement as proof of truth"],["Compare versions and flag contradiction, expiry, drift, or gaps","Set or waive a material assumption condition","Silently alter a source-of-record object"],["Simulate blast radius and propose affected targets","Approve target manifest, patch scope, and rollback","Expand a patch beyond authorized scope"],["Draft briefs, DLRs, summaries, patches, tests, and notifications","Release, downgrade, declassify, or publish controlled information","Make classification or release decisions"],["Execute explicitly pre-authorized green-lane actions with logging","Authorize amber/red application and accept risk","Apply red-lane change or disable guardrails"],["Observe application evidence and compare expected results","Determine closure when judgment or authority is required","Close a case without required verification evidence"]],"metrics":[["WHY retrieval success","Sampled retrieval tasks returning authority, rationale, evidence, assumptions, status, and outcome inside the target window ÷ all sampled retrieval tasks; report success rate plus elapsed-time distribution.","≥90% complete success; median ≤60 seconds; p90 ≤5 minutes","MOE"],["DLR coverage","Complete DLRs ÷ in-scope material decisions committed.","≥90%","MOP"],["Provenance coverage","Decision-relevant claims with traceable evidence and source ÷ total decision-relevant claims.","≥95%","MOP"],["Assumption control","Active high-risk assumptions with owner and review/expiry condition ÷ all active high-risk assumptions.","100%","Guardrail"],["Expired-assumption exposure","Active high-risk decisions resting on expired, unwaived assumptions.","0 beyond approved response window","MOE"],["CERPA closure","Due cycles closed with verified Apply evidence ÷ due cycles.","≥90%","MOE"],["Propagation completeness","Verified affected targets ÷ approved affected targets.","≥95%; 100% red lane","MOE"],["Restoration time","Elapsed time from material event triage to verified restored coherence, reported by lane and severity.","Baseline by lane; pre-authorize a worsening limit before pilot","MOE"],["Material escape rate","Material contradictions or drift first discovered downstream or after an affected decision ÷ all material contradictions or drift confirmed in the period.","Baseline first; downward trend with zero red-lane escapes","MOE"],["Outcome learning coverage","Due decisions with observed outcome and completed Reflection Summary ÷ all decisions due for outcome review.","≥85%","MOE"],["Decision rework / mission effect","In-scope decisions reopened for avoidable coherence defects ÷ in-scope decisions; pair with a mission-thread outcome measure selected in Phase 0.","Baseline first; no scale without demonstrated non-degradation and a favorable effect signal","MOE"],["Event triage timeliness","Material events acknowledged inside the approved severity window ÷ all material events due in the period.","≥95%","MOP"],["Authority traceability","Authoritative changes with named approval authority and authority basis ÷ all authoritative changes.","100%","Guardrail"],["Unauthorized actualization","Applied changes without valid authority.","0","Guardrail"],["Non-coercion violations","People scoring, surveillance, or punishment use of coherence measures.","0","Guardrail"],["Detection quality","Seeded contradictions and drift detected; false positives measured.","Set precision/recall from corpus","MOA"],["User burden","Incremental capture, review, and verification time.","Baseline first; reduce without lowering completeness","MOA"]],"phases":[["0","Authorize and Bound","Mission thread, sponsor, competent authorities, glossary, handling rules, baselines, scope, lanes, sample plan, and pre-registered acceptance floors.","Named scale authority signs the charter, decision-rights/separation matrix, data and test plan, risk register, metric formulas, sample sizes, and pass/fail floors before data collection."],["1","Capture and Retrieve","Claims, evidence, assumptions, canon, Decision Logic Records, manual CERPA, and WHY retrieval.","Independent review finds ≥15 complete in-scope decision episodes; ≥30 timed WHY tasks meet the pre-registered success/time floors; capture burden baseline is reported with denominator."],["2","Connect and Detect","Memory Graph, expiry, contradiction, blast radius, events, and triage.","A blinded corpus of ≥60 positive and negative controls meets pre-registered precision/recall floors; all seeded red events route correctly; ≥2 escalation exercises produce complete evidence."],["3","Patch and Verify","Patch packages, approval, Apply, rollback, target manifests, and independent verification.","≥3 end-to-end cycles include one cross-domain amber case, one simulated red case, and one rollback; every approved target is independently verified and unauthorized actualization remains zero."],["4","Evaluate and Harden","MOE/MOP results, security, records, failure tests, calibration, mission effect, and user burden.","After ≥30 operating days, the independent assessor signs a gate-evidence package against every pre-registered floor, open residual risks, and the selected mission outcome; the scale authority records go/no-go."],["5","Scale and Federate","Additional mission threads, systems, enclaves, delegated nodes, and continuous assessment.","After ≥90 sustained days across ≥2 mission threads, guardrails remain intact, performance stays within approved floors, no unaccepted critical risk remains, and competent authorities approve the next boundary."]],"risks":[{"risk":"Authority ambiguity","mitigation":"Place authority basis, decision right, and separation status on every material change.","owner":"Sponsor + competent authority","likelihood":"Medium","impact":"Critical","trigger":"Missing or conflicting authority basis at Review or Apply","residual":"Hold or escalate; only the competent authority accepts residual risk."},{"risk":"AI authority creep","mitigation":"Explicit lanes, human approval, zero autonomous red-lane Apply, and immutable action logs.","owner":"AI / Tech operator","likelihood":"Medium","impact":"Critical","trigger":"Model or automation attempts an unapproved disposition, target, or action","residual":"Contain and revoke automation; designated approval authority accepts any restart risk."},{"risk":"False negative or model overconfidence","mitigation":"Blinded positive/negative corpus, calibrated uncertainty, human challenge, and red-event miss testing.","owner":"Independent assessor","likelihood":"Medium","impact":"Critical","trigger":"Seeded or later-confirmed material event is missed or understated","residual":"Reduce automation lane and increase manual sampling; scale authority accepts residual detection risk."},{"risk":"Patch issued but not actualized","mitigation":"Affected-object manifest plus independent Apply verification.","owner":"Artifact / system owner","likelihood":"High","impact":"High","trigger":"Approved target lacks matching application evidence by its deadline","residual":"Case remains open and escalates by severity; designated authority accepts delay risk."},{"risk":"Partial Apply or failed rollback","mitigation":"Transactional target plan, checkpoints, rehearsed rollback, idempotent operations, and independent reconciliation.","owner":"System owner + verifier","likelihood":"Medium","impact":"Critical","trigger":"Only a subset of targets changes, versions diverge, or rollback evidence fails","residual":"Contain affected seams and invoke incident recovery; system authority accepts residual service risk."},{"risk":"Capture burden and adoption collapse","mitigation":"Minimum viable records in existing work surfaces; measure burden and bypass behavior.","owner":"Coherence Ops lead","likelihood":"High","impact":"High","trigger":"Burden or bypass exceeds the pre-registered pilot limit","residual":"Reduce scope or pause; sponsor accepts schedule risk inside assigned authority."},{"risk":"Alert fatigue","mitigation":"Risk-weighted thresholds, suppression, queues, and measured precision.","owner":"Domain stewards","likelihood":"High","impact":"High","trigger":"Acknowledgment time or precision breaches its floor","residual":"Disable low-value detectors and restore manual triage; operations authority accepts residual coverage risk."},{"risk":"Evidence poisoning or connector compromise","mitigation":"Provenance validation, connector identity, content integrity, least privilege, anomaly detection, and source quarantine.","owner":"Security + IntelOps stewards","likelihood":"Medium","impact":"Critical","trigger":"Integrity mismatch, anomalous source behavior, or compromised connector credential","residual":"Quarantine affected lineage and revalidate decisions; security authority accepts residual cyber risk."},{"risk":"Poor or manipulated evidence","mitigation":"Source status, evidence/confidence separation, corroboration, and challenge process.","owner":"IntelOps steward","likelihood":"Medium","impact":"High","trigger":"Material claim depends on uncorroborated or disputed evidence","residual":"Mark contested and constrain use; decision authority accepts mission risk."},{"risk":"Canon presented as factual truth","mitigation":"Separate evidence-supported claims from official institutional assertions and positions.","owner":"IntelOps + FranOps stewards","likelihood":"Medium","impact":"High","trigger":"Canon status is cited as evidence of factual support","residual":"Correct the artifact and review affected decisions; competent authority accepts residual communication risk."},{"risk":"Cross-boundary information spill","mitigation":"Enclave-aware graphs, access labels, release checks, minimization, and prohibited cross-seam joins.","owner":"Security / privacy official","likelihood":"Medium","impact":"Critical","trigger":"Unauthorized object, relationship, or derived inference crosses an access boundary","residual":"Contain, notify, and assess disclosure; competent security/privacy authority accepts residual risk."},{"risk":"Classification or release failure","mitigation":"Marking, access control, enclave separation, and authorized release review.","owner":"Security official","likelihood":"Low","impact":"Critical","trigger":"Incorrect marking, downgrade, publication, or distribution is detected","residual":"Recall and incident response; competent classification authority accepts residual disclosure risk."},{"risk":"Workforce surveillance","mitigation":"Artifact-only measures, prohibited-use controls, privacy audit, appeal, and purpose limitation.","owner":"Privacy official + Human lens","likelihood":"Medium","impact":"Critical","trigger":"A coherence measure is joined to individual ranking, discipline, or covert monitoring","residual":"Stop the use and remediate data; privacy/legal authority accepts residual harm risk."},{"risk":"Composite score false certainty","mitigation":"Independent measures; keep Coherence Index advisory until validated.","owner":"Independent assessor","likelihood":"High","impact":"High","trigger":"Composite output independently drives authority, halt, ranking, or discrediting","residual":"Withdraw the score and revert to component evidence; scale authority accepts residual analytic risk."},{"risk":"Ontology and terminology drift","mitigation":"Canonical glossary, source/display label disposition, semantic versioning, and PRIME governance.","owner":"Coherence architect","likelihood":"Medium","impact":"High","trigger":"Same ID acquires incompatible meaning or an unversioned term enters production","residual":"Quarantine the mapping and migrate explicitly; governance authority accepts residual interoperability risk."},{"risk":"Retrospective rationalization","mitigation":"Capture and seal Decision Logic Record before outcome is known.","owner":"Decision owner","likelihood":"Medium","impact":"High","trigger":"Rationale is added or materially changed after outcome without versioned correction","residual":"Mark retrospective content and require independent review; decision authority accepts evidentiary risk."},{"risk":"Graph decay and orphaned objects","mitigation":"Named owners, lifecycle states, expiry, validation status, and referential checks.","owner":"Data steward","likelihood":"High","impact":"Medium","trigger":"Orphan, stale, or unresolved-object rate breaches its approved limit","residual":"Constrain retrieval claims and repair lineage; data authority accepts residual completeness risk."},{"risk":"Vendor lock-in","mitigation":"Open schemas, RDF/JSON-LD export, and portable event contracts.","owner":"Enterprise architect","likelihood":"Medium","impact":"Medium","trigger":"Critical object, event, or lineage cannot be exported and independently validated","residual":"Hold expansion and fund migration seam; architecture authority accepts residual portability risk."},{"risk":"Records obligation conflict","mitigation":"Governed retention, redaction, tombstoning, legal hold, and disposition.","owner":"Records official","likelihood":"Medium","impact":"Critical","trigger":"Immutability or deletion behavior conflicts with an applicable records or legal duty","residual":"Suspend affected lifecycle operation; competent records/legal authority accepts residual compliance risk."}],"terminology":[["DLR","Decision Logic Record","Captures reasoning at commitment time. Lineage is produced by the Memory Graph across versions, outcomes, and patches."],["RS","Reflection Summary","Artifact produced by a Review Session. A schedule field is review_due_at, not RS."],["Drift Signal","A material instance requiring triage","Drift Signature is reserved for a reusable analytic pattern."],["FranOps","Institutional Meaning Management","Covers canon, commitments, doctrine, policy, official positions, and derived communications—not merely public story."],["Memory Graph","Shared versioned infrastructure","Cross-domain lineage for evidence, meaning, decisions, artifacts, events, patches, outcomes, and authority."],["Canon","Authoritative institutional account","Canon records what the organization officially adopts or states; it does not manufacture factual truth."],["Seal","Tamper-evident governed version","Compatible with authorized retention, redaction, tombstoning, legal hold, and disposition."],["Model consensus","Uncertainty signal","Agreement does not validate truth; evidence and authorized review establish acceptance."],["Coherence Index","Experimental composite indicator","Advisory only until dimensions, normalization, weights, thresholds, and consequences are empirically validated."]],"crosswalk":[["1","Executive Summary","Executive / hero and operating contract","Complete"],["2","Purpose and Scope","Executive / scope and exclusions","Complete"],["3","Operational Problem","Executive / problem","Complete"],["4","Mission","Executive / mission","Complete"],["5","Commander / Executive Intent","Executive / intent","Complete"],["6","Operating Environment","Executive / environment","Complete at concept level"],["7","Coherence Ops Architecture","Architecture + 18-Cell Matrix","Complete"],["8","Concept of Employment","Employment / states, flow, vignettes","Complete"],["9","CERPA Operational Cycle","CERPA / stages, gates, closure","Complete"],["10","Roles, Authorities, Decision Rights","Governance / lanes and roles","Complete"],["11","Information and Artifact Flow","Employment / flow","Complete at concept level"],["12","Technical Employment","Architecture / stack and Trinity","Complete at concept level"],["13","Human–AI Operating Boundaries","Governance / boundary table","Complete"],["14","Governance and Non-Coercion","Governance / controls","Complete"],["15","Measures of Effectiveness and Performance","Measures / proposed pilot measures","Proposed; baseline required"],["16","Implementation Phases","Measures + Rollout / phases","Complete at concept level"],["17","Risks and Mitigations","Measures + Rollout / risk register","Initial register"],["18","End State","Executive / end-state conditions","Complete"]],"sources":[["COHERENCE_OPS_COMPLETE.docx","Executive thesis, domain concepts, canonical artifacts, control loops, non-coercion, pilot ramp, proof-of-life metrics."],["Coherence_Ops_Spec_v2.docx","Three-domain function/event catalog and Coherence Index source hypothesis."],["coherence_ops_v2.ttl","Ontology identifiers, 36 functions, 38 events, domain objects, relationships, and event semantics."],["coherence_ops_lenses_v2.1.ttl","Six lenses, 18 cells, functions, events, failure modes, and outputs."],["Coherence Ops.png","Visual function/event map used as architecture corroboration."],["Coherence_Ops_18_Cell_Matrix.png","Visual matrix used as corroboration; cyber-neon palette not reused."],["Coherence_Ops_Interactive_Architecture.html","Domain drill-down pattern and catalog data; duplicate copies 07/10/13 consolidated conceptually."],["Coherence_Ops_6_Lenses_Wheel.html","Lens cell dataset reused; sequential arrows rejected because lenses are views."],["EASTERN_THRESHOLD_Lens_Map.html","Illustrative vignette pattern only; unsupported scenario metrics excluded."],["Pathway_to_Healthy_Org_Coherence.docx","Self-correcting organization, coherence debt, WHY retrieval, and infrastructure thesis."],["Post_Taylorism_OnePager.docx / Internal Memo","Condition design and AI-era management context, tempered to preserve command and statutory authority."],["WK33_RESONATOR_v010.html","Established August Deep Sigma palette constants: Rosolanc Purple, Dull Purplish Black, Cinnamon Buff, Peacock Blue."],["Sanzo Wada August Combination 45","Palette identity cross-checked against the August seasonal index and original Haishoku Soukan source scan; derived surfaces mix only the four canonical colors."]],"glossary":[["Actualization","The authorized application of an approved change to controlled targets, followed by verification."],["Affected-object manifest","The enumerated set of artifacts, systems, decisions, claims, audiences, and owners a patch must address."],["Assumption half-life","An approved time or evidence condition after which an assumption requires refresh, waiver, or disposition."],["Authority basis","The explicit legal, policy, command, role, delegation, or system ownership basis for a governed act."],["Blast radius","The downstream mission, decision, artifact, audience, authority, and system impact of a change."],["Coherence debt","Hidden contradictions, expired assumptions, orphaned decisions, stale meaning, and lost rationale that compound risk."],["Coherence Ops","Enterprise operating capability for alignment among evidence-supported truth, authoritative meaning, governed decisions, and verified change."],["Decision episode","A governed decision lifecycle from initiation and commitment through outcome, reflection, correction, and memory."],["Non-coercion","Design constraint that prevents coherence measures from becoming people scoring, surveillance, or punishment pathways."],["Prime Packet","A decision-ready evidence package containing claims, evidence, assumptions, uncertainty, blast radius, provenance, and patch conditions."],["Significance","The operational consequence of a change after considering mission, authority, dependency, timing, confidence, and blast radius."],["Verification","Independent or appropriately separated evidence that approved targets changed as intended and closure conditions were met."]]}</script>
+  <script>
+    (() => {
+      'use strict';
+
+      const ARCH = JSON.parse(document.getElementById('architectureModel').textContent);
+      const STATES = Object.freeze([
+        {
+          id: 'normal', code: 'N', name: 'Normal', verb: 'Maintain', lane: 'Green / delegated',
+          entry: 'Scheduled review, routine evidence refresh, decision capture, outcome observation, or low-risk correction inside a pre-authorized boundary.',
+          authority: 'Delegated domain or target owner operating inside the approved charter.',
+          response: 'Within the routine cadence and any object-specific review condition.',
+          reporting: 'Routine health view; exception and overdue items remain visible.',
+          transition: 'Move to Elevated when materiality, cross-team impact, uncertainty, or propagation risk exceeds the delegated boundary.',
+          exit: 'Scheduled work completed, targets verified, next review condition set, and no material residual risk remains.',
+          fallback: 'Use the manual CERPA ledger and verification checklist if automated services are unavailable.'
+        },
+        {
+          id: 'elevated', code: 'E', name: 'Elevated', verb: 'Concentrate', lane: 'Amber / material review',
+          entry: 'Material contradiction, confidence loss, expired assumption exposure, cross-team impact, policy relevance, or uncertain blast radius.',
+          authority: 'Designated approval authority with affected domain and target owners.',
+          response: 'Acknowledge, triage, and decide inside the severity window pre-registered in the pilot charter.',
+          reporting: 'Named case owner, decision brief, affected-object manifest, action status, and overdue escalation.',
+          transition: 'Return to Normal after verified restoration; move to Incident when red criteria, containment need, or competent authority direction applies.',
+          exit: 'Authorized disposition complete, all approved targets verified, outcome condition set, residual risk accepted by the proper authority.',
+          fallback: 'Freeze unverified propagation, preserve source state, and use controlled manual review and signed application records.'
+        },
+        {
+          id: 'incident', code: 'I', name: 'Incident', verb: 'Contain', lane: 'Red / named authority',
+          entry: 'Mission-critical, statutory, legal, security, privacy, records, classification, public, irreversible, adversarial, or cross-authority coherence failure.',
+          authority: 'Competent named authority; Coherence Council advises but does not supersede statutory or command authority.',
+          response: 'Immediate containment and reporting through the authority-defined incident channel; no invented universal time standard.',
+          reporting: 'Command-directed situation updates, decision log, evidence custody, containment state, patch status, verification, and residual risk.',
+          transition: 'Move to Elevated only after containment, authorized recovery, and independent verification establish a controlled state.',
+          exit: 'Every authorized recovery target verified, information and records duties satisfied, residual risk explicitly accepted, and after-action learning captured.',
+          fallback: 'Isolate affected targets, stop automation, preserve evidence, invoke approved continuity procedures, and require human-signed actions.'
+        }
+      ]);
+
+      const ROLE_OPTIONS = Object.freeze([
+        ['all', 'All roles'],
+        ['commander', 'Executive Sponsor / Commander'],
+        ['authority', 'Designated Approval Authority'],
+        ['ops-lead', 'Coherence Ops Lead'],
+        ['domain-steward', 'Domain Steward'],
+        ['decision-owner', 'Decision Owner'],
+        ['case-owner', 'CERPA Case Owner'],
+        ['reviewer', 'Reviewer / SME'],
+        ['patch-author', 'Patch Author'],
+        ['target-owner', 'System / Artifact Owner'],
+        ['verifier', 'Verifier / Assessor'],
+        ['security', 'Security / Privacy / Records'],
+        ['ai-operator', 'AI / Tech Operator']
+      ]);
+
+      const STEP_POLICY = Object.freeze({
+        Detect: {
+          cerpa: 'Event', lead: 'domain-steward', support: ['ai-operator', 'case-owner'],
+          gate: 'Is the trigger material, traceable, owned, and inside the monitored boundary?',
+          input: 'Source event, affected object, evidence, owner, timestamp, and severity factors.',
+          exit: 'Event accepted, dismissed, monitored, or assigned with severity and response window.',
+          ai: 'May monitor and flag; may not declare significance, truth, or authority.'
+        },
+        Navigate: {
+          cerpa: 'Event / Review preparation', lead: 'case-owner', support: ['domain-steward', 'ai-operator'],
+          gate: 'Which claims, decisions, artifacts, owners, authorities, and mission threads are affected?',
+          input: 'Event record, graph identifiers, version history, authority map, and system inventory.',
+          exit: 'Affected-object manifest and blast-radius map are complete enough for review.',
+          ai: 'PATHFINDER may retrieve and relate governed objects; humans confirm scope and authority.'
+        },
+        Test: {
+          cerpa: 'Review preparation', lead: 'reviewer', support: ['domain-steward', 'ai-operator'],
+          gate: 'What remains supported, what conflicts, what is unknown, and which significance factors apply?',
+          input: 'Evidence packet, prior rationale, current state, alternatives, and affected-object map.',
+          exit: 'Findings, uncertainty, alternatives, and evidence gaps are explicit for the decision authority.',
+          ai: 'RESONATOR may compare and surface signals; model agreement is never proof of truth.'
+        },
+        Review: {
+          cerpa: 'Review', lead: 'authority', support: ['decision-owner', 'reviewer', 'security'],
+          gate: 'What disposition is authorized, what risk is accepted, and which targets may change?',
+          input: 'Review packet, legal/policy basis, options, blast radius, and dissent or uncertainty.',
+          exit: 'Named authority selects dismiss, monitor, collect, correct, patch, escalate, contain, or accept risk.',
+          ai: 'May draft options and summaries; cannot approve, waive, release, classify, or accept risk.'
+        },
+        Patch: {
+          cerpa: 'Patch', lead: 'patch-author', support: ['case-owner', 'target-owner', 'ai-operator'],
+          gate: 'Does the package correct the approved problem across every affected target without exceeding authority?',
+          input: 'Approved disposition, target manifest, versions, owner assignments, rollback, and tests.',
+          exit: 'Patch package approved with scope, version, rollback, execution, and verification criteria.',
+          ai: 'COMPOSER may draft bounded changes; it cannot expand the target manifest or promote a version.'
+        },
+        Apply: {
+          cerpa: 'Apply', lead: 'target-owner', support: ['case-owner', 'ai-operator', 'security'],
+          gate: 'Is this the approved version, target, operator, lane, and execution condition?',
+          input: 'Approved patch, controlled target, authorization token or record, rollback readiness, and observer.',
+          exit: 'Execution receipts and target versions show the authorized change was attempted as planned.',
+          ai: 'May execute only explicitly pre-authorized Green actions; no autonomous Red Apply.'
+        },
+        Verify: {
+          cerpa: 'Apply verification', lead: 'verifier', support: ['target-owner', 'case-owner'],
+          gate: 'Did every approved target change as intended, with no unauthorized expansion or unresolved critical effect?',
+          input: 'Target manifest, before/after evidence, tests, logs, notifications, rollback status, and residual risk.',
+          exit: 'Independent verification record confirms completeness or reopens the cycle.',
+          ai: 'May compare expected and observed state; human judgment closes material cases.'
+        },
+        Remember: {
+          cerpa: 'Closure / Memory', lead: 'ops-lead', support: ['decision-owner', 'domain-steward', 'case-owner'],
+          gate: 'Can a future actor retrieve what changed, why, who authorized it, what happened, and when to review again?',
+          input: 'DLR, Reflection Summary, event, patch, application, verification, outcome, and residual risk.',
+          exit: 'Memory Graph lineage and next review condition are complete; closure is reported.',
+          ai: 'May structure and retrieve memory; cannot rewrite sealed rationale or erase governed history.'
+        }
+      });
+
+      const THREAD_META = Object.freeze({
+        assumption: {
+          domain: 'IntelOps', trigger: 'INTEL-E05 · Assumption Expired',
+          authority: 'Decision owner plus the designated authority for affected decisions and policy.',
+          fallback: 'If evidence cannot be refreshed, contain dependent decisions, document waiver or residual risk, and establish a bounded collection plan.',
+          risk: 'Zombie assumptions continue driving active decisions after their validity condition has failed.'
+        },
+        contradiction: {
+          domain: 'FranOps', trigger: 'FRAN-E04 · Contradiction Detected',
+          authority: 'Competent policy, legal, mission, or publication authority based on scope and precedence.',
+          fallback: 'If precedence cannot be resolved, freeze new propagation, publish the controlled interim interpretation, and escalate the authority conflict.',
+          risk: 'Two authoritative artifacts direct incompatible action across the same scope.'
+        },
+        outcome: {
+          domain: 'ReOps', trigger: 'RE-E09 · Outcome Observed / RE-E06 · Drift Detected',
+          authority: 'Decision owner and the authority empowered to continue, modify, pause, roll back, or terminate.',
+          fallback: 'If causality remains uncertain, preserve the decision state, narrow exposure, establish the next observation condition, and avoid retrospective rationalization.',
+          risk: 'Observed results diverge from expected outcomes while the organization continues acting on the original decision.'
+        }
+      });
+
+      const ROLE_TASKS = Object.freeze([
+        ['Executive Sponsor / Commander', 'Sets intent, scope, risk posture, and priorities; accepts residual risk only inside assigned authority.', 'Cannot waive nondelegable legal, security, privacy, records, classification, or command obligations.'],
+        ['Designated Approval Authority', 'Approves authoritative changes and residual risk inside an explicit boundary.', 'Cannot approve without an authority basis or serve as independent verifier for a material self-authored change.'],
+        ['Coherence Ops Lead', 'Runs cadence, assigns cases, maintains visibility, and escalates overdue risk.', 'Cannot manufacture decision authority or close cases without evidence.'],
+        ['Domain Steward', 'Maintains truth, meaning, or decision standards and provides domain assessment.', 'Cannot convert stewardship into approval beyond delegation.'],
+        ['CERPA Case Owner', 'Moves the case through every stage and maintains completeness.', 'Cannot self-approve material disposition or bypass verification.'],
+        ['Reviewer / SME', 'Tests evidence, assumptions, alternatives, authority, conflict, and blast radius.', 'Cannot present model output as authoritative judgment.'],
+        ['Patch Author', 'Creates the bounded correction, target manifest, rollback, and verification plan.', 'Cannot edit outside the approved target manifest.'],
+        ['System / Artifact Owner', 'Executes approved application and supplies objective evidence.', 'Cannot alter the approved change or self-verify a material target.'],
+        ['Verifier / Assessor', 'Confirms complete and correct actualization against approved criteria.', 'Cannot close on missing targets, ambiguous evidence, or unaccepted residual risk.'],
+        ['AI / Tech Operator', 'Monitors models, rules, automation lanes, alert quality, and rollback readiness.', 'Cannot enable unauthorized action or silently disable guardrails.']
+      ]);
+
+      const CONOPS_CROSSWALK = Object.freeze([
+        ['1', 'Executive Summary', '00 · Command Brief', 'Complete'],
+        ['2', 'Purpose and Scope', '02 · Mission & Intent', 'Complete'],
+        ['3', 'Operational Problem', '01 · Situation', 'Complete'],
+        ['4', 'Mission', '02 · Mission & Intent', 'Complete'],
+        ['5', 'Commander / Executive Intent', '02 · Mission & Intent', 'Complete'],
+        ['6', 'Operating Environment', '01 · Situation; 07 · Sustainment & Integration', 'Concept-level; adopting organization must localize'],
+        ['7', 'Coherence Ops Architecture', '03 · Concept of Employment; Annexes A–B', 'Complete at concept level'],
+        ['8', 'Concept of Employment', '03 · Concept of Employment; 04 · Operational Threads', 'Complete'],
+        ['9', 'CERPA Operational Cycle', '03 · Concept of Employment; 04 · Operational Threads; Annex A', 'Complete at concept level'],
+        ['10', 'Roles, Authorities, Decision Rights', '05 · Execution & Coordination; 06 · Command & Governance', 'Initial model; local RACI required'],
+        ['11', 'Information and Artifact Flow', '07 · Sustainment & Integration', 'Complete at concept level'],
+        ['12', 'Technical Employment', '07 · Sustainment & Integration; Annex A', 'Complete at concept level'],
+        ['13', 'Human–AI Operating Boundaries', '06 · Command & Governance', 'Complete'],
+        ['14', 'Governance and Non-Coercion', '06 · Command & Governance', 'Complete'],
+        ['15', 'Measures of Effectiveness and Performance', '08 · Assessment', 'Proposed; baseline and preregistration required'],
+        ['16', 'Implementation Phases', '05 · Execution & Coordination', 'Complete at concept level'],
+        ['17', 'Risks and Mitigations', '09 · Risks & Assumptions', 'Initial complete register'],
+        ['18', 'End State', '10 · End State', 'Complete']
+      ]);
+
+      const SOURCE_REGISTER = Object.freeze([
+        ['Coherence_Ops_Spec_v2.docx', 'Primary domain catalog: three missions, 36 functions, 38 events, core objects, and the source Coherence Index hypothesis.'],
+        ['coherence_ops_v2.ttl', 'Formal v2.0 identifiers, functions, events, object relationships, severities, and model semantics.'],
+        ['coherence_ops_lenses_v2.1.ttl', 'Formal six-lens extension and 18 lens-domain cells; lacks executable event-to-function bindings.'],
+        ['Pathway_to_Healthy_Org_Coherence.docx', 'Infrastructure thesis, self-correcting end state, coherence debt, and WHY retrieval metric.'],
+        ['COHERENCE_OPS_COMPLETE.docx', 'Artifact doctrine, domain control loops, non-coercion, initial deployment sequence, and proof-of-life measures.'],
+        ['Post_Taylorism_OnePager.docx / Internal Memo', 'Condition-design and AI-era management rationale, tempered here to preserve lawful command and statutory authority.'],
+        ['23DEC25_COHERENCE OPS.mhtml', 'LinkedIn activity archive used as nonnormative concept-development history; hypotheses were not treated as approved requirements.'],
+        ['Coherence Ops.png', 'Visual corroboration of the three domain function/event catalogs.'],
+        ['Coherence_Ops_18_Cell_Matrix.png', 'Abbreviated visual corroboration of the 18-cell matrix; its non-August palette was not reused.'],
+        ['Coherence_Ops_Interactive_Architecture*.html', 'Duplicate architecture explorers used only to corroborate catalog content and interaction patterns.'],
+        ['Coherence_Ops_6_Lenses_Wheel.html', 'Lens outputs and view relationships; outputs remain descriptive until formally bound.'],
+        ['Sanzo Wada August Combination 45', 'Visual palette: Rosolanc Purple, Dull Purplish Black, Cinnamon Buff, and Peacock Blue.']
+      ]);
+
+      const state = {
+        operatingState: 'elevated',
+        thread: 'assumption',
+        step: 0,
+        role: 'all',
+        overlays: { authority: true, artifacts: true, ai: true }
+      };
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      const roleLabel = id => (ROLE_OPTIONS.find(item => item[0] === id) || [id, id])[1];
+      const activeState = () => STATES.find(item => item.id === state.operatingState) || STATES[1];
+      const activeThread = () => ARCH.vignettes.find(item => item.id === state.thread) || ARCH.vignettes[0];
+
+      function showToast(message) {
+        const toast = $('#toast');
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => { toast.hidden = true; }, 2600);
+      }
+
+      function updateDeepLink() {
+        const hash = `#operational-threads/thread/${encodeURIComponent(state.thread)}/state/${encodeURIComponent(state.operatingState)}/step/${state.step}/role/${encodeURIComponent(state.role)}`;
+        try { history.replaceState(null, '', hash); } catch (_) { /* Deep link is optional on restricted file URLs. */ }
+      }
+
+      function parseDeepLink() {
+        const parts = location.hash.replace(/^#/, '').split('/').filter(Boolean);
+        if (parts[0] !== 'operational-threads') return;
+        const get = key => { const i = parts.indexOf(key); return i >= 0 ? decodeURIComponent(parts[i + 1] || '') : ''; };
+        const thread = get('thread');
+        const opState = get('state');
+        const step = Number(get('step'));
+        const role = get('role');
+        if (ARCH.vignettes.some(item => item.id === thread)) state.thread = thread;
+        if (STATES.some(item => item.id === opState)) state.operatingState = opState;
+        if (Number.isInteger(step) && step >= 0 && step < activeThread().steps.length) state.step = step;
+        if (ROLE_OPTIONS.some(item => item[0] === role)) state.role = role;
+        setTimeout(() => $('#operational-threads').scrollIntoView(), 0);
+      }
+
+      function renderStateButtons(rootId) {
+        const root = $(rootId);
+        root.innerHTML = STATES.map(item => `<button class="button small" type="button" data-state="${item.id}" aria-pressed="${item.id === state.operatingState}">${item.code} · ${item.name}</button>`).join('');
+      }
+
+      function renderStateDetail() {
+        const item = activeState();
+        $('#employmentStateDetail').innerHTML = `<div class="state-title"><span class="state-code">${item.code}</span><div><div class="label">${esc(item.lane)}</div><h3>${esc(item.name)} / ${esc(item.verb)}</h3></div></div><div class="state-fields"><div class="state-field"><div class="field-label">Entry</div><p>${esc(item.entry)}</p></div><div class="state-field"><div class="field-label">Authority</div><p>${esc(item.authority)}</p></div><div class="state-field"><div class="field-label">Response</div><p>${esc(item.response)}</p></div><div class="state-field"><div class="field-label">Reporting</div><p>${esc(item.reporting)}</p></div><div class="state-field"><div class="field-label">Transition</div><p>${esc(item.transition)}</p></div><div class="state-field"><div class="field-label">Exit</div><p>${esc(item.exit)}</p></div></div>`;
+        $('#statesPrint').innerHTML = `<div class="grid-3">${STATES.map(s => `<article class="card"><div class="label">${s.code} · ${esc(s.name)} / ${esc(s.lane)}</div><h3>${esc(s.verb)}</h3><p><b>Entry:</b> ${esc(s.entry)}</p><p><b>Authority:</b> ${esc(s.authority)}</p><p><b>Transition:</b> ${esc(s.transition)}</p><p><b>Exit:</b> ${esc(s.exit)}</p></article>`).join('')}</div>`;
+      }
+
+      function renderDomains() {
+        const html = ARCH.domains.map(domain => `<article class="domain-card"><div class="label">${esc(domain.code)} / ${esc(domain.subtitle)}</div><div class="domain-name">${esc(domain.name)}</div><p><b>${esc(domain.question)}</b></p><p>${esc(domain.mission)}</p><p class="source-note">Handoff boundary: ${esc(domain.boundary)}</p></article>`).join('');
+        $('#domainHandoff').innerHTML = html;
+        $('#annexDomains').innerHTML = html;
+      }
+
+      function buildThreadStep(index) {
+        const thread = activeThread();
+        const source = thread.steps[index];
+        const policy = STEP_POLICY[source[0]];
+        const meta = THREAD_META[thread.id];
+        const opState = activeState();
+        const lead = roleLabel(policy.lead);
+        const support = policy.support.map(roleLabel);
+        return {
+          index,
+          label: source[0],
+          action: source[1],
+          output: source[2],
+          cerpa: policy.cerpa,
+          lead,
+          leadId: policy.lead,
+          support,
+          supportIds: policy.support,
+          authority: source[0] === 'Review' ? meta.authority : opState.authority,
+          timing: opState.response,
+          gate: policy.gate,
+          input: policy.input,
+          exit: policy.exit,
+          ai: policy.ai
+        };
+      }
+
+      function renderThreadControls() {
+        $('#threadSwitcher').innerHTML = ARCH.vignettes.map(item => `<button class="button small" type="button" data-thread="${item.id}" aria-pressed="${item.id === state.thread}">${esc(item.name)}</button>`).join('');
+        renderStateButtons('#threadStates');
+        $('#roleSelect').innerHTML = ROLE_OPTIONS.map(item => `<option value="${item[0]}"${item[0] === state.role ? ' selected' : ''}>${esc(item[1])}</option>`).join('');
+        $('#showAuthority').checked = state.overlays.authority;
+        $('#showArtifacts').checked = state.overlays.artifacts;
+        $('#showAi').checked = state.overlays.ai;
+      }
+
+      function renderThread() {
+        const thread = activeThread();
+        const meta = THREAD_META[thread.id];
+        const step = buildThreadStep(state.step);
+        $('#stepRibbon').innerHTML = thread.steps.map((item, index) => `<button class="step-button" type="button" data-step="${index}" aria-pressed="${index === state.step}" ${index === state.step ? 'aria-current="step"' : ''}><span class="step-kicker">${String(index + 1).padStart(2, '0')} · ${esc(STEP_POLICY[item[0]].cerpa)}</span><b>${esc(item[0])}</b></button>`).join('');
+
+        const overlays = [
+          state.overlays.authority ? `<div class="packet-field authority-overlay"><div class="field-label">Authority</div><p>${esc(step.authority)}</p></div>` : '',
+          state.overlays.artifacts ? `<div class="packet-field artifact-overlay"><div class="field-label">Required input</div><p>${esc(step.input)}</p></div><div class="packet-field artifact-overlay"><div class="field-label">Required output</div><p>${esc(step.output)}</p></div>` : '',
+          state.overlays.ai ? `<div class="packet-field ai-overlay"><div class="field-label">AI boundary</div><p>${esc(step.ai)}</p></div>` : ''
+        ].join('');
+
+        $('#threadPacket').innerHTML = `<div class="step-kicker">${esc(meta.trigger)} · ${esc(activeState().name)} · Step ${step.index + 1} of ${thread.steps.length}</div><h3 class="packet-title">${esc(thread.name)} / ${esc(step.label)}</h3><p><b>Operational action:</b> ${esc(step.action)}</p><div class="packet-grid"><div class="packet-field"><div class="field-label">Lead</div><p>${esc(step.lead)}</p></div><div class="packet-field"><div class="field-label">Supporting</div><p>${esc(step.support.join('; '))}</p></div><div class="packet-field"><div class="field-label">Decision gate</div><p>${esc(step.gate)}</p></div><div class="packet-field"><div class="field-label">Timing rule</div><p>${esc(step.timing)}</p></div>${overlays}<div class="packet-field"><div class="field-label">Exit condition</div><p>${esc(step.exit)}</p></div></div><div class="step-actions screen-only"><button class="button small" type="button" id="prevStep" ${state.step === 0 ? 'disabled' : ''}>Previous</button><button class="button small primary" type="button" id="nextStep" ${state.step === thread.steps.length - 1 ? 'disabled' : ''}>Next step</button><button class="button small teal" type="button" data-print="thread">Print Thread Packet</button><button class="button small purple" type="button" id="exportThread">Export Thread JSON</button></div>`;
+
+        const selectedRole = state.role;
+        const relation = selectedRole === 'all' ? 'All roles visible' : step.leadId === selectedRole ? 'Lead at this step' : step.supportIds.includes(selectedRole) ? 'Supporting at this step' : 'Observe / no assigned action at this step';
+        $('#rolePanel').innerHTML = `<div class="field-label">My role</div><h3>${esc(roleLabel(selectedRole))}</h3><div class="role-status"><b>${esc(relation)}</b><p>${selectedRole === 'all' ? 'Select a role to expose its current responsibility.' : step.leadId === selectedRole ? `Own the ${step.label} action and produce evidence for the gate.` : step.supportIds.includes(selectedRole) ? `Support ${step.lead} with the required expertise or control.` : 'Maintain awareness; do not create an unassigned approval or execution path.'}</p></div><div class="section-band">Current state</div><p><b>${esc(activeState().code)} · ${esc(activeState().name)}</b><br>${esc(activeState().lane)}</p><p><b>CERPA:</b> ${esc(step.cerpa)}</p>`;
+        $('#threadFallback').innerHTML = `<div class="grid-3"><div><div class="field-label">Operational risk</div><p>${esc(meta.risk)}</p></div><div><div class="field-label">Thread fallback</div><p>${esc(meta.fallback)}</p></div><div><div class="field-label">State fallback</div><p>${esc(activeState().fallback)}</p></div></div>`;
+        renderThreadPrint();
+      }
+
+      function renderThreadPrint() {
+        const thread = activeThread();
+        const meta = THREAD_META[thread.id];
+        const opState = activeState();
+        const rows = thread.steps.map((_, index) => {
+          const step = buildThreadStep(index);
+          return `<tr><td>${index + 1}<br><b>${esc(step.label)}</b></td><td>${esc(step.action)}</td><td><b>${esc(step.lead)}</b><br>${esc(step.support.join('; '))}</td><td>${esc(step.authority)}</td><td><b>Input:</b> ${esc(step.input)}<br><b>Output:</b> ${esc(step.output)}</td><td>${esc(step.gate)}<br><b>Exit:</b> ${esc(step.exit)}</td></tr>`;
+        }).join('');
+        $('#threadPrintPacket').innerHTML = `<div class="callout"><div class="label">Operational Thread Packet</div><p class="lead">${esc(thread.name)} · ${esc(opState.code)} / ${esc(opState.name)}</p></div><p><b>Trigger:</b> ${esc(meta.trigger)}<br><b>Summary:</b> ${esc(thread.summary)}<br><b>Authority:</b> ${esc(meta.authority)}<br><b>Timing:</b> ${esc(opState.response)}<br><b>Selected role:</b> ${esc(roleLabel(state.role))}</p><div class="table-wrap"><table><thead><tr><th>Step</th><th>Action</th><th>Actors</th><th>Authority</th><th>Artifacts</th><th>Gate / Exit</th></tr></thead><tbody>${rows}</tbody></table></div><p><b>Fallback:</b> ${esc(meta.fallback)} ${esc(opState.fallback)}</p>`;
+        renderAllThreadsPrint();
+      }
+
+      function renderAllThreadsPrint() {
+        $('#threadsPrintAll').innerHTML = `<div class="section-band">All operational threads</div>${ARCH.vignettes.map(thread => {
+          const meta = THREAD_META[thread.id];
+          const rows = thread.steps.map((source, index) => {
+            const policy = STEP_POLICY[source[0]];
+            return `<tr><td>${index + 1}<br><b>${esc(source[0])}</b></td><td>${esc(source[1])}</td><td><b>${esc(roleLabel(policy.lead))}</b><br>${esc(policy.support.map(roleLabel).join('; '))}</td><td>${esc(source[2])}</td><td>${esc(policy.gate)}<br><b>Exit:</b> ${esc(policy.exit)}</td></tr>`;
+          }).join('');
+          return `<h3>${esc(thread.name)} · ${esc(meta.domain)}</h3><p><b>Trigger:</b> ${esc(meta.trigger)}<br><b>Summary:</b> ${esc(thread.summary)}<br><b>Authority:</b> ${esc(meta.authority)}<br><b>Fallback:</b> ${esc(meta.fallback)}</p><div class="table-wrap"><table><thead><tr><th>Step</th><th>Action</th><th>Actors</th><th>Output</th><th>Gate / Exit</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        }).join('')}`;
+      }
+
+      function renderPhases() {
+        $('#phaseList').innerHTML = ARCH.phases.map(item => `<article class="phase"><div class="phase-num">${esc(item[0])}</div><div><div class="label">Phase ${esc(item[0])}</div><h3>${esc(item[1])}</h3><p>${esc(item[2])}</p></div><div><div class="label">Exit gate</div><p>${esc(item[3])}</p></div></article>`).join('');
+      }
+
+      function renderTables() {
+        $('#roleTasksBody').innerHTML = ROLE_TASKS.map(row => `<tr><td><b>${esc(row[0])}</b></td><td>${esc(row[1])}</td><td>${esc(row[2])}</td></tr>`).join('');
+        $('#aiBoundaryBody').innerHTML = ARCH.aiBoundaries.map(row => `<tr><td>${esc(row[0])}</td><td>${esc(row[1])}</td><td>${esc(row[2])}</td></tr>`).join('');
+        $('#metricsBody').innerHTML = ARCH.metrics.map(row => `<tr><td><b>${esc(row[0])}</b></td><td>${esc(row[1])}</td><td><span class="proposed">PROPOSED</span><br>${esc(row[2])}</td><td>${esc(row[3])}</td></tr>`).join('');
+        $('#terminologyBody').innerHTML = ARCH.terminology.map(row => `<tr><td><b>${esc(row[0])}</b></td><td>${esc(row[1])}</td><td>${esc(row[2])}</td></tr>`).join('');
+        $('#crosswalkBody').innerHTML = CONOPS_CROSSWALK.map(row => `<tr><td>${esc(row[0])}</td><td>${esc(row[1])}</td><td>${esc(row[2])}</td><td>${esc(row[3])}</td></tr>`).join('');
+      }
+
+      function renderRisks() {
+        $('#riskGrid').innerHTML = ARCH.risks.map(item => `<article class="risk"><div class="label">${esc(item.likelihood)} likelihood · ${esc(item.impact)} impact</div><h3>${esc(item.risk)}</h3><p>${esc(item.mitigation)}</p><div class="risk-meta"><b>Trigger:</b> ${esc(item.trigger)}<br><b>Owner:</b> ${esc(item.owner)}<br><b>Residual disposition:</b> ${esc(item.residual)}</div></article>`).join('');
+      }
+
+      function renderAnnexes() {
+        $('#cerpaAnnex').innerHTML = ARCH.cerpa.map(item => `<article class="catalog-item"><span class="catalog-id">${esc(item.letter)} · ${esc(item.name)}</span><h3>${esc(item.purpose)}</h3><p><b>Gate:</b> ${esc(item.gate)}</p><p><b>Output:</b> ${esc(item.output)}</p><p><b>Prohibited:</b> ${esc(item.prohibition)}</p></article>`).join('');
+        $('#trinityAnnex').innerHTML = ARCH.trinity.map((item, index) => `<article class="card ${index === 1 ? 'purple' : ''}"><div class="label">Engine 0${index + 1} / ${esc(item.verb)}</div><h3>${esc(item.name)}</h3><p>${esc(item.purpose)}</p><p class="source-note"><b>Boundary:</b> ${esc(item.boundary)}</p></article>`).join('');
+        $('#matrixBody').innerHTML = ARCH.lenses.map(lens => `<tr><th class="lens-head" scope="row">${esc(lens.name)}<br><small>${esc(lens.subtitle)}</small></th>${ARCH.domains.map(domain => { const cell = lens.cells[domain.id]; return `<td class="matrix-cell"><span class="catalog-id">${esc(cell.id)}</span><b>${esc(cell.event)}</b><span>${esc(cell.desc)}</span>${cell.sourceEvent !== cell.event ? `<small>Source label: ${esc(cell.sourceEvent)}</small>` : ''}<small>Outputs: ${cell.outputs.map(esc).join('; ')}</small></td>`; }).join('')}</tr>`).join('');
+        $('#sourceRegister').innerHTML = SOURCE_REGISTER.map(source => `<article><b>${esc(source[0])}</b><p>${esc(source[1])}</p></article>`).join('');
+      }
+
+      function allCatalogItems() {
+        return ARCH.domains.flatMap(domain => [
+          ...domain.functions.map(item => ({domain:domain.id, domainName:domain.name, type:'function', id:item[0], name:item[1], desc:item[2], source:ARCH.sourceLabels[item[0]] || item[1]})),
+          ...domain.events.map(item => ({domain:domain.id, domainName:domain.name, type:'event', id:item[0], name:item[1], desc:item[2], source:ARCH.sourceLabels[item[0]] || item[1]}))
+        ]);
+      }
+
+      function renderCatalog() {
+        const query = ($('#catalogSearch')?.value || '').trim().toLowerCase();
+        const domain = $('#catalogDomain')?.value || 'all';
+        const type = $('#catalogType')?.value || 'all';
+        const all = allCatalogItems();
+        const items = all.filter(item => (domain === 'all' || item.domain === domain) && (type === 'all' || item.type === type) && (!query || `${item.id} ${item.name} ${item.source} ${item.desc}`.toLowerCase().includes(query)));
+        $('#catalogCount').textContent = `${items.length} of ${all.length} catalog objects shown`;
+        $('#catalogGrid').innerHTML = items.map(item => `<article class="catalog-item"><span class="catalog-id">${esc(item.id)} · ${esc(item.domainName)} · ${item.type.toUpperCase()}</span><h3>${esc(item.name)}</h3><p>${esc(item.desc)}</p>${item.source !== item.name ? `<p class="source-note"><b>v2 source label:</b> ${esc(item.source)}</p>` : ''}</article>`).join('') || '<p>No matching catalog objects.</p>';
+        $('#catalogPrintAll').innerHTML = `<div class="table-wrap"><table><caption>Complete 36-function / 38-event catalog</caption><thead><tr><th>Domain</th><th>ID / Type</th><th>Name</th><th>Description</th></tr></thead><tbody>${all.map(item => `<tr><td>${esc(item.domainName)}</td><td>${esc(item.id)}<br>${item.type.toUpperCase()}</td><td><b>${esc(item.name)}</b>${item.source !== item.name ? `<br><small>Source label: ${esc(item.source)}</small>` : ''}</td><td>${esc(item.desc)}</td></tr>`).join('')}</tbody></table></div>`;
+      }
+
+      function downloadJson(filename, payload) {
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function conopsPackage() {
+        return {
+          meta: ARCH.meta,
+          mission: $('#missionText').textContent.trim(),
+          operatingStates: STATES,
+          operationalThreads: ARCH.vignettes.map(thread => ({...thread, ...THREAD_META[thread.id], steps: thread.steps.map((_, index) => { const currentThread = state.thread; state.thread = thread.id; const result = buildThreadStep(index); state.thread = currentThread; return result; })})),
+          roles: ROLE_TASKS,
+          measures: ARCH.metrics,
+          phases: ARCH.phases,
+          risks: ARCH.risks,
+          architectureReference: {domains:ARCH.domains, cerpa:ARCH.cerpa, trinity:ARCH.trinity, lenses:ARCH.lenses, terminology:ARCH.terminology, sources:ARCH.sources}
+        };
+      }
+
+      function printDocument(mode) {
+        document.body.classList.remove('print-brief', 'print-thread');
+        if (mode === 'brief') document.body.classList.add('print-brief');
+        if (mode === 'thread') document.body.classList.add('print-thread');
+        window.print();
+      }
+
+      function bindEvents() {
+        document.addEventListener('click', event => {
+          const stateButton = event.target.closest('[data-state]');
+          if (stateButton) {
+            state.operatingState = stateButton.dataset.state;
+            renderStateButtons('#employmentStates');
+            renderStateButtons('#threadStates');
+            renderStateDetail();
+            renderThread();
+            updateDeepLink();
+            showToast(`${activeState().name} operating state selected.`);
+            return;
+          }
+          const threadButton = event.target.closest('[data-thread]');
+          if (threadButton) {
+            state.thread = threadButton.dataset.thread;
+            state.step = 0;
+            renderThreadControls();
+            renderThread();
+            updateDeepLink();
+            showToast(`${activeThread().name} thread loaded.`);
+            return;
+          }
+          const stepButton = event.target.closest('[data-step]');
+          if (stepButton) {
+            state.step = Number(stepButton.dataset.step);
+            renderThread();
+            updateDeepLink();
+            $('#threadPacket').focus?.();
+            return;
+          }
+          const printButton = event.target.closest('[data-print]');
+          if (printButton) { printDocument(printButton.dataset.print); return; }
+          if (event.target.closest('#prevStep')) { state.step = Math.max(0, state.step - 1); renderThread(); updateDeepLink(); return; }
+          if (event.target.closest('#nextStep')) { state.step = Math.min(activeThread().steps.length - 1, state.step + 1); renderThread(); updateDeepLink(); return; }
+          if (event.target.closest('#exportThread')) {
+            const thread = activeThread();
+            downloadJson(`DEEP_SIGMA_CONOPS_THREAD_${thread.id}_${state.operatingState}.json`, {meta:ARCH.meta, state:activeState(), selectedRole:roleLabel(state.role), thread:{...thread, ...THREAD_META[thread.id], steps:thread.steps.map((_, index) => buildThreadStep(index))}});
+            showToast('Operational thread package exported.');
+          }
+        });
+
+        $('#roleSelect').addEventListener('change', event => { state.role = event.target.value; renderThread(); updateDeepLink(); });
+        $('#showAuthority').addEventListener('change', event => { state.overlays.authority = event.target.checked; renderThread(); });
+        $('#showArtifacts').addEventListener('change', event => { state.overlays.artifacts = event.target.checked; renderThread(); });
+        $('#showAi').addEventListener('change', event => { state.overlays.ai = event.target.checked; renderThread(); });
+        ['catalogSearch','catalogDomain','catalogType'].forEach(id => { const el = $('#' + id); el.addEventListener(id === 'catalogSearch' ? 'input' : 'change', renderCatalog); });
+        $('#copyMission').addEventListener('click', async () => {
+          const mission = $('#missionText').textContent.trim();
+          try { await navigator.clipboard.writeText(mission); showToast('Mission copied.'); }
+          catch (_) {
+            const area = document.createElement('textarea'); area.value = mission; document.body.append(area); area.select();
+            let copied = false; try { copied = Boolean(document.execCommand && document.execCommand('copy')); } catch (_) { copied = false; }
+            if (copied) { area.remove(); showToast('Mission copied.'); }
+            else { showToast('Copy unavailable—mission selected. Press Ctrl/Cmd+C.'); area.addEventListener('blur', () => area.remove(), {once:true}); }
+          }
+        });
+        $('#exportConops').addEventListener('click', () => { downloadJson('DEEP_SIGMA_COHERENCE_OPS_CONOPS_PACKAGE_v1_0.json', conopsPackage()); showToast('Full CONOPS package exported.'); });
+        window.addEventListener('afterprint', () => document.body.classList.remove('print-brief', 'print-thread'));
+        window.addEventListener('hashchange', () => { parseDeepLink(); renderThreadControls(); renderThread(); });
+      }
+
+      function setupOutlineObserver() {
+        const links = $$('#outlineNav a');
+        const map = new Map(links.map(link => [link.getAttribute('href').slice(1), link]));
+        const sections = $$('.chapter[id]');
+        let scheduled = false;
+        const update = () => {
+          scheduled = false;
+          const readingLine = innerHeight * 0.28;
+          let current = sections[0];
+          for (const section of sections) {
+            if (section.getBoundingClientRect().top <= readingLine) current = section;
+            else break;
+          }
+          links.forEach(link => link.removeAttribute('aria-current'));
+          map.get(current?.id)?.setAttribute('aria-current', 'location');
+        };
+        addEventListener('scroll', () => {
+          if (scheduled) return;
+          scheduled = true;
+          requestAnimationFrame(update);
+        }, {passive:true});
+        update();
+      }
+
+      function init() {
+        parseDeepLink();
+        renderStateButtons('#employmentStates');
+        renderStateDetail();
+        renderDomains();
+        renderThreadControls();
+        renderThread();
+        renderPhases();
+        renderTables();
+        renderRisks();
+        renderAnnexes();
+        renderCatalog();
+        bindEvents();
+        setupOutlineObserver();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

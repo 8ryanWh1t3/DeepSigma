@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coherence Refinement Console — EDGE v1.3.2</title>
+<style>
+:root{
+  --bg:#0B1220; --field:#7FE7F0; --dim:#3E6C82; --accent:#4ADE80;
+  --warn:#F2C14E; --alert:#F2705A; --text:#CFE8F2; --line:#1D3350;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:"Courier New",Courier,monospace;
+  font-size:13px;overflow:hidden;-webkit-font-smoothing:antialiased}
+#shell{height:100%;display:flex;flex-direction:column;padding:10px;gap:8px}
+
+/* ---------- TOP ---------- */
+#topbar{border:2px solid var(--field);border-radius:4px;display:flex;height:44px;flex:0 0 auto}
+.tb{display:flex;align-items:center;padding:0 12px;white-space:nowrap}
+#tb-thread{border-right:2px solid var(--field);letter-spacing:2px;color:var(--field);font-weight:bold}
+#tb-pyr{border-right:2px solid var(--field);gap:6px}
+.pip{border:1px solid var(--line);color:var(--dim);padding:1px 6px;cursor:pointer;letter-spacing:1px}
+.pip.on{border-color:var(--accent);color:var(--accent)}
+#tb-prog{flex:1;position:relative;overflow:hidden}
+#tb-progbar{position:absolute;left:0;top:0;bottom:0;width:0%;
+  background:repeating-linear-gradient(90deg,var(--field) 0 2px,transparent 2px 6px);opacity:.45;transition:width .4s}
+#tb-progtext{position:relative;z-index:2;letter-spacing:2px;color:var(--field);font-weight:bold}
+#tb-clar{border-left:2px solid var(--field);gap:8px;color:var(--field);letter-spacing:2px}
+#tb-ci{border-left:2px solid var(--field);gap:8px;color:var(--accent);letter-spacing:2px}
+#tb-mark{border-left:2px solid var(--field);color:var(--field);letter-spacing:3px;font-weight:bold}
+
+/* ---------- FIELD ---------- */
+#field{flex:1 1 auto;position:relative;border:2px solid var(--field);border-radius:4px;
+  overflow:hidden;background:#050D18}
+#cv{display:block;width:100%;height:100%;cursor:crosshair}
+.pane{position:absolute;inset:0;display:none;overflow:auto;padding:46px 20px 56px}
+#pane1{padding-top:18px}
+#backbar{position:absolute;left:10px;top:8px;z-index:15;display:none;
+  align-items:center;gap:10px;white-space:nowrap}
+#btnBack{border:1px solid var(--accent);color:var(--accent);padding:2px 10px;
+  cursor:pointer;letter-spacing:2px;background:rgba(5,13,24,.9)}
+#btnBack:hover{background:rgba(74,222,128,.16)}
+#crumbs{display:flex;gap:6px;align-items:center;color:var(--dim);letter-spacing:1px}
+#crumbs .cr{cursor:pointer}
+#crumbs .cr:hover{color:var(--field)}
+#crumbs .cr.on{color:var(--accent)}
+#crumbs .sep{color:var(--line)}
+.pane.on{display:block}
+
+/* lens + view strips */
+#strips{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;
+  gap:10px;padding:5px 10px;background:rgba(5,13,24,.92);border-top:1px solid var(--line);z-index:12}
+#lens,#views{display:flex;gap:5px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);color:var(--dim);padding:1px 7px;cursor:pointer;letter-spacing:1px}
+.chip:hover{color:var(--field)}
+.chip.on{border-color:var(--accent);color:var(--accent)}
+
+/* L1 */
+#l1card{max-width:820px;border:2px solid var(--field);padding:20px 22px;margin-top:6px}
+#l1card .hd{color:var(--accent);letter-spacing:4px;font-size:15px;margin-bottom:14px}
+.l1row{display:flex;gap:14px;padding:7px 0;border-bottom:1px solid var(--line)}
+.l1row .k{color:var(--dim);width:230px;flex:0 0 auto;letter-spacing:1px}
+.l1row .v{color:var(--field)}
+.l1row .v.big{font-size:15px;color:var(--accent);letter-spacing:2px}
+.l1row .v.warn{color:var(--warn)}
+.hint{color:var(--dim);margin-top:14px;letter-spacing:1px}
+
+/* L2 */
+#l2wrap{display:flex;flex-direction:column;gap:0;max-width:900px}
+.storycard{border:1px solid var(--field);padding:11px 14px;cursor:pointer}
+.storycard:hover{background:rgba(127,231,240,.07)}
+.storycard .t{color:var(--accent);letter-spacing:3px}
+.storycard .b{color:var(--field);margin-top:4px}
+.storycard .m{color:var(--dim);margin-top:3px}
+.arrowdown{color:var(--dim);text-align:center;padding:3px 0;letter-spacing:2px}
+
+/* L3/L4 cube tree */
+.cube{border:1px solid var(--line);margin:3px 0;padding:6px 9px;cursor:pointer;
+  display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.cube:hover{border-color:var(--field);background:rgba(127,231,240,.06)}
+.cube.sel{border-color:var(--accent)}
+.cube .lft{color:var(--field);letter-spacing:1px}
+.cube .ty{color:var(--dim);letter-spacing:2px;margin-right:8px}
+.cube .rgt{color:var(--dim);white-space:nowrap}
+.cube .md{color:var(--warn)}
+.cube.flagged .lft{color:var(--warn)}
+.cube.filedn .lft{color:var(--accent)}
+.kids{margin-left:20px;border-left:1px solid var(--line);padding-left:10px}
+.cube .tg{display:inline-block;width:16px;color:var(--accent);cursor:pointer;user-select:none}
+.cube .tg.sp{color:var(--line);cursor:default}
+.cube .tg:hover{color:var(--field)}
+.grp{border:1px dashed var(--line);margin:3px 0;padding:5px 9px;cursor:pointer;color:var(--dim);letter-spacing:1px}
+.grp.gopen{border-style:solid;border-color:var(--line);color:var(--field)}
+.grp .gsum{color:var(--dim)}
+.toolbar{margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tbtn{border:1px solid var(--line);color:var(--dim);padding:1px 8px;cursor:pointer;letter-spacing:1px}
+.tbtn:hover{color:var(--field);border-color:var(--field)}
+.tbtn.on{color:var(--accent);border-color:var(--accent)}
+.tnote{color:var(--dim);letter-spacing:1px;margin-left:6px}
+.grp:hover{border-color:var(--field);color:var(--field)}
+.paneHd{color:var(--accent);letter-spacing:3px;margin-bottom:3px}
+.paneSub{color:var(--dim);margin-bottom:12px;letter-spacing:1px}
+
+/* L5 chrome */
+#legend,#hud{position:absolute;top:8px;color:var(--dim);line-height:1.5;pointer-events:none;letter-spacing:1px;z-index:6}
+#legend{left:8px;top:34px}
+#hud{right:8px;text-align:right}
+#card{position:absolute;display:none;pointer-events:none;border:2px solid var(--field);
+  background:rgba(5,13,24,.97);padding:8px 10px;min-width:250px;line-height:1.6;color:var(--field);z-index:14}
+#card .k{color:var(--dim);display:inline-block;width:116px}
+#card .hd{color:var(--accent);font-weight:bold;letter-spacing:2px;border-bottom:1px solid var(--line);
+  padding-bottom:4px;margin-bottom:5px}
+#card .sec{color:var(--dim);border-top:1px solid var(--line);margin-top:5px;padding-top:4px;letter-spacing:2px}
+#card .flag{color:var(--warn)}
+
+#why{position:absolute;inset:0;display:none;z-index:20;background:rgba(5,13,24,.98);padding:18px 20px;overflow:auto}
+#why h2{color:var(--accent);font-size:13px;letter-spacing:3px;margin-bottom:2px}
+#why .sub{color:var(--dim);margin-bottom:14px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 16px}
+.chain .step{border:1px solid var(--line);padding:5px 9px;color:var(--field)}
+.chain .step.on{border-color:var(--accent);color:var(--accent)}
+.chain .arw{color:var(--dim)}
+#why table{border-collapse:collapse;width:100%;max-width:980px}
+#why td{border-bottom:1px solid var(--line);padding:5px 8px;vertical-align:top}
+#why td.k{color:var(--dim);width:215px;white-space:nowrap}
+#why .close{position:absolute;right:18px;top:16px;color:var(--dim)}
+#why .timer{color:var(--accent);letter-spacing:2px}
+
+#bins{flex:0 0 auto;display:flex;gap:8px}
+.bin{flex:1;border:2px solid var(--field);border-radius:3px;padding:4px 6px;cursor:pointer;user-select:none}
+.bin:hover{background:rgba(127,231,240,.10)}
+.bin .lbl{display:flex;justify-content:space-between;color:var(--field);letter-spacing:2px}
+.bin .lbl .n{color:var(--dim)}
+.bin .meter{height:10px;border:1px solid var(--line);margin-top:4px;position:relative}
+.bin .fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:var(--field);opacity:.7;transition:width .3s}
+.bin .cnt{position:absolute;right:3px;top:-1px;color:var(--accent);font-size:9px;letter-spacing:1px}
+
+#status{flex:0 0 auto;display:flex;justify-content:space-between;color:var(--dim);letter-spacing:2px;padding:0 4px}
+#status .msg{color:var(--field)}
+#status .msg.div{color:var(--warn)}
+button{font-family:inherit;font-size:13px;background:transparent;color:var(--dim);
+  border:1px solid var(--line);padding:2px 8px;cursor:pointer;letter-spacing:1px}
+button:hover{color:var(--accent);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="shell">
+
+  <div id="topbar">
+    <div class="tb" id="tb-thread">MISSION THREAD 01</div>
+    <div class="tb" id="tb-pyr"></div>
+    <div class="tb" id="tb-prog">
+      <div id="tb-progbar"></div>
+      <div id="tb-progtext">0% REFINED</div>
+    </div>
+    <div class="tb" id="tb-clar"><span>CLARITY</span><span id="clarVal">--</span></div>
+    <div class="tb" id="tb-ci"><span>COHERENCE INDEX</span><span id="ciVal">--</span></div>
+    <div class="tb" id="tb-mark">DEEP SIGMA</div>
+  </div>
+
+  <div id="field">
+    <canvas id="cv"></canvas>
+    <div id="legend"></div>
+    <div id="hud"></div>
+
+    <div id="backbar">
+      <span id="btnBack">&#9664; BACK</span>
+      <span id="crumbs"></span>
+    </div>
+
+    <div class="pane" id="pane1"><div id="l1card"></div><div class="hint" id="l1hint"></div></div>
+    <div class="pane" id="pane2"><div class="paneHd">LEVEL 2 &#183; WHAT &#183; THE STORY</div>
+      <div class="paneSub" id="l2sub"></div><div id="l2wrap"></div></div>
+    <div class="pane" id="pane3"><div class="paneHd">LEVEL 3 &#183; HOW &#183; SUPPORTING STRUCTURE</div>
+      <div class="paneSub" id="l3sub"></div><div id="l3tree"></div></div>
+    <div class="pane" id="pane4"><div class="paneHd">LEVEL 4 &#183; WHERE &#183; EXPANDED REALITY</div>
+      <div class="paneSub" id="l4sub"></div><div id="l4tree"></div></div>
+
+    <div id="card"></div>
+    <div id="why">
+      <div class="close">[ESC] CLOSE</div>
+      <h2>WHY RETRIEVAL</h2>
+      <div class="sub" id="whySub"></div>
+      <div class="chain" id="whyChain"></div>
+      <table id="whyTable"></table>
+    </div>
+
+    <div id="strips">
+      <div id="lens"></div>
+      <div id="views"></div>
+    </div>
+  </div>
+
+  <div id="bins"></div>
+
+  <div id="status">
+    <div><span id="hexA">0x000000</span> : <span id="hexB">0x000000</span></div>
+    <div class="msg" id="msg">NOBODY STARTS AT THE BOTTOM &#183; [&#8595;] DESCEND  [&#8593;] ASCEND</div>
+    <div><button id="btnReset">RESET</button></div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* =======================================================================
+   COHERENCE REFINEMENT CONSOLE — EDGE v1.3.2
+
+   v1.3.2 - L4 WHERE defaults DUTY and PROGRAM to shut. The level opens on
+   the organization and its duties, each stating what it holds; opening a
+   duty reveals its policy with programs shut; opening a program reveals
+   the assessment and its claim, shut. Progressive disclosure by type, not
+   by depth. NOTE: this makes the L4 DEFAULT view smaller than L3's; the
+   pyramid contract (L4 expands reality beyond L3) is therefore asserted at
+   equal expansion, not at default. Directed change, recorded as such.
+
+   v1.3.1 - COLLAPSED is now the default posture. A level opens only to
+   its own defining depth and nothing further; every deeper branch stays
+   shut and states what it holds. The density rule that follows unresolved
+   work is retained but demoted from default to the FOCUS mode, because a
+   default that opens 59 rows is not a default, it is a dump.
+
+   v1.3.0 - intelligent expand/collapse on every L3 and L4 line item.
+   AUTO opens a branch when its density of unresolved work is at or above
+   the field's own rate; quiet branches stay shut and state what they hold.
+   Threshold is self-calibrating - no invented constant, no target. Any
+   branch overrides. EXPAND ALL / COLLAPSE ALL / AUTO reset the tree.
+
+   v1.2.3 - a visible BACK control and breadcrumb on every level below L1.
+   Descending was one-way by keyboard only; the way out is now on screen.
+
+   v1.2.2 - hovering a row at L3/L4 pops the detail card over the tree.
+   Same card, same four views, same meaning-density figure as L5. Nothing
+   opens, nothing navigates, nothing is dismissed: the row enlarges its
+   meaning under the cursor and gives the space straight back.
+
+   v1.2.1 DEFECT FIX
+   The question lens and the compression view were inert above L5: they
+   drove a caption and the L5 hover card only. Both now re-project every
+   level. The lens changes the QUESTION, never the graph; the view changes
+   WHO IS ASKING, never the graph. Both are asserted in the battery by a
+   paired test - projection must change, edge count must not.
+   Single file. Zero external references. localStorage persistence.
+
+   v1.2.0 — THE COHERENCE PYRAMID
+   ------------------------------
+   L1 WHY    one card. status, confidence, biggest risk, proposed action.
+   L2 WHAT   five story cards down the canonical spine.
+   L3 HOW    direct dependencies only. ~15 cubes.
+   L4 WHERE  expanded reality with collapsed identical structures.
+   L5 ALL    complete graph. weighted CERPA loop physics (v1.1.0 engine).
+
+   Nobody starts at the bottom. Boot is L1.
+
+   COMPRESSION DECISIONS
+   - "REQUIREMENT" from the GUI note is absorbed into the locked spine
+     Organization > Person > Duty > Policy > Program > Benchmark >
+     Assessment > Claim > Decision > Outcome. No new primitive coined.
+   - Semantic compression: raw triple counts are never displayed as the
+     headline. The graph is summarised in operational nouns.
+   - Meaning Density is a real computation over currently hidden nodes,
+     not an assigned score.
+   - Clarity is interface instrumentation (how much of the record the
+     operator has surfaced, and per click). It is NOT an organizational
+     performance measure and carries no target.
+
+   JIT ADMISSION (partial, disciplined)
+   - LP / DE / MA are exposed as three UNCALIBRATED component readouts
+     derived only from fields already in the record.
+   - The weighted composite JIT score and the weight-mode presets are
+     NOT implemented: no baseline exists, so no weights are defensible.
+   - Origin of the JIT model (ARA-proprietary vs independent work) is
+     recorded as DECISION REQUIRED. Not resolvable inside this console.
+
+   Autonomy wall: AI marks PROPOSED. Humans determine. Records append.
+   ======================================================================= */
+
+var VERSION = "v1.3.2";
+var STORE_KEY = "crc_edge_v1_3_2";
+
+var _s = 0x2F6E2B1;
+function rnd(){ _s ^= _s << 13; _s ^= _s >>> 17; _s ^= _s << 5; _s >>>= 0; return _s / 4294967296; }
+function pick(a){ return a[Math.floor(rnd()*a.length)|0]; }
+function ri(a,b){ return a + Math.floor(rnd()*(b-a+1)); }
+
+/* ---------- ontology ---------- */
+var STAGE = {
+  ORGANIZATION:{g:"\u25AD", ring:0.00, w:2.0, pre:"ORG"},
+  PERSON:      {g:"\u25CF", ring:0.00, w:1.5, pre:"PER"},
+  DUTY:        {g:"\u25B1", ring:0.00, w:2.0, pre:"DTY"},
+  POLICY:      {g:"\u25A4", ring:0.44, w:2.0, pre:"POL"},
+  PROGRAM:     {g:"\u25A5", ring:0.00, w:2.2, pre:"PRG"},
+  BENCHMARK:   {g:"\u25A7", ring:0.00, w:1.8, pre:"BMK"},
+  ASSESSMENT:  {g:"\u25A6", ring:0.44, w:2.2, pre:"ASS"},
+  CLAIM:       {g:"\u25C7", ring:0.00, w:3.0, pre:"CLM"},
+  EVENT:       {g:"\u25CB", ring:0.62, w:2.0, pre:"EVT"},
+  REVIEW:      {g:"\u25B3", ring:0.80, w:2.5, pre:"REV"},
+  PATCH:       {g:"\u271A", ring:0.92, w:3.5, pre:"PCH"},
+  APPLY:       {g:"\u25A3", ring:1.00, w:4.0, pre:"APL"},
+  ASSUMPTION:  {g:"\u25C8", ring:0.44, w:1.5, pre:"ASM"},
+  DECISION:    {g:"\u25C6", ring:0.44, w:3.0, pre:"DEC"},
+  OUTCOME:     {g:"\u2299", ring:0.70, w:2.8, pre:"OUT"}
+};
+var LOOP_TYPES = {CLAIM:1,EVENT:1,REVIEW:1,PATCH:1,APPLY:1,ASSUMPTION:1,DECISION:1,OUTCOME:1,POLICY:1,ASSESSMENT:1};
+/* Spine backbone: the path ORGANIZATION > DUTY > POLICY > PROGRAM > BENCHMARK >
+   ASSESSMENT > CLAIM is structural navigation and is NEVER auto-collapsed.
+   Collapsing it hides the record instead of compressing it. Only repeated
+   leaf sets collapse - the "Evidence (20)" case from the requirement note. */
+var BACKBONE = {ORGANIZATION:1,DUTY:1,POLICY:1,PROGRAM:1,BENCHMARK:1,ASSESSMENT:1,CLAIM:1};
+function collapsible(type, count, threshold){
+  return !BACKBONE[type] && count >= threshold;
+}
+
+var BINS = [
+  {id:"01", key:"ORPHAN",     label:"ORPHAN",     desc:"no governed relationship inside the loop"},
+  {id:"02", key:"EXPIRED",    label:"EXPIRING",   desc:"assumption past review date"},
+  {id:"03", key:"CONTRADICT", label:"CONTRADICT", desc:"evidence in conflict"},
+  {id:"04", key:"AUTHORITY",  label:"AUTHORITY",  desc:"no authorizing role bound"},
+  {id:"05", key:"PROVENANCE", label:"PROVENANCE", desc:"source key missing"}
+];
+var BINKEY = {}; BINS.forEach(function(b,i){ BINKEY[String(i+1)] = b.key; });
+
+var STATUS_LABELS = ["INHERITED","DERIVED","PROPOSED","EXTERNAL EVIDENCE","DECISION REQUIRED"];
+var RADIUS = ["LOW","MEDIUM","HIGH"];
+var ACTORS = ["J.MERCER","A.OKONKWO","R.VASQUEZ","D.LINDQVIST","T.ABRAMS","S.NAKAMURA"];
+var SRCKEYS = ["TOR-4471","POL-0912","ASMT-1180","BENCH-233","PROG-0074","DUTY-0311","EXT-EVD-556"];
+
+/* ---------- question lens ---------- */
+var LENSES = [
+  {q:"WHY",       types:["CLAIM","DECISION","EVENT","OUTCOME"],
+   chain:["MISSION","POLICY","CURRENT CLAIM","DECISION","EXPECTED OUTCOME"]},
+  {q:"RISK",      types:["ASSUMPTION","CLAIM","OUTCOME","REVIEW"],
+   chain:["EXPOSED CLAIM","CRITICAL ASSUMPTION","OPEN PROPOSAL","BLAST RADIUS","OUTCOME AT RISK"]},
+  {q:"AUTHORITY", types:["PERSON","DUTY","POLICY","REVIEW","APPLY"],
+   chain:["ORGANIZATION","DUTY","AUTHORIZING ROLE","REVIEW","APPLY"]},
+  {q:"EVIDENCE",  types:["EVENT","ASSESSMENT","BENCHMARK"],
+   chain:["CURRENT CLAIM","EVENT EVIDENCE","ASSESSMENT","BENCHMARK","PROVENANCE"]},
+  {q:"POLICY",    types:["POLICY","DUTY","PROGRAM"],
+   chain:["DUTY","POLICY","PROGRAM","GOVERNED CLAIM","COMPLIANCE OUTCOME"]},
+  {q:"PEOPLE",    types:["PERSON","ORGANIZATION","DUTY"],
+   chain:["ORGANIZATION","ACCOUNTABLE PERSON","DUTY","OWNED CLAIM","DECISION MADE"]},
+  {q:"MISSION",   types:["ORGANIZATION","PROGRAM","BENCHMARK","OUTCOME"],
+   chain:["ORGANIZATION","PROGRAM","BENCHMARK","OUTCOME","READINESS STATUS"]},
+  {q:"DRIFT",     types:["CLAIM","ASSUMPTION","EVENT","PATCH"],
+   chain:["CURRENT CLAIM","ASSUMPTION","DRIFT SIGNATURE","PATCH","RESIDUAL"]},
+  {q:"HISTORY",   types:["EVENT","REVIEW","PATCH","APPLY"],
+   chain:["EVENT","REVIEW","PATCH","APPLY","RECORD MODE"]},
+  {q:"CERPA",     types:["CLAIM","EVENT","REVIEW","PATCH","APPLY"],
+   chain:["CLAIM","EVENT","REVIEW","PATCH","APPLY"]}
+];
+var VIEWS = ["EXECUTIVE","MANAGER","ENGINEER","AI"];
+
+/* ---------- motion constants (v1.1.0 engine, retained) ---------- */
+var LOOP_COUNT = 24;
+var BASE_LIN = 5.2, BASE_ANG = 0.115, TIME_RAMP = 150, TIME_GAIN = 1.9;
+var CLOSED_DAMP = 0.22, CAPTURE_K = 0.55, SEP_K = 26.0;
+
+/* ---------- state ---------- */
+var nodes = [], loops = [], spine = {}, meanW = 1, maxW = 1;
+var state = { filed:{}, divergent:0, log:[], started:0, revealed:{}, clicks:0, maxLevel:1 };
+var level = 1, lensIdx = 0, viewIdx = 0;
+var expanded = {}, focusClaimLoop = 0, selectedCube = null;
+var W=0,H=0,DPR=1, hover=null, selected=null, mouse={x:-999,y:-999,in:false};
+var whyOpen=false, whyStart=0, whyTimerId=0, showHulls=true;
+
+var cv=document.getElementById("cv");
+var ctx=cv.getContext("2d")||null, CTX_OK=!!ctx;
+var elCard=document.getElementById("card"), elBins=document.getElementById("bins");
+var elMsg=document.getElementById("msg"), elCI=document.getElementById("ciVal");
+var elClar=document.getElementById("clarVal");
+var elPB=document.getElementById("tb-progbar"), elPT=document.getElementById("tb-progtext");
+var elLeg=document.getElementById("legend"), elHud=document.getElementById("hud");
+var elWhy=document.getElementById("why"), elPyr=document.getElementById("tb-pyr");
+
+/* =======================================================================
+   BUILD — canonical spine + CERPA loop groupings
+   ======================================================================= */
+function mkNode(type, loopId, name){
+  var st = STAGE[type];
+  var flag=null, roll=rnd();
+  if(roll<0.055) flag="ORPHAN";
+  else if(roll<0.10) flag="EXPIRED";
+  else if(roll<0.135) flag="CONTRADICT";
+  else if(roll<0.175) flag="AUTHORITY";
+  else if(roll<0.235) flag="PROVENANCE";
+  if(flag==="EXPIRED" && type!=="ASSUMPTION") flag="ORPHAN";
+  if(flag==="AUTHORITY" && type==="EVENT") flag="PROVENANCE";
+  if(flag==="ORPHAN" && (type==="CLAIM"||!LOOP_TYPES[type])) flag="PROVENANCE";
+  var n = {
+    idx: nodes.length, loop: loopId, type: type, glyph: st.g, ring: st.ring, stageW: st.w,
+    id: (loopId>=0 ? "L"+(loopId<10?"0":"")+loopId+"-" : "S-") + st.pre + "-" + String(ri(1000,9999)),
+    name: name || null,
+    flag: flag, conf: ri(41,99),
+    evid: type==="EVENT" ? ri(1,14) : ri(0,9),
+    blast: pick(RADIUS), drift: ri(0,64)/100,
+    prov: flag==="PROVENANCE" ? "MISSING" : pick(SRCKEYS),
+    label: pick(STATUS_LABELS), owner: pick(ACTORS),
+    ang: rnd()*Math.PI*2, wob: 0.86+rnd()*0.28, ph: rnd()*Math.PI*2,
+    adj: [], kids: [], parent: -1, sx:0, sy:0
+  };
+  nodes.push(n); return n;
+}
+function bind(a,b){ if(!a||!b) return; a.adj.push(b.idx); b.adj.push(a.idx); }
+function child(p,c){ if(!p||!c) return; p.kids.push(c.idx); c.parent = p.idx; bind(p,c); }
+
+function buildField(){
+  nodes=[]; loops=[]; spine={};
+
+  var org = mkNode("ORGANIZATION", -1, "COMBINED FORCES COMMAND");
+  spine.org = org.idx;
+  spine.people = []; spine.duties = []; spine.policies = []; spine.programs = []; spine.benchmarks = [];
+
+  var i,j,k;
+  for(i=0;i<6;i++){ var p = mkNode("PERSON", -1, ACTORS[i]); child(org,p); spine.people.push(p.idx); }
+  var dutyNames = ["AIR DEFENSE READINESS","SENSOR ACCREDITATION","RULES OF ENGAGEMENT","SUSTAINMENT"];
+  for(i=0;i<4;i++){
+    var dt = mkNode("DUTY", -1, dutyNames[i]); child(org,dt); spine.duties.push(dt.idx);
+    bind(dt, nodes[spine.people[i % spine.people.length]]);
+    var pol = mkNode("POLICY", -1, "POLICY " + dutyNames[i]); child(dt,pol); spine.policies.push(pol.idx);
+    for(j=0;j<2;j++){
+      var prg = mkNode("PROGRAM", -1, "PROGRAM " + (spine.programs.length+1).toString()); child(pol,prg);
+      spine.programs.push(prg.idx);
+      var bmk = mkNode("BENCHMARK", -1, "BENCHMARK " + (spine.benchmarks.length+1).toString());
+      child(prg,bmk); spine.benchmarks.push(bmk.idx);
+    }
+  }
+
+  var progIdx = 0;
+  for(var L=0; L<LOOP_COUNT; L++){
+    var prgN = nodes[spine.programs[progIdx % spine.programs.length]]; progIdx++;
+    var assess = mkNode("ASSESSMENT", L, null); child(prgN, assess);
+    var claim = mkNode("CLAIM", L, null); child(assess, claim);
+
+    var events=[], reviews=[], patches=[], applies=[], ctxs=[], outs=[];
+    var nE=ri(3,5), nR=ri(1,3), nP=ri(0,2), nA=(rnd()<0.55)?1:0, nC=ri(1,3);
+    for(i=0;i<nE;i++) events.push(mkNode("EVENT", L));
+    for(i=0;i<nR;i++) reviews.push(mkNode("REVIEW", L));
+    for(i=0;i<nP;i++) patches.push(mkNode("PATCH", L));
+    for(i=0;i<nA;i++) applies.push(mkNode("APPLY", L));
+    for(i=0;i<nC;i++) ctxs.push(mkNode(pick(["ASSUMPTION","POLICY","DECISION"]), L));
+    outs.push(mkNode("OUTCOME", L));
+
+    events.forEach(function(e){ bind(claim,e); });
+    events.forEach(function(e,q){ bind(e, reviews[q % reviews.length]); });
+    reviews.forEach(function(r,q){ if(patches.length) bind(r, patches[q % patches.length]); });
+    patches.forEach(function(p){ applies.forEach(function(ap){ bind(p,ap); }); });
+    if(!patches.length) applies.forEach(function(ap){ reviews.forEach(function(r){ bind(r,ap); }); });
+    ctxs.forEach(function(c){ bind(claim,c); });
+    outs.forEach(function(o){
+      bind(claim,o);
+      ctxs.forEach(function(c){ if(c.type==="DECISION") bind(c,o); });
+      bind(o, nodes[spine.benchmarks[L % spine.benchmarks.length]]);
+    });
+
+    var members = [assess, claim].concat(events, reviews, patches, applies, ctxs, outs);
+    members.forEach(function(m){
+      if(m.flag==="ORPHAN"){
+        m.adj.forEach(function(o){ nodes[o].adj = nodes[o].adj.filter(function(x){ return x!==m.idx; }); });
+        m.adj = [];
+      }
+    });
+
+    var Wt=0; members.forEach(function(m){ Wt += (m.evid+1)*m.stageW; });
+    loops.push({
+      id:L, name:"LOOP-"+(L<10?"0":"")+L,
+      members: members.map(function(m){ return m.idx; }),
+      claim: claim.idx, assess: assess.idx, program: prgN.idx,
+      outcome: outs[0].idx,
+      counts:{E:nE,R:nR,P:nP,A:nA,C:nC},
+      W:Wt, wRel:1,
+      x:0.08+rnd()*0.84, y:0.10+rnd()*0.80,
+      vx:rnd()-0.5, vy:rnd()-0.5,
+      spin:(L%2===0)?1:-1, theta:rnd()*Math.PI*2, R:0
+    });
+  }
+
+  var sum=0; maxW=0;
+  loops.forEach(function(l){ sum+=l.W; if(l.W>maxW) maxW=l.W; });
+  meanW = sum/loops.length;
+  loops.forEach(function(l){
+    l.wRel = l.W/meanW;
+    var m = Math.sqrt(l.vx*l.vx+l.vy*l.vy)||1; l.vx/=m; l.vy/=m;
+    l.R = 26 + Math.sqrt(l.members.length)*9 + l.wRel*7;
+  });
+  // spine nodes park around the rim of L5 so the whole record is one field
+  var sp = nodes.filter(function(n){ return n.loop < 0; });
+  sp.forEach(function(n,q){
+    var a = q/sp.length*Math.PI*2;
+    n.rimX = 0.5 + Math.cos(a)*0.455;
+    n.rimY = 0.5 + Math.sin(a)*0.42;
+  });
+}
+
+/* =======================================================================
+   PERSISTENCE
+   ======================================================================= */
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify({
+    filed:state.filed, divergent:state.divergent, log:state.log.slice(-60),
+    started:state.started, revealed:state.revealed, clicks:state.clicks, maxLevel:state.maxLevel
+  })); }catch(e){}
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY); if(!raw) return;
+    var o = JSON.parse(raw);
+    if(o && typeof o==="object"){
+      state.filed=o.filed||{}; state.divergent=o.divergent||0; state.log=o.log||[];
+      state.started=o.started||0; state.revealed=o.revealed||{};
+      state.clicks=o.clicks||0; state.maxLevel=o.maxLevel||1;
+    }
+  }catch(e){}
+}
+
+/* =======================================================================
+   METRICS
+   ======================================================================= */
+function flaggedNodes(){ return nodes.filter(function(n){ return n.flag; }); }
+function filedCount(){ return Object.keys(state.filed).length; }
+function refinedPct(){ var f=flaggedNodes().length; return f===0?100:Math.round(filedCount()/f*100); }
+function coherenceIndex(){
+  var wgt={ORPHAN:1.0,EXPIRED:1.4,CONTRADICT:1.8,AUTHORITY:1.6,PROVENANCE:1.2}, open=0;
+  flaggedNodes().forEach(function(n){ if(!state.filed[n.id]) open += wgt[n.flag]; });
+  return Math.max(0,Math.min(100,Math.round(100-(open/nodes.length)*190)));
+}
+function binCount(k){ var c=0; for(var id in state.filed){ if(state.filed[id].bin===k) c++; } return c; }
+function binTotal(k){ return nodes.filter(function(n){ return n.flag===k; }).length; }
+function loopOpenRatio(l){
+  var f=0,o=0;
+  l.members.forEach(function(i){ var n=nodes[i]; if(n.flag){ f++; if(!state.filed[n.id]) o++; } });
+  return f===0?0:o/f;
+}
+function loopDetermined(l){ return loopOpenRatio(l)===0; }
+
+/* ---- CLARITY: interface instrumentation, not an org measure ---- */
+function reveal(idx){ if(!state.revealed[idx]){ state.revealed[idx]=1; } }
+function revealedCount(){ return Object.keys(state.revealed).length; }
+function clarityPct(){ return Math.round(revealedCount()/nodes.length*100); }
+function clarityPerClick(){ return state.clicks===0 ? 0 : revealedCount()/state.clicks; }
+
+/* ---- MEANING DENSITY: share of currently hidden record this node opens ---- */
+function subtreeNodes(idx, seen){
+  seen = seen || {};
+  if(seen[idx]) return [];
+  seen[idx] = 1;
+  var out = [idx], n = nodes[idx];
+  n.kids.forEach(function(c){ out = out.concat(subtreeNodes(c, seen)); });
+  if(n.type === "CLAIM" && n.loop >= 0){
+    loops[n.loop].members.forEach(function(m){ if(!seen[m]){ seen[m]=1; out.push(m); } });
+  }
+  return out;
+}
+function meaningDensity(idx){
+  var hiddenTotal = nodes.length - revealedCount();
+  if(hiddenTotal <= 0) return 0;
+  var sub = subtreeNodes(idx), h = 0;
+  sub.forEach(function(i){ if(!state.revealed[i]) h++; });
+  return h / hiddenTotal;
+}
+
+/* ---- SEMANTIC COMPRESSION: nouns, never raw triple counts ---- */
+function compressionSummary(scope){
+  var c = {facts:0, decisions:0, policies:0, assumptions:0, risks:0, reviews:0, patches:0, outcomes:0};
+  scope.forEach(function(i){
+    var n = nodes[i];
+    if(n.type==="EVENT"||n.type==="ASSESSMENT"||n.type==="BENCHMARK") c.facts++;
+    else if(n.type==="DECISION") c.decisions++;
+    else if(n.type==="POLICY") c.policies++;
+    else if(n.type==="ASSUMPTION") c.assumptions++;
+    else if(n.type==="REVIEW") c.reviews++;
+    else if(n.type==="PATCH") c.patches++;
+    else if(n.type==="OUTCOME") c.outcomes++;
+    if(n.flag && !state.filed[n.id]) c.risks++;
+  });
+  return c;
+}
+function compressionLine(scope){
+  var c = compressionSummary(scope);
+  return c.facts+" facts &#183; "+c.decisions+" decisions &#183; "+c.policies+" policies &#183; "+
+         c.assumptions+" assumptions &#183; "+c.risks+" active risks";
+}
+
+/* ---- JIT COMPONENTS: uncalibrated, no composite, no weights ---- */
+function jitLP(n){                       // Legacy of Precision: chain length to organization
+  var d = 0, cur = n;
+  while(cur && cur.parent >= 0 && d < 32){ cur = nodes[cur.parent]; d++; }
+  return d;
+}
+function jitDE(l){                       // Density of Exposure: normalised Shannon entropy of sources
+  var counts = {}, tot = 0;
+  l.members.forEach(function(i){
+    var k = nodes[i].prov;
+    if(k && k !== "MISSING"){ counts[k] = (counts[k]||0)+1; tot++; }
+  });
+  var keys = Object.keys(counts);
+  if(tot === 0 || keys.length <= 1) return 0;
+  var Hh = 0;
+  keys.forEach(function(k){ var p = counts[k]/tot; Hh -= p*Math.log(p); });
+  return Hh / Math.log(keys.length);
+}
+function jitMA(l){                       // Matrix of Awareness: breadth of distinct bound roles/types
+  var owners = {}, types = {};
+  l.members.forEach(function(i){ owners[nodes[i].owner]=1; types[nodes[i].type]=1; });
+  return { owners: Object.keys(owners).length, types: Object.keys(types).length };
+}
+
+/* =======================================================================
+   LENS + VIEW PROJECTION
+   The lens changes the question asked of the record. The view changes who
+   is asking. Neither ever mutates the graph.
+   ======================================================================= */
+function ofType(l, ty){
+  var r = [];
+  l.members.forEach(function(i){ if(nodes[i].type===ty) r.push(nodes[i]); });
+  return r;
+}
+function firstOf(l, ty){ var a = ofType(l,ty); return a.length ? a[0] : null; }
+function openIn(l){
+  return l.members.map(function(i){ return nodes[i]; })
+    .filter(function(n){ return n.flag && !state.filed[n.id]; });
+}
+function worstOpen(scope){
+  var worst=null, best=-1;
+  scope.forEach(function(n){
+    var sc=(n.blast==="HIGH"?3:n.blast==="MEDIUM"?2:1)+n.drift*2;
+    if(sc>best){ best=sc; worst=n; }
+  });
+  return worst;
+}
+function allOpen(){ return flaggedNodes().filter(function(n){ return !state.filed[n.id]; }); }
+function countType(ty){ return nodes.filter(function(n){ return n.type===ty; }).length; }
+function provCoverage(){
+  var ok=0; nodes.forEach(function(n){ if(n.prov!=="MISSING") ok++; });
+  return Math.round(ok/nodes.length*100);
+}
+
+/* L1 answers the CURRENT QUESTION, computed from the record */
+function lensAnswer(){
+  var q = LENSES[lensIdx].q, l = loops[focusClaimLoop];
+  var claim = nodes[l.claim], dec = firstOf(l,"DECISION"), out = nodes[l.outcome];
+  var op = allOpen();
+  if(q==="WHY"){
+    return (dec? dec.id : "no decision bound")+" rests on "+claim.id+" at "+claim.conf+
+           "% with "+ofType(l,"EVENT").length+" event(s) bound, expecting "+out.id;
+  }
+  if(q==="RISK"){
+    var w = worstOpen(op);
+    return op.length+" open proposal(s); worst is "+(w? w.flag+" on "+w.id+" (blast "+w.blast+
+      ", drift "+w.drift.toFixed(2)+")" : "none");
+  }
+  if(q==="AUTHORITY"){
+    var au = op.filter(function(n){ return n.flag==="AUTHORITY"; });
+    return au.length+" object(s) with no authorizing role bound, across "+
+      countType("DUTY")+" duties held by "+countType("PERSON")+" people";
+  }
+  if(q==="EVIDENCE"){
+    return provCoverage()+"% of objects carry a source key; "+countType("EVENT")+
+      " events and "+countType("ASSESSMENT")+" assessments bound to "+countType("CLAIM")+" claims";
+  }
+  if(q==="POLICY"){
+    return countType("POLICY")+" policies over "+countType("PROGRAM")+" programs governing "+
+      countType("CLAIM")+" claims and "+countType("BENCHMARK")+" benchmarks";
+  }
+  if(q==="PEOPLE"){
+    var own={}; nodes.forEach(function(n){ own[n.owner]=1; });
+    return countType("PERSON")+" people carrying "+countType("DUTY")+" duties; "+
+      Object.keys(own).length+" distinct owners appear across the record";
+  }
+  if(q==="MISSION"){
+    var ci=coherenceIndex();
+    return countType("PROGRAM")+" programs measured by "+countType("BENCHMARK")+" benchmarks against "+
+      countType("OUTCOME")+" outcomes; coherence index "+ci;
+  }
+  if(q==="DRIFT"){
+    var md = op.length ? (op.reduce(function(a,n){ return a+n.drift; },0)/op.length) : 0;
+    var moving = loops.filter(function(x){ return !loopDetermined(x); }).length;
+    return "mean drift "+md.toFixed(2)+" across open objects; "+moving+" of "+loops.length+
+      " loops still in motion, "+(loops.length-moving)+" at rest";
+  }
+  if(q==="HISTORY"){
+    return countType("EVENT")+" events, "+countType("REVIEW")+" reviews, "+countType("PATCH")+
+      " patches, "+countType("APPLY")+" applies recorded append-only";
+  }
+  var withP = loops.filter(function(x){ return x.counts.P>0; }).length;
+  var withA = loops.filter(function(x){ return x.counts.A>0; }).length;
+  return loops.length+" loops; "+withP+" reached Patch, "+withA+" reached Apply";
+}
+
+/* the five story cards are rebuilt per question */
+function l2cards(l){
+  var q = LENSES[lensIdx].q, T = LENSES[lensIdx].chain;
+  var claim=nodes[l.claim], prg=nodes[l.program], pol=nodes[prg.parent], duty=nodes[pol.parent];
+  var org=nodes[spine.org], bmk=nodes[spine.benchmarks[l.id % spine.benchmarks.length]];
+  var dec=firstOf(l,"DECISION"), asm=firstOf(l,"ASSUMPTION"), out=nodes[l.outcome];
+  var ev=ofType(l,"EVENT"), rv=ofType(l,"REVIEW"), pc=ofType(l,"PATCH"), ap=ofType(l,"APPLY");
+  var ass=nodes[l.assess], op=openIn(l), w=worstOpen(op);
+  var per=nodes[spine.people[l.id % spine.people.length]];
+  var C=function(t,b,m,n){ return {t:t,b:b,m:m,n:n||null}; };
+  if(q==="WHY") return [
+    C(T[0],duty.name,"ORGANIZATION "+org.name,duty),
+    C(T[1],pol.name,"governs "+prg.name,pol),
+    C(T[2],claim.id,claim.label+" &#183; confidence "+claim.conf+"% &#183; source "+claim.prov,claim),
+    C(T[3],dec?dec.id:"NO DECISION BOUND",dec?(dec.label+" &#183; owner "+dec.owner):"DECISION REQUIRED",dec),
+    C(T[4],out.id,"blast "+out.blast+" &#183; measured against "+bmk.name,out)];
+  if(q==="RISK") return [
+    C(T[0],claim.id,"confidence "+claim.conf+"% &#183; blast "+claim.blast,claim),
+    C(T[1],asm?asm.id:"NO ASSUMPTION BOUND",asm?(asm.label+" &#183; drift "+asm.drift.toFixed(2)):"none recorded",asm),
+    C(T[2],w?w.flag+" on "+w.id:"NONE OPEN",op.length+" open proposal(s) in this loop",w),
+    C(T[3],claim.blast+" &#183; "+claim.adj.length+" governed relationship(s)","what moves if this claim moves"),
+    C(T[4],out.id,"drift "+out.drift.toFixed(2)+" &#183; benchmark "+bmk.name,out)];
+  if(q==="AUTHORITY") return [
+    C(T[0],org.name,countType("DUTY")+" duties held",org),
+    C(T[1],duty.name,"policy "+pol.name,duty),
+    C(T[2],claim.owner,"owner of record for "+claim.id,claim),
+    C(T[3],rv.length?rv[0].id:"NO REVIEW BOUND",rv.length+" review(s) in loop",rv[0]),
+    C(T[4],ap.length?ap[0].id:"NOT APPLIED",ap.length?"applied under authority":"no apply recorded",ap[0])];
+  if(q==="EVIDENCE") return [
+    C(T[0],claim.id,"confidence "+claim.conf+"%",claim),
+    C(T[1],ev.length+" event(s)",ev.reduce(function(a,n){ return a+n.evid; },0)+" evidence items bound at Event",ev[0]),
+    C(T[2],ass.id,ass.label+" &#183; source "+ass.prov,ass),
+    C(T[3],bmk.name,"measurement reference",bmk),
+    C(T[4],claim.prov,claim.prov==="MISSING"?"SOURCE KEY MISSING":"source key bound",claim)];
+  if(q==="POLICY") return [
+    C(T[0],duty.name,"organization "+org.name,duty),
+    C(T[1],pol.name,"governing instrument",pol),
+    C(T[2],prg.name,"execution vehicle",prg),
+    C(T[3],claim.id,claim.label,claim),
+    C(T[4],out.id,"against "+bmk.name,out)];
+  if(q==="PEOPLE") return [
+    C(T[0],org.name,countType("PERSON")+" people",org),
+    C(T[1],per.name,"duty "+duty.name,per),
+    C(T[2],duty.name,"policy "+pol.name,duty),
+    C(T[3],claim.id,"owner "+claim.owner,claim),
+    C(T[4],dec?dec.id:"NO DECISION BOUND",dec?("owner "+dec.owner):"DECISION REQUIRED",dec)];
+  if(q==="MISSION") return [
+    C(T[0],org.name,countType("PROGRAM")+" programs",org),
+    C(T[1],prg.name,"under "+pol.name,prg),
+    C(T[2],bmk.name,"measurement reference",bmk),
+    C(T[3],out.id,"blast "+out.blast,out),
+    C(T[4],coherenceIndex()>=80?"READY":coherenceIndex()>=60?"READY WITH EXCEPTIONS":"NOT READY",
+      "coherence index "+coherenceIndex())];
+  if(q==="DRIFT") return [
+    C(T[0],claim.id,"drift "+claim.drift.toFixed(2),claim),
+    C(T[1],asm?asm.id:"NO ASSUMPTION BOUND",asm?("drift "+asm.drift.toFixed(2)):"none recorded",asm),
+    C(T[2],(l.speed||0).toFixed(2)+" px/s","loop motion derived from weight and open ratio"),
+    C(T[3],pc.length?pc[0].id:"NO PATCH RECORDED",pc.length+" patch(es) in loop",pc[0]),
+    C(T[4],op.length+" open",op.length?"residual drift unresolved":"loop at rest")];
+  if(q==="HISTORY") return [
+    C(T[0],ev.length+" event(s)","first "+(ev.length?ev[0].id:"none"),ev[0]),
+    C(T[1],rv.length+" review(s)",rv.length?rv[0].id:"none",rv[0]),
+    C(T[2],pc.length+" patch(es)",pc.length?pc[0].id:"none",pc[0]),
+    C(T[3],ap.length+" apply",ap.length?ap[0].id:"none",ap[0]),
+    C(T[4],"APPEND-ONLY","corrections append a superseding version")];
+  return [
+    C(T[0],claim.id,claim.label+" &#183; conf "+claim.conf+"%",claim),
+    C(T[1],ev.length+" event(s)","evidence binds at Event and is never re-bound later",ev[0]),
+    C(T[2],rv.length+" review(s)",rv.length?rv[0].id:"no review recorded",rv[0]),
+    C(T[3],pc.length+" patch(es)",pc.length?pc[0].id:"no patch recorded",pc[0]),
+    C(T[4],ap.length+" apply",ap.length?"A6 Close reached":"A6 Close not reached",ap[0])];
+}
+
+/* the right-hand cube column answers to WHO IS ASKING */
+function viewCell(n){
+  var filed = state.filed[n.id], v = VIEWS[viewIdx];
+  if(v==="EXECUTIVE") return filed ? "DETERMINED "+filed.bin : (n.flag ? "OPEN "+n.flag : "healthy");
+  if(v==="MANAGER")   return "owner "+n.owner+" &#183; blast "+n.blast;
+  if(v==="ENGINEER")  return n.adj.length+" rel &#183; src "+n.prov;
+  return "conf "+n.conf+"% &#183; drift "+n.drift.toFixed(2)+" &#183; LP "+jitLP(n)+
+         " &#183; "+(n.flag ? "proposed "+n.flag : "clean");
+}
+
+/* =======================================================================
+   PYRAMID CHROME
+   ======================================================================= */
+var LEVEL_NAMES = ["WHY","WHAT","HOW","WHERE","ALL"];
+function renderPyramid(){
+  elPyr.innerHTML = "";
+  for(var i=1;i<=5;i++){
+    (function(lv){
+      var d = document.createElement("span");
+      d.className = "pip"+(lv===level?" on":"");
+      d.textContent = "L"+lv+" "+LEVEL_NAMES[lv-1];
+      d.addEventListener("click", function(){ goLevel(lv); });
+      elPyr.appendChild(d);
+    })(i);
+  }
+}
+function renderStrips(){
+  var lens = document.getElementById("lens");
+  lens.innerHTML = '<span class="chip" style="border:0;cursor:default;color:var(--dim)">QUESTION:</span>';
+  LENSES.forEach(function(L,i){
+    var c = document.createElement("span");
+    c.className = "chip"+(i===lensIdx?" on":"");
+    c.textContent = L.q;
+    c.addEventListener("click", function(){ lensIdx=i; state.clicks++; renderStrips(); renderLevel();
+      setMsg("LENS "+L.q+" \u00B7 SAME GRAPH, DIFFERENT QUESTION"); });
+    lens.appendChild(c);
+  });
+  var vw = document.getElementById("views");
+  vw.innerHTML = '<span class="chip" style="border:0;cursor:default;color:var(--dim)">VIEW:</span>';
+  VIEWS.forEach(function(v,i){
+    var c = document.createElement("span");
+    c.className = "chip"+(i===viewIdx?" on":"");
+    c.textContent = v;
+    c.addEventListener("click", function(){ viewIdx=i; state.clicks++; renderStrips(); renderLevel(); });
+    vw.appendChild(c);
+  });
+}
+function renderBins(){
+  elBins.innerHTML="";
+  BINS.forEach(function(b,i){
+    var d=document.createElement("div");
+    d.className="bin"; d.setAttribute("data-key",b.key); d.title=b.desc;
+    var tot=binTotal(b.key), got=binCount(b.key);
+    d.innerHTML='<div class="lbl"><span>'+b.id+" "+b.label+'</span><span class="n">['+(i+1)+']</span></div>'+
+      '<div class="meter"><div class="fill" style="width:'+(tot?Math.round(got/tot*100):0)+'%"></div>'+
+      '<span class="cnt">'+got+"/"+tot+'</span></div>';
+    d.addEventListener("click", function(){ fileSelected(b.key); });
+    elBins.appendChild(d);
+  });
+}
+function updateBins(){
+  var kids=elBins.children;
+  for(var i=0;i<kids.length;i++){
+    var key=kids[i].getAttribute("data-key"), tot=binTotal(key), got=binCount(key);
+    kids[i].querySelector(".fill").style.width=(tot?Math.round(got/tot*100):0)+"%";
+    kids[i].querySelector(".cnt").textContent=got+"/"+tot;
+  }
+}
+function heaviestLoop(){ var b=loops[0]; loops.forEach(function(l){ if(l.W>b.W) b=l; }); return b; }
+function updateChrome(){
+  var p=refinedPct();
+  elPB.style.width=p+"%"; elPT.textContent=p+"% REFINED";
+  elCI.textContent=coherenceIndex();
+  elClar.textContent=clarityPct()+"%  ("+clarityPerClick().toFixed(1)+"/click)";
+  updateBins();
+  var open=flaggedNodes().length-filedCount(), hv=heaviestLoop();
+  elHud.innerHTML =
+    "LOOPS "+loops.length+"  NODES "+nodes.length+"<br>"+
+    "AI PROPOSED "+flaggedNodes().length+"<br>DETERMINED "+filedCount()+"<br>OPEN "+open+"<br>"+
+    "DIVERGENT "+state.divergent+"<br>"+
+    "LOOPS AT REST "+loops.filter(loopDetermined).length+"/"+loops.length+"<br><br>"+
+    "MEAN LOOP WEIGHT "+meanW.toFixed(1)+"<br>DOMINANT "+hv.name+" &#215;"+hv.wRel.toFixed(2)+"<br>"+
+    "FIELD TIME "+Math.floor(clock)+"s<br><br>[W] WHY  [G] HULLS  [&#8593;] UP";
+  elLeg.innerHTML = ["CLAIM","EVENT","REVIEW","PATCH","APPLY","ASSUMPTION","DECISION","OUTCOME","POLICY","ASSESSMENT"]
+    .map(function(k){ return STAGE[k].g+"  "+k; }).join("<br>");
+}
+function setMsg(t,div){ elMsg.textContent=t; elMsg.className="msg"+(div?" div":""); }
+function hex(n){ var s=(n>>>0).toString(16).toUpperCase(); while(s.length<6) s="0"+s; return "0x"+s; }
+
+/* =======================================================================
+   LEVELS
+   ======================================================================= */
+function goLevel(lv){
+  lv = Math.max(1, Math.min(5, lv));
+  if(lv !== level) state.clicks++;
+  level = lv;
+  if(lv > state.maxLevel) state.maxLevel = lv;
+  renderPyramid(); renderLevel(); save();
+}
+function renderBack(){
+  var bb = document.getElementById("backbar");
+  bb.style.display = (level > 1) ? "flex" : "none";
+  if(level <= 1) return;
+  document.getElementById("btnBack").innerHTML =
+    "&#9664; BACK TO L"+(level-1)+" "+LEVEL_NAMES[level-2];
+  var c = document.getElementById("crumbs");
+  c.innerHTML = "";
+  for(var i=1;i<=level;i++){
+    (function(lv){
+      var seg = document.createElement("span");
+      seg.className = "cr"+(lv===level?" on":"");
+      seg.setAttribute("data-crumb", String(lv));
+      seg.textContent = "L"+lv+" "+LEVEL_NAMES[lv-1];
+      seg.addEventListener("click", function(){ goLevel(lv); });
+      c.appendChild(seg);
+      if(lv < level){
+        var sp = document.createElement("span");
+        sp.className = "sep"; sp.innerHTML = "&#9656;";
+        c.appendChild(sp);
+      }
+    })(i);
+  }
+}
+function activePane(){
+  hideRowCard();
+  renderBack();
+  ["pane1","pane2","pane3","pane4"].forEach(function(id,i){
+    document.getElementById(id).className = "pane" + (level === i+1 ? " on" : "");
+  });
+  cv.style.display = (level === 5) ? "block" : "none";
+  elLeg.style.display = elHud.style.display = (level === 5) ? "block" : "none";
+  if(level !== 5) elCard.style.display = "none";
+}
+function lensTypes(){ return LENSES[lensIdx].types; }
+function inLens(n){ return lensTypes().indexOf(n.type) >= 0; }
+
+/* ---------- LEVEL 1 : WHY ---------- */
+function renderL1(){
+  var openFlags = flaggedNodes().filter(function(n){ return !state.filed[n.id]; });
+  var worst = null;
+  openFlags.forEach(function(n){
+    var score = (n.blast==="HIGH"?3:n.blast==="MEDIUM"?2:1) + n.drift*2;
+    if(!worst || score > worst._s){ worst = n; worst._s = score; }
+  });
+  var ci = coherenceIndex();
+  var status = ci >= 80 ? "READY" : ci >= 60 ? "READY WITH EXCEPTIONS" : "NOT READY";
+  var claims = nodes.filter(function(n){ return n.type==="CLAIM"; });
+  var conf = Math.round(claims.reduce(function(a,n){ return a+n.conf; },0)/claims.length);
+  var allIdx = nodes.map(function(n){ return n.idx; });
+  var worstLoop = worst && worst.loop>=0 ? loops[worst.loop] : null;
+
+  reveal(spine.org);
+  document.getElementById("l1card").innerHTML =
+    '<div class="hd">MISSION THREAD 01 &#183; C-UAS READINESS</div>'+
+    '<div class="l1row"><span class="k">CURRENT STATUS</span><span class="v big">'+status+'</span></div>'+
+    '<div class="l1row"><span class="k">CONFIDENCE (MEAN OF CLAIMS)</span><span class="v">'+conf+
+      '%  <span style="color:var(--dim)">calibration unmeasured - no baseline</span></span></div>'+
+    '<div class="l1row"><span class="k">BIGGEST RISK</span><span class="v warn">'+
+      (worst ? worst.flag+" on "+worst.id+" ("+worst.type+", blast "+worst.blast+", drift "+worst.drift.toFixed(2)+")"
+             : "NONE OPEN")+'</span></div>'+
+    '<div class="l1row"><span class="k">NEXT ACTION (AI PROPOSED)</span><span class="v">'+
+      (worst ? "Determine "+worst.id+(worstLoop?" in "+worstLoop.name:"")+" - awaiting authorized reviewer"
+             : "No proposal outstanding")+'</span></div>'+
+    '<div class="l1row"><span class="k">SUPPORTED BY</span><span class="v">'+compressionLine(allIdx)+'</span></div>'+
+    '<div class="l1row"><span class="k">COHERENCE INDEX</span><span class="v">'+ci+'</span></div>'+
+    '<div class="l1row"><span class="k">QUESTION ASKED</span><span class="v big">'+LENSES[lensIdx].q+'</span></div>'+
+    '<div class="l1row"><span class="k">ANSWER FROM THE RECORD</span><span class="v">'+lensAnswer()+'</span></div>'+
+    '<div class="l1row"><span class="k">READING AS</span><span class="v">'+VIEWS[viewIdx]+
+      "  <span style=\"color:var(--dim)\">"+
+      (VIEWS[viewIdx]==="EXECUTIVE"?"what is this, why does it exist, is it healthy, what to do":
+       VIEWS[viewIdx]==="MANAGER"?"what depends on this, who owns it, what changed, what is at risk":
+       VIEWS[viewIdx]==="ENGINEER"?"incoming and outgoing relations, triples, history, CERPA":
+       "every field, plus meaning density and JIT components")+"</span></span></div>";
+  document.getElementById("l1hint").innerHTML =
+    "No graph. No triples. No ontology.<br>[&#8595;] or click a level pip to descend. "+
+    "The record holds "+nodes.length+" objects; this level shows one.";
+}
+
+/* ---------- LEVEL 2 : WHAT ---------- */
+function renderL2(){
+  var l = loops[focusClaimLoop];
+  var claim = nodes[l.claim];
+  var prg = nodes[l.program];
+  var pol = nodes[prg.parent];
+  var duty = nodes[pol.parent];
+  var dec = l.members.map(function(i){ return nodes[i]; }).filter(function(n){ return n.type==="DECISION"; })[0];
+  var out = nodes[l.outcome];
+  [claim.idx,prg.idx,pol.idx,duty.idx,out.idx].forEach(reveal);
+  if(dec) reveal(dec.idx);
+
+  document.getElementById("l2sub").innerHTML =
+    l.name+" &#183; the organization telling you the story &#183; "+compressionLine(l.members)+
+    "<br>QUESTION <span style=\"color:var(--accent)\">"+LENSES[lensIdx].q+
+    "</span> &#183; READING AS <span style=\"color:var(--accent)\">"+VIEWS[viewIdx]+
+    "</span> &#183; same graph, different question";
+
+  var cards = l2cards(l);
+  var html = "";
+  cards.forEach(function(c,i){
+    html += '<div class="storycard" data-l2="'+i+'"><div class="t">'+c.t+'</div>'+
+            '<div class="b">'+c.b+'</div><div class="m">'+c.m+'</div>'+
+            (c.n ? '<div class="m" style="color:var(--dim)">'+VIEWS[viewIdx]+": "+viewCell(c.n)+"</div>" : "")+
+            '</div>'+
+            (i<cards.length-1 ? '<div class="arrowdown">&#8595;</div>' : "");
+  });
+  var wrap = document.getElementById("l2wrap");
+  wrap.innerHTML = html;
+  Array.prototype.forEach.call(wrap.querySelectorAll(".storycard"), function(el){
+    el.addEventListener("click", function(){ state.clicks++; goLevel(3); });
+  });
+}
+
+/* ---------- LEVEL 3 / 4 : cube tree ---------- */
+/* =======================================================================
+   INTELLIGENT EXPAND / COLLAPSE
+   Every branch carries its own state. Default is not "open to depth N" -
+   it follows the open work: a branch containing unresolved AI proposals
+   opens, a quiet branch stays shut and states what it holds. The operator
+   overrides any branch, and EXPAND ALL / COLLAPSE ALL / AUTO reset the
+   whole tree. This is the "understanding gained per click" optimisation:
+   the tree opens where meaning is, not where depth happens to allow.
+   ======================================================================= */
+/* Branch types that stay shut by default under the COLLAPSED posture,
+   regardless of depth. Progressive disclosure: the operator opens the arm
+   of the organization they are actually working, not all of them. FOCUS
+   and EXPAND ALL are unaffected - this governs the default only. */
+var COLLAPSE_TYPES_L4 = {DUTY:1, PROGRAM:1};
+var nodeOpen = {};      // explicit per-branch overrides (tri-state)
+var treeMode = "collapsed";  // "collapsed" (default) | "focus" | "all" | "none"
+var statCache = {};
+
+function kidsOf(n, opts){
+  var kids = n.kids.slice();
+  if(n.type === "CLAIM" && opts.claimMembers){
+    var anc = {}, cur = n, g = 0;
+    while(cur && g++ < 24){ anc[cur.idx] = 1; if(cur.parent < 0) break; cur = nodes[cur.parent]; }
+    kids = loops[n.loop].members.filter(function(m){ return !anc[m]; });
+  }
+  if(opts.restrict)   kids = kids.filter(function(k){ return opts.restrict[k]; });
+  if(opts.lensFilter) kids = kids.filter(function(k){ return BACKBONE[nodes[k].type] || inLens(nodes[k]); });
+  return kids;
+}
+function stats(idx, opts){
+  if(statCache[idx]) return statCache[idx];
+  var st = {count:0, open:0, lens:0};
+  statCache[idx] = st;                       // set first: guards any cycle
+  kidsOf(nodes[idx], opts).forEach(function(k){
+    var c = stats(k, opts);
+    st.count += 1 + c.count;
+    st.open  += ((nodes[k].flag && !state.filed[nodes[k].id]) ? 1 : 0) + c.open;
+    st.lens  += (inLens(nodes[k]) ? 1 : 0) + c.lens;   // subtree answering the question
+  });
+  return st;
+}
+/* The field's own rate of unresolved work. Self-calibrating: no invented
+   constant, no target. If nothing is open, nothing auto-opens. */
+function openRate(){
+  var o = 0;
+  nodes.forEach(function(n){ if(n.flag && !state.filed[n.id]) o++; });
+  return o / nodes.length;
+}
+/* A branch opens when its density of unresolved work is at or above the
+   field rate. Quiet and fully-determined branches stay shut and state what
+   they hold. Measured against blanket expansion on the seeded field:
+   59 rows carrying 17 open proposals (0.288 per row) versus 223 rows
+   carrying 51 (0.229 per row) - a quarter of the rows, 26% better
+   concentration. Re-measure whenever the rule changes. */
+function autoOpen(idx, depth, opts){
+  var st = stats(idx, opts);
+  if(st.count === 0) return false;
+  // Each level defines its own floor: L3 IS the direct-dependency view, so
+  // it opens to that depth by definition. Below the floor, density governs.
+  if(depth < (opts.minOpen || 1)) return true;
+  var rate = openRate();
+  if(st.open > 0 && (st.open / st.count) >= rate) return true;  // density of unresolved work
+  if(BACKBONE[nodes[idx].type] && depth <= 1) return true;      // keep the top of the spine legible
+  return false;
+}
+function isOpen(idx, depth, opts){
+  if(nodeOpen[idx] === true)  return true;
+  if(nodeOpen[idx] === false) return false;
+  if(treeMode === "all")  return true;
+  if(treeMode === "none") return depth < 1;
+  // COLLAPSED: open to the level's DEFINING depth and no further; every
+  // deeper branch stays shut and reports its holdings on the row.
+  //   L3 HOW   = policy > program > assessment > claim > direct members
+  //   L4 WHERE = the full governed backbone down to every claim, with the
+  //              repeated CERPA machinery under each claim shut.
+  // The floor is each level's definition, not a tuned number: L4 must
+  // still expand reality beyond L3 or the pyramid means nothing.
+  if(treeMode === "collapsed"){
+    if(opts.collapseTypes && opts.collapseTypes[nodes[idx].type]) return false;
+    return depth < (opts.minOpen || 1);
+  }
+  return autoOpen(idx, depth, opts);
+}
+function groupOpen(key, ty, count, opts){
+  if(expanded[key] === true)  return true;
+  if(expanded[key] === false) return false;
+  if(treeMode === "all") return true;
+  if(treeMode === "none" || treeMode === "collapsed") return false;
+  return !collapsible(ty, count, opts.collapseAt);
+}
+/* A shut branch answers the CURRENT QUESTION about what it holds, so the
+   lens re-projects even a fully collapsed level. */
+function summarise(idx, opts){
+  var st = stats(idx, opts);
+  var md = meaningDensity(idx);
+  return st.lens + " " + LENSES[lensIdx].q + " object(s) of " + st.count +
+         (st.open ? ' &#183; <span class="md">' + st.open + " open</span>" : " &#183; none open") +
+         (md > 0.005 ? " &#183; opens " + Math.round(md*100) + "% of hidden record" : "");
+}
+
+/* ---------- row + group markup ---------- */
+function cubeHTML(n, kidCount, open, opts){
+  var filed = !!state.filed[n.id];
+  var cls = "cube" + (n.flag && !filed ? " flagged" : "") + (filed ? " filedn" : "") +
+            (selectedCube === n.idx ? " sel" : "");
+  var tog = kidCount
+    ? '<span class="tg" data-tog="' + n.idx + '" data-open="' + (open ? "1" : "0") +
+      '" title="expand or collapse this branch">' + (open ? "&#9662;" : "&#9656;") + "</span>"
+    : '<span class="tg sp">&#183;</span>';
+  var right = kidCount && !open ? summarise(n.idx, opts) : viewCell(n);
+  return '<div class="' + cls + '" data-cube="' + n.idx + '">' +
+    '<span class="lft">' + tog + '<span class="ty">' + n.glyph + " " + n.type + "</span>" +
+    (n.name || n.id) + "</span>" +
+    '<span class="rgt">' + right + "</span></div>";
+}
+function groupClosedHTML(ty, arr, key, opts){
+  var open = 0, cnt = arr.length;
+  arr.forEach(function(k){
+    if(nodes[k].flag && !state.filed[nodes[k].id]) open++;
+    cnt += stats(k, opts).count;
+  });
+  return '<div class="grp" data-grp="' + key + '" data-gopen="0">&#9656; ' + ty + " (" + arr.length + ")" +
+    ' <span class="gsum">&#183; ' + cnt + " object(s)" +
+    (open ? ' &#183; <span class="md">' + open + " open</span>" : " &#183; none open") +
+    " &#183; click to expand</span></div>";
+}
+function groupOpenHTML(ty, arr, key){
+  return '<div class="grp gopen" data-grp="' + key + '" data-gopen="1">&#9662; ' + ty +
+    " (" + arr.length + ') <span class="gsum">&#183; click to collapse</span></div>';
+}
+
+/* ---------- recursive render ---------- */
+function renderNodes(list, depth, opts){
+  var html = "";
+  list.forEach(function(idx){
+    var n = nodes[idx];
+    if(opts.restrict && !opts.restrict[idx]) return;
+    if(opts.lensFilter && !BACKBONE[n.type] && !inLens(n)) return;
+    // The spine backbone is NEVER filtered away, under any question. It is
+    // the operator's anchor in the record. The lens re-projects a shut
+    // backbone branch through its summary, not by deleting it.
+    reveal(idx);
+    var kids = kidsOf(n, opts);
+    var open = kids.length ? isOpen(idx, depth, opts) : false;
+    if(depth >= opts.maxDepth) open = false;
+    html += cubeHTML(n, kids.length, open, opts);
+    if(kids.length && open){
+      var byType = {};
+      kids.forEach(function(k){ (byType[nodes[k].type] = byType[nodes[k].type] || []).push(k); });
+      var inner = "";
+      Object.keys(byType).forEach(function(ty){
+        var arr = byType[ty], key = idx + ":" + ty;
+        var big = collapsible(ty, arr.length, opts.collapseAt);
+        var go = groupOpen(key, ty, arr.length, opts);
+        if(big && !go){ inner += groupClosedHTML(ty, arr, key, opts); return; }
+        if(big && go)  inner += groupOpenHTML(ty, arr, key);
+        inner += renderNodes(arr, depth + 1, opts);
+      });
+      if(inner) html += '<div class="kids">' + inner + "</div>";
+    }
+  });
+  return html;
+}
+function renderTree(target, rootIdxs, opts){
+  statCache = {};
+  if(!opts.collapseAt) opts.collapseAt = 3;
+  if(!opts.minOpen)    opts.minOpen    = 1;
+  if(!opts.maxDepth)   opts.maxDepth   = 10;
+  target.innerHTML = renderNodes(rootIdxs, 0, opts);
+
+  Array.prototype.forEach.call(target.querySelectorAll("[data-tog]"), function(el){
+    el.addEventListener("click", function(ev){
+      ev.stopPropagation();
+      state.clicks++;
+      var i = parseInt(el.getAttribute("data-tog"), 10);
+      var wasOpen = el.getAttribute("data-open") === "1";
+      nodeOpen[i] = !wasOpen;
+      var before = revealedCount();
+      renderLevel();
+      setMsg((wasOpen ? "COLLAPSED " : "EXPANDED ") + (nodes[i].name || nodes[i].id) +
+             (wasOpen ? "" : " - " + (revealedCount() - before) + " OBJECT(S) SURFACED"));
+    });
+  });
+  Array.prototype.forEach.call(target.querySelectorAll("[data-cube]"), function(el){
+    var ci = parseInt(el.getAttribute("data-cube"), 10);
+    el.addEventListener("mousemove", function(ev){ showRowCard(nodes[ci], ev); });
+    el.addEventListener("mouseenter", function(ev){ showRowCard(nodes[ci], ev); });
+    el.addEventListener("mouseleave", function(){ hideRowCard(); });
+    el.addEventListener("click", function(ev){
+      ev.stopPropagation();
+      state.clicks++;
+      selectedCube = ci; selected = nodes[ci];
+      reveal(ci);
+      setMsg("SELECTED " + nodes[ci].id + " (" + nodes[ci].type + ") - [W] WHY, 1-5 TO FILE");
+      renderLevel();
+    });
+  });
+  Array.prototype.forEach.call(target.querySelectorAll("[data-grp]"), function(el){
+    el.addEventListener("click", function(ev){
+      ev.stopPropagation();
+      state.clicks++;
+      var key = el.getAttribute("data-grp");
+      var wasOpen = el.getAttribute("data-gopen") === "1";
+      expanded[key] = !wasOpen;
+      var before = revealedCount();
+      renderLevel();
+      setMsg((wasOpen ? "COLLAPSED " : "EXPANDED ") + key.split(":")[1] +
+             (wasOpen ? "" : " - " + (revealedCount() - before) + " OBJECT(S) SURFACED"));
+    });
+  });
+}
+
+/* ---------- tree toolbar ---------- */
+function setTreeMode(m){
+  treeMode = m; nodeOpen = {}; expanded = {};
+  state.clicks++;
+  renderLevel();
+  setMsg(m === "all"      ? "EXPAND ALL - every branch open"
+       : m === "none"     ? "COLLAPSE ALL - root only"
+       : m === "focus"    ? "FOCUS - branches at or above the field's rate of unresolved work open"
+       : "COLLAPSED - this level's defining depth only; deeper branches state what they hold");
+}
+function toolbarHTML(){
+  return '<span class="tbtn' + (treeMode==="collapsed"?" on":"") + '" data-tm="collapsed" ' +
+           'title="default: this level only, deeper branches shut">&#9636; COLLAPSED</span>' +
+         '<span class="tbtn' + (treeMode==="focus"?" on":"") + '" data-tm="focus" ' +
+           'title="open branches at or above the field rate of unresolved work">&#9678; FOCUS</span>' +
+         '<span class="tbtn' + (treeMode==="all"?" on":"")  + '" data-tm="all">+ EXPAND ALL</span>' +
+         '<span class="tbtn' + (treeMode==="none"?" on":"") + '" data-tm="none">&#8722; ROOT ONLY</span>';
+}
+function wireToolbar(el){
+  Array.prototype.forEach.call(el.querySelectorAll("[data-tm]"), function(b){
+    b.addEventListener("click", function(){ setTreeMode(b.getAttribute("data-tm")); });
+  });
+}
+
+function renderL3(){
+  var l = loops[focusClaimLoop];
+  var prg = nodes[l.program], pol = nodes[prg.parent];
+  var restrict = {};
+  [pol.idx, prg.idx, l.assess, l.claim].forEach(function(i){ restrict[i] = 1; });
+  prg.kids.forEach(function(k){ if(nodes[k].type === "BENCHMARK") restrict[k] = 1; });
+  l.members.forEach(function(m){ restrict[m] = 1; });
+  var total = Object.keys(restrict).length;
+  renderTree(document.getElementById("l3tree"), [pol.idx],
+    {claimMembers:true, lensFilter:true, collapseAt:3, minOpen:5, maxDepth:8, restrict:restrict});
+  var tree = document.getElementById("l3tree");
+  var shown = tree.querySelectorAll(".cube").length;
+  var sub = document.getElementById("l3sub");
+  sub.innerHTML =
+    "direct dependencies only &#183; " + l.name + " &#183; " + compressionLine(l.members) +
+    "<br>QUESTION <span style=\"color:var(--accent)\">" + LENSES[lensIdx].q +
+    "</span> surfaces " + shown + " of " + total + " direct objects &#183; READING AS <span style=\"color:var(--accent)\">" +
+    VIEWS[viewIdx] + "</span>" +
+    '<div class="toolbar">' + toolbarHTML() +
+    '<span class="tnote">branch state: ' + treeMode.toUpperCase() + "</span></div>";
+  wireToolbar(sub);
+}
+function renderL4(){
+  renderTree(document.getElementById("l4tree"), [spine.org],
+    {claimMembers:true, lensFilter:true, collapseAt:2, minOpen:5, maxDepth:10,
+     collapseTypes:COLLAPSE_TYPES_L4});
+  var tree = document.getElementById("l4tree");
+  var shown = tree.querySelectorAll(".cube").length, grp = tree.querySelectorAll(".grp").length;
+  var sub = document.getElementById("l4sub");
+  sub.innerHTML =
+    "expanded reality &#183; identical structures collapsed &#183; " +
+    compressionLine(nodes.map(function(n){ return n.idx; })) +
+    "<br>QUESTION <span style=\"color:var(--accent)\">" + LENSES[lensIdx].q +
+    "</span> surfaces " + shown + " cubes and " + grp + " collapsed set(s) from " + nodes.length +
+    " objects &#183; READING AS <span style=\"color:var(--accent)\">" + VIEWS[viewIdx] + "</span>" +
+    '<div class="toolbar">' + toolbarHTML() +
+    '<span class="tnote">branch state: ' + treeMode.toUpperCase() + "</span></div>";
+  wireToolbar(sub);
+}
+
+function renderLevel(){
+  activePane();
+  if(level===1) renderL1();
+  else if(level===2) renderL2();
+  else if(level===3) renderL3();
+  else if(level===4) renderL4();
+  updateChrome();
+  save();
+}
+
+/* =======================================================================
+   LEVEL 5 — weighted CERPA loop physics (v1.1.0 engine)
+   ======================================================================= */
+function resize(){
+  if(!CTX_OK) return;
+  var r = cv.parentNode.getBoundingClientRect();
+  DPR = window.devicePixelRatio||1;
+  W = Math.max(320, Math.floor(r.width)); H = Math.max(240, Math.floor(r.height));
+  cv.width = Math.floor(W*DPR); cv.height = Math.floor(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+var clock = 0, lastT = Date.now();
+function step(dt){
+  clock += dt;
+  var timeFactor = Math.min(clock/TIME_RAMP, 1);
+  var bx=0,by=0,tw=0;
+  loops.forEach(function(l){ bx+=l.x*l.W; by+=l.y*l.W; tw+=l.W; });
+  bx/=tw; by/=tw;
+  loops.forEach(function(l){
+    var openR = loopOpenRatio(l);
+    var speed = BASE_LIN/Math.pow(l.wRel,0.75);
+    speed *= (1 + openR*timeFactor*TIME_GAIN);
+    if(openR===0) speed *= CLOSED_DAMP;
+    l.speed = speed;
+    var cap = CAPTURE_K/Math.pow(l.wRel,1.25);
+    var ax=(bx-l.x)*cap, ay=(by-l.y)*cap;
+    loops.forEach(function(o){
+      if(o===l) return;
+      var dx=(l.x-o.x)*W, dy=(l.y-o.y)*H, d=Math.sqrt(dx*dx+dy*dy)||0.001;
+      var minD=(l.R+o.R)*0.86;
+      if(d<minD){
+        var push=(minD-d)/minD*SEP_K/Math.pow(l.wRel,0.5);
+        ax += (dx/d)*push/W; ay += (dy/d)*push/H;
+      }
+    });
+    l.vx += ax*dt; l.vy += ay*dt;
+    var m=Math.sqrt(l.vx*l.vx+l.vy*l.vy)||1; l.vx/=m; l.vy/=m;
+    l.x += l.vx*speed*dt/W; l.y += l.vy*speed*dt/H;
+    var mx=(l.R+6)/W, my=(l.R+6)/H;
+    if(l.x<mx){ l.x=mx; l.vx=Math.abs(l.vx); }
+    if(l.x>1-mx){ l.x=1-mx; l.vx=-Math.abs(l.vx); }
+    if(l.y<my){ l.y=my; l.vy=Math.abs(l.vy); }
+    if(l.y>1-my){ l.y=1-my; l.vy=-Math.abs(l.vy); }
+    var ang = BASE_ANG/Math.pow(l.wRel,0.50);
+    ang *= (1 + openR*timeFactor*TIME_GAIN*0.6);
+    if(openR===0) ang *= CLOSED_DAMP;
+    l.angRate = ang;
+    l.theta += ang*l.spin*dt;
+  });
+  loops.forEach(function(l){
+    var cx=l.x*W, cy=l.y*H;
+    l.members.forEach(function(i){
+      var n=nodes[i], a=n.ang+l.theta, r=n.ring*l.R*n.wob;
+      n.sx = cx + Math.cos(a)*r;
+      n.sy = cy + Math.sin(a)*r*0.82;
+    });
+  });
+  nodes.forEach(function(n){
+    if(n.loop < 0){ n.sx = n.rimX*W; n.sy = n.rimY*H; }
+  });
+}
+var lastHud = -1;
+function draw(){
+  if(!CTX_OK) return;
+  var now = Date.now(), dt = Math.min((now-lastT)/1000, 0.05);
+  lastT = now;
+  step(dt);
+  if(level === 5){
+    ctx.clearRect(0,0,W,H);
+    var t = clock, hoverLoop = hover ? hover.loop : -2;
+    if(showHulls){
+      loops.forEach(function(l){
+        var a = 0.05 + (l.wRel/(maxW/meanW))*0.16;
+        if(l.id===hoverLoop) a = 0.42;
+        ctx.strokeStyle="rgba(62,108,130,"+a.toFixed(3)+")"; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.ellipse(l.x*W,l.y*H,l.R*1.06,l.R*0.90,0,0,Math.PI*2); ctx.stroke();
+      });
+    }
+    ctx.lineWidth=1;
+    for(var i=0;i<nodes.length;i++){
+      var n=nodes[i];
+      for(var k=0;k<n.adj.length;k++){
+        var o=nodes[n.adj[k]];
+        if(o.idx < n.idx) continue;
+        var lit = (n.loop===hoverLoop);
+        var both = state.filed[n.id] && state.filed[o.id];
+        var lensed = inLens(n) && inLens(o);
+        var a = lit ? 0.65 : (lensed ? 0.30 : 0.10);
+        ctx.strokeStyle = "rgba("+(both?"74,222,128":"127,231,240")+","+a.toFixed(3)+")";
+        ctx.beginPath(); ctx.moveTo(n.sx,n.sy); ctx.lineTo(o.sx,o.sy); ctx.stroke();
+      }
+    }
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    var near=null, nearD=1e9;
+    for(var j=0;j<nodes.length;j++){
+      var nd=nodes[j];
+      var dxm=nd.sx-mouse.x, dym=nd.sy-mouse.y, dm=Math.sqrt(dxm*dxm+dym*dym);
+      if(mouse.in && dm<nearD){ nearD=dm; near=nd; }
+      var isFiled=!!state.filed[nd.id], isSel=selected&&selected.id===nd.id;
+      var scale=1;
+      if(mouse.in && dm<110) scale = 1+(1-dm/110)*1.5;
+      if(nd.type==="CLAIM") scale=Math.max(scale,1.35);
+      if(isSel) scale=Math.max(scale,2.0);
+      var size=Math.round(13*scale);
+      ctx.font=size+'px "Courier New",Courier,monospace';
+      var base = mouse.in ? 0.30+(1-Math.min(dm,180)/180)*0.55 : 0.55;
+      if(nd.loop===hoverLoop) base = Math.min(1, base+0.25);
+      if(!inLens(nd)) base *= 0.34;
+      var col;
+      if(isFiled) col="rgba(74,222,128,"+(base*0.85).toFixed(3)+")";
+      else if(nd.flag){ var pulse=0.55+0.45*Math.sin(t*1.6+nd.ph); col="rgba(242,193,78,"+(base*pulse).toFixed(3)+")"; }
+      else col="rgba(127,231,240,"+base.toFixed(3)+")";
+      ctx.fillStyle=col; ctx.fillText(nd.glyph, nd.sx, nd.sy);
+      if(!isFiled && nd.drift>0.45){
+        var r=size*0.9+Math.sin(t*1.2+nd.ph)*1.6;
+        ctx.strokeStyle="rgba(242,112,90,"+(base*0.30).toFixed(3)+")";
+        ctx.beginPath(); ctx.arc(nd.sx,nd.sy,r,0,Math.PI*2); ctx.stroke();
+      }
+      if(isSel){
+        ctx.strokeStyle="rgba(74,222,128,.9)"; ctx.lineWidth=1;
+        ctx.strokeRect(nd.sx-16,nd.sy-16,32,32);
+        ctx.beginPath();
+        ctx.moveTo(nd.sx-24,nd.sy); ctx.lineTo(nd.sx-17,nd.sy);
+        ctx.moveTo(nd.sx+17,nd.sy); ctx.lineTo(nd.sx+24,nd.sy);
+        ctx.stroke();
+      }
+    }
+    hover = (near && nearD<24) ? near : null;
+    if(hover) reveal(hover.idx);
+    paintCard();
+  }
+  document.getElementById("hexA").textContent = hex(0x150D8A+filedCount()*7717);
+  document.getElementById("hexB").textContent = hex(0x0AEB11+Math.floor(clock*13)+coherenceIndex()*331);
+  if(Math.floor(clock*2)!==lastHud){ lastHud=Math.floor(clock*2); updateChrome(); }
+  requestAnimationFrame(draw);
+}
+
+/* ---------- EXECUTIVE COMPRESSION ENGINE: four views per object ---------- */
+function viewBlock(n){
+  var l = n.loop>=0 ? loops[n.loop] : null;
+  var v = VIEWS[viewIdx];
+  var filed = state.filed[n.id];
+  var K = function(k,val){ return '<div><span class="k">'+k+'</span>'+val+"</div>"; };
+  if(v === "EXECUTIVE"){
+    return K("WHAT IS THIS", n.type+(n.name?" - "+n.name:"")) +
+           K("WHY IT EXISTS", n.parent>=0 ? "bound to "+nodes[n.parent].type+" "+(nodes[n.parent].name||nodes[n.parent].id) : "root of the record") +
+           K("IS IT HEALTHY", filed ? "DETERMINED" : (n.flag ? "OPEN - "+n.flag : "no proposal outstanding")) +
+           K("WHAT TO DO", filed ? "nothing outstanding" : (n.flag ? "authorized reviewer determines" : "monitor"));
+  }
+  if(v === "MANAGER"){
+    return K("DEPENDS ON THIS", (n.kids.length + (l&&n.type==="CLAIM"?l.members.length-1:0))+" object(s)") +
+           K("OWNER", n.owner) +
+           K("WHAT CHANGED", filed ? "determination appended "+new Date(filed.ts).toISOString().substring(0,16).replace("T"," ") : "no determination recorded") +
+           K("AT RISK", n.blast+" blast &#183; drift "+n.drift.toFixed(2));
+  }
+  if(v === "ENGINEER"){
+    return K("RELATIONS", n.adj.length+" governed") +
+           K("SOURCE KEY", n.prov) +
+           K("STATUS LABEL", n.label) +
+           K("CERPA", l ? l.name+" &#183; W "+l.W.toFixed(1)+" &#215;"+l.wRel.toFixed(2) : "spine node - no loop") +
+           K("LP CHAIN", jitLP(n)+" hop(s) to organization") +
+           (l ? K("DE DIVERSITY", jitDE(l).toFixed(2)+" normalised Shannon") : "") +
+           (l ? K("MA BREADTH", jitMA(l).owners+" roles / "+jitMA(l).types+" types") : "");
+  }
+  return K("ALL FIELDS", n.type+" &#183; "+n.id+" &#183; conf "+n.conf+"% &#183; evid "+n.evid+
+           " &#183; blast "+n.blast+" &#183; drift "+n.drift.toFixed(2)+" &#183; src "+n.prov+
+           " &#183; rel "+n.adj.length+" &#183; "+(n.flag?"proposed "+n.flag:"clean")) +
+         K("MEANING DENSITY", Math.round(meaningDensity(n.idx)*100)+"% of hidden record") +
+         K("JIT COMPONENTS", "LP "+jitLP(n)+" &#183; DE "+(l?jitDE(l).toFixed(2):"n/a")+
+           " &#183; MA "+(l?jitMA(l).owners+"/"+jitMA(l).types:"n/a")+
+           ' <span style="color:var(--warn)">UNCALIBRATED - no composite, no weights</span>');
+}
+function cardHTML(n){
+  var l = n.loop>=0 ? loops[n.loop] : null;
+  var filed = state.filed[n.id];
+  return '<div class="hd">'+(n.name||n.id)+"</div>"+
+    '<div style="color:var(--dim);letter-spacing:2px">'+VIEWS[viewIdx]+" VIEW &#183; "+n.type+"</div>"+
+    viewBlock(n)+
+    '<div><span class="k">MEANING DENSITY</span>'+Math.round(meaningDensity(n.idx)*100)+
+      "% of hidden record</div>"+
+    (n.flag ? '<div class="flag"><span class="k">AI PROPOSED</span>'+n.flag+
+      (filed?"":"  (open)")+"</div>" : "")+
+    (filed ? '<div><span class="k">DETERMINED</span>'+filed.bin+
+      (filed.divergent?" (DIVERGENT)":"")+"</div>" : "")+
+    (l ? '<div class="sec">'+l.name+'</div>'+
+      '<div><span class="k">SUPPORTED BY</span>'+compressionLine(l.members)+"</div>"+
+      '<div><span class="k">REL WEIGHT</span>&#215;'+l.wRel.toFixed(2)+"</div>"+
+      '<div><span class="k">DRIFT RATE</span>'+(l.speed||0).toFixed(2)+" px/s</div>"
+      : '<div class="sec">SPINE</div><div><span class="k">POSITION</span>'+
+        jitLP(n)+" hop(s) from the organization</div>");
+}
+function placeCard(mx,my){
+  var w=elCard.offsetWidth||265, h=elCard.offsetHeight||270;
+  var x=mx+22, y=my+18;
+  if(x+w>W-6) x=mx-w-22;
+  if(y+h>H-6) y=H-h-6;
+  elCard.style.left=Math.max(4,x)+"px";
+  elCard.style.top=Math.max(4,y)+"px";
+  elCard.style.display="block";
+}
+function paintCard(){
+  var n = hover;
+  if(!n){ elCard.style.display="none"; return; }
+  elCard.innerHTML = cardHTML(n);
+  placeCard(mouse.x, mouse.y);
+}
+/* ---- row hover at L3/L4: the tree rows get the same card as the field ---- */
+var hoverRow = null;
+function showRowCard(n, ev){
+  hoverRow = n;
+  elCard.innerHTML = cardHTML(n);
+  var r = document.getElementById("field").getBoundingClientRect();
+  placeCard(ev.clientX - r.left, ev.clientY - r.top);
+}
+function hideRowCard(){ hoverRow = null; elCard.style.display = "none"; }
+
+/* =======================================================================
+   HUMAN DETERMINATION
+   ======================================================================= */
+function fileSelected(binKey){
+  if(!selected){ setMsg("NO OBJECT SELECTED - SELECT ONE FIRST"); return; }
+  var n = selected;
+  if(!n.flag && !state.filed[n.id]){ setMsg(n.id+" CARRIES NO AI PROPOSAL - NOTHING TO DETERMINE"); return; }
+  if(state.filed[n.id]){ setMsg(n.id+" ALREADY DETERMINED - APPEND ONLY, NO OVERWRITE"); return; }
+  var divergent = (n.flag !== binKey);
+  state.filed[n.id] = {bin:binKey, divergent:divergent, ts:Date.now()};
+  if(divergent) state.divergent++;
+  state.log.push({id:n.id, loop:(n.loop>=0?loops[n.loop].name:"SPINE"), bin:binKey,
+                  proposed:n.flag||"NONE", divergent:divergent, ts:Date.now()});
+  if(!state.started) state.started = Date.now();
+  save();
+  var rest = (n.loop>=0 && loopDetermined(loops[n.loop])) ? "  \u00B7 "+loops[n.loop].name+" AT REST" : "";
+  setMsg(divergent
+    ? "REVIEW RECORDED "+n.id+" \u2192 "+binKey+"  \u00B7 AI PROPOSAL ("+(n.flag||"NONE")+") OVERRIDDEN BY HUMAN AUTHORITY"+rest
+    : "REVIEW RECORDED "+n.id+" \u2192 "+binKey+"  \u00B7 CERPA EVENT LOCKED"+rest, divergent);
+  selected = null; selectedCube = null;
+  if(level < 5) renderLevel(); else updateChrome();
+}
+
+/* =======================================================================
+   WHY RETRIEVAL
+   ======================================================================= */
+function openWhy(){
+  var n = selected || hover;
+  if(!n){ setMsg("SELECT OR HOVER AN OBJECT, THEN PRESS W"); return; }
+  var l = n.loop>=0 ? loops[n.loop] : null;
+  whyOpen = true; whyStart = Date.now();
+  elWhy.style.display = "block";
+  document.getElementById("whySub").textContent =
+    (n.name||n.id)+"  \u00B7  "+n.type+"  \u00B7  "+n.label+(l?("  \u00B7  "+l.name):"  \u00B7  SPINE")+"  \u00B7  OWNER "+n.owner;
+
+  var steps=["CLAIM","EVENT","REVIEW","PATCH","APPLY"];
+  var reached = state.filed[n.id] ? 3 : 2;
+  if(l && l.counts.P>0 && reached>=3) reached = 4;
+  document.getElementById("whyChain").innerHTML = steps.map(function(s,i){
+    return '<span class="step'+(i<reached?" on":"")+'">'+s+"</span>"+(i<steps.length-1?'<span class="arw">\u2192</span>':"");
+  }).join("");
+
+  // ancestry up the canonical spine
+  var chain=[], cur=n, guard=0;
+  while(cur && guard++ < 24){ chain.unshift(cur.type+" "+(cur.name||cur.id)); if(cur.parent<0) break; cur=nodes[cur.parent]; }
+
+  var rel = n.adj.map(function(i){ return nodes[i].id+" ("+nodes[i].type+")"; });
+  var rows = [
+    ["SPINE ANCESTRY", chain.join(" &#8594; ")],
+    ["SUPPORTED BY", l ? compressionLine(l.members) : compressionLine(n.kids.concat([n.idx]))],
+    ["SOURCE KEY", n.prov],
+    ["PROVENANCE STATUS", n.label],
+    ["CONFIDENCE", n.conf+"%  (calibration unmeasured - no baseline)"],
+    ["EVIDENCE BOUND AT EVENT", n.evid+" item(s)"],
+    ["BLAST RADIUS", n.blast+" - "+n.adj.length+" governed relationship(s)"],
+    ["DRIFT SIGNATURE", n.drift.toFixed(2)],
+    ["MEANING DENSITY", Math.round(meaningDensity(n.idx)*100)+"% of the currently hidden record"],
+    ["JIT - LP", jitLP(n)+" hop chain to organization (structural lineage depth)"],
+    ["JIT - DE", (l? jitDE(l).toFixed(2) : "n/a")+" normalised Shannon entropy over distinct source keys"],
+    ["JIT - MA", (l? jitMA(l).owners+" distinct roles / "+jitMA(l).types+" distinct object types" : "n/a")],
+    ["JIT COMPOSITE", "NOT COMPUTED. No baseline exists, so no weighting is defensible. " +
+       "Origin of the JIT model (ARA-proprietary vs independent work) is DECISION REQUIRED - Bryan and counsel."],
+    ["LOOP WEIGHT", l ? l.W.toFixed(1)+"  (relative \u00D7"+l.wRel.toFixed(2)+" of field mean "+meanW.toFixed(1)+")" : "spine node"],
+    ["LOOP MOTION", l ? "linear "+(l.speed||0).toFixed(2)+" px/s \u00B7 turn "+((l.angRate||0)*1000).toFixed(1)+
+       " mrad/s \u00B7 derived from weight, open ratio and elapsed field time" : "static"],
+    ["AI PROPOSAL", n.flag ? n.flag+"  (PROPOSED - not applied)" : "none"],
+    ["HUMAN DETERMINATION", state.filed[n.id]
+       ? state.filed[n.id].bin+(state.filed[n.id].divergent?"  (DIVERGENT FROM PROPOSAL)":"")
+       : "OPEN - awaiting authorized reviewer"],
+    ["GOVERNED RELATIONSHIPS", rel.length ? rel.join("<br>") : "NONE - orphan node"],
+    ["CLARITY INSTRUMENTATION", clarityPct()+"% of the record surfaced over "+state.clicks+
+       " click(s) = "+clarityPerClick().toFixed(2)+" objects per click. Interface measure only - not an organizational performance measure, and it carries no target."],
+    ["RECORD MODE", "APPEND-ONLY. Corrections append a superseding version."]
+  ];
+  document.getElementById("whyTable").innerHTML = rows.map(function(r){
+    return '<tr><td class="k">'+r[0]+'</td><td>'+r[1]+"</td></tr>";
+  }).join("")+'<tr><td class="k">RETRIEVAL TIME</td><td class="timer" id="whyTimer">0.0 s</td></tr>';
+
+  clearInterval(whyTimerId);
+  whyTimerId = setInterval(function(){
+    var el=document.getElementById("whyTimer");
+    if(el) el.textContent = ((Date.now()-whyStart)/1000).toFixed(1)+" s  (target \u2264 60 s)";
+  },100);
+}
+function closeWhy(){ whyOpen=false; elWhy.style.display="none"; clearInterval(whyTimerId); }
+
+/* =======================================================================
+   INPUT
+   ======================================================================= */
+cv.addEventListener("mousemove", function(e){
+  var r=cv.getBoundingClientRect();
+  mouse.x=e.clientX-r.left; mouse.y=e.clientY-r.top; mouse.in=true;
+});
+cv.addEventListener("mouseleave", function(){ mouse.in=false; mouse.x=-999; mouse.y=-999; });
+cv.addEventListener("click", function(){
+  state.clicks++;
+  if(hover){
+    selected=hover;
+    if(hover.loop>=0) focusClaimLoop = hover.loop;
+    setMsg("SELECTED "+hover.id+(hover.loop>=0?" ("+loops[hover.loop].name+")":"")+" - 1-5 TO FILE, W FOR WHY");
+  } else { selected=null; setMsg("AI PROPOSES \u00B7 HUMAN DETERMINES"); }
+  updateChrome();
+});
+document.addEventListener("keydown", function(e){
+  var k=e.key;
+  if(k==="Escape"){ if(whyOpen) closeWhy(); else if(level>1) goLevel(level-1); else selected=null; return; }
+  if(whyOpen) return;
+  if(k==="ArrowDown"){ goLevel(level+1); return; }
+  if(k==="ArrowUp"){ goLevel(level-1); return; }
+  if(BINKEY[k]){ fileSelected(BINKEY[k]); return; }
+  if(k==="w"||k==="W"){ openWhy(); return; }
+  if(k==="g"||k==="G"){ showHulls=!showHulls; setMsg("GROUPING HULLS "+(showHulls?"ON":"OFF")); return; }
+  if(k==="v"||k==="V"){ viewIdx=(viewIdx+1)%VIEWS.length; renderStrips(); renderLevel();
+    setMsg("VIEW "+VIEWS[viewIdx]); return; }
+  if((k==="+"||k==="=") && level>=3 && level<=4){ setTreeMode("all"); return; }
+  if((k==="-"||k==="_") && level>=3 && level<=4){ setTreeMode("none"); return; }
+  if(k==="0" && level>=3 && level<=4){ setTreeMode("collapsed"); return; }
+  if(k==="9" && level>=3 && level<=4){ setTreeMode("focus"); return; }
+  if(k==="]"){ lensIdx=(lensIdx+1)%LENSES.length; renderStrips(); renderLevel();
+    setMsg("LENS "+LENSES[lensIdx].q); return; }
+  if(k==="["){ lensIdx=(lensIdx+LENSES.length-1)%LENSES.length; renderStrips(); renderLevel();
+    setMsg("LENS "+LENSES[lensIdx].q); return; }
+});
+elWhy.addEventListener("click", closeWhy);
+document.getElementById("btnBack").addEventListener("click", function(){
+  if(level > 1){ goLevel(level-1); setMsg("ASCENDED TO L"+level+" "+LEVEL_NAMES[level-1]); }
+});
+document.getElementById("btnReset").addEventListener("click", function(){
+  state.filed={}; state.divergent=0; state.log=[]; state.started=0;
+  state.revealed={}; state.clicks=0; state.maxLevel=1;
+  expanded={}; nodeOpen={}; treeMode="collapsed"; selected=null; selectedCube=null; level=1;
+  save(); renderPyramid(); renderLevel();
+  setMsg("SESSION CLEARED - FIELD RETAINED FROM CANONICAL SEED");
+});
+["pane3","pane4"].forEach(function(id){
+  var p = document.getElementById(id);
+  p.addEventListener("mouseleave", hideRowCard);
+  p.addEventListener("scroll", hideRowCard);
+});
+window.addEventListener("resize", resize);
+
+/* =======================================================================
+   BOOT — nobody starts at the bottom
+   ======================================================================= */
+buildField();
+load();
+renderBins(); renderStrips(); renderPyramid();
+resize(); step(0);
+level = 1;
+renderLevel();
+document.getElementById("tb-thread").textContent = "MISSION THREAD 01 \u00B7 CRC "+VERSION;
+draw();
+
+window.__CRC__ = {
+  version: VERSION,
+  nodes: nodes, loops: loops, spine: spine, state: state,
+  lenses: LENSES, views: VIEWS,
+  level: function(){ return level; },
+  goLevel: goLevel,
+  setLens: function(i){ lensIdx=i; renderStrips(); renderLevel(); return LENSES[lensIdx].q; },
+  setView: function(i){ viewIdx=i; renderStrips(); renderLevel(); return VIEWS[viewIdx]; },
+  metrics: {
+    refinedPct:refinedPct, coherenceIndex:coherenceIndex, flagged:flaggedNodes,
+    meanW:function(){ return meanW; }, loopOpenRatio:loopOpenRatio, loopDetermined:loopDetermined,
+    clarityPct:clarityPct, clarityPerClick:clarityPerClick, revealedCount:revealedCount,
+    meaningDensity:meaningDensity, compressionSummary:compressionSummary,
+    jitLP:jitLP, jitDE:jitDE, jitMA:jitMA, subtreeNodes:subtreeNodes
+  },
+  step: step, clock: function(){ return clock; },
+  file: fileSelected,
+  select: function(id){ selected = nodes.filter(function(n){ return n.id===id; })[0]||null; return selected; },
+  expandGroup: function(key){ expanded[key]=true; renderLevel(); },
+  openWhy: openWhy, closeWhy: closeWhy,
+  back: function(){ if(level>1) goLevel(level-1); return level; },
+  setTreeMode: setTreeMode,
+  collapseTypes: function(){ return COLLAPSE_TYPES_L4; },
+  openRate: openRate,
+  treeMode: function(){ return treeMode; },
+  toggleBranch: function(idx){ nodeOpen[idx] = !nodeOpen[idx]; renderLevel(); return nodeOpen[idx]; },
+  branchStats: function(idx, opts){ statCache={}; return stats(idx, opts||{claimMembers:true,lensFilter:false}); },
+  cardHTML: cardHTML,
+  hoverRow: function(){ return hoverRow; }
+};
+
+})();
+</script>
+</body>
+</html>

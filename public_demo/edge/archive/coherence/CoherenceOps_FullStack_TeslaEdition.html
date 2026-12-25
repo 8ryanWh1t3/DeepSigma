@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coherence Ops — Full Stack Edition for Tesla</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Tesla Brand */
+      --tesla-black: #171a20;
+      --tesla-dark: #0d0d0d;
+      --tesla-gray: #393c41;
+      --tesla-light: #f4f4f4;
+      --tesla-red: #e82127;
+      --tesla-white: #ffffff;
+      
+      /* Coherence Ops Stack */
+      --intel-blue: #3b82f6;
+      --re-orange: #f97316;
+      --fran-purple: #a855f7;
+      
+      /* Signal Colors */
+      --truth-color: #22c55e;
+      --reasoning-color: #3b82f6;
+      --memory-color: #a855f7;
+      
+      /* Accent */
+      --accent-cyan: #06b6d4;
+      --accent-gold: #eab308;
+      --danger: #ef4444;
+      
+      /* Domain Colors */
+      --fsd-color: #06b6d4;
+      --vehicle-color: #8b5cf6;
+      --battery-color: #22c55e;
+      --mfg-color: #f97316;
+      --software-color: #3b82f6;
+      --optimus-color: #ec4899;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--tesla-dark);
+      color: var(--tesla-white);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Presentation Container */
+    .presentation {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Industrial Grid Background */
+    .bg-grid {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Ambient Glow */
+    .ambient-glow {
+      position: fixed;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.12;
+      pointer-events: none;
+      z-index: 0;
+      transition: all 1.5s ease;
+    }
+
+    .glow-1 {
+      top: -150px;
+      right: -150px;
+      background: var(--tesla-red);
+    }
+
+    .glow-2 {
+      bottom: -200px;
+      left: -150px;
+      background: var(--accent-cyan);
+    }
+
+    /* Slide Base */
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 50px 60px;
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+      transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 1;
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .slide.prev {
+      opacity: 0;
+      transform: scale(1.05);
+    }
+
+    /* Typography */
+    .slide-number {
+      position: absolute;
+      top: 30px;
+      left: 50px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: rgba(255,255,255,0.4);
+      text-transform: uppercase;
+    }
+
+    .slide-section {
+      position: absolute;
+      top: 30px;
+      right: 50px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      color: var(--tesla-red);
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border: 1px solid var(--tesla-red);
+      border-radius: 3px;
+    }
+
+    .slide-icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .slide-title {
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 0.75rem;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .slide-subtitle {
+      font-size: clamp(0.9rem, 1.5vw, 1.2rem);
+      font-weight: 400;
+      color: rgba(255,255,255,0.6);
+      text-align: center;
+      max-width: 650px;
+      line-height: 1.5;
+    }
+
+    /* Gradient Text */
+    .gradient-text {
+      background: linear-gradient(135deg, var(--tesla-red) 0%, var(--accent-cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .tesla-red { color: var(--tesla-red); }
+    .truth-text { color: var(--truth-color); }
+    .reasoning-text { color: var(--reasoning-color); }
+    .memory-text { color: var(--memory-color); }
+
+    /* Metric Badge */
+    .metric-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 6px;
+      padding: 10px 20px;
+      margin-top: 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .metric-badge .label {
+      color: rgba(255,255,255,0.5);
+    }
+
+    .metric-badge .value {
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .metric-badge .arrow {
+      color: var(--accent-cyan);
+    }
+
+    /* Cover */
+    .cover-logo {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 2rem;
+    }
+
+    .cover-title {
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+    }
+
+    .cover-subtitle {
+      font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+      font-weight: 300;
+      color: rgba(255,255,255,0.5);
+      letter-spacing: 0.05em;
+    }
+
+    .cover-domains {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 2rem;
+      max-width: 600px;
+    }
+
+    .domain-tag {
+      padding: 6px 14px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Red Line Box */
+    .red-line-box {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      border-left: 4px solid var(--danger);
+      border-radius: 0 8px 8px 0;
+      padding: 1rem 1.25rem;
+      margin: 1rem 0;
+      max-width: 700px;
+    }
+
+    .red-line-box .header {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--danger);
+      margin-bottom: 0.5rem;
+    }
+
+    .red-line-box .text {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: rgba(255,255,255,0.85);
+    }
+
+    /* Failure Grid */
+    .failure-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-top: 1.5rem;
+      max-width: 700px;
+    }
+
+    .failure-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: rgba(255,255,255,0.03);
+      border-left: 3px solid var(--tesla-red);
+      border-radius: 0 8px 8px 0;
+    }
+
+    .failure-item .bullet {
+      color: var(--tesla-red);
+      font-size: 1.2rem;
+    }
+
+    .failure-item .text {
+      font-size: 0.95rem;
+      line-height: 1.4;
+      color: rgba(255,255,255,0.85);
+    }
+
+    .failure-item .highlight {
+      color: var(--tesla-red);
+      font-weight: 600;
+    }
+
+    /* Stack Flow */
+    .stack-flow {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .stack-block {
+      padding: 1.25rem 2rem;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .stack-block.intel {
+      background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05));
+      border: 1px solid rgba(59,130,246,0.3);
+    }
+
+    .stack-block.re {
+      background: linear-gradient(135deg, rgba(249,115,22,0.2), rgba(249,115,22,0.05));
+      border: 1px solid rgba(249,115,22,0.3);
+    }
+
+    .stack-block.fran {
+      background: linear-gradient(135deg, rgba(168,85,247,0.2), rgba(168,85,247,0.05));
+      border: 1px solid rgba(168,85,247,0.3);
+    }
+
+    .stack-block .name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+
+    .stack-block .role {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+    }
+
+    .stack-arrow {
+      font-size: 1.5rem;
+      color: rgba(255,255,255,0.3);
+    }
+
+    /* Drift Grid */
+    .drift-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+      max-width: 850px;
+    }
+
+    .drift-card {
+      padding: 1.25rem;
+      border-radius: 12px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .drift-card:hover {
+      transform: translateY(-3px);
+    }
+
+    .drift-card.truth {
+      background: linear-gradient(180deg, rgba(34,197,94,0.15) 0%, rgba(34,197,94,0.02) 100%);
+      border: 1px solid rgba(34,197,94,0.25);
+    }
+
+    .drift-card.reasoning {
+      background: linear-gradient(180deg, rgba(59,130,246,0.15) 0%, rgba(59,130,246,0.02) 100%);
+      border: 1px solid rgba(59,130,246,0.25);
+    }
+
+    .drift-card.memory {
+      background: linear-gradient(180deg, rgba(168,85,247,0.15) 0%, rgba(168,85,247,0.02) 100%);
+      border: 1px solid rgba(168,85,247,0.25);
+    }
+
+    .drift-card .icon {
+      font-size: 2rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .drift-card .name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .drift-card .desc {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+      line-height: 1.4;
+    }
+
+    /* Loop Container */
+    .loop-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.4rem;
+      margin: 1.5rem 0;
+      max-width: 800px;
+    }
+
+    .loop-step {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .loop-node {
+      padding: 0.6rem 1rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: all 0.3s ease;
+    }
+
+    .loop-node:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    .loop-arrow {
+      color: rgba(255,255,255,0.3);
+      font-size: 1rem;
+    }
+
+    /* Prime Grid */
+    .prime-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin-top: 1.5rem;
+      max-width: 800px;
+    }
+
+    .prime-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 1rem;
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .prime-item .icon {
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .prime-item .content .label {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.4);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.2rem;
+    }
+
+    .prime-item .content .rule {
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    /* Cadence Timeline */
+    .cadence-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-top: 1.5rem;
+      max-width: 600px;
+    }
+
+    .cadence-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .cadence-freq {
+      width: 80px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--re-orange);
+      text-align: right;
+    }
+
+    .cadence-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--re-orange);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .cadence-dot::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(249,115,22,0.2);
+    }
+
+    .cadence-content {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      background: rgba(255,255,255,0.03);
+      border-radius: 6px;
+    }
+
+    .cadence-content .name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 0.15rem;
+    }
+
+    .cadence-content .desc {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+    }
+
+    /* Canon Grid */
+    .canon-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-top: 1.5rem;
+      max-width: 900px;
+    }
+
+    .canon-card {
+      padding: 1.25rem 1rem;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .canon-card:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    .canon-card .icon {
+      font-size: 1.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .canon-card .abbr {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-bottom: 0.25rem;
+    }
+
+    .canon-card .name {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.6);
+    }
+
+    /* Domain Grid */
+    .domain-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 1.5rem;
+      max-width: 900px;
+    }
+
+    .domain-card {
+      padding: 1.25rem;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .domain-card:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,0.05);
+    }
+
+    .domain-card .header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .domain-card .icon {
+      font-size: 1.25rem;
+    }
+
+    .domain-card .name {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .domain-card .desc {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.5);
+      line-height: 1.4;
+    }
+
+    /* Domain Detail */
+    .domain-detail {
+      display: flex;
+      gap: 2rem;
+      margin-top: 1.5rem;
+      max-width: 950px;
+      width: 100%;
+    }
+
+    .domain-triggers {
+      flex: 1;
+    }
+
+    .domain-triggers .header {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .trigger-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .trigger-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.75);
+    }
+
+    .trigger-item .bullet {
+      color: var(--accent-cyan);
+      flex-shrink: 0;
+    }
+
+    .domain-fields {
+      flex: 1;
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .domain-fields .header {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .field-row {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    .field-row .label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent-cyan);
+      width: 120px;
+      flex-shrink: 0;
+    }
+
+    .field-row .value {
+      color: rgba(255,255,255,0.7);
+    }
+
+    /* Red Lines Grid */
+    .redlines-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin-top: 1.5rem;
+      max-width: 800px;
+    }
+
+    .redline-item {
+      padding: 1rem;
+      background: rgba(239, 68, 68, 0.05);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 8px;
+    }
+
+    .redline-item .header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .redline-item .icon {
+      color: var(--danger);
+    }
+
+    .redline-item .name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--danger);
+    }
+
+    .redline-item .desc {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.6);
+    }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin: 1.5rem 0;
+      max-width: 800px;
+    }
+
+    .metric-card {
+      padding: 1rem;
+      text-align: center;
+      background: rgba(255,255,255,0.03);
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .metric-card .icon {
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .metric-card .label {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 0.35rem;
+    }
+
+    .metric-card .values {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .metric-card .before {
+      color: rgba(255,255,255,0.4);
+      font-size: 0.9rem;
+    }
+
+    .metric-card .arrow {
+      color: var(--accent-cyan);
+    }
+
+    .metric-card .after {
+      color: var(--accent-cyan);
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    /* Close Question */
+    .close-question {
+      margin-top: 1.5rem;
+      padding: 1.25rem 2rem;
+      background: linear-gradient(135deg, rgba(232,33,39,0.1), rgba(6,182,212,0.1));
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 500;
+      text-align: center;
+      max-width: 550px;
+    }
+
+    /* Implementation Grid */
+    .impl-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+      max-width: 850px;
+    }
+
+    .impl-card {
+      padding: 1rem;
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .impl-card .header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .impl-card .name {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .impl-card .desc {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.6);
+    }
+
+    /* Rollout Timeline */
+    .rollout-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+      max-width: 700px;
+    }
+
+    .rollout-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+      background: rgba(255,255,255,0.03);
+      border-radius: 6px;
+    }
+
+    .rollout-item .week {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      width: 80px;
+      flex-shrink: 0;
+    }
+
+    .rollout-item .domain {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .rollout-item .reason {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+      margin-left: auto;
+    }
+
+    /* Tech Grid */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-top: 1.5rem;
+      max-width: 800px;
+    }
+
+    .tech-column .header {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .tech-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.8);
+    }
+
+    .tech-item .bullet {
+      color: rgba(255,255,255,0.3);
+    }
+
+    /* Human Principles */
+    .human-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-top: 1.5rem;
+      max-width: 600px;
+    }
+
+    .human-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      background: rgba(255,255,255,0.03);
+      border-radius: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .human-item:hover {
+      background: rgba(255,255,255,0.05);
+      transform: translateX(5px);
+    }
+
+    .human-item .icon {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .human-item .content .name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 0.15rem;
+    }
+
+    .human-item .content .desc {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+    }
+
+    /* NHTSA Box */
+    .nhtsa-box {
+      background: rgba(59,130,246,0.1);
+      border: 1px solid rgba(59,130,246,0.3);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-top: 1.5rem;
+      max-width: 750px;
+    }
+
+    .nhtsa-box .header {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--reasoning-color);
+      margin-bottom: 0.75rem;
+    }
+
+    .nhtsa-item {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 0.6rem;
+      font-size: 0.85rem;
+    }
+
+    .nhtsa-item .q {
+      color: rgba(255,255,255,0.6);
+      flex: 1;
+    }
+
+    .nhtsa-item .a {
+      color: var(--accent-cyan);
+      flex: 1;
+    }
+
+    /* Incident Flow */
+    .incident-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+      max-width: 650px;
+    }
+
+    .incident-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .incident-q {
+      flex: 1;
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.6);
+      text-align: right;
+    }
+
+    .incident-divider {
+      width: 30px;
+      height: 2px;
+      background: var(--accent-cyan);
+    }
+
+    .incident-a {
+      flex: 1;
+      font-size: 0.85rem;
+      color: var(--accent-cyan);
+    }
+
+    /* ROI Benefits */
+    .roi-benefits {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+      margin: 1rem 0;
+    }
+
+    .roi-tag {
+      padding: 0.4rem 0.8rem;
+      background: rgba(255,255,255,0.05);
+      border-radius: 4px;
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.7);
+    }
+
+    /* Stakeholder Grid */
+    .stakeholder-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+
+    .stakeholder-tag {
+      padding: 0.4rem 0.75rem;
+      background: rgba(232,33,39,0.1);
+      border: 1px solid rgba(232,33,39,0.2);
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Navigation */
+    .nav-controls {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      z-index: 100;
+      background: rgba(0,0,0,0.5);
+      padding: 8px 16px;
+      border-radius: 30px;
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255,255,255,0.2);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .slide-indicator {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+    }
+
+    .slide-indicator .current {
+      color: white;
+      font-weight: 700;
+    }
+
+    /* Progress Bar */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--tesla-red), var(--accent-cyan));
+      transition: width 0.4s ease;
+      z-index: 101;
+    }
+
+    /* Keyboard hint */
+    .keyboard-hint {
+      position: fixed;
+      bottom: 30px;
+      right: 40px;
+      font-size: 0.65rem;
+      color: rgba(255,255,255,0.3);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .key {
+      padding: 0.2rem 0.4rem;
+      background: rgba(255,255,255,0.1);
+      border-radius: 3px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Section Divider */
+    .section-divider {
+      width: 100%;
+      max-width: 200px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      margin: 1rem 0;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .slide {
+        padding: 40px 30px;
+      }
+
+      .drift-grid,
+      .domain-grid,
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .canon-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .stack-flow {
+        flex-direction: column;
+      }
+
+      .stack-arrow {
+        transform: rotate(90deg);
+      }
+
+      .domain-detail {
+        flex-direction: column;
+      }
+
+      .tech-grid,
+      .impl-grid,
+      .prime-grid,
+      .redlines-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="presentation">
+    <div class="bg-grid"></div>
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+    <div class="progress-bar" id="progress"></div>
+
+    <!-- ========== SLIDE 1: COVER ========== -->
+    <div class="slide active" data-slide="1">
+      <div class="cover-logo">Coherence Ops</div>
+      <h1 class="cover-title">
+        <span class="gradient-text">Full Stack Edition</span>
+      </h1>
+      <p class="cover-subtitle">for Tesla</p>
+      
+      <div style="display: flex; gap: 1.5rem; margin-top: 2rem;">
+        <span class="truth-text" style="font-weight: 500;">Truth</span>
+        <span style="color: rgba(255,255,255,0.3);">·</span>
+        <span class="reasoning-text" style="font-weight: 500;">Reasoning</span>
+        <span style="color: rgba(255,255,255,0.3);">·</span>
+        <span class="memory-text" style="font-weight: 500;">Memory</span>
+      </div>
+
+      <div class="cover-domains">
+        <span class="domain-tag" style="border-color: var(--fsd-color); color: var(--fsd-color);">FSD / Autopilot</span>
+        <span class="domain-tag" style="border-color: var(--vehicle-color); color: var(--vehicle-color);">Vehicle Engineering</span>
+        <span class="domain-tag" style="border-color: var(--battery-color); color: var(--battery-color);">Battery & Energy</span>
+        <span class="domain-tag" style="border-color: var(--mfg-color); color: var(--mfg-color);">Manufacturing</span>
+        <span class="domain-tag" style="border-color: var(--software-color); color: var(--software-color);">Software & OTA</span>
+        <span class="domain-tag" style="border-color: var(--optimus-color); color: var(--optimus-color);">Optimus</span>
+      </div>
+
+      <div class="metric-badge">
+        <span class="label">Coherence Index</span>
+        <span class="value" style="color: rgba(255,255,255,0.4);">38</span>
+        <span class="arrow">→</span>
+        <span class="value" style="color: var(--accent-cyan);">82</span>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 2: THE FAILURE ========== -->
+    <div class="slide" data-slide="2">
+      <div class="slide-number">02 / 24</div>
+      <div class="slide-section">The Problem</div>
+      <div class="slide-icon" style="color: var(--tesla-red);">🛑</div>
+      <h1 class="slide-title">The Tesla Decision Challenge</h1>
+      <p class="slide-subtitle">Tesla can reconstruct what happened. Tesla cannot always reconstruct why it made sense at the time.</p>
+
+      <div class="failure-grid">
+        <div class="failure-item">
+          <span class="bullet">▸</span>
+          <span class="text">When NHTSA asks about FSD behavior — rationale is <span class="highlight">locked in departed engineers</span></span>
+        </div>
+        <div class="failure-item">
+          <span class="bullet">▸</span>
+          <span class="text">When defects traced back — decisions are in <span class="highlight">Slack threads that scrolled away</span></span>
+        </div>
+        <div class="failure-item">
+          <span class="bullet">▸</span>
+          <span class="text">When incidents need root cause — memories have <span class="highlight">faded</span></span>
+        </div>
+      </div>
+
+      <div class="red-line-box" style="margin-top: 1.5rem;">
+        <div class="header">Core Problem</div>
+        <div class="text">Speed is Tesla's advantage. But speed without memory is just velocity—motion without direction.</div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 3: WHAT'S AT STAKE ========== -->
+    <div class="slide" data-slide="3">
+      <div class="slide-number">03 / 24</div>
+      <div class="slide-section">The Problem</div>
+      <div class="slide-icon">⚠️</div>
+      <h1 class="slide-title">What's At Stake</h1>
+      <p class="slide-subtitle">Consequence of lost decision lineage by domain</p>
+
+      <div class="domain-grid" style="margin-top: 1.5rem;">
+        <div class="domain-card" style="border-color: var(--fsd-color);">
+          <div class="header">
+            <span class="icon">🧠</span>
+            <span class="name" style="color: var(--fsd-color);">Autopilot/FSD</span>
+          </div>
+          <div class="desc">Regulatory exposure; inability to explain safety decisions to NHTSA</div>
+        </div>
+        <div class="domain-card" style="border-color: var(--vehicle-color);">
+          <div class="header">
+            <span class="icon">🚗</span>
+            <span class="name" style="color: var(--vehicle-color);">Vehicle Engineering</span>
+          </div>
+          <div class="desc">Recall complexity; inability to trace defect origins</div>
+        </div>
+        <div class="domain-card" style="border-color: var(--battery-color);">
+          <div class="header">
+            <span class="icon">🔋</span>
+            <span class="name" style="color: var(--battery-color);">Battery/Energy</span>
+          </div>
+          <div class="desc">Safety incidents without clear root cause; warranty exposure</div>
+        </div>
+        <div class="domain-card" style="border-color: var(--mfg-color);">
+          <div class="header">
+            <span class="icon">🏭</span>
+            <span class="name" style="color: var(--mfg-color);">Manufacturing</span>
+          </div>
+          <div class="desc">Repeated failures; lost lessons across Gigafactories</div>
+        </div>
+        <div class="domain-card" style="border-color: var(--software-color);">
+          <div class="header">
+            <span class="icon">📡</span>
+            <span class="name" style="color: var(--software-color);">Software/OTA</span>
+          </div>
+          <div class="desc">Customer impact without explanation; inability to learn from incidents</div>
+        </div>
+        <div class="domain-card" style="border-color: var(--optimus-color);">
+          <div class="header">
+            <span class="icon">🤖</span>
+            <span class="name" style="color: var(--optimus-color);">Optimus</span>
+          </div>
+          <div class="desc">Unclear liability; regulatory uncertainty at scale</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 4: FIRST PRINCIPLES ========== -->
+    <div class="slide" data-slide="4">
+      <div class="slide-number">04 / 24</div>
+      <div class="slide-section">The Problem</div>
+      <div class="slide-icon" style="color: var(--accent-gold);">⚡</div>
+      <h1 class="slide-title">First Principles Alignment</h1>
+      <p class="slide-subtitle">Why ReOps fits Tesla's DNA</p>
+
+      <div class="prime-grid">
+        <div class="prime-item">
+          <div class="icon">🏎️</div>
+          <div class="content">
+            <div class="label">Speed Requires Structure</div>
+            <div class="rule">The faster you move, the more important it is to capture why—because you won't remember later.</div>
+          </div>
+        </div>
+        <div class="prime-item">
+          <div class="icon">📊</div>
+          <div class="content">
+            <div class="label">Uncertainty is Signal</div>
+            <div class="rule">Tesla's best decisions acknowledge unknowns. ReOps makes uncertainty explicit so it can be resolved.</div>
+          </div>
+        </div>
+        <div class="prime-item">
+          <div class="icon">🚫</div>
+          <div class="content">
+            <div class="label">Blame is Waste</div>
+            <div class="rule">Post-hoc blame consumes time, destroys psychological safety, produces no learning.</div>
+          </div>
+        </div>
+        <div class="prime-item">
+          <div class="icon">🏛️</div>
+          <div class="content">
+            <div class="label">Memory Should Be Institutional</div>
+            <div class="rule">When an engineer leaves, their knowledge shouldn't leave with them.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 5: FULL STACK MAP ========== -->
+    <div class="slide" data-slide="5">
+      <div class="slide-number">05 / 24</div>
+      <div class="slide-section">Framework</div>
+      <div class="slide-icon">🧩</div>
+      <h1 class="slide-title">The Full Stack</h1>
+      <p class="slide-subtitle">No decision without a retrievable why.</p>
+
+      <div class="stack-flow">
+        <div class="stack-block intel">
+          <div class="name" style="color: var(--intel-blue);">IntelOps</div>
+          <div class="role">Truth Management</div>
+        </div>
+        <span class="stack-arrow">→</span>
+        <div class="stack-block re">
+          <div class="name" style="color: var(--re-orange);">ReOps</div>
+          <div class="role">Decision Management</div>
+        </div>
+        <span class="stack-arrow">→</span>
+        <div class="stack-block fran">
+          <div class="name" style="color: var(--fran-purple);">FranOps</div>
+          <div class="role">Memory Management</div>
+        </div>
+      </div>
+
+      <div class="red-line-box" style="background: rgba(6,182,212,0.1); border-color: rgba(6,182,212,0.3); border-left-color: var(--accent-cyan);">
+        <div class="header" style="color: var(--accent-cyan);">Tesla Canonical Rule</div>
+        <div class="text">If a decision affecting vehicle safety, autonomy behavior, manufacturing process, or energy system cannot be expressed as a DLR (and linked RS/DS/Memory Graph), it is not Tesla-grade decision lineage.</div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 6: DRIFT ANATOMY ========== -->
+    <div class="slide" data-slide="6">
+      <div class="slide-number">06 / 24</div>
+      <div class="slide-section">Framework</div>
+      <div class="slide-icon">🔍</div>
+      <h1 class="slide-title">Drift Anatomy</h1>
+      <p class="slide-subtitle">Three Tesla-shaped failures</p>
+
+      <div class="drift-grid">
+        <div class="drift-card truth">
+          <div class="icon">🧠</div>
+          <div class="name truth-text">Truth Rot</div>
+          <div class="desc">Requirements detach from test reality; thresholds creep without rationale</div>
+        </div>
+        <div class="drift-card reasoning">
+          <div class="icon">⚙️</div>
+          <div class="name reasoning-text">Reasoning Loss</div>
+          <div class="desc">Tradeoffs disappear after meetings; "why" locked in departed engineers</div>
+        </div>
+        <div class="drift-card memory">
+          <div class="icon">🧱</div>
+          <div class="name memory-text">Memory Fracture</div>
+          <div class="desc">Postmortems don't route forward; lessons don't transfer across Gigafactories</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 7: COHERENCE LOOP ========== -->
+    <div class="slide" data-slide="7">
+      <div class="slide-number">07 / 24</div>
+      <div class="slide-section">Framework</div>
+      <div class="slide-icon">🔁</div>
+      <h1 class="slide-title">The Coherence Loop</h1>
+      <p class="slide-subtitle">Make this loop as refined as Tesla's industrial design.</p>
+
+      <div class="loop-container">
+        <div class="loop-step">
+          <div class="loop-node" style="border-color: var(--truth-color);">Truth</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node" style="border-color: var(--reasoning-color);">Reasoning</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node">Decision</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node">Outcome</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node" style="border-color: var(--tesla-red);">Drift</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node" style="border-color: var(--accent-cyan);">Patch</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node" style="border-color: var(--memory-color);">Memory</div>
+        </div>
+      </div>
+
+      <p style="margin-top: 1rem; font-size: 0.85rem; color: rgba(255,255,255,0.5); font-style: italic;">5 minutes now saves weeks of reconstruction later.</p>
+    </div>
+
+    <!-- ========== SLIDE 8: 4 CANON OBJECTS ========== -->
+    <div class="slide" data-slide="8">
+      <div class="slide-number">08 / 24</div>
+      <div class="slide-section">Framework</div>
+      <div class="slide-icon" style="color: var(--accent-cyan);">🧱</div>
+      <h1 class="slide-title">Four Artifacts, One Memory System</h1>
+      <p class="slide-subtitle">The product</p>
+
+      <div class="canon-grid">
+        <div class="canon-card">
+          <div class="icon">📜</div>
+          <div class="abbr">DLR</div>
+          <div class="name">Decision Lineage Record</div>
+          <div class="desc" style="font-size: 0.7rem; margin-top: 0.25rem; color: rgba(255,255,255,0.4);">3–10 min</div>
+        </div>
+        <div class="canon-card">
+          <div class="icon">🪞</div>
+          <div class="abbr">RS</div>
+          <div class="name">Reflection Summary</div>
+          <div class="desc" style="font-size: 0.7rem; margin-top: 0.25rem; color: rgba(255,255,255,0.4);">5–15 min</div>
+        </div>
+        <div class="canon-card">
+          <div class="icon">📡</div>
+          <div class="abbr">DS</div>
+          <div class="name">Drift Signature</div>
+          <div class="desc" style="font-size: 0.7rem; margin-top: 0.25rem; color: rgba(255,255,255,0.4);">10–30 min</div>
+        </div>
+        <div class="canon-card">
+          <div class="icon">🕸️</div>
+          <div class="abbr">MG</div>
+          <div class="name">Memory Graph</div>
+          <div class="desc" style="font-size: 0.7rem; margin-top: 0.25rem; color: rgba(255,255,255,0.4);">Continuous</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 1.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: rgba(255,255,255,0.5);">
+        <span style="color: var(--accent-cyan);">DLR</span> → <span style="color: var(--accent-cyan);">MG</span> ← <span style="color: var(--accent-cyan);">RS</span> &nbsp;|&nbsp; DS drives patching
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 9: PRIME LENS ========== -->
+    <div class="slide" data-slide="9">
+      <div class="slide-number">09 / 24</div>
+      <div class="slide-section">Lenses</div>
+      <div class="slide-icon" style="color: var(--accent-gold);">🧠</div>
+      <h1 class="slide-title">Prime Lens</h1>
+      <p class="slide-subtitle">The Constitution — Non-negotiables</p>
+
+      <div class="prime-grid">
+        <div class="prime-item">
+          <div class="icon">🔐</div>
+          <div class="content">
+            <div class="label">Version Control</div>
+            <div class="rule">Seal → Version → Patch (no silent overwrite)</div>
+          </div>
+        </div>
+        <div class="prime-item">
+          <div class="icon">📎</div>
+          <div class="content">
+            <div class="label">Provenance</div>
+            <div class="rule">Claim → Evidence → Source (required)</div>
+          </div>
+        </div>
+        <div class="prime-item">
+          <div class="icon">⏳</div>
+          <div class="content">
+            <div class="label">Decay</div>
+            <div class="rule">Assumptions expire (half-life)</div>
+          </div>
+        </div>
+        <div class="prime-item">
+          <div class="icon">⚖️</div>
+          <div class="content">
+            <div class="label">Precedence</div>
+            <div class="rule">Safety > Regulatory > Schedule > Cost</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 10: EXECUTIVE LENS ========== -->
+    <div class="slide" data-slide="10">
+      <div class="slide-number">10 / 24</div>
+      <div class="slide-section">Lenses</div>
+      <div class="slide-icon" style="color: var(--intel-blue);">👔</div>
+      <h1 class="slide-title">Executive Lens</h1>
+      <p class="slide-subtitle">Decision dominance through Prime Packets</p>
+
+      <div class="domain-fields" style="margin-top: 1.5rem; max-width: 500px;">
+        <div class="header" style="color: var(--intel-blue);">Every Major Decision Gets</div>
+        <div class="field-row"><span class="label">owner</span><span class="value">DRI with accountability</span></div>
+        <div class="field-row"><span class="label">options</span><span class="value">Alternatives + rationale</span></div>
+        <div class="field-row"><span class="label">kill_switch</span><span class="value">Reversal triggers + blast radius</span></div>
+        <div class="field-row"><span class="label">assumptions</span><span class="value">Beliefs with expiry dates</span></div>
+        <div class="field-row"><span class="label">uncertainty</span><span class="value">Known unknowns documented</span></div>
+      </div>
+
+      <div class="metric-badge" style="background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.3);">
+        <span class="label">Exec outcome:</span>
+        <span class="value" style="color: var(--intel-blue);">Fewer "re-decisions"</span>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 11: OPERATIONS LENS ========== -->
+    <div class="slide" data-slide="11">
+      <div class="slide-number">11 / 24</div>
+      <div class="slide-section">Lenses</div>
+      <div class="slide-icon" style="color: var(--re-orange);">🛠️</div>
+      <h1 class="slide-title">Operations Lens</h1>
+      <p class="slide-subtitle">"SOPs ship like software."</p>
+
+      <div class="cadence-timeline">
+        <div class="cadence-item">
+          <div class="cadence-freq">Daily</div>
+          <div class="cadence-dot"></div>
+          <div class="cadence-content">
+            <div class="name">DLR Seals</div>
+            <div class="desc">Decisions locked with rationale</div>
+          </div>
+        </div>
+        <div class="cadence-item">
+          <div class="cadence-freq">Weekly</div>
+          <div class="cadence-dot"></div>
+          <div class="cadence-content">
+            <div class="name">Drift Triage</div>
+            <div class="desc">DS review and prioritization</div>
+          </div>
+        </div>
+        <div class="cadence-item">
+          <div class="cadence-freq">Monthly</div>
+          <div class="cadence-dot"></div>
+          <div class="cadence-content">
+            <div class="name">Patch Release</div>
+            <div class="desc">Policy + design rules + playbooks</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 12: AI/TECH LENS ========== -->
+    <div class="slide" data-slide="12">
+      <div class="slide-number">12 / 24</div>
+      <div class="slide-section">Lenses</div>
+      <div class="slide-icon" style="color: var(--truth-color);">🤖</div>
+      <h1 class="slide-title">AI / Tech Lens</h1>
+      <p class="slide-subtitle">Instrumentation layer</p>
+
+      <div class="tech-grid">
+        <div class="tech-column">
+          <div class="header" style="color: var(--truth-color);">Telemetry Captures</div>
+          <div class="tech-item"><span class="bullet">◦</span> Decisions, owners, assumptions</div>
+          <div class="tech-item"><span class="bullet">◦</span> Evidence links + confidence levels</div>
+          <div class="tech-item"><span class="bullet">◦</span> Drift fingerprints (what keeps recurring)</div>
+          <div class="tech-item"><span class="bullet">◦</span> Links to fleet telemetry queries</div>
+        </div>
+        <div class="tech-column">
+          <div class="header" style="color: var(--reasoning-color);">Outputs</div>
+          <div class="tech-item"><span class="bullet">◦</span> "Why retrieval" search (<60s)</div>
+          <div class="tech-item"><span class="bullet">◦</span> Auto-dossiers per decision thread</div>
+          <div class="tech-item"><span class="bullet">◦</span> Patch suggestions (human-approved)</div>
+          <div class="tech-item"><span class="bullet">◦</span> Cross-factory pattern alerts</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 13: HUMAN LENS ========== -->
+    <div class="slide" data-slide="13">
+      <div class="slide-number">13 / 24</div>
+      <div class="slide-section">Lenses</div>
+      <div class="slide-icon" style="color: var(--fran-purple);">🫀</div>
+      <h1 class="slide-title">Human Lens</h1>
+      <p class="slide-subtitle">Adoption isn't training. It's design.</p>
+
+      <div class="human-grid">
+        <div class="human-item">
+          <span class="icon">⚡</span>
+          <div class="content">
+            <div class="name">Speed-First Templates</div>
+            <div class="desc">DLR-Lite in 3 minutes; full DLR in 10</div>
+          </div>
+        </div>
+        <div class="human-item">
+          <span class="icon">🚦</span>
+          <div class="content">
+            <div class="name">Status Signals</div>
+            <div class="desc">Green / Yellow / Red coherence indicators</div>
+          </div>
+        </div>
+        <div class="human-item">
+          <span class="icon">🏆</span>
+          <div class="content">
+            <div class="name">Right Incentives</div>
+            <div class="desc">"Fix drift fast" > "Look compliant"</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="red-line-box" style="margin-top: 1rem;">
+        <div class="header">Failure Mode to Crush</div>
+        <div class="text">Compliance theater — artifacts exist but don't reflect reality</div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 14: FSD DOMAIN ========== -->
+    <div class="slide" data-slide="14">
+      <div class="slide-number">14 / 24</div>
+      <div class="slide-section">Domains</div>
+      <div class="slide-icon" style="color: var(--fsd-color);">🧠</div>
+      <h1 class="slide-title">Autopilot & FSD</h1>
+      <p class="slide-subtitle">Highest-stakes decisions require traceable lineage</p>
+
+      <div class="domain-detail">
+        <div class="domain-triggers">
+          <div class="header" style="color: var(--fsd-color);">DLR Required When</div>
+          <div class="trigger-list">
+            <div class="trigger-item"><span class="bullet">▸</span> Object detection threshold changes</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Behavior modifications (intersections, merges)</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Neural network architecture changes</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Disengagement criteria changes</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Geographic/regulatory rollout decisions</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Edge case handling decisions</div>
+          </div>
+        </div>
+        <div class="domain-fields">
+          <div class="header" style="color: var(--fsd-color);">FSD-Specific DLR Fields</div>
+          <div class="field-row"><span class="label">stated_goal</span><span class="value">Driving behavior to achieve</span></div>
+          <div class="field-row"><span class="label">constraints</span><span class="value">Safety/regulatory/compute limits</span></div>
+          <div class="field-row"><span class="label">assumptions</span><span class="value">Beliefs about environment/data</span></div>
+          <div class="field-row"><span class="label">change_trigger</span><span class="value">Reversal evidence conditions</span></div>
+          <div class="field-row"><span class="label">uncertainty</span><span class="value">Unknown generalization factors</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 15: VEHICLE ENGINEERING ========== -->
+    <div class="slide" data-slide="15">
+      <div class="slide-number">15 / 24</div>
+      <div class="slide-section">Domains</div>
+      <div class="slide-icon" style="color: var(--vehicle-color);">🚗</div>
+      <h1 class="slide-title">Vehicle Engineering</h1>
+      <p class="slide-subtitle">Long-lifecycle decisions with safety implications</p>
+
+      <div class="domain-detail">
+        <div class="domain-triggers">
+          <div class="header" style="color: var(--vehicle-color);">DLR Required When</div>
+          <div class="trigger-list">
+            <div class="trigger-item"><span class="bullet">▸</span> Design tradeoffs affecting crash safety</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Supplier selection (safety-critical)</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Material changes (steel, aluminum, casting)</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Tolerance and margin decisions</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Cost-weight-performance tradeoffs</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Platform decisions (multi-vehicle)</div>
+          </div>
+        </div>
+        <div class="domain-fields">
+          <div class="header" style="color: var(--vehicle-color);">Example: Structural Battery Pack</div>
+          <div class="field-row"><span class="label">goal</span><span class="value">10% weight reduction</span></div>
+          <div class="field-row"><span class="label">constraints</span><span class="value">FMVSS crash; tooling <$50M</span></div>
+          <div class="field-row"><span class="label">assumption_1</span><span class="value">Thermal mgmt sufficient (Q3)</span></div>
+          <div class="field-row"><span class="label">assumption_2</span><span class="value">Bond strength 10yr (Q4)</span></div>
+          <div class="field-row"><span class="label">kill_switch</span><span class="value">Crash margin <10%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 16: BATTERY & ENERGY ========== -->
+    <div class="slide" data-slide="16">
+      <div class="slide-number">16 / 24</div>
+      <div class="slide-section">Domains</div>
+      <div class="slide-icon" style="color: var(--battery-color);">🔋</div>
+      <h1 class="slide-title">Battery & Energy</h1>
+      <p class="slide-subtitle">Chemistry, manufacturing, thermal, software — affecting safety and longevity</p>
+
+      <div class="domain-detail">
+        <div class="domain-triggers">
+          <div class="header" style="color: var(--battery-color);">DLR Required When</div>
+          <div class="trigger-list">
+            <div class="trigger-item"><span class="bullet">▸</span> Cell chemistry changes</div>
+            <div class="trigger-item"><span class="bullet">▸</span> BMS parameter changes</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Thermal management modifications</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Charging protocol changes</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Energy product deployment</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Warranty/degradation thresholds</div>
+          </div>
+        </div>
+        <div class="domain-fields">
+          <div class="header" style="color: var(--battery-color);">Key Assumption Types</div>
+          <div class="field-row"><span class="label">chemistry</span><span class="value">Cycle life; thermal characteristics</span></div>
+          <div class="field-row"><span class="label">bms_param</span><span class="value">Cell behavior models; usage patterns</span></div>
+          <div class="field-row"><span class="label">charging</span><span class="value">Thermal headroom; cell limits</span></div>
+          <div class="field-row"><span class="label">megapack</span><span class="value">Grid requirements; cycling patterns</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 17: MANUFACTURING ========== -->
+    <div class="slide" data-slide="17">
+      <div class="slide-number">17 / 24</div>
+      <div class="slide-section">Domains</div>
+      <div class="slide-icon" style="color: var(--mfg-color);">🏭</div>
+      <h1 class="slide-title">Manufacturing</h1>
+      <p class="slide-subtitle">Lessons at one Gigafactory must transfer to others</p>
+
+      <div class="domain-detail">
+        <div class="domain-triggers">
+          <div class="header" style="color: var(--mfg-color);">DLR Required When</div>
+          <div class="trigger-list">
+            <div class="trigger-item"><span class="bullet">▸</span> Process changes (quality/throughput)</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Automation decisions</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Quality threshold changes</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Supplier/material changes</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Line configuration decisions</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Cross-factory applicable lessons</div>
+          </div>
+        </div>
+        <div class="domain-fields">
+          <div class="header" style="color: var(--mfg-color);">Cross-Factory Learning</div>
+          <div class="field-row"><span class="label">scope_tag</span><span class="value">GF-Austin, GF-Berlin, etc.</span></div>
+          <div class="field-row"><span class="label">pattern_node</span><span class="value">Transferable insights in MG</span></div>
+          <div class="field-row"><span class="label">ds_alert</span><span class="value">Drift patterns that may recur</span></div>
+          <div class="field-row"><span class="label">transfer_flag</span><span class="value">Auto-notify other factories</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 18: SOFTWARE & OTA ========== -->
+    <div class="slide" data-slide="18">
+      <div class="slide-number">18 / 24</div>
+      <div class="slide-section">Domains</div>
+      <div class="slide-icon" style="color: var(--software-color);">📡</div>
+      <h1 class="slide-title">Software & OTA</h1>
+      <p class="slide-subtitle">Decisions affecting millions of vehicles simultaneously</p>
+
+      <div class="domain-detail">
+        <div class="domain-triggers">
+          <div class="header" style="color: var(--software-color);">DLR Required When</div>
+          <div class="trigger-list">
+            <div class="trigger-item"><span class="bullet">▸</span> Feature enablement/modification</div>
+            <div class="trigger-item"><span class="bullet">▸</span> A/B test design and conclusions</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Rollout staging (%, geo, type)</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Rollback criteria and decisions</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Security-related changes</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Performance/range/longevity tradeoffs</div>
+          </div>
+        </div>
+        <div class="domain-fields">
+          <div class="header" style="color: var(--software-color);">OTA-Specific Risks</div>
+          <div class="field-row"><span class="label">rollout</span><span class="value">Customer impact at scale; brand risk</span></div>
+          <div class="field-row"><span class="label">a_b_test</span><span class="value">Premature conclusions; subgroups</span></div>
+          <div class="field-row"><span class="label">rollback</span><span class="value">Speed vs thoroughness tradeoff</span></div>
+          <div class="field-row"><span class="label">performance</span><span class="value">Tradeoffs not transparent to users</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 19: OPTIMUS ========== -->
+    <div class="slide" data-slide="19">
+      <div class="slide-number">19 / 24</div>
+      <div class="slide-section">Domains</div>
+      <div class="slide-icon" style="color: var(--optimus-color);">🤖</div>
+      <h1 class="slide-title">Optimus & Robotics</h1>
+      <p class="slide-subtitle">Physical safety stakes require complete traceability</p>
+
+      <div class="domain-detail">
+        <div class="domain-triggers">
+          <div class="header" style="color: var(--optimus-color);">DLR Required When</div>
+          <div class="trigger-list">
+            <div class="trigger-item"><span class="bullet">▸</span> Capability boundary decisions</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Safety constraint definitions</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Human interaction protocols</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Deployment environment decisions</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Autonomy level decisions</div>
+            <div class="trigger-item"><span class="bullet">▸</span> Training data/behavior learning</div>
+          </div>
+        </div>
+        <div class="domain-fields">
+          <div class="header" style="color: var(--optimus-color);">Assumption Review Cycles</div>
+          <div class="field-row"><span class="label">capability</span><span class="value">30 days (rapid improvement)</span></div>
+          <div class="field-row"><span class="label">environment</span><span class="value">Per-deployment (each site)</span></div>
+          <div class="field-row"><span class="label">human_behavior</span><span class="value">14 days (data accumulating)</span></div>
+          <div class="field-row"><span class="label">safety_margin</span><span class="value">60 days (incident dependent)</span></div>
+        </div>
+      </div>
+
+      <div class="red-line-box" style="margin-top: 1rem; max-width: 600px; background: rgba(236,72,153,0.1); border-color: rgba(236,72,153,0.3); border-left-color: var(--optimus-color);">
+        <div class="header" style="color: var(--optimus-color);">Optimus Lineage Principle</div>
+        <div class="text">Every decision about what Optimus can or cannot do must be traceable. When regulators ask "why does it behave this way?"—the answer must be reconstructable.</div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 20: GOVERNANCE / RED LINES ========== -->
+    <div class="slide" data-slide="20">
+      <div class="slide-number">20 / 24</div>
+      <div class="slide-section">Governance</div>
+      <div class="slide-icon" style="color: var(--danger);">🛑</div>
+      <h1 class="slide-title">Red Lines</h1>
+      <p class="slide-subtitle">Absolute constraints — no exceptions</p>
+
+      <div class="redlines-grid">
+        <div class="redline-item">
+          <div class="header"><span class="icon">⛔</span><span class="name">No People Scoring</span></div>
+          <div class="desc">Never rank individuals by artifact quality. Scoring creates fear; fear creates silence.</div>
+        </div>
+        <div class="redline-item">
+          <div class="header"><span class="icon">⛔</span><span class="name">No Blame Attribution</span></div>
+          <div class="desc">Never attribute failures to individuals. Blame stops truth from entering.</div>
+        </div>
+        <div class="redline-item">
+          <div class="header"><span class="icon">⛔</span><span class="name">No Performance Use</span></div>
+          <div class="desc">Never use ReOps data in performance reviews. Would destroy psychological safety.</div>
+        </div>
+        <div class="redline-item">
+          <div class="header"><span class="icon">⛔</span><span class="name">No Coercion</span></div>
+          <div class="desc">Never pressure specific conclusions. Artifacts must capture reality, not wishes.</div>
+        </div>
+      </div>
+
+      <div class="red-line-box" style="margin-top: 1rem;">
+        <div class="header">Why This Matters</div>
+        <div class="text">If an artifact could punish someone, it is out of spec. This is not optional—it is why ReOps works.</div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 21: REGULATORY READINESS ========== -->
+    <div class="slide" data-slide="21">
+      <div class="slide-number">21 / 24</div>
+      <div class="slide-section">Governance</div>
+      <div class="slide-icon" style="color: var(--reasoning-color);">⚖️</div>
+      <h1 class="slide-title">NHTSA & Regulatory Readiness</h1>
+      <p class="slide-subtitle">Lineage structure for investigations and due diligence</p>
+
+      <div class="nhtsa-box">
+        <div class="header">What NHTSA Asks → ReOps Answers</div>
+        <div class="nhtsa-item">
+          <span class="q">"Why does the system behave this way?"</span>
+          <span class="a">DLR with decision rationale</span>
+        </div>
+        <div class="nhtsa-item">
+          <span class="q">"What changes were made and when?"</span>
+          <span class="a">Linked DLR chain with timestamps</span>
+        </div>
+        <div class="nhtsa-item">
+          <span class="q">"How was this validated?"</span>
+          <span class="a">Evidence nodes + RS outcomes</span>
+        </div>
+        <div class="nhtsa-item">
+          <span class="q">"What are the known limitations?"</span>
+          <span class="a">Uncertainty fields + assumption expiry</span>
+        </div>
+        <div class="nhtsa-item">
+          <span class="q">"How did you respond to incident X?"</span>
+          <span class="a">RS with observations + actions</span>
+        </div>
+      </div>
+
+      <div class="metric-badge" style="margin-top: 1rem;">
+        <span class="label">Target retrieval time:</span>
+        <span class="value" style="color: var(--accent-cyan);">&lt;60 minutes</span>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 22: INCIDENT RESPONSE ========== -->
+    <div class="slide" data-slide="22">
+      <div class="slide-number">22 / 24</div>
+      <div class="slide-section">Governance</div>
+      <div class="slide-icon" style="color: var(--re-orange);">🚨</div>
+      <h1 class="slide-title">Incident Response Integration</h1>
+      <p class="slide-subtitle">Decision context that pure incident data cannot provide</p>
+
+      <div class="incident-flow">
+        <div class="incident-item">
+          <span class="incident-q">"What decision led to this?"</span>
+          <div class="incident-divider"></div>
+          <span class="incident-a">DLR with full rationale</span>
+        </div>
+        <div class="incident-item">
+          <span class="incident-q">"What did we assume?"</span>
+          <div class="incident-divider"></div>
+          <span class="incident-a">Explicit assumptions + expiry</span>
+        </div>
+        <div class="incident-item">
+          <span class="incident-q">"What would have changed this?"</span>
+          <div class="incident-divider"></div>
+          <span class="incident-a">Documented change conditions</span>
+        </div>
+        <div class="incident-item">
+          <span class="incident-q">"Did we know this risk?"</span>
+          <div class="incident-divider"></div>
+          <span class="incident-a">Uncertainty field tracking</span>
+        </div>
+        <div class="incident-item">
+          <span class="incident-q">"What have we learned since?"</span>
+          <div class="incident-divider"></div>
+          <span class="incident-a">RS chain showing evolution</span>
+        </div>
+      </div>
+
+      <div class="red-line-box" style="margin-top: 1rem; max-width: 600px;">
+        <div class="header">Incident Red Line</div>
+        <div class="text">Even under pressure from leadership, legal, or external parties—never attribute blame to individuals. Escalate to Boundary Steward.</div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 23: IMPLEMENTATION ROLLOUT ========== -->
+    <div class="slide" data-slide="23">
+      <div class="slide-number">23 / 24</div>
+      <div class="slide-section">Implementation</div>
+      <div class="slide-icon" style="color: var(--accent-cyan);">🚀</div>
+      <h1 class="slide-title">Rollout by Domain</h1>
+      <p class="slide-subtitle">Sequence optimized for regulatory exposure and learning transfer</p>
+
+      <div class="rollout-timeline">
+        <div class="rollout-item">
+          <span class="week">Week 1-4</span>
+          <span class="domain" style="color: var(--fsd-color);">FSD/Autopilot</span>
+          <span class="reason">Highest regulatory exposure</span>
+        </div>
+        <div class="rollout-item">
+          <span class="week">Week 3-6</span>
+          <span class="domain" style="color: var(--vehicle-color);">Vehicle Engineering</span>
+          <span class="reason">Long-lifecycle; recall prevention</span>
+        </div>
+        <div class="rollout-item">
+          <span class="week">Week 5-8</span>
+          <span class="domain" style="color: var(--mfg-color);">Manufacturing</span>
+          <span class="reason">Cross-factory learning</span>
+        </div>
+        <div class="rollout-item">
+          <span class="week">Week 7-10</span>
+          <span class="domain" style="color: var(--battery-color);">Battery/Energy</span>
+          <span class="reason">Safety-critical; warranty</span>
+        </div>
+        <div class="rollout-item">
+          <span class="week">Week 9-12</span>
+          <span class="domain" style="color: var(--software-color);">Software/OTA</span>
+          <span class="reason">High-volume decisions</span>
+        </div>
+        <div class="rollout-item">
+          <span class="week">Week 11+</span>
+          <span class="domain" style="color: var(--optimus-color);">Optimus</span>
+          <span class="reason">Emerging; regulatory positioning</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 24: ROI + CLOSE ========== -->
+    <div class="slide" data-slide="24">
+      <div class="slide-number">24 / 24</div>
+      <div class="slide-section">Close</div>
+      <div class="slide-icon" style="color: var(--accent-gold);">💰</div>
+      <h1 class="slide-title">ROI + Close</h1>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="icon">⏱️</div>
+          <div class="label">FSD behavior lineage coverage</div>
+          <div class="values">
+            <span class="before">20%</span>
+            <span class="arrow">→</span>
+            <span class="after">&gt;95%</span>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="icon">⚖️</div>
+          <div class="label">NHTSA response time</div>
+          <div class="values">
+            <span class="before">days</span>
+            <span class="arrow">→</span>
+            <span class="after">&lt;60 min</span>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="icon">🏭</div>
+          <div class="label">Cross-factory pattern transfer</div>
+          <div class="values">
+            <span class="before">ad-hoc</span>
+            <span class="arrow">→</span>
+            <span class="after">&gt;80%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stakeholder-grid">
+        <span class="stakeholder-tag">FSD Team</span>
+        <span class="stakeholder-tag">Vehicle Eng</span>
+        <span class="stakeholder-tag">Energy</span>
+        <span class="stakeholder-tag">Manufacturing</span>
+        <span class="stakeholder-tag">Legal</span>
+        <span class="stakeholder-tag">Regulatory</span>
+        <span class="stakeholder-tag">Executive</span>
+      </div>
+
+      <div class="close-question">
+        We move fast. We take risks. We make bold decisions.<br>
+        <strong style="color: var(--accent-cyan);">And we remember why.</strong>
+      </div>
+
+      <p style="margin-top: 1rem; font-size: 0.8rem; color: rgba(255,255,255,0.4); font-style: italic;">First Principles. Full Lineage. No Coercion.</p>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-controls">
+      <button class="nav-btn" id="prevBtn" onclick="prevSlide()">←</button>
+      <div class="slide-indicator">
+        <span class="current" id="currentSlide">1</span>
+        <span>/</span>
+        <span>24</span>
+      </div>
+      <button class="nav-btn" id="nextBtn" onclick="nextSlide()">→</button>
+    </div>
+
+    <div class="keyboard-hint">
+      <span class="key">←</span>
+      <span class="key">→</span>
+      <span>or</span>
+      <span class="key">Space</span>
+    </div>
+  </div>
+
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 24;
+
+    function showSlide(n) {
+      if (n < 1 || n > totalSlides) return;
+      
+      const slides = document.querySelectorAll('.slide');
+      const prevSlide = document.querySelector('.slide.active');
+      
+      if (prevSlide) {
+        prevSlide.classList.remove('active');
+        prevSlide.classList.add('prev');
+        setTimeout(() => prevSlide.classList.remove('prev'), 300);
+      }
+      
+      slides[n - 1].classList.add('active');
+      currentSlide = n;
+      
+      document.getElementById('currentSlide').textContent = n;
+      
+      const progress = ((n - 1) / (totalSlides - 1)) * 100;
+      document.getElementById('progress').style.width = progress + '%';
+      
+      document.getElementById('prevBtn').disabled = n === 1;
+      document.getElementById('nextBtn').disabled = n === totalSlides;
+
+      const glow1 = document.querySelector('.glow-1');
+      const glow2 = document.querySelector('.glow-2');
+      glow1.style.transform = `translate(${Math.sin(n * 0.5) * 50}px, ${Math.cos(n * 0.5) * 30}px)`;
+      glow2.style.transform = `translate(${Math.cos(n * 0.5) * 40}px, ${Math.sin(n * 0.5) * 50}px)`;
+    }
+
+    function nextSlide() {
+      showSlide(currentSlide + 1);
+    }
+
+    function prevSlide() {
+      showSlide(currentSlide - 1);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+    });
+
+    document.addEventListener('touchend', (e) => {
+      const touchEndX = e.changedTouches[0].clientX;
+      const diff = touchStartX - touchEndX;
+      if (Math.abs(diff) > 50) {
+        if (diff > 0) nextSlide();
+        else prevSlide();
+      }
+    });
+
+    showSlide(1);
+  </script>
+</body>
+</html>

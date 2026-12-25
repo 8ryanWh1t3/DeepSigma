@@ -21,6 +21,13 @@ COMPONENTS = {
     "vinculum-pylib-v0.7.0": ["src/vinculum", "tests"],
 }
 FILES = [
+    "public_demo/edge/genesis.html",
+    "public_demo/edge/doctrine-canvas.html",
+    "public_demo/edge/nat-lab.html",
+    "public_demo/edge/workbench.html",
+    "MP_Action_Doctrine_Runtime_Canvas_v0_9_0_38.html",
+    "public_demo/edge/archive/README.md", "public_demo/edge/archive/index.html",
+    "public_demo/edge/archive/catalog.js", "public_demo/edge/archive/.gitattributes",
     "Deep_Sigma_Genesis_Demonstration_EDGE_v1_0_0_RC7_1.html",
     "public_demo/edge/policy-fence.html", "public_demo/edge/decision-memory.html",
     "public_demo/edge/coherence-ops.html",
@@ -109,6 +116,7 @@ def inventory():
                      and not any(p.startswith(".") or p.endswith(".egg-info")
                                  or p in {"__pycache__", "build", "dist", "node_modules", "wheelhouse"}
                                  for p in f.relative_to(folder).parts))
+    # The manifest pins the index. The archive test verifies each indexed payload.
     for f in files:
         if f.is_symlink() or not f.is_file() or not f.resolve().is_relative_to(ROOT):
             raise ValueError("Expected regular public files inside the checkout")

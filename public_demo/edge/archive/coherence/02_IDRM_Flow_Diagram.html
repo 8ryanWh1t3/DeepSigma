@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IDRM - Initial Data Refinement Method</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 40px;
+            color: #fff;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 8px;
+            color: #00d9ff;
+        }
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 40px;
+            font-size: 1rem;
+        }
+        
+        /* Main Flow */
+        .flow-container {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .stage {
+            flex: 1;
+            max-width: 320px;
+        }
+        
+        .stage-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .stage-number {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            line-height: 40px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+        .stage-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        .stage-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .stage-question {
+            font-size: 0.9rem;
+            font-style: italic;
+            opacity: 0.8;
+        }
+        
+        .stage-card {
+            border-radius: 16px;
+            padding: 25px;
+            min-height: 280px;
+        }
+        
+        /* Truth Stage */
+        .truth .stage-number { background: #3498db; }
+        .truth .stage-title { color: #3498db; }
+        .truth .stage-card {
+            background: linear-gradient(135deg, rgba(52, 152, 219, 0.15), rgba(52, 152, 219, 0.05));
+            border: 2px solid rgba(52, 152, 219, 0.4);
+        }
+        
+        /* Reasoning Stage */
+        .reasoning .stage-number { background: #f39c12; }
+        .reasoning .stage-title { color: #f39c12; }
+        .reasoning .stage-card {
+            background: linear-gradient(135deg, rgba(243, 156, 18, 0.15), rgba(243, 156, 18, 0.05));
+            border: 2px solid rgba(243, 156, 18, 0.4);
+        }
+        
+        /* Memory Stage */
+        .memory .stage-number { background: #27ae60; }
+        .memory .stage-title { color: #27ae60; }
+        .memory .stage-card {
+            background: linear-gradient(135deg, rgba(39, 174, 96, 0.15), rgba(39, 174, 96, 0.05));
+            border: 2px solid rgba(39, 174, 96, 0.4);
+        }
+        
+        .object-list {
+            list-style: none;
+        }
+        .object-list li {
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .object-list li code {
+            background: rgba(0,0,0,0.3);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            color: #00d9ff;
+        }
+        
+        /* Arrows between stages */
+        .arrow-connector {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: #00d9ff;
+            margin-top: 120px;
+            opacity: 0.8;
+        }
+        
+        /* Invariants Section */
+        .invariants {
+            background: rgba(231, 76, 60, 0.1);
+            border: 1px solid rgba(231, 76, 60, 0.3);
+            border-radius: 12px;
+            padding: 25px;
+            margin-top: 30px;
+        }
+        .invariants h3 {
+            color: #e74c3c;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+        .invariant-list {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .invariant-item {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .invariant-item .rule {
+            font-weight: 600;
+            color: #e74c3c;
+            margin-bottom: 8px;
+        }
+        .invariant-item .desc {
+            font-size: 0.85rem;
+            color: #bdc3c7;
+        }
+        
+        /* Footer Rule */
+        .footer-rule {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            background: linear-gradient(90deg, transparent, rgba(0,217,255,0.1), transparent);
+            border-radius: 8px;
+        }
+        .footer-rule .main {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #00d9ff;
+            margin-bottom: 10px;
+        }
+        .footer-rule .sub {
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        
+        /* Responsive */
+        @media (max-width: 900px) {
+            .flow-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            .arrow-connector {
+                margin-top: 0;
+                transform: rotate(90deg);
+            }
+            .invariant-list {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Initial Data Refinement Method (IDRM)</h1>
+        <p class="subtitle">The mandatory first-pass transformation for all User–LLM I/O</p>
+        
+        <div class="flow-container">
+            <!-- TRUTH -->
+            <div class="stage truth">
+                <div class="stage-header">
+                    <div class="stage-number">1</div>
+                    <div class="stage-icon">🔍</div>
+                    <div class="stage-title">TRUTH</div>
+                    <div class="stage-question">"What are we asserting about reality?"</div>
+                </div>
+                <div class="stage-card">
+                    <ul class="object-list">
+                        <li><code>CLAIM-###</code> Atomic, testable statements</li>
+                        <li><code>EVID-###</code> Supporting evidence</li>
+                        <li><code>CONF</code> Confidence level (0-100)</li>
+                        <li><code>ASSUME-###</code> Assumptions + half-life</li>
+                        <li><code>CONTRA-###</code> Detected contradictions</li>
+                    </ul>
+                    <div style="margin-top: 15px; padding: 10px; background: rgba(52,152,219,0.2); border-radius: 8px; font-size: 0.85rem;">
+                        <strong>Test:</strong> If it <em>can be false</em>, it belongs here.
+                    </div>
+                </div>
+            </div>
+            
+            <div class="arrow-connector">→</div>
+            
+            <!-- REASONING -->
+            <div class="stage reasoning">
+                <div class="stage-header">
+                    <div class="stage-number">2</div>
+                    <div class="stage-icon">🧠</div>
+                    <div class="stage-title">REASONING</div>
+                    <div class="stage-question">"Why did we decide or infer this?"</div>
+                </div>
+                <div class="stage-card">
+                    <ul class="object-list">
+                        <li><code>DLR-###</code> Decision Logic Record</li>
+                        <li><code>OPTIONS</code> Alternatives considered</li>
+                        <li><code>RATIONALE</code> Justification</li>
+                        <li><code>RISK</code> Blast radius assessment</li>
+                        <li><code>KILL-SW</code> Reversal conditions</li>
+                    </ul>
+                    <div style="margin-top: 15px; padding: 10px; background: rgba(243,156,18,0.2); border-radius: 8px; font-size: 0.85rem;">
+                        <strong>Test:</strong> If it <em>could have gone another way</em>, it belongs here.
+                    </div>
+                </div>
+            </div>
+            
+            <div class="arrow-connector">→</div>
+            
+            <!-- MEMORY -->
+            <div class="stage memory">
+                <div class="stage-header">
+                    <div class="stage-number">3</div>
+                    <div class="stage-icon">📖</div>
+                    <div class="stage-title">MEMORY</div>
+                    <div class="stage-question">"What does the system remember as binding?"</div>
+                </div>
+                <div class="stage-card">
+                    <ul class="object-list">
+                        <li><code>CANON-###</code> Official truth/commitments</li>
+                        <li><code>VERSION</code> History tracking</li>
+                        <li><code>PATCH-###</code> Update records</li>
+                        <li><code>RETCON</code> Canon corrections</li>
+                        <li><code>TIMELINE</code> Consistency checks</li>
+                    </ul>
+                    <div style="margin-top: 15px; padding: 10px; background: rgba(39,174,96,0.2); border-radius: 8px; font-size: 0.85rem;">
+                        <strong>Test:</strong> If it <em>must persist beyond the moment</em>, it belongs here.
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Invariants -->
+        <div class="invariants">
+            <h3>⚠️ HARD INVARIANTS (Non-Negotiable)</h3>
+            <div class="invariant-list">
+                <div class="invariant-item">
+                    <div class="rule">No Memory Without Reasoning</div>
+                    <div class="desc">If you can't answer "why?", it cannot persist</div>
+                </div>
+                <div class="invariant-item">
+                    <div class="rule">No Reasoning Without Truth</div>
+                    <div class="desc">If a claim isn't explicit, the decision is invalid</div>
+                </div>
+                <div class="invariant-item">
+                    <div class="rule">Memory is Append-Only</div>
+                    <div class="desc">Changes only by version + patch, never overwrite</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer-rule">
+            <div class="main">IDRM = Claim it → Decide it → Remember it</div>
+            <div class="sub">Canonical flow. Never inverted. This is the power.</div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:; object-src 'none'; form-action 'none'">
+<title>DEEP SIGMA | Gold Intelligence Blind Review v1.2</title>
+<style>
+:root{--cream:#f7f0e2;--teal:#235960;--maroon:#844550;--plum:#4b405b;--ink:#292b32;--line:#c8bdb0}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.48 system-ui,-apple-system,'Segoe UI',sans-serif}
+header{padding:25px max(24px,calc((100vw - 1200px)/2));background:var(--teal);color:var(--cream);border-bottom:6px solid var(--maroon)}
+header h1{margin:0;font-size:clamp(24px,3vw,35px);letter-spacing:.02em}header small{letter-spacing:.15em;font-weight:700;color:#f2e3d4}
+main{max-width:1200px;margin:auto;padding:24px;display:grid;gap:16px}.panel{border:1px solid var(--line);background:#fffaf0;border-radius:13px;padding:18px;box-shadow:0 3px 0 #e0d4c8}
+.controls{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;align-items:end}.control{display:grid;gap:6px}label{font-weight:650}
+input,select,textarea,button{font:inherit;min-height:41px;padding:9px;border:1px solid #a4988f;border-radius:6px;background:white;color:var(--ink)}textarea{min-height:86px;resize:vertical}button{cursor:pointer;font-weight:700;border:0;background:var(--teal);color:white;padding:10px 15px}button.secondary{background:var(--plum)}button.primary{background:var(--maroon)}button:disabled{opacity:.43;cursor:default}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.passage{white-space:pre-wrap;overflow-wrap:anywhere;background:#eee6d6;border-radius:8px;padding:15px;min-height:125px;line-height:1.6;max-height:360px;overflow:auto}
+span.hint{color:#6c6460;font-size:12px}.stage{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{padding:5px 12px;background:#e7dbca;color:var(--plum);border-radius:50px;font-weight:700;font-size:12px}
+.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.wide{grid-column:1/-1}.nav{display:flex;gap:9px;flex-wrap:wrap}.progress{height:10px;border-radius:20px;background:#e0d3c5;overflow:hidden}.progress i{height:100%;width:0;display:block;background:var(--teal)}
+#msg{min-height:22px;color:var(--maroon);font-weight:650}footer{color:#5c5551;padding-bottom:25px;text-align:center}
+@media(max-width:760px){.cols,.form,.controls{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<header><small>DEEP SIGMA / pyPATTERNS v1.2.0</small><h1>Gold Intelligence · Blind Reviewer</h1><div>Offline EDGE • Human evidence labeling • No model, custody key, or network required</div></header>
+<main>
+<section class="panel controls">
+  <div class="control"><label for="csvFile">1. Open coordinator's blind CSV</label><input type="file" id="csvFile" accept=".csv,text/csv" aria-label="Open blind cases"></div>
+  <div class="control"><label for="reviewer">2. Reviewer identifier</label><input id="reviewer" maxlength="128" placeholder="Assigned reviewer ID" autocomplete="off"></div>
+  <div class="control"><button id="export" class="primary" disabled>3. Export completed CSV</button></div>
+</section>
+<section class="panel"><div class="stage"><strong id="count">No review loaded</strong><span id="caseId" class="pill">BLINDED</span></div>
+  <p class="hint">Case numbers and source context are deliberately withheld. Read both passages independently; do not infer labels from word overlap alone.</p>
+  <div class="progress"><i id="bar"></i></div></section>
+<section class="panel cols">
+  <div><h3>Passage A</h3><div class="passage" id="passageA">Open a blind CSV to start.</div></div>
+  <div><h3>Passage B</h3><div class="passage" id="passageB">The reviewer file contains no gold answers.</div></div>
+</section>
+<section class="panel form">
+  <div class="control"><label for="label">Relationship judgment</label><select id="label"><option value="">Select label…</option><option>EQUIVALENT</option><option>RELATED</option><option>ENTAILS_ONE_WAY</option><option>CONTRADICTION</option><option>UNRELATED</option></select></div>
+  <div class="control"><label for="direction">Entailment direction</label><select id="direction" disabled><option value="">Not applicable</option><option value="A_TO_B">A entails B</option><option value="B_TO_A">B entails A</option></select></div>
+  <div class="control"><label for="confidence">Reviewer confidence</label><select id="confidence"><option value="">Select confidence…</option><option>LOW</option><option>MEDIUM</option><option>HIGH</option></select></div>
+  <div class="control wide"><label for="rationale">Rationale (minimum 8 characters)</label><textarea id="rationale" placeholder="Explain why this relationship label is justified, especially obligations and exceptions."></textarea></div>
+  <div class="control wide"><label for="evidence">Source-evidence locator (minimum 3 characters)</label><input id="evidence" placeholder="Describe the excerpt/phrase that supports this judgment; use a verified citation if supplied"></div>
+  <div class="nav wide"><button id="prev" class="secondary" disabled>← Previous</button><button id="save" disabled>Save judgment</button><button id="next" class="secondary" disabled>Next →</button><span class="hint">Your work stays in memory until you export. Close the tab and it is lost.</span></div>
+</section>
+<section class="panel"><div id="msg" role="status" aria-live="polite"></div><p class="hint">Security notice: Do not open the private custody key in this reviewer. Output is a submitted annotation only, not an expert attestation or CERPA authorization. Use an approved secure local workstation for sensitive documents.</p></section>
+</main><footer>pyPatterns / Gold Intelligence • Candidate comparison ≠ authoritative policy equivalence</footer>
+<script>
+'use strict';
+const FIELDS=['blind_id','passage_a','passage_b','reviewer_id','annotated_label','entailment_direction','confidence','rationale','source_evidence','annotation_timestamp_utc'];
+let rows=[],cursor=0;
+const el=(id)=>document.getElementById(id);
+function csvParse(input){
+  const out=[];let cells=[],cell='',quoted=false;
+  input=input.replace(/^\uFEFF/,'');
+  for(let i=0;i<input.length;i++){
+    const c=input[i];
+    if(quoted){if(c==='"'){if(input[i+1]==='"'){cell+='"';i++}else quoted=false}else cell+=c}
+    else if(c==='"' && cell==='')quoted=true;
+    else if(c===','){cells.push(cell);cell=''}
+    else if(c==='\n'){cells.push(cell.replace(/\r$/,''));out.push(cells);cells=[];cell=''}
+    else if(c==='\r'&&input[i+1]==='\n'){}else cell+=c;
+  }
+  if(quoted)throw Error('Unclosed CSV quote');
+  if(cell!==''||cells.length){cells.push(cell);out.push(cells)}
+  return out;
+}
+function csvCell(text){let s=String(text??'');return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function safeFreeText(text){let s=String(text??'');return /^[\s]*[=+@-]/.test(s)?"'"+s:s}
+function say(s){el('msg').textContent=s}
+function validReview(r){return FIELDS[3] && r.annotated_label && (r.annotated_label!=='ENTAILS_ONE_WAY'||['A_TO_B','B_TO_A'].includes(r.entailment_direction)) && (r.annotated_label==='ENTAILS_ONE_WAY'||!r.entailment_direction) && ['LOW','MEDIUM','HIGH'].includes(r.confidence) && r.rationale.trim().length>=8 && r.source_evidence.trim().length>=3}
+function loadCase(){
+ if(!rows.length)return;
+ const r=rows[cursor];el('count').textContent=`Case ${cursor+1} / ${rows.length} · ${rows.filter(validReview).length} reviewed`;
+ el('caseId').textContent=r.blind_id;el('passageA').textContent=r.passage_a;el('passageB').textContent=r.passage_b;
+ el('label').value=r.annotated_label||'';el('direction').value=r.entailment_direction||'';el('direction').disabled=r.annotated_label!=='ENTAILS_ONE_WAY';
+ el('confidence').value=r.confidence||'';el('rationale').value=r.rationale||'';el('evidence').value=r.source_evidence||'';
+ el('prev').disabled=cursor===0;el('next').disabled=cursor===rows.length-1;
+ el('bar').style.width=(100*rows.filter(validReview).length/rows.length).toFixed(1)+'%';
+}
+function saveCurrent(){
+ if(!rows.length)return false;
+ const r=rows[cursor];r.annotated_label=el('label').value;
+ r.entailment_direction=r.annotated_label==='ENTAILS_ONE_WAY'?el('direction').value:'';
+ r.confidence=el('confidence').value;r.rationale=el('rationale').value;r.source_evidence=el('evidence').value;
+ if(validReview(r)){r.annotation_timestamp_utc=new Date().toISOString();say('Judgment saved locally.');loadCase();return true}
+ say('Incomplete: select a label/confidence, give direction for one-way entailment, and supply rationale and evidence.');loadCase();return false;
+}
+el('csvFile').addEventListener('change',async e=>{
+ try{
+ const file=e.target.files[0];if(!file)return;
+ if(file.size>10*1024*1024)throw Error('Review file exceeds 10 MB');
+ const text=await file.text();const entries=csvParse(text);
+ if(JSON.stringify(entries[0])!==JSON.stringify(FIELDS))throw Error('Unexpected review CSV columns');
+ if(entries.length<2||entries.length>4001)throw Error('Expected 1..4000 review cases');
+ const found=new Set();const loaded=[];
+ for(const vals of entries.slice(1)){
+  if(vals.length!==FIELDS.length)throw Error('Malformed CSV row');
+  const row=Object.fromEntries(FIELDS.map((field,i)=>[field,vals[i]]));
+  if(!/^BLD-[0-9a-f]{32}$/.test(row.blind_id)||found.has(row.blind_id))throw Error('Invalid/duplicate blind ID');
+  if(!row.passage_a||!row.passage_b)throw Error('Empty source passage');
+  if(row.annotated_label&&!['EQUIVALENT','RELATED','ENTAILS_ONE_WAY','CONTRADICTION','UNRELATED'].includes(row.annotated_label))throw Error('Invalid saved label');
+  found.add(row.blind_id);loaded.push(row);
+ }
+ rows=loaded;cursor=0;
+ ['prev','next','save','export'].forEach(id=>el(id).disabled=false);
+ loadCase();say('Blind CSV loaded locally. No content was uploaded.');
+ }catch(err){rows=[];el('export').disabled=true;say('Import refused: '+err.message)}
+});
+el('label').addEventListener('change',()=>{const yes=el('label').value==='ENTAILS_ONE_WAY';el('direction').disabled=!yes;if(!yes)el('direction').value=''});
+el('save').addEventListener('click',saveCurrent);
+el('prev').addEventListener('click',()=>{saveCurrent();if(cursor>0){cursor--;loadCase()}});
+el('next').addEventListener('click',()=>{saveCurrent();if(cursor<rows.length-1){cursor++;loadCase()}});
+el('export').addEventListener('click',()=>{
+ if(!rows.length)return say('Load a file first');
+ if(!/^[A-Za-z0-9_.:@/\-]{2,128}$/.test(el('reviewer').value.trim()))return say('Enter a safe assigned reviewer ID (letters, digits and ._:@/- only)');
+ const incomplete=rows.filter(r=>!validReview(r));
+ if(incomplete.length)return say(`${incomplete.length} cases remain incomplete; save every judgment first.`);
+ const assigned=el('reviewer').value.trim();
+ if(rows.some(r=>r.reviewer_id&&r.reviewer_id!==assigned))return say('Existing reviewer identity differs from the assigned reviewer ID');
+ const content=[FIELDS.join(','),...rows.map(r=>{r.reviewer_id=assigned;return FIELDS.map(k=>csvCell(['rationale','source_evidence'].includes(k)?safeFreeText(r[k]):r[k])).join(',')})].join('\n')+'\n';
+ const blob=new Blob([content],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download='pyPatterns_SME_Review_Submission.csv';document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ say('Review exported. Submit by your approved secure channel; no network transfer occurred here.');
+});
+</script></body></html>

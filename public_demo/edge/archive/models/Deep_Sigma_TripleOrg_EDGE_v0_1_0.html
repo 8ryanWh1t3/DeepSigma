@@ -1,0 +1,1538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Sigma · TripleOrg EDGE v0.1.0 · Governed Relationship Canvas</title>
+<style>
+/* ============================================================
+   DEEP SIGMA — TRIPLEORG EDGE v0.1.0
+   Governed Relationship Canvas. Single file. Offline.
+   localStorage persistence. No backend, no external deps.
+
+   Every visible box is a NODE. Every connection is a TRIPLE:
+   subject -> predicate -> object. The boxes are the surface;
+   the triple ledger is the truth.
+
+   v0.1 MVP: draggable boxes, shift-drag links, editable
+   predicates, live triple ledger, node + relationship
+   inspectors, import/export (JSON / JSON-LD / Turtle / CSV),
+   undo/redo, controlled-vocabulary validation, WHY retrieval
+   + blast radius, three relationship modes (Org / Mission /
+   Coherence). Does NOT score people.
+
+   Sample seed data is SYNTHETIC & ILLUSTRATIVE.
+   ============================================================ */
+:root{
+  --bg:#0B1220; --bg2:#0E1626; --panel:#111c30; --panel2:#16223a;
+  --line:#1f2b45; --line2:#2a3a5c;
+  --ink:#E6EDF7; --ink-dim:#8AA0C0; --ink-faint:#5D7193;
+  --intel:#22d3ee; --reops:#facc15; --fran:#a78bfa; --altcog:#fb923c;
+  --auth:#60a5fa; --patch:#4ade80; --drift:#f87171;
+  --gray:#6b7689; --accent:#4ADE80;
+  --mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --radius:10px; --radius-sm:7px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.4;overflow:hidden}
+button,input,select,textarea{font-family:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---- top header ---- */
+.head{display:flex;align-items:center;gap:14px;padding:9px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(13,19,34,.6),transparent)}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand .sig{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--intel)}
+.brand .nm{font-family:var(--mono);font-size:14px;letter-spacing:1px;color:var(--ink)}
+.brand .nm b{color:var(--accent)}
+.brand .ver{font-family:var(--mono);font-size:13px;color:var(--ink-faint)}
+.statpills{display:flex;gap:7px;flex-wrap:wrap;margin-left:6px}
+.statpill{font-family:var(--mono);font-size:13px;color:var(--ink-dim);border:1px solid var(--line2);border-radius:20px;padding:3px 9px;white-space:nowrap}
+.statpill b{color:var(--ink)}
+.statpill.warn b{color:var(--reops)} .statpill.bad b{color:var(--drift)} .statpill.ok b{color:var(--patch)}
+.spacer{flex:1}
+.synth{font-family:var(--mono);font-size:13px;color:var(--reops);border:1px solid rgba(250,204,21,.3);border-radius:20px;padding:3px 8px;letter-spacing:.5px;white-space:nowrap}
+.savetag{font-family:var(--mono);font-size:13px;color:var(--ink-faint)} .savetag b{color:var(--patch)}
+
+/* ---- toolbar ---- */
+.toolbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);background:rgba(13,19,34,.35)}
+.btn{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--line2);color:var(--ink);border-radius:var(--radius-sm);padding:6px 11px;cursor:pointer;transition:.12s;white-space:nowrap}
+.btn:hover{border-color:var(--ink-faint);background:var(--panel2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:rgba(74,222,128,.12);border-color:var(--accent);color:var(--accent)}
+.btn.danger{color:var(--drift);border-color:rgba(248,113,113,.35)}
+.btn.sm{font-size:13px;padding:4px 8px}
+.btn.active{background:var(--panel2);border-color:var(--intel);color:var(--intel)}
+.sep{width:1px;height:22px;background:var(--line2);margin:0 4px}
+.grp{font-family:var(--mono);font-size:13px;color:var(--ink-faint);letter-spacing:1px;margin-left:4px}
+.modeseg{display:flex;border:1px solid var(--line2);border-radius:var(--radius-sm);overflow:hidden}
+.modeseg .btn{border:0;border-radius:0;border-right:1px solid var(--line2)}
+.modeseg .btn:last-child{border-right:0}
+
+/* ---- main layout ---- */
+.app{display:flex;height:calc(100vh - 96px)}
+.side{width:188px;border-right:1px solid var(--line);overflow:auto;padding:11px 10px;flex:0 0 auto;background:var(--bg)}
+.side h5{font-family:var(--mono);font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:13px 4px 7px}
+.side h5:first-child{margin-top:2px}
+.palitem{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:var(--radius-sm);cursor:pointer;font-size:13px;color:var(--ink-dim);transition:.1s;border:1px solid transparent;user-select:none}
+.palitem:hover{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.swatch{width:11px;height:11px;border-radius:3px;flex:0 0 auto}
+.palitem .hint{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--ink-faint);opacity:0}
+.palitem:hover .hint{opacity:1}
+.legend{font-family:var(--mono);font-size:13px;color:var(--ink-faint);line-height:1.7;padding:2px 4px}
+.legend .row{display:flex;align-items:center;gap:7px}
+.legend .ln{width:20px;height:0;border-top:3px solid}
+
+/* ---- center ---- */
+.center{flex:1;display:flex;flex-direction:column;min-width:0}
+.canvaswrap{position:relative;flex:1;overflow:hidden;background:
+  radial-gradient(circle at 1px 1px, rgba(42,58,92,.5) 1px, transparent 0) ;
+  background-size:26px 26px;background-color:var(--bg2)}
+#world{position:absolute;left:0;top:0;width:6000px;height:4000px;transform-origin:0 0}
+#links{position:absolute;left:0;top:0;width:6000px;height:4000px;pointer-events:none;overflow:visible}
+#links path,#links line{pointer-events:stroke}
+.node{position:absolute;border:1.5px solid;border-radius:9px;padding:8px 11px;min-width:120px;max-width:230px;
+  background:var(--panel);cursor:grab;user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.node:active{cursor:grabbing}
+.node.sel{box-shadow:0 0 0 2px var(--accent),0 6px 18px rgba(0,0,0,.45)}
+.node.dim{opacity:.22}
+.node.blast{box-shadow:0 0 0 2px var(--reops),0 6px 18px rgba(0,0,0,.45)}
+.node .ntype{font-family:var(--mono);font-size:13px;letter-spacing:.5px;text-transform:uppercase;opacity:.85;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.node .nlabel{font-size:14px;font-weight:600;color:var(--ink);word-break:break-word}
+.node .nmeta{font-family:var(--mono);font-size:13px;color:var(--ink-faint);margin-top:3px}
+.node .badges{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap}
+.bdg{font-size:13px}
+.node .port{position:absolute;right:-7px;top:50%;transform:translateY(-50%);width:14px;height:14px;border-radius:50%;
+  background:var(--accent);border:2px solid var(--bg);cursor:crosshair;opacity:0;transition:.1s}
+.node:hover .port{opacity:1}
+.linklabel{position:absolute;font-family:var(--mono);font-size:13px;padding:1px 6px;border-radius:10px;background:var(--bg);
+  border:1px solid var(--line2);color:var(--ink-dim);cursor:pointer;white-space:nowrap;transform:translate(-50%,-50%)}
+.linklabel:hover{color:var(--ink);border-color:var(--ink-faint)}
+.linklabel.sel{color:var(--accent);border-color:var(--accent)}
+.linklabel.retired{opacity:.5;text-decoration:line-through}
+.endpoint{position:absolute;width:13px;height:13px;border-radius:50%;background:var(--reops);border:2px solid var(--bg);
+  cursor:move;transform:translate(-50%,-50%);z-index:5}
+.canvashint{position:absolute;left:14px;bottom:12px;font-family:var(--mono);font-size:13px;color:var(--ink-faint);
+  background:rgba(11,18,32,.7);border:1px solid var(--line);border-radius:var(--radius-sm);padding:7px 11px;max-width:340px;pointer-events:none}
+.zoombar{position:absolute;right:14px;bottom:12px;display:flex;gap:5px}
+.zoombar .btn{padding:5px 9px}
+
+/* ---- ledger ---- */
+.ledger{height:188px;border-top:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;flex:0 0 auto}
+.ledger.collapsed{height:34px}
+.ledgerhead{display:flex;align-items:center;gap:10px;padding:7px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.ledgerhead h4{font-family:var(--mono);font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:0}
+.ledgerhead .lf{margin-left:auto;display:flex;gap:6px;align-items:center}
+.ledgerhead input{background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--ink);padding:4px 8px;font-size:13px;width:170px}
+.ledgerbody{overflow:auto;flex:1}
+table.tl{width:100%;border-collapse:collapse;font-size:13px}
+table.tl th{position:sticky;top:0;background:var(--bg2);text-align:left;font-family:var(--mono);font-size:13px;letter-spacing:.5px;
+  text-transform:uppercase;color:var(--ink-faint);padding:6px 11px;border-bottom:1px solid var(--line);font-weight:600}
+table.tl td{padding:5px 11px;border-bottom:1px solid var(--line);color:var(--ink-dim)}
+table.tl tr{cursor:pointer}
+table.tl tr:hover td{background:var(--panel)}
+table.tl tr.sel td{background:var(--panel2);color:var(--ink)}
+table.tl tr.retired td{opacity:.5}
+.pred{font-family:var(--mono);color:var(--intel)}
+.sv{font-family:var(--mono);color:var(--ink)}
+.pchip{font-family:var(--mono);font-size:13px;padding:1px 6px;border-radius:9px;border:1px solid var(--line2)}
+.pchip.active{color:var(--patch);border-color:rgba(74,222,128,.4)}
+.pchip.retired{color:var(--ink-faint)}
+.pchip.proposed{color:var(--reops);border-color:rgba(250,204,21,.4)}
+
+/* ---- inspector ---- */
+.inspector{width:312px;border-left:1px solid var(--line);overflow:auto;flex:0 0 auto;background:var(--bg);padding:0}
+.insp-empty{padding:24px 18px;color:var(--ink-faint);font-size:13px;line-height:1.7}
+.insp-empty b{color:var(--ink-dim)}
+.insphead{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.insphead .k{font-family:var(--mono);font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint)}
+.insphead .t{font-size:16px;font-weight:700;color:var(--ink);margin-top:3px;word-break:break-word}
+.inspbody{padding:13px 16px}
+.fld{margin-bottom:11px}
+.fld label{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px}
+.fld input,.fld select,.fld textarea{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius-sm);
+  color:var(--ink);padding:7px 9px;font-size:13px}
+.fld textarea{resize:vertical;min-height:54px;font-family:var(--sans)}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--intel)}
+.inspsec{margin:15px 0 7px;font-family:var(--mono);font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);
+  border-top:1px solid var(--line);padding-top:12px;display:flex;align-items:center;gap:8px}
+.inspsec .n{margin-left:auto;color:var(--ink-dim)}
+.rel{font-family:var(--mono);font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);margin-bottom:5px;cursor:pointer;background:var(--bg2)}
+.rel:hover{border-color:var(--line2);background:var(--panel)}
+.rel .a{color:var(--ink)} .rel .p{color:var(--intel)} .rel .dir{color:var(--ink-faint)}
+.whybox{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--intel);border-radius:var(--radius-sm);padding:11px 13px;margin-bottom:10px}
+.whybox .q{font-size:13px;color:var(--ink-dim);margin-bottom:3px}
+.whybox .a{font-size:14px;color:var(--ink)}
+.blastline{font-family:var(--mono);font-size:13px;color:var(--ink-dim);padding:3px 0}
+.blastline b{color:var(--reops)}
+.inspbtns{display:flex;gap:7px;margin-top:6px;flex-wrap:wrap}
+
+/* ---- modal ---- */
+.scrim{position:fixed;inset:0;background:rgba(5,9,18,.74);display:none;align-items:center;justify-content:center;z-index:100}
+.scrim.on{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);max-width:520px;width:92%;max-height:84vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal h3{font-family:var(--mono);font-size:15px;letter-spacing:.5px;color:var(--ink);margin:0;padding:15px 18px;border-bottom:1px solid var(--line)}
+.modal .mb{padding:16px 18px}
+.modal .mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.predgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px}
+.predpick{font-family:var(--mono);font-size:13px;padding:8px 10px;border:1px solid var(--line2);border-radius:var(--radius-sm);
+  cursor:pointer;color:var(--ink-dim);display:flex;align-items:center;gap:8px;background:var(--bg2)}
+.predpick:hover{border-color:var(--ink-faint);color:var(--ink)}
+.predpick .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.predcat{grid-column:1/-1;font-size:13px;color:var(--ink-faint);letter-spacing:1px;text-transform:uppercase;margin-top:8px}
+textarea.code{width:100%;min-height:240px;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius-sm);
+  color:var(--ink);font-family:var(--mono);font-size:13px;padding:11px;resize:vertical}
+.vlist{font-family:var(--mono);font-size:13px}
+.vlist .vi{display:flex;gap:9px;padding:7px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.vlist .vi .sev{flex:0 0 auto;font-weight:700;padding:1px 6px;border-radius:4px;font-size:13px}
+.vlist .vi .sev.warn{color:var(--reops);background:rgba(250,204,21,.1)}
+.vlist .vi .sev.info{color:var(--intel);background:rgba(34,211,238,.1)}
+.vlist .vi .msg{color:var(--ink-dim)} .vlist .vi .msg b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line2);
+  color:var(--ink);font-family:var(--mono);font-size:13px;padding:9px 15px;border-radius:20px;z-index:200;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+.ctxmenu{position:fixed;background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius-sm);z-index:150;
+  box-shadow:0 12px 32px rgba(0,0,0,.5);min-width:170px;display:none;overflow:hidden}
+.ctxmenu.on{display:block}
+.ctxmenu .ci{padding:8px 13px;font-size:13px;color:var(--ink-dim);cursor:pointer}
+.ctxmenu .ci:hover{background:var(--panel2);color:var(--ink)}
+.ctxmenu .ci.danger{color:var(--drift)}
+.ctxmenu .csep{height:1px;background:var(--line);margin:3px 0}
+.hiddenfile{display:none}
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div class="brand">
+    <span class="sig">Σ</span>
+    <span class="nm">Deep Sigma · <b>TripleOrg</b> EDGE</span>
+    <span class="ver">v0.1.0</span>
+  </div>
+  <div class="statpills" id="statpills"></div>
+  <div class="spacer"></div>
+  <span class="synth">SYNTHETIC · ILLUSTRATIVE</span>
+  <span class="savetag" id="savetag">local · <b>saved</b></span>
+</div>
+
+<div class="toolbar">
+  <span class="grp">MAP</span>
+  <button class="btn" onclick="newMap()">New</button>
+  <button class="btn" onclick="loadSeed()">Seed</button>
+  <button class="btn" onclick="saveLocal()">Save Local</button>
+  <button class="btn" onclick="loadLocal()">Load Local</button>
+  <span class="sep"></span>
+  <span class="grp">IMPORT</span>
+  <button class="btn" onclick="triggerImport('json')">JSON</button>
+  <button class="btn" onclick="triggerImport('ttl')">Turtle</button>
+  <span class="sep"></span>
+  <span class="grp">EXPORT</span>
+  <button class="btn" onclick="exportJSON()">JSON</button>
+  <button class="btn" onclick="exportJSONLD()">JSON-LD</button>
+  <button class="btn" onclick="exportTurtle()">Turtle</button>
+  <button class="btn" onclick="exportCSV()">CSV</button>
+  <span class="sep"></span>
+  <span class="grp">EDIT</span>
+  <button class="btn" id="undoBtn" onclick="undo()">↶ Undo</button>
+  <button class="btn" id="redoBtn" onclick="redo()">↷ Redo</button>
+  <button class="btn" onclick="autoLayout()">Auto Layout</button>
+  <span class="sep"></span>
+  <span class="grp">CHECK</span>
+  <button class="btn primary" onclick="runValidation()">Validate Triples</button>
+  <div class="spacer"></div>
+  <span class="grp">MODE</span>
+  <div class="modeseg" id="modeseg">
+    <button class="btn" data-mode="all" onclick="setMode('all')">All</button>
+    <button class="btn" data-mode="org" onclick="setMode('org')">Org Chart</button>
+    <button class="btn" data-mode="mission" onclick="setMode('mission')">Mission</button>
+    <button class="btn" data-mode="coherence" onclick="setMode('coherence')">Coherence</button>
+  </div>
+</div>
+
+<div class="app">
+  <div class="side">
+    <h5>Add Node</h5>
+    <div id="palette"></div>
+    <h5>Link Colors</h5>
+    <div class="legend" id="legend"></div>
+    <h5>Non-Coercion</h5>
+    <div class="legend">Maps roles, duties, artifacts, decisions &amp; relationships. Does <b style="color:var(--patch)">not</b> score people, create surveillance hooks, or punishment pathways.</div>
+  </div>
+
+  <div class="center">
+    <div class="canvaswrap" id="canvaswrap">
+      <div id="world">
+        <svg id="links"></svg>
+      </div>
+      <div class="canvashint" id="canvashint">
+        Drag a palette item onto the canvas to add a node · <b style="color:var(--accent)">Shift-drag</b> from a node (or its right port) to link · Click a link to edit its predicate · Drag empty space to pan · Scroll to zoom
+      </div>
+      <div class="zoombar">
+        <button class="btn sm" onclick="zoomBy(1.2)">+</button>
+        <button class="btn sm" onclick="zoomBy(1/1.2)">−</button>
+        <button class="btn sm" onclick="resetView()">Fit</button>
+      </div>
+    </div>
+
+    <div class="ledger" id="ledger">
+      <div class="ledgerhead" onclick="toggleLedger(event)">
+        <h4>Triple Ledger</h4>
+        <span class="statpill" id="ledgercount">0 triples</span>
+        <div class="lf" onclick="event.stopPropagation()">
+          <input id="ledgerfilter" placeholder="filter triples…" oninput="renderLedger()">
+          <label style="font-family:var(--mono);font-size:13px;color:var(--ink-faint);display:flex;gap:5px;align-items:center;cursor:pointer">
+            <input type="checkbox" id="showRetired" onchange="renderLedger()" style="width:auto"> retired
+          </label>
+        </div>
+      </div>
+      <div class="ledgerbody" id="ledgerbody"></div>
+    </div>
+  </div>
+
+  <div class="inspector" id="inspector"></div>
+</div>
+
+<!-- predicate picker -->
+<div class="scrim" id="predScrim">
+  <div class="modal" style="max-width:560px">
+    <h3 id="predTitle">Choose Predicate</h3>
+    <div class="mb">
+      <div id="predGrid" class="predgrid"></div>
+    </div>
+    <div class="mf">
+      <button class="btn" onclick="closePred()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- import modal -->
+<div class="scrim" id="importScrim">
+  <div class="modal">
+    <h3 id="importTitle">Import</h3>
+    <div class="mb">
+      <textarea class="code" id="importText" placeholder="Paste content, or use Choose File…"></textarea>
+      <input type="file" id="importFile" class="hiddenfile" onchange="readImportFile(event)">
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button class="btn" onclick="document.getElementById('importFile').click()">Choose File…</button>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn" onclick="closeImport()">Cancel</button>
+      <button class="btn primary" onclick="doImport()">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- validation modal -->
+<div class="scrim" id="valScrim">
+  <div class="modal">
+    <h3>Validation Report</h3>
+    <div class="mb"><div class="vlist" id="valList"></div></div>
+    <div class="mf"><button class="btn primary" onclick="closeVal()">Close</button></div>
+  </div>
+</div>
+
+<!-- text output modal (for exports) -->
+<div class="scrim" id="outScrim">
+  <div class="modal" style="max-width:640px">
+    <h3 id="outTitle">Export</h3>
+    <div class="mb"><textarea class="code" id="outText" readonly style="min-height:320px"></textarea></div>
+    <div class="mf">
+      <button class="btn" onclick="copyOut()">Copy</button>
+      <button class="btn primary" onclick="downloadOut()">Download</button>
+      <button class="btn" onclick="closeOut()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="ctxmenu" id="ctxmenu"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   TripleOrg EDGE v0.1.0 — single-file governed relationship canvas
+   ===================================================================== */
+"use strict";
+
+const APP_VERSION = "0.1.0";
+const SCHEMA = "deep-sigma-tripleorg-edge";
+const LS_KEY = "deep-sigma-tripleorg-edge-v0_1_0";
+const NS = "urn:ds:tripleorg:";   // namespace base for JSON-LD / Turtle export
+
+/* ---- controlled vocabulary: node types ---- */
+const NODE_TYPES = {
+  Person:       {color:"#60a5fa", short:"per", shape:"round"},
+  Role:         {color:"#94a3b8", short:"rol", shape:"pill"},
+  Organization: {color:"#a78bfa", short:"org", shape:"box"},
+  OrgUnit:      {color:"#8b7cf0", short:"unit", shape:"box"},
+  Duty:         {color:"#7dd3fc", short:"duty", shape:"round"},
+  Program:      {color:"#4ade80", short:"prg", shape:"box"},
+  Policy:       {color:"#fbbf24", short:"pol", shape:"doc"},
+  System:       {color:"#22d3ee", short:"sys", shape:"box"},
+  Assessment:   {color:"#38bdf8", short:"asmt", shape:"box"},
+  Artifact:     {color:"#cbd5e1", short:"art", shape:"doc"},
+  Claim:        {color:"#2dd4bf", short:"clm", shape:"card"},
+  Decision:     {color:"#facc15", short:"dec", shape:"card"},
+  Outcome:      {color:"#e6edf7", short:"out", shape:"card"},
+  Patch:        {color:"#34d399", short:"pat", shape:"card"},
+  DriftSignal:  {color:"#f87171", short:"drift", shape:"card"}
+};
+
+/* ---- controlled vocabulary: predicates (category drives link color/mode) ---- */
+const PRED_CATS = {
+  authority:  {color:"#f87171", label:"Authority"},
+  support:    {color:"#60a5fa", label:"Support"},
+  evidence:   {color:"#22d3ee", label:"Evidence"},
+  decision:   {color:"#facc15", label:"Decision"},
+  dependency: {color:"#a78bfa", label:"Dependency"},
+  patch:      {color:"#4ade80", label:"Patch / Lineage"},
+  drift:      {color:"#fb923c", label:"Drift"}
+};
+const PREDICATES = {
+  // org / hierarchy
+  reports_to:          {cat:"authority", modes:["org"]},
+  belongs_to:          {cat:"authority", modes:["org"]},
+  supervises:          {cat:"authority", modes:["org"]},
+  assigned_to:         {cat:"support",   modes:["org"]},
+  has_authority_over:  {cat:"authority", modes:["org","coherence"]},
+  escalates_to:        {cat:"authority", modes:["org","mission"]},
+  // mission flow
+  supports:            {cat:"support",   modes:["mission"]},
+  depends_on:          {cat:"dependency",modes:["mission"]},
+  produces:            {cat:"support",   modes:["mission"]},
+  delivers:            {cat:"support",   modes:["mission"]},
+  executes:            {cat:"support",   modes:["mission"]},
+  owns:                {cat:"authority", modes:["mission","org"]},
+  reviews:             {cat:"evidence",  modes:["mission","coherence"]},
+  approves:            {cat:"decision",  modes:["mission","coherence"]},
+  governs:             {cat:"authority", modes:["mission","coherence"]},
+  governed_by:         {cat:"authority", modes:["mission","coherence"]},
+  // coherence / reasoning
+  has_claim:           {cat:"evidence",  modes:["coherence"]},
+  has_evidence:        {cat:"evidence",  modes:["coherence"]},
+  provides_evidence_for:{cat:"evidence", modes:["coherence"]},
+  informed_by:         {cat:"evidence",  modes:["coherence"]},
+  informs:             {cat:"evidence",  modes:["coherence"]},
+  decided_by:          {cat:"decision",  modes:["coherence"]},
+  has_decision_lineage:{cat:"decision",  modes:["coherence"]},
+  has_outcome:         {cat:"decision",  modes:["coherence"]},
+  has_drift_signal:    {cat:"drift",     modes:["coherence"]},
+  has_patch:           {cat:"patch",     modes:["coherence"]},
+  updates:             {cat:"patch",     modes:["coherence"]},
+  supersedes:          {cat:"patch",     modes:["coherence"]}
+};
+const PRED_LIST = Object.keys(PREDICATES);
+
+const AUTHORITY_TIERS = ["unverified","working","operator-confirmed","authority-of-record"];
+const STATUS_VALS = ["active","retired","proposed","sealed"];
+
+/* ---- app state ---- */
+let MAP = blankMap();
+let SELECTED = null;                 // {kind:'node'|'triple', id}
+let MODE = "all";
+let VIEW = {tx:120, ty:90, scale:1};
+let UNDO = [], REDO = [];
+let DRAG = null;                     // active pointer interaction
+let BLAST = new Set();               // node ids highlighted as blast radius
+let pendingLink = null;              // {subject, object} awaiting predicate
+let pendingRewire = null;            // {tripleId, end:'subject'|'object'}
+let _seq = 1;
+
+function blankMap(){
+  return {schema:SCHEMA, version:APP_VERSION, title:"Untitled Relationship Map",
+          nodes:[], triples:[], views:[], auditLog:[]};
+}
+function uid(prefix){ return prefix + ":" + Date.now().toString(36) + (_seq++).toString(36); }
+function nowISO(){ return new Date().toISOString(); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function node(id){ return MAP.nodes.find(n=>n.id===id); }
+function triple(id){ return MAP.triples.find(t=>t.id===id); }
+function nodeLabel(id){ const n=node(id); return n?n.label:id; }
+
+/* ---- DOM refs ---- */
+const $ = id => document.getElementById(id);
+const world = $("world"), links = $("links"), wrap = $("canvaswrap");
+
+/* =====================================================================
+   UNDO / REDO
+   ===================================================================== */
+function snapshot(){
+  UNDO.push(JSON.stringify(MAP));
+  if(UNDO.length>60) UNDO.shift();
+  REDO = [];
+  refreshUndoBtns();
+  markUnsaved();
+}
+function undo(){
+  if(!UNDO.length) return;
+  REDO.push(JSON.stringify(MAP));
+  MAP = JSON.parse(UNDO.pop());
+  SELECTED=null; BLAST.clear();
+  refreshUndoBtns(); renderAll();
+}
+function redo(){
+  if(!REDO.length) return;
+  UNDO.push(JSON.stringify(MAP));
+  MAP = JSON.parse(REDO.pop());
+  SELECTED=null; BLAST.clear();
+  refreshUndoBtns(); renderAll();
+}
+function refreshUndoBtns(){
+  $("undoBtn").disabled = !UNDO.length;
+  $("redoBtn").disabled = !REDO.length;
+}
+
+/* =====================================================================
+   AUDIT
+   ===================================================================== */
+function audit(action, detail){
+  MAP.auditLog.push({ts:nowISO(), action, detail});
+}
+
+/* =====================================================================
+   PALETTE + LEGEND
+   ===================================================================== */
+function renderPalette(){
+  $("palette").innerHTML = Object.keys(NODE_TYPES).map(t=>{
+    const c = NODE_TYPES[t].color;
+    return `<div class="palitem" draggable="true"
+        ondragstart="paletteDragStart(event,'${t}')"
+        ondblclick="addNodeCentered('${t}')" title="drag onto canvas, or double-click">
+        <span class="swatch" style="background:${c}"></span>${t}
+        <span class="hint">drag</span></div>`;
+  }).join("");
+  $("legend").innerHTML = Object.keys(PRED_CATS).map(k=>{
+    const c=PRED_CATS[k];
+    return `<div class="row"><span class="ln" style="border-color:${c.color}"></span>${c.label}</div>`;
+  }).join("");
+}
+
+let palDragType=null;
+function paletteDragStart(e,t){ palDragType=t; e.dataTransfer.setData("text/plain",t); }
+wrap.addEventListener("dragover", e=>{ e.preventDefault(); });
+wrap.addEventListener("drop", e=>{
+  e.preventDefault();
+  const t = palDragType || e.dataTransfer.getData("text/plain");
+  if(!t || !NODE_TYPES[t]) return;
+  const p = screenToWorld(e.clientX, e.clientY);
+  createNode(t, p.x-70, p.y-26);
+  palDragType=null;
+});
+
+/* =====================================================================
+   NODE / TRIPLE CRUD
+   ===================================================================== */
+function createNode(type, x, y, label){
+  snapshot();
+  const n = {
+    id: uid(NODE_TYPES[type].short),
+    label: label || (type + " " + (MAP.nodes.filter(m=>m.type===type).length+1)),
+    type, x: Math.round(x), y: Math.round(y), width:160, height:72,
+    description:"", owner:"", authority:"working", status:"active",
+    source:"", tags:[], notes:"", metadata:{}
+  };
+  MAP.nodes.push(n);
+  audit("node.create", n.id);
+  selectNode(n.id);
+  renderAll();
+  toast("Added "+type);
+  return n;
+}
+function addNodeCentered(type){
+  const r = wrap.getBoundingClientRect();
+  const p = screenToWorld(r.left + r.width/2, r.top + r.height/2);
+  createNode(type, p.x-70, p.y-26);
+}
+function deleteNode(id){
+  snapshot();
+  MAP.triples = MAP.triples.filter(t=>{
+    if(t.subject===id||t.object===id){ audit("triple.remove(node-del)", t.id); return false; }
+    return true;
+  });
+  MAP.nodes = MAP.nodes.filter(n=>n.id!==id);
+  audit("node.delete", id);
+  if(SELECTED&&SELECTED.id===id) SELECTED=null;
+  BLAST.delete(id);
+  renderAll();
+  toast("Node deleted");
+}
+function createTriple(subject, predicate, object){
+  if(subject===object){ toast("A node cannot link to itself"); return null; }
+  const t = {
+    id: uid("triple"), subject, predicate, object,
+    confidence: 0.8, authority:"operator-confirmed", evidence:[],
+    status:"active", reviewedAt:"", note:"",
+    createdAt: nowISO(), updatedAt: nowISO()
+  };
+  MAP.triples.push(t);
+  audit("triple.create", `${nodeLabel(subject)} ${predicate} ${nodeLabel(object)}`);
+  return t;
+}
+function retireTriple(id, reason){
+  const t = triple(id); if(!t) return;
+  t.status = "retired"; t.updatedAt = nowISO();
+  audit("triple.retire", `${id}${reason?" ("+reason+")":""}`);
+}
+
+/* =====================================================================
+   RENDER — coordinate helpers
+   ===================================================================== */
+function screenToWorld(sx, sy){
+  const r = wrap.getBoundingClientRect();
+  return { x:(sx - r.left - VIEW.tx)/VIEW.scale, y:(sy - r.top - VIEW.ty)/VIEW.scale };
+}
+function applyView(){
+  world.style.transform = `translate(${VIEW.tx}px,${VIEW.ty}px) scale(${VIEW.scale})`;
+}
+function nodeVisible(n){
+  if(MODE==="all") return true;
+  // a node is visible if it participates in at least one in-mode triple, or is isolated
+  const inMode = MAP.triples.some(t=>(t.subject===n.id||t.object===n.id) && predInMode(t.predicate));
+  const hasAny = MAP.triples.some(t=>t.subject===n.id||t.object===n.id);
+  return inMode || !hasAny;
+}
+function predInMode(p){
+  if(MODE==="all") return true;
+  const def = PREDICATES[p];
+  return def ? def.modes.includes(MODE) : true;
+}
+
+/* =====================================================================
+   RENDER — nodes
+   ===================================================================== */
+function renderNodes(){
+  [...world.querySelectorAll(".node")].forEach(el=>el.remove());
+  MAP.nodes.forEach(n=>{
+    const def = NODE_TYPES[n.type] || {color:"#6b7689"};
+    const el = document.createElement("div");
+    el.className = "node";
+    el.dataset.id = n.id;
+    el.style.left = n.x+"px"; el.style.top = n.y+"px"; el.style.borderColor = def.color;
+    el.style.background = "linear-gradient(180deg,"+hexA(def.color,.10)+",var(--panel))";
+    if(SELECTED&&SELECTED.kind==="node"&&SELECTED.id===n.id) el.classList.add("sel");
+    if(BLAST.size){ if(BLAST.has(n.id)) el.classList.add("blast"); else el.classList.add("dim"); }
+    if(MODE!=="all" && !nodeVisible(n)) el.classList.add("dim");
+    el.innerHTML =
+      `<div class="ntype" style="color:${def.color}">${badgeFor(n)} ${esc(n.type)}</div>
+       <div class="nlabel">${esc(n.label)}</div>
+       <div class="nmeta">${esc(n.owner||"")}${n.owner&&n.authority?" · ":""}${esc(authShort(n.authority))}</div>
+       <div class="port" title="shift-drag or drag from here to link"></div>`;
+    world.appendChild(el);
+  });
+}
+function badgeFor(n){
+  // badges per §8: sealed, patched, drift, evidence, decision, claim, canon
+  const m = {Decision:"☀", Claim:"🔮", Patch:"🛠", DriftSignal:"⚠", Artifact:"💡"};
+  const b = [];
+  if(n.status==="sealed") b.push("🧾");
+  if(m[n.type]) b.push(m[n.type]);
+  const hasEv = MAP.triples.some(t=>t.object===n.id && (t.predicate==="has_evidence"||t.predicate==="provides_evidence_for"));
+  if(hasEv) b.push("🔍");
+  return b.length?`<span class="bdg">${b.join("")}</span>`:"";
+}
+function authShort(a){ return ({"unverified":"unverified","working":"working","operator-confirmed":"op-confirmed","authority-of-record":"of-record"})[a]||a||""; }
+function hexA(hex,a){ const x=hex.replace("#",""); const r=parseInt(x.slice(0,2),16),g=parseInt(x.slice(2,4),16),b=parseInt(x.slice(4,6),16); return `rgba(${r},${g},${b},${a})`; }
+
+/* =====================================================================
+   RENDER — links (SVG paths + HTML labels)
+   ===================================================================== */
+function renderLinks(){
+  links.innerHTML = "";
+  [...world.querySelectorAll(".linklabel,.endpoint")].forEach(el=>el.remove());
+  const showRet = $("showRetired").checked;
+  // group parallel edges to offset curvature
+  const pairCount = {};
+  MAP.triples.forEach(t=>{ const k=t.subject+"|"+t.object; pairCount[k]=(pairCount[k]||0); });
+  const pairIdx = {};
+
+  MAP.triples.forEach(t=>{
+    if(t.status==="retired" && !showRet) return;
+    const a = node(t.subject), b = node(t.object);
+    if(!a||!b) return;
+    const def = PREDICATES[t.predicate] || {cat:"support"};
+    const dim = (MODE!=="all" && !predInMode(t.predicate));
+    const color = (PRED_CATS[def.cat]||{color:"#6b7689"}).color;
+    const k = t.subject+"|"+t.object;
+    pairIdx[k] = (pairIdx[k]||0)+1;
+    const off = (pairIdx[k]-1)*22 * (pairIdx[k]%2?1:-1);
+
+    const p1 = anchor(a, b), p2 = anchor(b, a);
+    const mx = (p1.x+p2.x)/2, my=(p1.y+p2.y)/2 - off - 26;
+    const path = document.createElementNS("http://www.w3.org/2000/svg","path");
+    path.setAttribute("d", `M ${p1.x} ${p1.y} Q ${mx} ${my} ${p2.x} ${p2.y}`);
+    path.setAttribute("fill","none");
+    path.setAttribute("stroke", color);
+    path.setAttribute("stroke-width", (SELECTED&&SELECTED.kind==="triple"&&SELECTED.id===t.id)?3:1.6);
+    path.setAttribute("stroke-dasharray", t.status==="retired"?"5 5":(t.status==="proposed"?"2 4":""));
+    path.setAttribute("opacity", dim?0.18:(t.status==="retired"?0.55:0.9));
+    path.setAttribute("marker-end", `url(#arw-${def.cat})`);
+    path.style.cursor="pointer";
+    path.addEventListener("click", e=>{ e.stopPropagation(); selectTriple(t.id); });
+    links.appendChild(path);
+
+    // label
+    const lbl = document.createElement("div");
+    lbl.className = "linklabel" + (t.status==="retired"?" retired":"") +
+      ((SELECTED&&SELECTED.kind==="triple"&&SELECTED.id===t.id)?" sel":"");
+    lbl.style.left = mx+"px"; lbl.style.top = ((my+ (p1.y+p2.y)/2)/2)+"px";
+    lbl.style.color = color;
+    lbl.style.opacity = dim?0.25:1;
+    lbl.textContent = t.predicate;
+    lbl.title = `${a.label} → ${t.predicate} → ${b.label}`;
+    lbl.addEventListener("click", e=>{ e.stopPropagation(); selectTriple(t.id); });
+    lbl.addEventListener("dblclick", e=>{ e.stopPropagation(); openPredFor(t.id); });
+    world.appendChild(lbl);
+
+    // endpoints for rewiring when selected
+    if(SELECTED&&SELECTED.kind==="triple"&&SELECTED.id===t.id && t.status!=="retired"){
+      addEndpoint(t.id,"subject",p1.x,p1.y);
+      addEndpoint(t.id,"object",p2.x,p2.y);
+    }
+  });
+  ensureMarkers();
+}
+function addEndpoint(tid,end,x,y){
+  const ep=document.createElement("div");
+  ep.className="endpoint"; ep.style.left=x+"px"; ep.style.top=y+"px";
+  ep.title="drag to rewire "+end;
+  ep.addEventListener("pointerdown", e=>{ e.stopPropagation(); startRewire(e,tid,end); });
+  world.appendChild(ep);
+}
+function anchor(from, to){
+  // edge-of-box anchor pointing toward the other node's center
+  const cx=from.x+from.width/2, cy=from.y+from.height/2;
+  const tx=to.x+to.width/2, ty=to.y+to.height/2;
+  const dx=tx-cx, dy=ty-cy;
+  const hw=from.width/2, hh=from.height/2;
+  if(dx===0&&dy===0) return {x:cx,y:cy};
+  const sx = dx!==0 ? hw/Math.abs(dx) : Infinity;
+  const sy = dy!==0 ? hh/Math.abs(dy) : Infinity;
+  const s = Math.min(sx,sy);
+  return {x:cx+dx*s, y:cy+dy*s};
+}
+function ensureMarkers(){
+  const defs = document.createElementNS("http://www.w3.org/2000/svg","defs");
+  Object.keys(PRED_CATS).forEach(cat=>{
+    const m=document.createElementNS("http://www.w3.org/2000/svg","marker");
+    m.setAttribute("id","arw-"+cat); m.setAttribute("viewBox","0 0 10 10");
+    m.setAttribute("refX","9"); m.setAttribute("refY","5");
+    m.setAttribute("markerWidth","7"); m.setAttribute("markerHeight","7");
+    m.setAttribute("orient","auto-start-reverse");
+    const p=document.createElementNS("http://www.w3.org/2000/svg","path");
+    p.setAttribute("d","M 0 0 L 10 5 L 0 10 z"); p.setAttribute("fill",PRED_CATS[cat].color);
+    m.appendChild(p); defs.appendChild(m);
+  });
+  links.appendChild(defs);
+}
+
+/* =====================================================================
+   RENDER — ledger
+   ===================================================================== */
+function renderLedger(){
+  const f = ($("ledgerfilter").value||"").toLowerCase();
+  const showRet = $("showRetired").checked;
+  const rows = MAP.triples.filter(t=>{
+    if(t.status==="retired" && !showRet) return false;
+    if(!f) return true;
+    const blob = (nodeLabel(t.subject)+" "+t.predicate+" "+nodeLabel(t.object)+" "+t.authority+" "+t.status).toLowerCase();
+    return blob.includes(f);
+  });
+  $("ledgercount").textContent = MAP.triples.filter(t=>t.status!=="retired").length + " active triples";
+  $("ledgerbody").innerHTML =
+    `<table class="tl"><thead><tr>
+      <th>Subject</th><th>Predicate</th><th>Object</th><th>Authority</th><th>Evidence</th><th>Status</th>
+    </tr></thead><tbody>` +
+    (rows.length?rows.map(t=>{
+      const sel = SELECTED&&SELECTED.kind==="triple"&&SELECTED.id===t.id;
+      return `<tr class="${sel?'sel':''} ${t.status==='retired'?'retired':''}" onclick="selectTriple('${t.id}')">
+        <td class="sv">${esc(nodeLabel(t.subject))}</td>
+        <td class="pred">${esc(t.predicate)}</td>
+        <td class="sv">${esc(nodeLabel(t.object))}</td>
+        <td>${esc(t.authority)}</td>
+        <td>${(t.evidence&&t.evidence.length)?t.evidence.length+" linked":"<span style='color:var(--drift)'>none</span>"}</td>
+        <td><span class="pchip ${t.status}">${t.status}</span></td>
+      </tr>`;
+    }).join(""):`<tr><td colspan="6" style="color:var(--ink-faint);padding:14px">No triples. Shift-drag between two nodes to create one.</td></tr>`) +
+    `</tbody></table>`;
+}
+function toggleLedger(e){
+  if(e.target.tagName==="INPUT"||e.target.tagName==="LABEL") return;
+  $("ledger").classList.toggle("collapsed");
+}
+
+/* =====================================================================
+   RENDER — status pills
+   ===================================================================== */
+function renderStats(){
+  const active = MAP.triples.filter(t=>t.status!=="retired");
+  const linked = new Set(); active.forEach(t=>{linked.add(t.subject);linked.add(t.object);});
+  const unlinked = MAP.nodes.filter(n=>!linked.has(n.id)).length;
+  const contras = detectContradictions().length;
+  const sig = MAP.nodes.filter(n=>isSignificant(n.type));
+  const withProv = sig.filter(n=>active.some(t=>t.object===n.id && (t.predicate==="has_evidence"||t.predicate==="provides_evidence_for")) || (node(n.id).source||"").trim());
+  const prov = sig.length? Math.round(withProv.length/sig.length*100) : 100;
+  $("statpills").innerHTML =
+    `<span class="statpill">Nodes: <b>${MAP.nodes.length}</b></span>
+     <span class="statpill">Triples: <b>${active.length}</b></span>
+     <span class="statpill ${unlinked?'warn':'ok'}">Unlinked: <b>${unlinked}</b></span>
+     <span class="statpill ${contras?'bad':'ok'}">Contradictions: <b>${contras}</b></span>
+     <span class="statpill ${prov<95?'warn':'ok'}">Provenance: <b>${prov}%</b></span>
+     <span class="statpill ok">WHY: <b>Ready</b></span>`;
+  $("ledgercount").textContent = active.length + " active triples";
+}
+function isSignificant(type){ return ["Claim","Decision","Assessment","Outcome"].includes(type); }
+
+/* contradiction = two ACTIVE triples with same subject+object but mutually exclusive predicates,
+   or supersedes/superseded pairs both active. Lightweight heuristic. */
+const EXCLUSIVE_PAIRS = [["governs","governed_by"],["supersedes","supersedes"]];
+function detectContradictions(){
+  const out=[];
+  const act = MAP.triples.filter(t=>t.status==="active");
+  // duplicate active assertion of supersedes both directions
+  for(let i=0;i<act.length;i++) for(let j=i+1;j<act.length;j++){
+    const a=act[i], b=act[j];
+    if(a.predicate==="supersedes" && b.predicate==="supersedes" && a.subject===b.object && a.object===b.subject)
+      out.push([a.id,b.id]);
+    if(a.subject===b.subject && a.object===b.object && a.predicate==="governs" && b.predicate==="governed_by")
+      out.push([a.id,b.id]);
+  }
+  return out;
+}
+
+/* =====================================================================
+   SELECTION + INSPECTOR
+   ===================================================================== */
+function selectNode(id){ SELECTED={kind:"node",id}; computeBlast(id); renderAll(); }
+function selectTriple(id){ SELECTED={kind:"triple",id}; BLAST.clear(); renderAll(); }
+function clearSelection(){ SELECTED=null; BLAST.clear(); renderAll(); }
+
+function computeBlast(id){
+  // blast radius: nodes reachable within 2 hops (in or out) via active triples
+  BLAST = new Set([id]);
+  let frontier=[id];
+  for(let hop=0;hop<2;hop++){
+    const next=[];
+    MAP.triples.filter(t=>t.status==="active").forEach(t=>{
+      if(frontier.includes(t.subject)&&!BLAST.has(t.object)){BLAST.add(t.object);next.push(t.object);}
+      if(frontier.includes(t.object)&&!BLAST.has(t.subject)){BLAST.add(t.subject);next.push(t.subject);}
+    });
+    frontier=next;
+  }
+}
+
+function renderInspector(){
+  const ins=$("inspector");
+  if(!SELECTED){
+    ins.innerHTML = `<div class="insp-empty">
+      <b>Nothing selected.</b><br><br>
+      Click a node to inspect its relationships, evidence, and blast radius.<br><br>
+      Click a relationship line (or a ledger row) to ask the leadership question:
+      <i style="color:var(--ink-dim)">when this changes, what else is affected — and can we explain why?</i></div>`;
+    return;
+  }
+  if(SELECTED.kind==="node") renderNodeInspector(node(SELECTED.id), ins);
+  else renderTripleInspector(triple(SELECTED.id), ins);
+}
+
+function renderNodeInspector(n, ins){
+  if(!n){ ins.innerHTML=""; return; }
+  const def = NODE_TYPES[n.type]||{color:"#6b7689"};
+  const out = MAP.triples.filter(t=>t.subject===n.id && t.status!=="retired");
+  const inc = MAP.triples.filter(t=>t.object===n.id && t.status!=="retired");
+  const typeOpts = Object.keys(NODE_TYPES).map(t=>`<option ${t===n.type?"selected":""}>${t}</option>`).join("");
+  const authOpts = AUTHORITY_TIERS.map(a=>`<option ${a===n.authority?"selected":""}>${a}</option>`).join("");
+  const statOpts = STATUS_VALS.map(s=>`<option ${s===n.status?"selected":""}>${s}</option>`).join("");
+  ins.innerHTML = `
+    <div class="insphead"><div class="k" style="color:${def.color}">${esc(n.type)} · NODE</div><div class="t">${esc(n.label)}</div></div>
+    <div class="inspbody">
+      <div class="fld"><label>Label</label><input value="${esc(n.label)}" onchange="updNode('${n.id}','label',this.value)"></div>
+      <div class="fld"><label>Type</label><select onchange="updNode('${n.id}','type',this.value)">${typeOpts}</select></div>
+      <div class="fld"><label>IRI / ID</label><input value="${esc(NS+n.id)}" readonly style="color:var(--ink-faint)"></div>
+      <div class="fld"><label>Description</label><textarea onchange="updNode('${n.id}','description',this.value)">${esc(n.description)}</textarea></div>
+      <div class="fld"><label>Owner</label><input value="${esc(n.owner)}" onchange="updNode('${n.id}','owner',this.value)"></div>
+      <div class="fld"><label>Authority Level</label><select onchange="updNode('${n.id}','authority',this.value)">${authOpts}</select></div>
+      <div class="fld"><label>Status</label><select onchange="updNode('${n.id}','status',this.value)">${statOpts}</select></div>
+      <div class="fld"><label>Source / Evidence</label><input value="${esc(n.source)}" onchange="updNode('${n.id}','source',this.value)"></div>
+      <div class="fld"><label>Tags (comma-sep)</label><input value="${esc((n.tags||[]).join(', '))}" onchange="updNodeTags('${n.id}',this.value)"></div>
+      <div class="fld"><label>Notes</label><textarea onchange="updNode('${n.id}','notes',this.value)">${esc(n.notes)}</textarea></div>
+
+      <div class="inspsec">Outgoing <span class="n">${out.length}</span></div>
+      ${out.length?out.map(t=>relRow(t,"out")).join(""):`<div style="color:var(--ink-faint);font-size:13px">none</div>`}
+      <div class="inspsec">Incoming <span class="n">${inc.length}</span></div>
+      ${inc.length?inc.map(t=>relRow(t,"in")).join(""):`<div style="color:var(--ink-faint);font-size:13px">none</div>`}
+
+      <div class="inspsec">Blast Radius <span class="n">${BLAST.size-1} affected</span></div>
+      <div class="whybox">
+        <div class="q">If <b>${esc(n.label)}</b> changes, what else is affected?</div>
+        <div class="a">${blastSummary(n.id)}</div>
+      </div>
+
+      <div class="inspbtns">
+        <button class="btn sm" onclick="addNodeCentered('${n.type}')">+ ${esc(n.type)}</button>
+        <button class="btn sm danger" onclick="if(confirm('Delete node and its triples?'))deleteNode('${n.id}')">Delete</button>
+      </div>
+    </div>`;
+}
+function relRow(t,dir){
+  const other = dir==="out"?nodeLabel(t.object):nodeLabel(t.subject);
+  const arrow = dir==="out"?"→":"←";
+  return `<div class="rel" onclick="selectTriple('${t.id}')">
+    <span class="p">${esc(t.predicate)}</span> <span class="dir">${arrow}</span> <span class="a">${esc(other)}</span></div>`;
+}
+function blastSummary(id){
+  const aff=[...BLAST].filter(x=>x!==id);
+  if(!aff.length) return "Nothing downstream yet — this node has no active relationships.";
+  const byType={};
+  aff.forEach(x=>{const n=node(x);if(n){byType[n.type]=(byType[n.type]||0)+1;}});
+  const parts=Object.keys(byType).map(t=>`${byType[t]} ${t}${byType[t]>1?'s':''}`);
+  return aff.slice(0,6).map(x=>esc(nodeLabel(x))).join(", ") + (aff.length>6?` +${aff.length-6} more`:"") +
+    ` <span style="color:var(--ink-faint)">(${parts.join(", ")})</span>`;
+}
+
+function renderTripleInspector(t, ins){
+  if(!t){ ins.innerHTML=""; return; }
+  const sub=node(t.subject), obj=node(t.object);
+  const authOpts = ["unverified","working","operator-confirmed","authority-of-record"].map(a=>`<option ${a===t.authority?"selected":""}>${a}</option>`).join("");
+  const statOpts = ["active","proposed","retired","sealed"].map(s=>`<option ${s===t.status?"selected":""}>${s}</option>`).join("");
+  ins.innerHTML = `
+    <div class="insphead"><div class="k" style="color:var(--intel)">RELATIONSHIP · TRIPLE</div>
+      <div class="t" style="font-size:14px"><span class="sv">${esc(nodeLabel(t.subject))}</span>
+      <span style="color:var(--intel)"> ${esc(t.predicate)} </span>
+      <span class="sv">${esc(nodeLabel(t.object))}</span></div></div>
+    <div class="inspbody">
+      <div class="fld"><label>Subject</label><input value="${esc(nodeLabel(t.subject))}" readonly style="color:var(--ink-faint)"></div>
+      <div class="fld"><label>Predicate</label>
+        <select onchange="setPredicate('${t.id}',this.value)">
+          ${PRED_LIST.map(p=>`<option ${p===t.predicate?"selected":""}>${p}</option>`).join("")}
+        </select></div>
+      <div class="fld"><label>Object</label><input value="${esc(nodeLabel(t.object))}" readonly style="color:var(--ink-faint)"></div>
+      <div class="fld"><label>Confidence (0–1)</label><input type="number" min="0" max="1" step="0.05" value="${t.confidence}" onchange="updTriple('${t.id}','confidence',parseFloat(this.value))"></div>
+      <div class="fld"><label>Authority</label><select onchange="updTriple('${t.id}','authority',this.value)">${authOpts}</select></div>
+      <div class="fld"><label>Evidence (comma-sep refs)</label><input value="${esc((t.evidence||[]).join(', '))}" onchange="updTripleEvidence('${t.id}',this.value)"></div>
+      <div class="fld"><label>Last Reviewed</label><input type="date" value="${(t.reviewedAt||'').slice(0,10)}" onchange="updTriple('${t.id}','reviewedAt',this.value)"></div>
+      <div class="fld"><label>Status</label><select onchange="updTriple('${t.id}','status',this.value)">${statOpts}</select></div>
+      <div class="fld"><label>Note / rationale</label><textarea onchange="updTriple('${t.id}','note',this.value)">${esc(t.note)}</textarea></div>
+
+      <div class="inspsec">WHY does this relationship exist?</div>
+      <div class="whybox"><div class="q">Who asserted it?</div><div class="a">${esc(t.authority)} · confidence ${t.confidence}</div></div>
+      <div class="whybox"><div class="q">What evidence supports it?</div><div class="a">${(t.evidence&&t.evidence.length)?esc(t.evidence.join(", ")):"<span style='color:var(--drift)'>none linked — flagged by validation</span>"}</div></div>
+      <div class="whybox"><div class="q">When was it last reviewed?</div><div class="a">${t.reviewedAt?esc(t.reviewedAt.slice(0,10)):"<span style='color:var(--reops)'>never</span>"}</div></div>
+      <div class="whybox"><div class="q">What breaks if it changes?</div><div class="a">${tripleBlast(t)}</div></div>
+
+      <div class="inspbtns">
+        <button class="btn sm" onclick="openPredFor('${t.id}')">Change predicate</button>
+        ${t.status!=="retired"?`<button class="btn sm" onclick="retireSel('${t.id}')">Retire</button>`:`<button class="btn sm" onclick="reactivate('${t.id}')">Reactivate</button>`}
+        <button class="btn sm danger" onclick="hardDeleteTriple('${t.id}')">Delete</button>
+      </div>
+      <div style="font-family:var(--mono);font-size:13px;color:var(--ink-faint);margin-top:10px">
+        created ${esc((t.createdAt||'').slice(0,10))} · updated ${esc((t.updatedAt||'').slice(0,10))}</div>
+    </div>`;
+}
+function tripleBlast(t){
+  // what depends on the object node (downstream of the relationship target)
+  const downstream = MAP.triples.filter(x=>x.status==="active" && x.subject===t.object).map(x=>nodeLabel(x.object));
+  const upstream = MAP.triples.filter(x=>x.status==="active" && x.object===t.subject).map(x=>nodeLabel(x.subject));
+  const set=[...new Set([...downstream,...upstream])];
+  if(!set.length) return "No further dependencies recorded on either endpoint.";
+  return set.slice(0,8).map(esc).join(", ") + (set.length>8?` +${set.length-8} more`:"");
+}
+
+/* =====================================================================
+   FIELD UPDATERS
+   ===================================================================== */
+function updNode(id,f,v){ snapshot(); const n=node(id); if(!n)return; n[f]=v; audit("node.edit",`${id}.${f}`); if(f==="type"){} renderAll(); }
+function updNodeTags(id,v){ snapshot(); const n=node(id); if(!n)return; n.tags=v.split(",").map(s=>s.trim()).filter(Boolean); renderAll(); }
+function updTriple(id,f,v){ snapshot(); const t=triple(id); if(!t)return; t[f]=v; t.updatedAt=nowISO(); audit("triple.edit",`${id}.${f}`); renderAll(); }
+function updTripleEvidence(id,v){ snapshot(); const t=triple(id); if(!t)return; t.evidence=v.split(",").map(s=>s.trim()).filter(Boolean); t.updatedAt=nowISO(); renderAll(); }
+function setPredicate(id,p){ snapshot(); const t=triple(id); if(!t)return; t.predicate=p; t.updatedAt=nowISO(); audit("triple.predicate",`${id}=${p}`); renderAll(); }
+function retireSel(id){ snapshot(); retireTriple(id,"manual"); renderAll(); toast("Triple retired (lineage preserved)"); }
+function reactivate(id){ snapshot(); const t=triple(id); if(t){t.status="active";t.updatedAt=nowISO();audit("triple.reactivate",id);} renderAll(); }
+function hardDeleteTriple(id){ if(!confirm("Hard-delete this triple? Retiring is usually preferred (keeps lineage).")) return; snapshot(); MAP.triples=MAP.triples.filter(t=>t.id!==id); audit("triple.delete",id); if(SELECTED&&SELECTED.id===id)SELECTED=null; renderAll(); }
+
+/* =====================================================================
+   PREDICATE PICKER
+   ===================================================================== */
+function openPredFor(tid){
+  const t=triple(tid); if(!t) return;
+  pendingLink=null; pendingRewire={existing:tid};
+  showPredPicker(`Change predicate · ${nodeLabel(t.subject)} → ? → ${nodeLabel(t.object)}`);
+}
+function showPredPicker(title){
+  $("predTitle").textContent = title;
+  const cats={};
+  PRED_LIST.forEach(p=>{ const c=PREDICATES[p].cat; (cats[c]=cats[c]||[]).push(p); });
+  let html="";
+  Object.keys(cats).forEach(c=>{
+    html += `<div class="predcat" style="color:${PRED_CATS[c].color}">${PRED_CATS[c].label}</div>`;
+    cats[c].forEach(p=>{
+      html += `<div class="predpick" onclick="pickPred('${p}')"><span class="dot" style="background:${PRED_CATS[c].color}"></span>${p}</div>`;
+    });
+  });
+  $("predGrid").innerHTML=html;
+  $("predScrim").classList.add("on");
+}
+function pickPred(p){
+  if(pendingRewire && pendingRewire.existing){
+    setPredicate(pendingRewire.existing, p);
+  } else if(pendingLink){
+    snapshot();
+    const t=createTriple(pendingLink.subject, p, pendingLink.object);
+    if(t) selectTriple(t.id);
+    renderAll();
+    toast(`${nodeLabel(pendingLink.subject)} → ${p} → ${nodeLabel(pendingLink.object)}`);
+  }
+  pendingLink=null; pendingRewire=null;
+  closePred();
+}
+function closePred(){ $("predScrim").classList.remove("on"); pendingLink=null; if(pendingRewire&&pendingRewire.existing)pendingRewire=null; }
+
+/* =====================================================================
+   POINTER INTERACTION — pan / move / link / rewire
+   ===================================================================== */
+wrap.addEventListener("pointerdown", e=>{
+  hideCtx();
+  const nodeEl = e.target.closest(".node");
+  const isPort = e.target.classList.contains("port");
+  if(e.target.classList.contains("endpoint")) return; // handled by its own listener
+  if(nodeEl){
+    const id=nodeEl.dataset.id;
+    if(e.shiftKey || isPort){
+      startLink(e, id);
+    } else {
+      startMove(e, id);
+    }
+    return;
+  }
+  // empty canvas → pan, and clear selection on plain click (handled at pointerup)
+  startPan(e);
+});
+wrap.addEventListener("pointermove", onPointerMove);
+window.addEventListener("pointerup", onPointerUp);
+
+function startMove(e,id){
+  selectNode(id);
+  const n=node(id);
+  DRAG={type:"move", id, sx:e.clientX, sy:e.clientY, ox:n.x, oy:n.y, moved:false};
+  wrap.setPointerCapture(e.pointerId);
+}
+function startPan(e){
+  DRAG={type:"pan", sx:e.clientX, sy:e.clientY, tx0:VIEW.tx, ty0:VIEW.ty, moved:false};
+  wrap.setPointerCapture(e.pointerId);
+}
+function startLink(e,id){
+  const a=node(id); const an=anchor(a,a);
+  DRAG={type:"link", subject:id, moved:false};
+  // temp line
+  const tmp=document.createElementNS("http://www.w3.org/2000/svg","line");
+  tmp.setAttribute("id","__tmplink"); tmp.setAttribute("stroke","var(--accent)");
+  tmp.setAttribute("stroke-width","2"); tmp.setAttribute("stroke-dasharray","5 4");
+  const c=screenToWorld(e.clientX,e.clientY);
+  tmp.setAttribute("x1", a.x+a.width); tmp.setAttribute("y1", a.y+a.height/2);
+  tmp.setAttribute("x2", c.x); tmp.setAttribute("y2", c.y);
+  links.appendChild(tmp);
+  wrap.setPointerCapture(e.pointerId);
+}
+function startRewire(e,tid,end){
+  DRAG={type:"rewire", tid, end, moved:false};
+  const t=triple(tid);
+  const tmp=document.createElementNS("http://www.w3.org/2000/svg","line");
+  tmp.setAttribute("id","__tmplink"); tmp.setAttribute("stroke","var(--reops)");
+  tmp.setAttribute("stroke-width","2"); tmp.setAttribute("stroke-dasharray","5 4");
+  links.appendChild(tmp);
+  wrap.setPointerCapture(e.pointerId);
+}
+
+function onPointerMove(e){
+  if(!DRAG) return;
+  DRAG.moved=true;
+  if(DRAG.type==="move"){
+    const dx=(e.clientX-DRAG.sx)/VIEW.scale, dy=(e.clientY-DRAG.sy)/VIEW.scale;
+    const n=node(DRAG.id); n.x=Math.round(DRAG.ox+dx); n.y=Math.round(DRAG.oy+dy);
+    const el=world.querySelector(`.node[data-id="${DRAG.id}"]`);
+    if(el){ el.style.left=n.x+"px"; el.style.top=n.y+"px"; }
+    renderLinks();
+  } else if(DRAG.type==="pan"){
+    VIEW.tx=DRAG.tx0+(e.clientX-DRAG.sx); VIEW.ty=DRAG.ty0+(e.clientY-DRAG.sy);
+    applyView();
+  } else if(DRAG.type==="link"){
+    const tmp=$("__tmplink"); if(tmp){ const c=screenToWorld(e.clientX,e.clientY); tmp.setAttribute("x2",c.x); tmp.setAttribute("y2",c.y); }
+  } else if(DRAG.type==="rewire"){
+    const tmp=$("__tmplink"); const t=triple(DRAG.tid); if(!t||!tmp)return;
+    const fixed = DRAG.end==="subject"? node(t.object): node(t.subject);
+    const fp=anchor(fixed,fixed);
+    tmp.setAttribute("x1", fixed.x+fixed.width/2); tmp.setAttribute("y1", fixed.y+fixed.height/2);
+    const c=screenToWorld(e.clientX,e.clientY); tmp.setAttribute("x2",c.x); tmp.setAttribute("y2",c.y);
+  }
+}
+function onPointerUp(e){
+  if(!DRAG){ return; }
+  const D=DRAG; DRAG=null;
+  const t=$("__tmplink"); if(t)t.remove();
+  if(D.type==="move"){
+    if(D.moved){ // commit as undoable move
+      const n=node(D.id);
+      // push a snapshot reflecting pre-move position
+      UNDO.push(JSON.stringify(withNodePos(D.id, D.ox, D.oy)));
+      if(UNDO.length>60)UNDO.shift(); REDO=[]; refreshUndoBtns(); markUnsaved();
+      audit("node.move", D.id);
+    }
+  } else if(D.type==="pan"){
+    if(!D.moved){ clearSelection(); }
+  } else if(D.type==="link"){
+    const tgt = e.target.closest(".node");
+    if(tgt && tgt.dataset.id!==D.subject){
+      pendingLink={subject:D.subject, object:tgt.dataset.id};
+      showPredPicker(`${nodeLabel(D.subject)} → ? → ${nodeLabel(tgt.dataset.id)}`);
+    }
+  } else if(D.type==="rewire"){
+    const tgt = e.target.closest(".node");
+    const tr=triple(D.tid);
+    if(tgt && tr){
+      const newId=tgt.dataset.id;
+      const newSub = D.end==="subject"? newId : tr.subject;
+      const newObj = D.end==="object"? newId : tr.object;
+      if(newSub!==newObj && !(newSub===tr.subject && newObj===tr.object)){
+        // retire old, create new active — lineage preserved
+        snapshot();
+        retireTriple(D.tid,"rewired");
+        const nt=createTriple(newSub, tr.predicate, newObj);
+        if(nt){ nt.note=tr.note; nt.evidence=[...(tr.evidence||[])]; nt.authority=tr.authority; nt.confidence=tr.confidence;
+                audit("triple.rewire",`${D.tid} -> ${nt.id}`); selectTriple(nt.id); }
+        renderAll();
+        toast("Rewired · old triple retired, new triple active");
+        return;
+      }
+    }
+    renderAll();
+  }
+}
+function withNodePos(id,x,y){ const clone=JSON.parse(JSON.stringify(MAP)); const n=clone.nodes.find(z=>z.id===id); if(n){n.x=x;n.y=y;} return clone; }
+
+/* double-click node → focus label edit in inspector */
+wrap.addEventListener("dblclick", e=>{
+  const nodeEl=e.target.closest(".node");
+  if(nodeEl){ selectNode(nodeEl.dataset.id); const f=$("inspector").querySelector("input"); if(f){f.focus();f.select();} }
+});
+
+/* context menu */
+wrap.addEventListener("contextmenu", e=>{
+  const nodeEl=e.target.closest(".node");
+  e.preventDefault();
+  if(nodeEl){ selectNode(nodeEl.dataset.id); showCtx(e.clientX,e.clientY, nodeCtx(nodeEl.dataset.id)); }
+  else showCtx(e.clientX,e.clientY, canvasCtx());
+});
+function nodeCtx(id){
+  return [
+    {label:"Inspect", fn:()=>selectNode(id)},
+    {label:"Show blast radius", fn:()=>{selectNode(id);}},
+    {label:"Duplicate", fn:()=>{const n=node(id);createNode(n.type,n.x+30,n.y+30,n.label+" (copy)");}},
+    {sep:true},
+    {label:"Delete node", danger:true, fn:()=>{if(confirm("Delete node and its triples?"))deleteNode(id);}}
+  ];
+}
+function canvasCtx(){
+  return [
+    {label:"Add Person", fn:()=>addNodeCentered("Person")},
+    {label:"Add Decision", fn:()=>addNodeCentered("Decision")},
+    {label:"Add Claim", fn:()=>addNodeCentered("Claim")},
+    {sep:true},
+    {label:"Fit to view", fn:resetView},
+    {label:"Auto layout", fn:autoLayout}
+  ];
+}
+function showCtx(x,y,items){
+  const m=$("ctxmenu");
+  m.innerHTML=items.map((it,i)=> it.sep?`<div class="csep"></div>`:`<div class="ci ${it.danger?'danger':''}" data-i="${i}">${esc(it.label)}</div>`).join("");
+  m.style.left=x+"px"; m.style.top=y+"px"; m.classList.add("on");
+  m._items=items;
+  m.querySelectorAll(".ci").forEach(ci=>ci.addEventListener("click",()=>{ const it=items[+ci.dataset.i]; hideCtx(); it.fn&&it.fn(); }));
+}
+function hideCtx(){ $("ctxmenu").classList.remove("on"); }
+window.addEventListener("click",hideCtx);
+
+/* zoom on wheel */
+wrap.addEventListener("wheel", e=>{
+  e.preventDefault();
+  const factor = e.deltaY<0?1.1:1/1.1;
+  zoomAt(e.clientX, e.clientY, factor);
+},{passive:false});
+function zoomAt(sx,sy,factor){
+  const before=screenToWorld(sx,sy);
+  VIEW.scale=Math.min(2.4, Math.max(0.25, VIEW.scale*factor));
+  const r=wrap.getBoundingClientRect();
+  VIEW.tx = sx - r.left - before.x*VIEW.scale;
+  VIEW.ty = sy - r.top  - before.y*VIEW.scale;
+  applyView();
+}
+function zoomBy(f){ const r=wrap.getBoundingClientRect(); zoomAt(r.left+r.width/2, r.top+r.height/2, f); }
+function resetView(){
+  if(!MAP.nodes.length){ VIEW={tx:120,ty:90,scale:1}; applyView(); return; }
+  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+  MAP.nodes.forEach(n=>{minX=Math.min(minX,n.x);minY=Math.min(minY,n.y);maxX=Math.max(maxX,n.x+n.width);maxY=Math.max(maxY,n.y+n.height);});
+  const r=wrap.getBoundingClientRect();
+  const w=maxX-minX+120, h=maxY-minY+120;
+  VIEW.scale=Math.min(1.4, Math.max(0.3, Math.min(r.width/w, r.height/h)));
+  VIEW.tx = (r.width-(w)*VIEW.scale)/2 - (minX-60)*VIEW.scale;
+  VIEW.ty = (r.height-(h)*VIEW.scale)/2 - (minY-60)*VIEW.scale;
+  applyView();
+}
+
+/* =====================================================================
+   AUTO LAYOUT — layered by type tier, mode-aware
+   ===================================================================== */
+const TIER = {Person:0,Role:0,Organization:1,OrgUnit:1,Duty:2,Policy:2,Program:3,System:3,Assessment:4,Artifact:4,Claim:5,Decision:6,Outcome:7,Patch:8,DriftSignal:8};
+function autoLayout(){
+  snapshot();
+  const cols={};
+  MAP.nodes.forEach(n=>{ const tier=TIER[n.type]??4; (cols[tier]=cols[tier]||[]).push(n); });
+  const colW=240, rowH=120;
+  Object.keys(cols).sort((a,b)=>a-b).forEach((tier)=>{
+    cols[tier].forEach((n,i)=>{ n.x = 80 + (+tier)*colW; n.y = 60 + i*rowH; });
+  });
+  audit("layout.auto","tiered");
+  renderAll(); resetView();
+  toast("Auto-laid out by tier");
+}
+
+/* =====================================================================
+   MODE
+   ===================================================================== */
+function setMode(m){
+  MODE=m;
+  [...$("modeseg").children].forEach(b=>b.classList.toggle("active", b.dataset.mode===m));
+  renderAll();
+}
+
+/* =====================================================================
+   VALIDATION  (§7)
+   ===================================================================== */
+function runValidation(){
+  const v=[];
+  const active = MAP.triples.filter(t=>t.status!=="active"?false:true);
+  const linked=new Set(); MAP.triples.filter(t=>t.status==="active").forEach(t=>{linked.add(t.subject);linked.add(t.object);});
+
+  MAP.nodes.forEach(n=>{
+    if(!linked.has(n.id)) v.push(["warn",`<b>${esc(n.label)}</b> (${n.type}) has no active relationships`]);
+    if(n.type==="Policy" && !(n.owner||"").trim()) v.push(["warn",`Policy <b>${esc(n.label)}</b> has no owner`]);
+    if(n.type==="Decision"){
+      const hasRationale = (n.notes||n.description||"").trim() ||
+        MAP.triples.some(t=>t.status==="active"&&t.object===n.id&&(t.predicate==="informed_by"||t.predicate==="decided_by"));
+      if(!hasRationale) v.push(["warn",`Decision <b>${esc(n.label)}</b> has no rationale (note, or informed_by/decided_by link)`]);
+    }
+    if(n.type==="Claim"){
+      const hasEv = MAP.triples.some(t=>t.status==="active"&&t.object===n.id&&(t.predicate==="has_evidence"||t.predicate==="provides_evidence_for")) || (n.source||"").trim();
+      if(!hasEv) v.push(["warn",`Claim <b>${esc(n.label)}</b> has no evidence`]);
+    }
+    if(n.type==="Program"){
+      const hasAuth = MAP.triples.some(t=>t.status==="active"&&t.object===n.id&&(t.predicate==="owns"||t.predicate==="governs"||t.predicate==="has_authority_over"));
+      if(!hasAuth) v.push(["info",`Program <b>${esc(n.label)}</b> has no authority path (owns/governs/has_authority_over)`]);
+    }
+  });
+  MAP.triples.filter(t=>t.status==="active").forEach(t=>{
+    if(!t.predicate) v.push(["warn",`A triple on <b>${esc(nodeLabel(t.subject))}</b> has no predicate`]);
+    else if(!PREDICATES[t.predicate]) v.push(["warn",`Predicate <b>${esc(t.predicate)}</b> is outside the controlled vocabulary`]);
+    if(t.predicate==="has_patch"){
+      const obj=node(t.object); if(obj && obj.type!=="Patch") v.push(["info",`has_patch on <b>${esc(nodeLabel(t.subject))}</b> targets a ${obj.type}, not a Patch`]);
+    }
+  });
+  // patch with no target node
+  MAP.nodes.filter(n=>n.type==="Patch").forEach(p=>{
+    const targets = MAP.triples.some(t=>t.status==="active"&&t.subject===p.id);
+    if(!targets) v.push(["warn",`Patch <b>${esc(p.label)}</b> has no target (no outgoing relationship)`]);
+  });
+  detectContradictions().forEach(pair=>{
+    v.push(["warn",`Contradiction between two active triples (${esc(pair[0])} ↔ ${esc(pair[1])})`]);
+  });
+
+  // non-coercion guard: there is no person-scoring construct in the model — affirm it
+  const list=$("valList");
+  if(!v.length){
+    list.innerHTML = `<div class="vi"><span class="sev info">OK</span><div class="msg">No issues found. ${MAP.nodes.length} nodes, ${MAP.triples.filter(t=>t.status==='active').length} active triples. <b>No person-scoring constructs present</b> — the model maps roles, duties, artifacts, decisions and relationships only.</div></div>`;
+  } else {
+    list.innerHTML = v.map(([sev,msg])=>`<div class="vi"><span class="sev ${sev}">${sev.toUpperCase()}</span><div class="msg">${msg}</div></div>`).join("") +
+      `<div class="vi"><span class="sev info">NOTE</span><div class="msg"><b>${v.length} item(s).</b> Non-coercion holds: no person-scoring, surveillance, or punishment construct exists in this model.</div></div>`;
+  }
+  $("valScrim").classList.add("on");
+}
+function closeVal(){ $("valScrim").classList.remove("on"); }
+
+/* =====================================================================
+   IMPORT / EXPORT
+   ===================================================================== */
+let importKind="json";
+function triggerImport(kind){ importKind=kind; $("importTitle").textContent="Import "+(kind==="ttl"?"Turtle":"JSON"); $("importText").value=""; $("importScrim").classList.add("on"); }
+function closeImport(){ $("importScrim").classList.remove("on"); }
+function readImportFile(e){
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader(); r.onload=()=>{ $("importText").value=r.result; }; r.readAsText(f);
+}
+function doImport(){
+  const txt=$("importText").value.trim();
+  if(!txt){ toast("Nothing to import"); return; }
+  try{
+    if(importKind==="json"){
+      const obj=JSON.parse(txt);
+      if(!obj.nodes||!obj.triples) throw new Error("Missing nodes/triples");
+      snapshot();
+      MAP={schema:SCHEMA,version:APP_VERSION,title:obj.title||"Imported Map",
+           nodes:obj.nodes, triples:obj.triples, views:obj.views||[], auditLog:obj.auditLog||[]};
+      normalizeImport();
+      audit("import.json", MAP.nodes.length+" nodes");
+    } else {
+      snapshot();
+      importTurtle(txt);
+      audit("import.ttl", MAP.nodes.length+" nodes");
+    }
+    SELECTED=null; BLAST.clear();
+    closeImport(); renderAll(); resetView();
+    toast("Imported "+MAP.nodes.length+" nodes / "+MAP.triples.length+" triples");
+  }catch(err){ toast("Import failed: "+err.message); }
+}
+function normalizeImport(){
+  // ensure layout coords + required fields exist
+  MAP.nodes.forEach((n,i)=>{
+    if(typeof n.x!=="number") n.x = 80 + (i%6)*220;
+    if(typeof n.y!=="number") n.y = 60 + Math.floor(i/6)*120;
+    n.width=n.width||160; n.height=n.height||72;
+    n.authority=n.authority||"working"; n.status=n.status||"active";
+    n.tags=n.tags||[]; n.metadata=n.metadata||{};
+  });
+  MAP.triples.forEach(t=>{ t.status=t.status||"active"; t.evidence=t.evidence||[]; t.confidence=(t.confidence==null?0.8:t.confidence); t.authority=t.authority||"operator-confirmed"; t.createdAt=t.createdAt||nowISO(); t.updatedAt=t.updatedAt||nowISO(); });
+}
+function importTurtle(txt){
+  // minimal Turtle reader: handles "<s> <p> <o> ." and prefixed ds: forms, ignores @prefix lines
+  const nodesById={}; const triples=[];
+  const ensure=(iri)=>{
+    const id=iriToId(iri);
+    if(!nodesById[id]) nodesById[id]={id, label:id.split(":").slice(1).join(":")||id, type:guessType(id), x:0,y:0,width:160,height:72,authority:"working",status:"active",tags:[],metadata:{},description:"",owner:"",source:"",notes:""};
+    return id;
+  };
+  txt.split("\n").forEach(line=>{
+    line=line.trim();
+    if(!line||line.startsWith("@")||line.startsWith("#")) return;
+    line=line.replace(/\s*\.\s*$/,"");
+    // split into 3 tokens respecting <...>
+    const m=line.match(/^(\S+)\s+(\S+)\s+(.+)$/);
+    if(!m) return;
+    let [_,s,p,o]=m;
+    if(p==="a"||p==="rdf:type"){
+      const id=ensure(s); const t=localName(o); if(NODE_TYPES[t]) nodesById[id].type=t;
+      return;
+    }
+    if(p.includes("label")){ const id=ensure(s); nodesById[id].label=stripLit(o); return; }
+    const sid=ensure(s), oid=ensure(o);
+    const pred=localName(p);
+    triples.push({id:uid("triple"),subject:sid,predicate:pred,object:oid,confidence:0.8,authority:"operator-confirmed",evidence:[],status:"active",reviewedAt:"",note:"",createdAt:nowISO(),updatedAt:nowISO()});
+  });
+  MAP={schema:SCHEMA,version:APP_VERSION,title:"Imported (Turtle)",nodes:Object.values(nodesById),triples,views:[],auditLog:[]};
+  normalizeImport();
+}
+function iriToId(tok){
+  tok=tok.replace(/^<|>$/g,"");
+  if(tok.startsWith(NS)) return tok.slice(NS.length);
+  if(tok.startsWith("ds:")) return tok.slice(3);
+  if(tok.includes("/")) return tok.split("/").pop();
+  return tok;
+}
+function localName(tok){ tok=tok.replace(/^<|>$/g,""); if(tok.startsWith("ds:"))return tok.slice(3); if(tok.includes("#"))return tok.split("#").pop(); if(tok.includes("/"))return tok.split("/").pop(); if(tok.includes(":"))return tok.split(":").pop(); return tok; }
+function stripLit(o){ const m=o.match(/^"([^"]*)"/); return m?m[1]:o; }
+function guessType(id){ const pfx=id.split(":")[0]; const map={per:"Person",rol:"Role",org:"Organization",prg:"Program",pol:"Policy",sys:"System",art:"Artifact",clm:"Claim",dec:"Decision",out:"Outcome",pat:"Patch",drift:"DriftSignal",asmt:"Assessment",duty:"Duty",unit:"OrgUnit"}; return map[pfx]||"Artifact"; }
+
+function exportJSON(){
+  MAP.version=APP_VERSION; MAP.schema=SCHEMA;
+  showOut("Export · JSON", JSON.stringify(MAP,null,2), fname("json"));
+}
+function exportCSV(){
+  let csv="subject,subject_label,predicate,object,object_label,authority,confidence,evidence,status\n";
+  MAP.triples.forEach(t=>{
+    csv += [t.subject, q(nodeLabel(t.subject)), t.predicate, t.object, q(nodeLabel(t.object)),
+            t.authority, t.confidence, q((t.evidence||[]).join("; ")), t.status].join(",")+"\n";
+  });
+  showOut("Export · CSV (triple ledger)", csv, fname("csv"));
+}
+function q(s){ s=String(s==null?"":s); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
+function exportTurtle(){
+  let ttl=`@prefix ds: <${NS}> .\n@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n\n`;
+  MAP.nodes.forEach(n=>{
+    ttl += `ds:${ttlId(n.id)} rdf:type ds:${n.type} ;\n    rdfs:label ${JSON.stringify(n.label)}`;
+    if(n.owner) ttl += ` ;\n    ds:owner ${JSON.stringify(n.owner)}`;
+    if(n.authority) ttl += ` ;\n    ds:authority ${JSON.stringify(n.authority)}`;
+    ttl += " .\n";
+  });
+  ttl += "\n";
+  MAP.triples.filter(t=>t.status!=="retired").forEach(t=>{
+    ttl += `ds:${ttlId(t.subject)} ds:${t.predicate} ds:${ttlId(t.object)} .\n`;
+  });
+  showOut("Export · Turtle (.ttl)", ttl, fname("ttl"));
+}
+function ttlId(id){ return id.replace(/[^A-Za-z0-9_]/g,"_"); }
+function exportJSONLD(){
+  const ctx={ "@vocab":NS, "ds":NS, "rdfs":"http://www.w3.org/2000/01/rdf-schema#", "label":"rdfs:label" };
+  const graph=[];
+  MAP.nodes.forEach(n=>{
+    graph.push({ "@id":"ds:"+n.id, "@type":"ds:"+n.type, "label":n.label,
+                 "ds:owner":n.owner||undefined, "ds:authority":n.authority||undefined });
+  });
+  // relationships embedded as edge resources for round-trip fidelity
+  MAP.triples.filter(t=>t.status!=="retired").forEach(t=>{
+    graph.push({ "@id":"ds:"+t.id, "@type":"ds:Relationship",
+      "ds:subject":{"@id":"ds:"+t.subject}, "ds:predicate":t.predicate, "ds:object":{"@id":"ds:"+t.object},
+      "ds:authority":t.authority, "ds:confidence":t.confidence,
+      "ds:evidence":(t.evidence&&t.evidence.length)?t.evidence:undefined, "ds:status":t.status });
+  });
+  const doc={ "@context":ctx, "@graph":graph };
+  showOut("Export · JSON-LD", JSON.stringify(doc,null,2), fname("jsonld"));
+}
+function fname(ext){ return MAP.title.replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"") + "." + ext; }
+
+let outFilename="export.txt";
+function showOut(title,text,filename){
+  $("outTitle").textContent=title; $("outText").value=text; outFilename=filename||"export.txt";
+  $("outScrim").classList.add("on");
+}
+function closeOut(){ $("outScrim").classList.remove("on"); }
+function copyOut(){ const ta=$("outText"); ta.select(); try{document.execCommand("copy");toast("Copied");}catch(e){navigator.clipboard&&navigator.clipboard.writeText(ta.value).then(()=>toast("Copied"));} }
+function downloadOut(){
+  const blob=new Blob([$("outText").value],{type:"text/plain"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=outFilename; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000); toast("Downloaded "+outFilename);
+}
+
+/* =====================================================================
+   LOCAL STORAGE
+   ===================================================================== */
+function saveLocal(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(MAP)); markSaved(); toast("Saved to local browser storage"); }
+  catch(e){ toast("Save failed: "+e.message); }
+}
+function loadLocal(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(!raw){ toast("No local save found"); return; }
+    snapshot();
+    MAP=JSON.parse(raw); normalizeImport(); SELECTED=null; BLAST.clear();
+    renderAll(); resetView(); markSaved(); toast("Loaded from local browser storage");
+  }catch(e){ toast("Load failed: "+e.message); }
+}
+let unsaved=false;
+function markUnsaved(){ unsaved=true; $("savetag").innerHTML="local · <b style='color:var(--reops)'>unsaved</b>"; }
+function markSaved(){ unsaved=false; $("savetag").innerHTML="local · <b>saved</b>"; }
+
+/* =====================================================================
+   NEW / SEED
+   ===================================================================== */
+function newMap(){
+  if(MAP.nodes.length && !confirm("Start a new empty map? Unsaved work is lost unless exported.")) return;
+  UNDO=[];REDO=[];refreshUndoBtns();
+  MAP=blankMap(); SELECTED=null; BLAST.clear();
+  renderAll(); resetView(); markUnsaved();
+}
+function loadSeed(){
+  if(MAP.nodes.length && !confirm("Load the synthetic seed map? Current map is replaced (export first to keep it).")) return;
+  UNDO=[];REDO=[];refreshUndoBtns();
+  MAP=seedMap(); SELECTED=null; BLAST.clear();
+  autoLayout();      // also renders + fits
+  markUnsaved();
+  toast("Loaded synthetic OPMG seed map");
+}
+
+/* §9 seed — SYNTHETIC / ILLUSTRATIVE. Spine:
+   Person -> Org -> Duty -> Policy -> Program -> Assessment -> Claim -> Decision -> Outcome -> Patch */
+function seedMap(){
+  const N=(id,label,type,extra)=>Object.assign({id,label,type,x:0,y:0,width:160,height:72,description:"",owner:"",authority:"working",status:"active",source:"",tags:[],notes:"",metadata:{}},extra||{});
+  const nodes=[
+    N("per:george","George","Person",{description:"Supports PWE workflow",tags:["PWE","HQDA"]}),
+    N("per:kevin","Kevin","Person",{description:"Reviews IDS assessment",tags:["review"]}),
+    N("org:hqda_pmg","HQDA PMG","Organization",{authority:"authority-of-record",owner:"Provost Marshal General"}),
+    N("org:pwe","PWE","OrgUnit",{description:"Physical/Workforce element"}),
+    N("org:aae","AAE","OrgUnit"),
+    N("org:iac","IAC","OrgUnit"),
+    N("prg:opmg_mission","OPMG Mission","Program",{owner:"HQDA PMG"}),
+    N("prg:phys_sec","Physical Security Program","Program"),
+    N("pol:ar190_13","AR 190-13","Policy",{owner:"HQDA PMG",authority:"authority-of-record"}),
+    N("sys:ids","IDS","System",{description:"Intrusion Detection System"}),
+    N("asmt:ic","Installation Compliance","Assessment"),
+    N("asmt:findings","Assessment Findings","Assessment"),
+    N("clm:phys_sec","Physical Security Claim","Claim",{source:"IDS sensor log"}),
+    N("dec:d001","Decision D-001","Decision",{notes:"Authorize corrective action based on findings"}),
+    N("out:cap","Corrective Action Plan","Outcome"),
+    N("pat:p001","Patch P-001","Patch",{description:"Updates assessment workflow"})
+  ];
+  const T=(s,p,o,ex)=>Object.assign({id:uid("triple"),subject:s,predicate:p,object:o,confidence:0.85,authority:"operator-confirmed",evidence:[],status:"active",reviewedAt:"2026-05-20",note:"",createdAt:nowISO(),updatedAt:nowISO()},ex||{});
+  const triples=[
+    T("org:hqda_pmg","owns","prg:opmg_mission",{authority:"authority-of-record"}),
+    T("prg:opmg_mission","governed_by","pol:ar190_13"),
+    T("per:george","supports","org:pwe"),
+    T("org:pwe","supports","prg:phys_sec"),
+    T("org:aae","produces","asmt:findings"),
+    T("org:iac","reviews","asmt:ic"),
+    T("per:kevin","reviews","asmt:ic"),
+    T("sys:ids","provides_evidence_for","clm:phys_sec",{evidence:["IDS-LOG-2026-0142"]}),
+    T("clm:phys_sec","informed_by","asmt:findings"),
+    T("dec:d001","informed_by","asmt:findings",{note:"Findings drove the corrective decision"}),
+    T("dec:d001","has_outcome","out:cap"),
+    T("out:cap","has_patch","pat:p001"),
+    T("pat:p001","updates","asmt:ic",{note:"Workflow change applied to compliance assessment"})
+  ];
+  return {schema:SCHEMA,version:APP_VERSION,title:"OPMG Relationship Map",nodes,triples,views:[],auditLog:[{ts:nowISO(),action:"seed.load",detail:"synthetic"}]};
+}
+
+/* =====================================================================
+   TOAST
+   ===================================================================== */
+let toastTimer=null;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("on"),2200); }
+
+/* =====================================================================
+   KEYBOARD
+   ===================================================================== */
+window.addEventListener("keydown", e=>{
+  const tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="input"||tag==="textarea"||tag==="select") return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){ e.preventDefault(); e.shiftKey?redo():undo(); }
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){ e.preventDefault(); redo(); }
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){ e.preventDefault(); saveLocal(); }
+  else if((e.key==="Delete"||e.key==="Backspace")&&SELECTED){
+    if(SELECTED.kind==="node"){ if(confirm("Delete selected node and its triples?"))deleteNode(SELECTED.id); }
+    else { retireSel(SELECTED.id); }
+  }
+  else if(e.key==="Escape"){ clearSelection(); hideCtx(); closePred(); }
+});
+
+/* =====================================================================
+   RENDER ALL
+   ===================================================================== */
+function renderAll(){
+  applyView();
+  renderNodes();
+  renderLinks();
+  renderLedger();
+  renderStats();
+  renderInspector();
+}
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+function boot(){
+  renderPalette();
+  setMode("all");
+  refreshUndoBtns();
+  // try to restore last local save, else load seed for an immediately useful canvas
+  let raw=null;
+  try{ raw=localStorage.getItem(LS_KEY); }catch(e){ raw=null; }
+  if(raw){
+    try{ MAP=JSON.parse(raw); normalizeImport(); markSaved(); }catch(e){ MAP=seedMap(); }
+  } else {
+    MAP=seedMap();
+  }
+  renderAll();
+  resetView();
+}
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Army Vantage Trinity — EDGE v1.0.0</title>
+<style>
+:root{
+  --bg:#0B1220; --panel:#131F33; --panel2:#1A2A42; --line:#2C4262;
+  --txt:#E8EEF7; --mut:#93A4BD; --sig:#4ADE80;
+  --pf:#4FA3E3; --rs:#4ADE80; --cp:#C084FC; --gold:#F0B429; --red:#EF6B6B;
+  --mono:"Courier New",Courier,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:14px;line-height:1.5}
+header{padding:20px 26px 14px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:22px;letter-spacing:1px}
+.sub{color:var(--mut);font-size:13px;margin-top:4px}
+.badge{display:inline-block;padding:3px 9px;border:1px solid var(--gold);color:var(--gold);
+  border-radius:4px;font-size:13px;margin-left:10px;vertical-align:middle}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:12px 26px;border-bottom:1px solid var(--line);background:var(--panel)}
+nav button{background:transparent;border:1px solid var(--line);color:var(--mut);padding:7px 13px;
+  border-radius:5px;cursor:pointer;font-size:13px;font-family:var(--sans)}
+nav button:hover{color:var(--txt);border-color:var(--sig)}
+nav button.on{background:var(--panel2);color:var(--sig);border-color:var(--sig)}
+main{padding:22px 26px 60px}
+section{display:none}
+section.on{display:block}
+h2{font-size:18px;margin:0 0 4px;letter-spacing:.5px}
+.lede{color:var(--mut);font-size:13px;margin:0 0 18px}
+.grid{display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:14px 16px}
+.card h3{margin:0 0 6px;font-size:14px;letter-spacing:.4px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+input[type=text]{background:var(--panel);border:1px solid var(--line);color:var(--txt);
+  padding:8px 11px;border-radius:5px;font-size:13px;min-width:240px;font-family:var(--sans)}
+.chip{padding:6px 12px;border:1px solid var(--line);border-radius:14px;cursor:pointer;
+  font-size:13px;color:var(--mut);user-select:none}
+.chip.on{color:var(--bg);font-weight:bold}
+.chip[data-reg=PF].on{background:var(--pf);border-color:var(--pf)}
+.chip[data-reg=RS].on{background:var(--rs);border-color:var(--rs)}
+.chip[data-reg=CP].on{background:var(--cp);border-color:var(--cp)}
+.chip[data-reg=TC].on,.chip[data-reg=TR].on{background:var(--gold);border-color:var(--gold)}
+.chip[data-reg=ALL].on{background:var(--txt);border-color:var(--txt)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+.fnrow{display:flex;gap:12px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);
+  border-radius:5px;background:var(--panel);cursor:pointer;margin-bottom:6px}
+.fnrow:hover{border-color:var(--sig)}
+.fnrow.sel{background:var(--panel2);border-color:var(--sig)}
+.fnid{font-family:var(--mono);font-size:13px;font-weight:bold;min-width:64px}
+.fnnm{font-size:13px;flex:1}
+.PF{color:var(--pf)}.RS{color:var(--rs)}.CP{color:var(--cp)}.TC{color:var(--gold)}.TR{color:var(--gold)}
+.detail{position:sticky;top:14px}
+.k{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:12px 0 4px}
+.mono{font-family:var(--mono);font-size:13px;color:var(--txt);background:var(--panel2);
+  padding:10px 12px;border-radius:5px;border-left:3px solid var(--gold);white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:var(--panel2);color:var(--sig);text-align:left;padding:9px 11px;font-size:13px;
+  letter-spacing:.5px;border:1px solid var(--line)}
+td{padding:9px 11px;border:1px solid var(--line);vertical-align:top}
+tr:nth-child(even) td{background:var(--panel)}
+.ok{color:var(--sig)}.bad{color:var(--red)}.warn{color:var(--gold)}
+button.act{background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:8px 13px;
+  border-radius:5px;cursor:pointer;font-size:13px;font-family:var(--sans)}
+button.act:hover{border-color:var(--sig);color:var(--sig)}
+button.act[disabled]{opacity:.35;cursor:not-allowed}
+button.act.danger:hover{border-color:var(--red);color:var(--red)}
+.stateflow{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.st{padding:8px 12px;border:1px solid var(--line);border-radius:5px;font-size:13px;color:var(--mut)}
+.st.cur{border-color:var(--sig);color:var(--sig);background:var(--panel2);font-weight:bold}
+.st.done{border-color:var(--pf);color:var(--pf)}
+.log{font-family:var(--mono);font-size:13px;background:#08101C;border:1px solid var(--line);
+  border-radius:5px;padding:12px;max-height:240px;overflow:auto;white-space:pre-wrap}
+label.chk{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);
+  border-radius:5px;background:var(--panel);margin-bottom:6px;cursor:pointer;font-size:13px}
+label.chk input{margin-top:2px}
+label.chk.done{border-color:var(--sig)}
+.ladder{display:grid;gap:5px}
+.lv{display:flex;gap:12px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:5px;font-size:13px}
+.lv .n{font-family:var(--mono);font-weight:bold;min-width:30px}
+.lv.machine{border-left:3px solid var(--pf)}
+.lv.human{border-left:3px solid var(--gold);background:var(--panel)}
+.stat{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 16px}
+.stat div{min-width:96px}
+.stat b{display:block;font-size:26px;color:var(--txt)}
+.stat span{font-size:13px;color:var(--mut)}
+footer{border-top:1px solid var(--line);padding:14px 26px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ARMY VANTAGE TRINITY <span class="badge">EDGE v1.0.0</span></h1>
+  <div class="sub">Consolidated baseline &middot; Pathfinder / Resonator / Composer &middot; governed by CERPA
+    &middot; <span class="warn">OPEN — pending adversarial review. This artifact does not self-assert a review score.</span></div>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<section id="s-registry">
+  <h2>FUNCTION REGISTRY</h2>
+  <p class="lede">65 canonical functions across five registries. Select a function to read its contract.</p>
+  <div class="controls">
+    <input type="text" id="q" placeholder="Search functions…">
+    <span class="chip on" data-reg="ALL">All 65</span>
+    <span class="chip" data-reg="PF">Pathfinder 16</span>
+    <span class="chip" data-reg="RS">Resonator 18</span>
+    <span class="chip" data-reg="CP">Composer 18</span>
+    <span class="chip" data-reg="TC">Orchestration 12</span>
+    <span class="chip" data-reg="TR">Core 1</span>
+  </div>
+  <div class="split">
+    <div id="fnlist"></div>
+    <div class="card detail" id="fndetail"></div>
+  </div>
+</section>
+
+<section id="s-cerpa">
+  <h2>CERPA WALKER</h2>
+  <p class="lede">Step a coherence episode through the governed transition protocol. The walker refuses any transition the State Transition Contract forbids.</p>
+  <div class="stateflow" id="flow"></div>
+  <div class="split">
+    <div class="card">
+      <h3>AVAILABLE TRANSITIONS</h3>
+      <div id="trbtns" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
+      <div class="k">Attempt a forbidden jump</div>
+      <button class="act danger" id="jump">Force OBSERVED &rarr; AUTHORITATIVE</button>
+      <div style="margin-top:12px"><button class="act" id="reset">Reset episode</button></div>
+    </div>
+    <div class="card">
+      <h3>EPISODE LOG</h3>
+      <div class="log" id="cerpalog"></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-validity">
+  <h2>MEANING VALIDITY RECORD</h2>
+  <p class="lede">Thirteen elements. Bound by CP-F13, populated by PF-F13&hellip;F16 and RS-F13&hellip;F18. A meaning should never exist without its conditions of validity. Progress persists locally.</p>
+  <div class="stat"><div><b id="vcount">0/13</b><span>bound</span></div>
+    <div><b id="vstatus">INCOMPLETE</b><span>record state</span></div></div>
+  <div id="vlist"></div>
+</section>
+
+<section id="s-planes">
+  <h2>SIX PLANES &amp; MEANING LIFECYCLE</h2>
+  <p class="lede">Truth emerges when meaning aligns across all six planes under authority.</p>
+  <table id="planes"></table>
+  <div class="k">Universal invariants — beneath all six, not planes themselves</div>
+  <div class="mono">Provenance  ·  Integrity  ·  Non-Coercion  ·  Auditability  ·  Lineage</div>
+  <div class="k">Meaning lifecycle — a governed state machine, not a fact</div>
+  <table id="lifecycle"></table>
+</section>
+
+<section id="s-ladder">
+  <h2>ACTION LADDER</h2>
+  <p class="lede">Levels 0&ndash;7 are machine-permissible. Levels 8 and above require recorded human determination. Select a level to test the boundary.</p>
+  <div class="ladder" id="ladder"></div>
+  <div class="card" style="margin-top:14px"><h3>BOUNDARY CHECK</h3><div id="ladderout" style="font-size:13px;margin-top:8px">Select a level.</div></div>
+</section>
+
+<section id="s-consolidation">
+  <h2>CONSOLIDATION REGISTER</h2>
+  <p class="lede">Every superseded model named, not silently dropped.</p>
+  <table id="supersede"></table>
+  <div class="k">Merged duplicates</div>
+  <table id="merged"></table>
+  <div class="k">Retained tensions — flagged, not compressed</div>
+  <div class="card"><div style="font-size:13px">
+    <b class="warn">T-01</b> &nbsp;CoherenceDebtSeverity and dependency/cluster model not yet specified. One isolated debt object is not forty interconnected debts on the same Mission Invariant.<br><br>
+    <b class="warn">T-02</b> &nbsp;Phase II umbrella program name remains a Boss decision, out of scope for v1.0.0.
+  </div></div>
+</section>
+
+<section id="s-acceptance">
+  <h2>ACCEPTANCE CRITERIA</h2>
+  <p class="lede">A conforming implementation satisfies all ten. Progress persists locally.</p>
+  <div class="stat"><div><b id="acount">0/10</b><span>satisfied</span></div>
+    <div><b id="astatus">NON-CONFORMING</b><span>conformance</span></div></div>
+  <div id="alist"></div>
+</section>
+
+<section id="s-selftest">
+  <h2>SELF-TEST HARNESS</h2>
+  <p class="lede">Discrete PASS/FAIL. No averaging. Self-caught errors reported plainly.</p>
+  <button class="act" id="runtests">Run all tests</button>
+  <div class="log" id="testlog" style="margin-top:14px;max-height:420px">Not yet run.</div>
+</section>
+
+</main>
+<footer>Army Vantage Trinity Specification v1.0.0 &middot; single-file offline EDGE artifact &middot; zero external references</footer>
+
+<script>
+"use strict";
+var LS = "avt_edge_v1_0_0";
+
+/* ------------------------------------------------------------------ data */
+var FN = {
+ TR:[["TR-F01","Source Authority Resolution","Determine which system holds source authority for a given object type, independent of which system holds semantic authority.","Neither Pathfinder, Resonator, nor Composer may individually decide which system owns truth. Without TR-F01, semantic authority accidentally becomes source authority."]],
+ PF:[
+ ["PF-F01","Object Registry & Resolution","Find and resolve enterprise objects by stable identity, type, label, alias, or context.",""],
+ ["PF-F02","Relationship Navigation","Traverse canonical relationships between objects.",""],
+ ["PF-F03","Graph Neighborhood Explorer","Reveal the immediate semantic neighborhood around an object.",""],
+ ["PF-F04","Path & Dependency Tracing","Find relationship paths between objects and expose dependency chains.",""],
+ ["PF-F05","Semantic Spine Traversal","Navigate governed chains such as Organization to Person to Role to Work to Policy.",""],
+ ["PF-F06","Context Scoping","Restrict navigation to mission, organization, jurisdiction, authority, profile, or other context.",""],
+ ["PF-F07","Gap / Incompleteness Detection","Detect missing expected objects or relationships in the graph.","Knowing the next action is a separate truth from resolving it."],
+ ["PF-F08","Next-Action Resolution","Convert detected incompleteness into a deterministic candidate action.","Resolving the next action is a separate truth from executing it."],
+ ["PF-F09","Relationship Proposal","Propose a new edge while preserving source, target, direction, predicate, and intent.",""],
+ ["PF-F10","Relationship Matrix Governance","Determine whether a proposed relationship is valid for the source and target object types.",""],
+ ["PF-F11","Impact / Reachability Discovery","Identify what objects are reachable from, or dependent upon, a selected object.",""],
+ ["PF-F12","Canonical Graph Apply","Apply an authorized relationship mutation through the single governed Apply boundary.","Executing the operator-selected action is the third separate truth."],
+ ["PF-F13","Context / Condition Registry","Register the explicit conditions under which an interpretation is valid — not merely context attached to objects.",""],
+ ["PF-F14","Perspective & Scope Mapping","Record observer and receiver perspective, and the mission, organization, jurisdiction, or echelon scope in which an object is read.","Meaning is receiver-centric. Two valid perspectives may differ without either being erroneous."],
+ ["PF-F15","Temporal Validity Trace","Establish what was true when, and carry time bounds and review triggers on every significant state.",""],
+ ["PF-F16","Provenance Surface","Expose source lineage, acquisition path, and trust level for every object and relationship surfaced.",""]],
+ RS:[
+ ["RS-F01","Semantic Unit Extraction","Decompose source material into meaningful semantic units, especially clauses and prescriptive claims.",""],
+ ["RS-F02","Semantic Frame Construction","Represent actor, action, object, trigger, lifecycle, value, exception, evidence, scope, and related elements.",""],
+ ["RS-F03","Candidate Relationship Retrieval","Find bounded semantic candidates worth comparing.",""],
+ ["RS-F04","Relationship Classification","Classify relationships such as implements, refines, restricts, varies, overlaps, or conflicts.",""],
+ ["RS-F05","Contradiction Detection","Detect semantically valid conflicts only after contextual gates are satisfied.",""],
+ ["RS-F06","Topic Harmonization","Determine when differently worded clauses govern the same underlying semantic topic.",""],
+ ["RS-F07","Directional Coverage Analysis","Measure A-to-B and B-to-A semantic coverage independently.",""],
+ ["RS-F08","Gap Classification","Detect coverage, depth, lifecycle, evidence, implementation, temporal, exception, authority, and orphan gaps.",""],
+ ["RS-F09","Authority-Aware Interpretation","Evaluate meaning relative to issuing authority, jurisdiction, and vertical policy position.",""],
+ ["RS-F10","Enterprise Stack Coherence","Evaluate inheritance and alignment across DoD/Joint, Service, Command, Installation, and Local layers.",""],
+ ["RS-F11","Impact / Blast Radius Analysis","Determine what semantic territory, policies, clauses, and dependencies are affected when meaning changes.",""],
+ ["RS-F12","Coherence Finding & Explanation","Produce traceable findings, confidence and evidence, reconciliation posture, and machine-readable explanation.","Machine findings are review conditions — not legal or authoritative determinations."],
+ ["RS-F13","Assumption Modeling","Treat assumptions as first-class objects linked to every derived conclusion that depends on them.",""],
+ ["RS-F14","Alternative Interpretation Set","Preserve credible competing interpretations rather than collapsing immediately to one.",""],
+ ["RS-F15","Falsification Conditions","Declare, for every significant interpretation, what evidence would cause it to fail.","An interpretation that cannot state what would falsify it is not an interpretation; it is a position."],
+ ["RS-F16","Confidence vs Uncertainty","Separate confidence in a conclusion from uncertainty in the environment; never conflate the two.",""],
+ ["RS-F17","Negative Evidence & Unknown State","Prevent 'we found no evidence' from silently becoming 'false'; provide a legitimate underdetermined state.",""],
+ ["RS-F18","Semantic Drift Clock","Monitor interpretations for divergence as their supporting context changes over time.",""]],
+ CP:[
+ ["CP-F01","Clause Object Creation","Create a clause as an independently addressable first-class object with stable identity.","The Clause is the essential unit."],
+ ["CP-F02","Clause Revision Management","Create new immutable revisions without destroying prior meaning or lineage.",""],
+ ["CP-F03","Semantic Binding","Bind clause text to semantic meaning, predicates, roles, work, authority, evidence, and provenance.",""],
+ ["CP-F04","Placement & Structure Management","Manage where clauses belong within sections, documents, assemblies, and other structures.",""],
+ ["CP-F05","Assembly Manifest Management","Assemble governed clause objects into complete authoritative artifacts.",""],
+ ["CP-F06","Change-Set Construction","Package one or more proposed changes as a bounded, inspectable change set.",""],
+ ["CP-F07","Diff & Impact Preview","Show exactly what changes structurally and semantically before actualization.",""],
+ ["CP-F08","Policy Fence Evaluation","Evaluate proposed authoritative changes against trusted semantic constraints.","The Fence is a bounded deterministic service at one seam — infrastructure, not the product thesis."],
+ ["CP-F09","Authority & Approval Routing","Route proposed changes through required human roles, evidence, and approval boundaries.",""],
+ ["CP-F10","Version / Provenance Control","Preserve revision lineage, authority evidence, source bindings, hashes, and change history.",""],
+ ["CP-F11","Deterministic Artifact Rendering","Reconstruct publication artifacts deterministically from governed clause objects and manifests.",""],
+ ["CP-F12","Authoritative Commit / Actualization","Pass the approved change through the one authoritative commit path into the canonical corpus.",""],
+ ["CP-F13","Conditions-of-Validity Binding","Bind the full Meaning Validity Record to every authoritative change so validity travels with the artifact.",""],
+ ["CP-F14","Reasoning Provenance Capture","Capture lineage for how evidence became interpretation, not merely where the source came from.",""],
+ ["CP-F15","Human Challenge Boundary","Guarantee a person can contest not only a conclusion but the frame, assumptions, and relationship model behind it.",""],
+ ["CP-F16","Review Trigger Management","Attach and maintain the conditions that would cause an authoritative state to be revisited.",""],
+ ["CP-F17","Model / Method Provenance","Record model, version, and method whenever an algorithm or AI produced an interpretation.",""],
+ ["CP-F18","Cross-Engine Audit","Detect when Pathfinder, Resonator, or Composer is operating outside its defined authority.",""]],
+ TC:[
+ ["TC-F01","Initiate Coherence Episode","Create the bounded Claim/Event context and identify what needs investigation.","Movement: to PF"],
+ ["TC-F02","Build Context Packet","Resolve objects, relationships, authority, provenance, scope, assumptions, and current state.","Movement: PF"],
+ ["TC-F03","Establish Conditions of Validity","Declare context, perspective, scope, temporal validity, and assumptions before meaning is evaluated.","Movement: PF to RS"],
+ ["TC-F04","Evaluate Semantic State","Pass the Context Packet to Resonator for comparison, contradiction, coverage, and significance analysis.","Movement: PF to RS"],
+ ["TC-F05","Generate Alternative Interpretations","Preserve competing meanings, uncertainties, negative evidence, and falsification conditions.","Movement: RS"],
+ ["TC-F06","Determine Review Condition","Determine whether evidence warrants no action, monitoring, human review, or proposed change.","Movement: RS to CERPA Review"],
+ ["TC-F07","Calculate Change Impact","Produce semantic blast radius, affected objects, authority implications, and dependent states.","Movement: RS to CP"],
+ ["TC-F08","Construct Governed ChangeSet","Convert the reviewed meaning into a bounded Composer change package.","Input REVIEWED_MEANING. Produces PROPOSED_CHANGESET. May NOT transition to AUTHORITATIVE."],
+ ["TC-F09","Validate Proposed State","Run the proposed state back through Resonator and the Policy Fence before authorization.","Movement: CP to RS to CP"],
+ ["TC-F10","Resolve Authority & Decision","Determine required authority, route review and approval, and record the human determination.","Movement: CP to CERPA"],
+ ["TC-F11","Apply Authoritative Patch","Execute the approved change through the single authoritative Apply boundary.","Movement: CERPA to CP"],
+ ["TC-F12","Reconcile & Reobserve State","Pathfinder observes the new state, Resonator checks coherence, CERPA closes or reopens the episode.","Movement: CP to PF to RS"]]
+};
+var REGNAME={TR:"Trinity Core",PF:"Pathfinder — Orientation",RS:"Resonator — Interpretation",
+             CP:"Composer — Actualization",TC:"Trinity CERPA Orchestration"};
+
+var STATES=["OBSERVED","INTERPRETED","PROPOSED","CHALLENGED","AUTHORIZED","APPLIED","REINFORCED","SUPERSEDED"];
+var TRANS={
+ OBSERVED:[["INTERPRETED","TC-F04","Resonator derives meaning with conditions of validity attached."]],
+ INTERPRETED:[["PROPOSED","TC-F08","Composer stages a bounded ChangeSet."],
+              ["CHALLENGED","CP-F15","A person contests the frame, assumptions, or relationship model."]],
+ PROPOSED:[["CHALLENGED","CP-F15","Human challenge boundary invoked."],
+           ["AUTHORIZED","TC-F10","Human determination recorded. Machine cannot self-serve this."]],
+ CHALLENGED:[["INTERPRETED","RS-F14","Alternative interpretation set reopened."],
+             ["PROPOSED","TC-F08","Revised ChangeSet constructed."]],
+ AUTHORIZED:[["APPLIED","TC-F11","Approved patch executed through the single Apply boundary."]],
+ APPLIED:[["REINFORCED","TC-F12","Reobserve confirmed the expected state."],
+          ["SUPERSEDED","TC-F12","Reality diverged; episode reopened with lineage preserved."]],
+ REINFORCED:[["SUPERSEDED","TC-F12","Superseded later, with lineage preserved."]],
+ SUPERSEDED:[]
+};
+
+var VALIDITY=[["01","Context","Under what environment, situation, and operating boundary does this apply?"],
+ ["02","Evidence","What supports it?"],["03","Assumptions","What is being taken as given?"],
+ ["04","Perspective","Whose reading is this? Meaning is receiver-centric."],
+ ["05","Authority","Who may make this operative?"],["06","Confidence","How strongly is the conclusion held?"],
+ ["07","Uncertainty","How unsettled is the environment itself?"],
+ ["08","Scope","Mission, organization, jurisdiction, echelon, policy stack, environment."],
+ ["09","Temporal Validity","When was it true, and until when?"],
+ ["10","Alternatives","What other credible readings exist?"],
+ ["11","Falsification Condition","What evidence would cause this to fail?"],
+ ["12","Provenance","Where did it come from, and how did evidence become interpretation?"],
+ ["13","Review Trigger","What would cause this to be revisited?"]];
+
+var PLANES=[["1","Context","Where, under what mission, environment, or jurisdiction does meaning apply?"],
+ ["2","Identity","What thing is this, persistently, across versions and systems?"],
+ ["3","Temporal / State","What was true when, what state is it in, and how has it evolved?"],
+ ["4","Telemetry / Observability","What is reality signaling now? What evidence says the state actually changed?"],
+ ["5","Counterfactual / Consequence","What changes if this object, assumption, policy, relationship, or decision changes?"],
+ ["6","Authority / Actualization","Who may decide, validate, and make a proposed meaning become authoritative reality?"]];
+
+var LIFE=[["Observed","Pathfinder","Present in the enterprise state; no interpretation attached."],
+ ["Interpreted","Resonator","Meaning derived, with conditions of validity attached."],
+ ["Proposed","Composer","Staged as a candidate change; not yet authoritative."],
+ ["Challenged","Human / Resonator","Contested at the level of conclusion, frame, or assumption."],
+ ["Authorized","CERPA Authority","Human determination recorded; not yet in effect."],
+ ["Applied","Composer / Policy Fence","In effect through the single Apply boundary."],
+ ["Reinforced","Reobserve","Reality confirmed the expected state."],
+ ["Superseded","CERPA","Replaced, with lineage preserved and never overwritten."]];
+
+var LADDER=[["0","Observe","No intervention."],["1","Monitor","Track condition, assumption, or relationship."],
+ ["2","Notify","Surface relevant change to the owner."],["3","Request Evidence","Ask for evidence, clarification, or review."],
+ ["4","Challenge","Generate alternatives; expose contradiction."],["5","Open Review","Convene the governed review."],
+ ["6","Escalate","Send to appropriate authority."],["7","Propose Patch","Create a governed proposed change."],
+ ["8","Authorize","Human determination recorded."],["9","Apply","Authorized institutional change executed."],
+ ["10","Reobserve","Compare expected state to observed state."],["11","Restructure","Repair organizational relationships and shape."],
+ ["12","Reorient","Mission, intent, or the governing model itself requires reconsideration."]];
+
+var SUPER=[["S-01","12 functions per engine (36 total)","16 / 18 / 18 — 52 engine functions","Completeness review added conditions-of-validity, alternatives, falsification, negative evidence, provenance, and cross-engine audit."],
+ ["S-02","Five Planes","Six Planes — Authority / Actualization restored","Relationship is connective grammar, not a plane. Authority was pulled out and must be restored."],
+ ["S-03","Action Ladder levels 0–9","Action Ladder levels 0–12","Separates Request Evidence, Challenge, Open Review, Escalate, Propose, Authorize, Apply, Reobserve."],
+ ["S-04","Ten-dimension health matrix","Twelve-dimension Coherence Health","Adds Implementation Health and Learning Health; Connectivity becomes Relationship Health."],
+ ["S-05","Trinity as three applications","Three engines of one coherence engine","Applications consume the layer; they are not the layer."],
+ ["S-06","OnBase/Vantage without orchestration","Trinity + CERPA with TC-F01…TC-F12","No horizontal family means no way to prevent state jumps."]];
+
+var MERGED=[["M-01","Perception/Meaning/Creation and Orientation/Interpretation/Actualization","One canonical naming, with the cognitive vocabulary retained as gloss."],
+ ["M-02","Four restatements of the engine definitions","One definition per engine, four boundary readings collected once."],
+ ["M-03","Three renderings of the CERPA loop","One six-stage protocol ending in Reobserve."],
+ ["M-04","Five Executive Questions stated twice","Single canonical set."],
+ ["M-05","Two Foundry packaging trees","One package manifest."],
+ ["M-06","Coherence Health as dashboard and as model","One model; the dashboard renders it."]];
+
+var ACCEPT=[["A-01","No Trinity Function mutates authoritative state","Static audit: every mutation path resolves to a CERPA Action Type."],
+ ["A-02","Every cross-engine function declares a complete State Transition Contract","All eight contract fields present for TC-F01 through TC-F12."],
+ ["A-03","Observed to Authoritative is unreachable","Transition-graph test proving no path skips Review and Authorize."],
+ ["A-04","Every authoritative change carries a complete Meaning Validity Record","All thirteen elements bound at CP-F13."],
+ ["A-05","Action Ladder levels 8+ require recorded human determination","No machine-only path reaches Authorize."],
+ ["A-06","Source authority is resolvable for every object type","TR-F01 returns a declared adapter for all ingested types."],
+ ["A-07","Decision rationale retrievable in 60 seconds or less","Timed retrieval against a live episode."],
+ ["A-08","Coherence debt retired only by Event / Reobserve","Ownership audit."],
+ ["A-09","Lineage never overwritten on recurrence","Reappearing condition creates a linked occurrence."],
+ ["A-10","Policy Fence is invoked at exactly one seam","Call-site audit: CP-F08 on the return path only."]];
+
+var TABS=[["s-registry","Registry"],["s-cerpa","CERPA Walker"],["s-validity","Validity Record"],
+          ["s-planes","Planes & Lifecycle"],["s-ladder","Action Ladder"],
+          ["s-consolidation","Consolidation"],["s-acceptance","Acceptance"],["s-selftest","Self-Test"]];
+
+/* ------------------------------------------------------------------ store */
+function load(){try{return JSON.parse(localStorage.getItem(LS)||"{}");}catch(e){return {};}}
+function save(o){try{localStorage.setItem(LS,JSON.stringify(o));}catch(e){}}
+var ST=load();
+if(!ST.validity)ST.validity={};
+if(!ST.accept)ST.accept={};
+
+/* ------------------------------------------------------------------ nav */
+function buildNav(){
+  var n=document.getElementById("nav");
+  TABS.forEach(function(t,i){
+    var b=document.createElement("button");
+    b.textContent=t[1]; b.setAttribute("data-tab",t[0]);
+    if(i===0)b.className="on";
+    b.onclick=function(){
+      var bs=n.getElementsByTagName("button");
+      for(var j=0;j<bs.length;j++)bs[j].className="";
+      b.className="on";
+      TABS.forEach(function(x){document.getElementById(x[0]).className="";});
+      document.getElementById(t[0]).className="on";
+    };
+    n.appendChild(b);
+  });
+  document.getElementById("s-registry").className="on";
+}
+
+/* ------------------------------------------------------------------ registry */
+var curReg="ALL", curQ="", selFn=null;
+function allFns(){
+  var out=[];
+  ["TR","PF","RS","CP","TC"].forEach(function(r){
+    FN[r].forEach(function(f){ out.push({reg:r,id:f[0],nm:f[1],purpose:f[2],note:f[3]}); });
+  });
+  return out;
+}
+function renderFns(){
+  var list=document.getElementById("fnlist");
+  var q=curQ.toLowerCase();
+  var items=allFns().filter(function(f){
+    if(curReg!=="ALL"&&f.reg!==curReg)return false;
+    if(!q)return true;
+    return (f.id+" "+f.nm+" "+f.purpose).toLowerCase().indexOf(q)>=0;
+  });
+  list.innerHTML="";
+  if(!items.length){list.innerHTML='<div class="card">No functions match.</div>';return;}
+  items.forEach(function(f){
+    var d=document.createElement("div");
+    d.className="fnrow"+(selFn&&selFn.id===f.id?" sel":"");
+    d.innerHTML='<span class="fnid '+f.reg+'">'+f.id+'</span><span class="fnnm">'+f.nm+'</span>';
+    d.onclick=function(){selFn=f;renderFns();renderDetail();};
+    list.appendChild(d);
+  });
+  var c=document.createElement("div");
+  c.style.cssText="color:var(--mut);font-size:13px;padding:8px 2px";
+  c.textContent=items.length+" of 65 shown";
+  list.appendChild(c);
+}
+function renderDetail(){
+  var d=document.getElementById("fndetail");
+  if(!selFn){d.innerHTML='<h3>SELECT A FUNCTION</h3><div style="color:var(--mut);font-size:13px">Functions reason. Actions mutate. No Trinity function independently mutates authoritative state.</div>';return;}
+  var f=selFn;
+  var mut = (f.id==="PF-F12"||f.id==="CP-F12"||f.id==="TC-F11");
+  d.innerHTML='<h3 class="'+f.reg+'">'+f.id+' &nbsp;'+f.nm+'</h3>'+
+    '<div style="color:var(--mut);font-size:13px">'+REGNAME[f.reg]+'</div>'+
+    '<div class="k">Purpose</div><div style="font-size:13px">'+f.purpose+'</div>'+
+    (f.note?'<div class="k">Note</div><div style="font-size:13px;color:var(--gold)">'+f.note+'</div>':'')+
+    '<div class="k">Classification</div><div class="mono">'+
+      (f.reg==="TC"?"Cross-engine orchestration\nDeclares a full State Transition Contract":
+       f.reg==="TR"?"Trinity Core\nSeated above all three engines":
+       "Engine-local function\nFoundry TypeScript Function")+
+    '</div>'+
+    '<div class="k">Mutation</div><div style="font-size:13px" class="'+(mut?"warn":"ok")+'">'+
+      (mut?"Passes through the single governed Apply boundary. Requires prior human authorization.":
+           "Does not mutate authoritative state.")+'</div>';
+}
+
+/* ------------------------------------------------------------------ cerpa walker */
+var cur="OBSERVED", epHistory=["OBSERVED"], logLines=[];
+function clog(s,cls){logLines.push((cls==="bad"?"[BLOCKED] ":cls==="ok"?"[OK]      ":"[INFO]    ")+s);
+  var el=document.getElementById("cerpalog");
+  el.textContent=logLines.join("\n"); el.scrollTop=el.scrollHeight;}
+function renderFlow(){
+  var f=document.getElementById("flow"); f.innerHTML="";
+  STATES.forEach(function(s){
+    var d=document.createElement("span");
+    d.className="st"+(s===cur?" cur":(epHistory.indexOf(s)>=0?" done":""));
+    d.textContent=s; f.appendChild(d);
+  });
+  var t=document.getElementById("trbtns"); t.innerHTML="";
+  var opts=TRANS[cur]||[];
+  if(!opts.length){
+    var e=document.createElement("div");
+    e.style.cssText="color:var(--mut);font-size:13px";
+    e.textContent="Terminal state. Lineage preserved; a new episode must be opened.";
+    t.appendChild(e);
+  }
+  opts.forEach(function(o){
+    var b=document.createElement("button");
+    b.className="act"; b.textContent=o[1]+"  \u2192  "+o[0];
+    b.onclick=function(){
+      cur=o[0]; epHistory.push(cur);
+      clog(o[1]+": "+o[2],"ok");
+      clog("state = "+cur,"info");
+      renderFlow();
+    };
+    t.appendChild(b);
+  });
+}
+function initCerpa(){
+  document.getElementById("jump").onclick=function(){
+    clog("Attempted OBSERVED \u2192 AUTHORITATIVE.","bad");
+    clog("State Transition Contract refuses: no path may skip Review and Authorize.","bad");
+    clog("AI proposes and detects. Humans determine, authorize, and apply.","bad");
+  };
+  document.getElementById("reset").onclick=function(){
+    cur="OBSERVED"; epHistory=["OBSERVED"]; logLines=[];
+    clog("Episode reset. state = OBSERVED","info"); renderFlow();
+  };
+  clog("Episode opened. state = OBSERVED","info");
+  renderFlow();
+}
+
+/* ------------------------------------------------------------------ checklists */
+function renderChecklist(elId,data,storeKey,countId,statusId,doneLabel,openLabel){
+  var el=document.getElementById(elId); el.innerHTML="";
+  data.forEach(function(row){
+    var key=row[0];
+    var lab=document.createElement("label");
+    lab.className="chk"+(ST[storeKey][key]?" done":"");
+    var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!ST[storeKey][key];
+    cb.onchange=function(){
+      ST[storeKey][key]=cb.checked; save(ST);
+      renderChecklist(elId,data,storeKey,countId,statusId,doneLabel,openLabel);
+    };
+    var sp=document.createElement("span");
+    sp.innerHTML='<b>'+key+'</b> &nbsp;'+row[1]+'<br><span style="color:var(--mut)">'+row[2]+'</span>';
+    lab.appendChild(cb); lab.appendChild(sp); el.appendChild(lab);
+  });
+  var n=0; data.forEach(function(r){if(ST[storeKey][r[0]])n++;});
+  document.getElementById(countId).textContent=n+"/"+data.length;
+  var st=document.getElementById(statusId);
+  st.textContent = (n===data.length)?doneLabel:openLabel;
+  st.className = (n===data.length)?"ok":"warn";
+}
+
+/* ------------------------------------------------------------------ tables */
+function tbl(id,head,rows,classFirst){
+  var t=document.getElementById(id); var h="<tr>";
+  head.forEach(function(x){h+="<th>"+x+"</th>";}); h+="</tr>";
+  rows.forEach(function(r){
+    h+="<tr>";
+    r.forEach(function(c,i){h+="<td"+(i===0&&classFirst?' class="'+classFirst+'"':"")+">"+c+"</td>";});
+    h+="</tr>";
+  });
+  t.innerHTML=h;
+}
+
+/* ------------------------------------------------------------------ ladder */
+function renderLadder(){
+  var el=document.getElementById("ladder"); el.innerHTML="";
+  LADDER.forEach(function(l){
+    var lvl=parseInt(l[0],10), machine=lvl<=7;
+    var d=document.createElement("div");
+    d.className="lv "+(machine?"machine":"human");
+    d.innerHTML='<span class="n '+(machine?"PF":"TC")+'">'+l[0]+'</span><b>'+l[1]+'</b><span style="color:var(--mut)">'+l[2]+'</span>';
+    d.style.cursor="pointer";
+    d.onclick=function(){
+      var o=document.getElementById("ladderout");
+      if(machine){
+        o.innerHTML='<span class="ok">LEVEL '+l[0]+' &mdash; '+l[1].toUpperCase()+' &middot; MACHINE-PERMISSIBLE</span><br>'+
+          'Trinity may execute this level autonomously. It proposes and detects; it does not determine.';
+      }else{
+        o.innerHTML='<span class="bad">LEVEL '+l[0]+' &mdash; '+l[1].toUpperCase()+' &middot; HUMAN DETERMINATION REQUIRED</span><br>'+
+          'The autonomy wall applies. No machine-only path reaches this level. Authority must be resolved by TC-F10 and recorded before any Apply.';
+      }
+    };
+    el.appendChild(d);
+  });
+}
+
+/* ------------------------------------------------------------------ self test */
+function runTests(){
+  var out=[], pass=0, fail=0;
+  function T(name,fn){
+    var ok=false, err="";
+    try{ ok=!!fn(); }catch(e){ ok=false; err=" ("+e.message+")"; }
+    if(ok){pass++; out.push("PASS  "+name);} else {fail++; out.push("FAIL  "+name+err);}
+  }
+  T("Registry totals 65 functions", function(){ return allFns().length===65; });
+  T("Pathfinder registry holds 16", function(){ return FN.PF.length===16; });
+  T("Resonator registry holds 18", function(){ return FN.RS.length===18; });
+  T("Composer registry holds 18", function(){ return FN.CP.length===18; });
+  T("Orchestration registry holds 12", function(){ return FN.TC.length===12; });
+  T("Trinity Core holds TR-F01 only", function(){ return FN.TR.length===1&&FN.TR[0][0]==="TR-F01"; });
+  T("No duplicate function identifiers", function(){
+    var seen={},a=allFns();
+    for(var i=0;i<a.length;i++){ if(seen[a[i].id])return false; seen[a[i].id]=1; }
+    return true;
+  });
+  T("Every function has a non-empty purpose", function(){
+    return allFns().every(function(f){return f.purpose&&f.purpose.length>10;});
+  });
+  T("Meaning Validity Record has 13 elements", function(){ return VALIDITY.length===13; });
+  T("Falsification is element 11", function(){ return VALIDITY[10][0]==="11"; });
+  T("Six planes, not five", function(){ return PLANES.length===6; });
+  T("Sixth plane is Authority / Actualization", function(){ return PLANES[5][1]==="Authority / Actualization"; });
+  T("Relationship is not a plane", function(){
+    return PLANES.every(function(p){return p[1].indexOf("Relationship")<0;});
+  });
+  T("Action Ladder runs 0 through 12", function(){ return LADDER.length===13&&LADDER[12][0]==="12"; });
+  T("Lifecycle has 8 states", function(){ return LIFE.length===8&&STATES.length===8; });
+  T("OBSERVED cannot reach AUTHORIZED in one step", function(){
+    return (TRANS.OBSERVED||[]).every(function(t){return t[0]!=="AUTHORIZED";});
+  });
+  T("No transition reaches APPLIED without AUTHORIZED", function(){
+    var ok=true;
+    Object.keys(TRANS).forEach(function(k){
+      (TRANS[k]||[]).forEach(function(t){ if(t[0]==="APPLIED"&&k!=="AUTHORIZED")ok=false; });
+    });
+    return ok;
+  });
+  T("Shortest OBSERVED to APPLIED path is 4 hops", function(){
+    var dist={OBSERVED:0}, q=["OBSERVED"];
+    while(q.length){
+      var s=q.shift();
+      (TRANS[s]||[]).forEach(function(t){
+        if(dist[t[0]]===undefined){dist[t[0]]=dist[s]+1;q.push(t[0]);}
+      });
+    }
+    return dist.APPLIED===4;
+  });
+  T("SUPERSEDED is terminal", function(){ return (TRANS.SUPERSEDED||[]).length===0; });
+  T("Acceptance criteria count is 10", function(){ return ACCEPT.length===10; });
+  T("Consolidation register names 6 superseded models", function(){ return SUPER.length===6; });
+  T("Consolidation register names 6 merged duplicates", function(){ return MERGED.length===6; });
+  T("Artifact does not self-assert a review score", function(){
+    return document.body.innerHTML.indexOf("self-assert a review score")>=0 &&
+           !/reviewScore\s*[:=]/.test(document.body.innerHTML);
+  });
+  T("Zero external resource references", function(){
+    var tags=document.querySelectorAll("[src],[href]");
+    for(var i=0;i<tags.length;i++){
+      var v=tags[i].getAttribute("src")||tags[i].getAttribute("href")||"";
+      if(/^(https?:)?\/\//.test(v))return false;
+    }
+    return true;
+  });
+  var hdr="ARMY VANTAGE TRINITY EDGE v1.0.0 — SELF-TEST\n"+
+          "================================================\n";
+  var ftr="\n================================================\n"+
+          "PASS "+pass+"   FAIL "+fail+"   TOTAL "+(pass+fail)+"\n"+
+          (fail===0?"RESULT: PASS — all assertions satisfied.":"RESULT: FAIL — "+fail+" assertion(s) failed.");
+  document.getElementById("testlog").textContent=hdr+out.join("\n")+ftr;
+}
+
+/* ------------------------------------------------------------------ boot */
+buildNav();
+renderFns(); renderDetail();
+document.getElementById("q").oninput=function(){curQ=this.value;renderFns();};
+var chips=document.querySelectorAll(".chip");
+for(var i=0;i<chips.length;i++){
+  chips[i].onclick=(function(c){return function(){
+    for(var j=0;j<chips.length;j++)chips[j].className="chip";
+    c.className="chip on"; curReg=c.getAttribute("data-reg"); renderFns();
+  };})(chips[i]);
+}
+initCerpa();
+renderChecklist("vlist",VALIDITY,"validity","vcount","vstatus","COMPLETE","INCOMPLETE");
+renderChecklist("alist",ACCEPT,"accept","acount","astatus","CONFORMING","NON-CONFORMING");
+tbl("planes",["#","Plane","Core question"],PLANES,"TC");
+tbl("lifecycle",["State","Held by","Meaning"],LIFE,"RS");
+tbl("supersede",["ID","Superseded","Canonical replacement","Rationale"],SUPER,"TC");
+tbl("merged",["ID","Duplicate expressions","Consolidated form"],MERGED,"TC");
+renderLadder();
+document.getElementById("runtests").onclick=runTests;
+runTests();
+</script>
+</body>
+</html>

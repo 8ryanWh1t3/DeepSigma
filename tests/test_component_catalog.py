@@ -52,7 +52,7 @@ def test_stale_or_missing_guide_requires_explicit_refresh(tmp_path, monkeypatch)
 
 @pytest.mark.parametrize("path", [
     "archive/DOO-0.2", "archive/vinculum-pylib-0.5.0", "archive/vinculum-runtime-0.5.0",
-    "pyAltCog", "pyVSA", "public_demo", "WORKBENCH.html", "vinculum-pylib-v0.7.0",
+    "pyAltCog", "pyVSA", "public_demo", "public_demo/edge/workbench.html", "vinculum-pylib-v0.7.0",
     "VINCULUM_FOLDING_ADDON_v0.1.0", "DOO_v0.3", "v82_VINCULUM.zip",
 ])
 def test_missing_component(data, path):

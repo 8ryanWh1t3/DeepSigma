@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>COHERENCE OPS — Power BI Dashboard Spec</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;500;600;700&family=JetBrains+Mono&display=swap');
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: 'Segoe UI', -apple-system, sans-serif;
+      background: #1a1a2e;
+      color: #e2e8f0;
+      padding: 40px;
+      line-height: 1.6;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid #334155;
+    }
+    
+    header h1 {
+      font-size: 2rem;
+      color: #f2c811;
+      margin-bottom: 8px;
+    }
+    
+    header p {
+      color: #94a3b8;
+    }
+    
+    h2 {
+      font-size: 1.3rem;
+      color: #f2c811;
+      margin: 32px 0 16px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #334155;
+    }
+    
+    h3 {
+      font-size: 1rem;
+      color: #60a5fa;
+      margin: 20px 0 12px 0;
+    }
+    
+    .dashboard-preview {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+    }
+    
+    .dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #334155;
+    }
+    
+    .dashboard-title {
+      font-size: 1.2rem;
+      color: white;
+    }
+    
+    .date-filter {
+      background: #1e293b;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+    
+    .ci-hero {
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      margin-bottom: 24px;
+    }
+    
+    .ci-gauge {
+      position: relative;
+      width: 200px;
+      height: 200px;
+    }
+    
+    .ci-gauge svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    
+    .ci-gauge circle {
+      fill: none;
+      stroke-width: 20;
+    }
+    
+    .ci-gauge .bg {
+      stroke: #334155;
+    }
+    
+    .ci-gauge .value {
+      stroke: #22c55e;
+      stroke-linecap: round;
+      stroke-dasharray: 440;
+      stroke-dashoffset: 110;
+    }
+    
+    .ci-gauge .center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+    
+    .ci-gauge .number {
+      font-size: 3rem;
+      font-weight: 700;
+      color: #22c55e;
+    }
+    
+    .ci-gauge .label {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    
+    .ci-components {
+      flex: 1;
+    }
+    
+    .component-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    
+    .component-label {
+      width: 180px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    
+    .component-bar {
+      flex: 1;
+      height: 20px;
+      background: #1e293b;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 0 12px;
+    }
+    
+    .component-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+    }
+    
+    .component-bar-fill.good { background: linear-gradient(90deg, #22c55e, #16a34a); }
+    .component-bar-fill.warn { background: linear-gradient(90deg, #eab308, #ca8a04); }
+    .component-bar-fill.crit { background: linear-gradient(90deg, #ef4444, #dc2626); }
+    
+    .component-value {
+      width: 40px;
+      text-align: right;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    
+    .component-value.good { color: #22c55e; }
+    .component-value.warn { color: #eab308; }
+    .component-value.crit { color: #ef4444; }
+    
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 24px;
+    }
+    
+    .metric-card {
+      background: #1e293b;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+    }
+    
+    .metric-card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    
+    .metric-card .label {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .metric-card.green .value { color: #22c55e; }
+    .metric-card.yellow .value { color: #eab308; }
+    .metric-card.red .value { color: #ef4444; }
+    .metric-card.blue .value { color: #60a5fa; }
+    
+    /* Code blocks */
+    .code-block {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+    
+    .code-block pre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+    
+    .code-block .comment { color: #6b7280; }
+    .code-block .keyword { color: #60a5fa; }
+    .code-block .function { color: #f2c811; }
+    .code-block .string { color: #22c55e; }
+    .code-block .number { color: #f97316; }
+    
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+    }
+    
+    th {
+      background: #1e293b;
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid #f2c811;
+      color: #f2c811;
+    }
+    
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #334155;
+    }
+    
+    code {
+      background: #1e293b;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+    }
+    
+    .note {
+      background: rgba(96, 165, 250, 0.1);
+      border: 1px solid #60a5fa;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin: 16px 0;
+      font-size: 0.9rem;
+    }
+    
+    .note strong {
+      color: #60a5fa;
+    }
+    
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #334155;
+      color: #64748b;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📊 Power BI Dashboard Specification</h1>
+      <p>Coherence Index Monitoring — Technical Implementation Guide</p>
+    </header>
+    
+    <!-- Dashboard Preview -->
+    <h2>Dashboard Preview</h2>
+    <div class="dashboard-preview">
+      <div class="dashboard-header">
+        <span class="dashboard-title">🎯 Coherence Index — Executive View</span>
+        <span class="date-filter">📅 Last 30 Days ▼</span>
+      </div>
+      
+      <div class="ci-hero">
+        <div class="ci-gauge">
+          <svg viewBox="0 0 160 160">
+            <circle class="bg" cx="80" cy="80" r="70"/>
+            <circle class="value" cx="80" cy="80" r="70"/>
+          </svg>
+          <div class="center">
+            <div class="number">78</div>
+            <div class="label">CI Score</div>
+          </div>
+        </div>
+        
+        <div class="ci-components">
+          <div class="component-row">
+            <span class="component-label">Decision Coverage</span>
+            <div class="component-bar"><div class="component-bar-fill good" style="width: 82%"></div></div>
+            <span class="component-value good">82</span>
+          </div>
+          <div class="component-row">
+            <span class="component-label">Assumption Health</span>
+            <div class="component-bar"><div class="component-bar-fill warn" style="width: 68%"></div></div>
+            <span class="component-value warn">68</span>
+          </div>
+          <div class="component-row">
+            <span class="component-label">Drift Velocity</span>
+            <div class="component-bar"><div class="component-bar-fill good" style="width: 85%"></div></div>
+            <span class="component-value good">85</span>
+          </div>
+          <div class="component-row">
+            <span class="component-label">Contradiction Rate</span>
+            <div class="component-bar"><div class="component-bar-fill good" style="width: 90%"></div></div>
+            <span class="component-value good">90</span>
+          </div>
+          <div class="component-row">
+            <span class="component-label">Provenance Coverage</span>
+            <div class="component-bar"><div class="component-bar-fill warn" style="width: 71%"></div></div>
+            <span class="component-value warn">71</span>
+          </div>
+          <div class="component-row">
+            <span class="component-label">Loop Closure</span>
+            <div class="component-bar"><div class="component-bar-fill crit" style="width: 45%"></div></div>
+            <span class="component-value crit">45</span>
+          </div>
+          <div class="component-row">
+            <span class="component-label">Patch Latency</span>
+            <div class="component-bar"><div class="component-bar-fill warn" style="width: 62%"></div></div>
+            <span class="component-value warn">62</span>
+          </div>
+          <div class="component-row">
+            <span class="component-label">Calibration</span>
+            <div class="component-bar"><div class="component-bar-fill good" style="width: 78%"></div></div>
+            <span class="component-value good">78</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="metrics-grid">
+        <div class="metric-card red">
+          <div class="value">3</div>
+          <div class="label">SEV-1 Active</div>
+        </div>
+        <div class="metric-card yellow">
+          <div class="value">7</div>
+          <div class="label">Drift Signals</div>
+        </div>
+        <div class="metric-card blue">
+          <div class="value">4.2h</div>
+          <div class="label">Avg Patch Time</div>
+        </div>
+        <div class="metric-card green">
+          <div class="value">91%</div>
+          <div class="label">Decisions Sealed</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Data Model -->
+    <h2>Data Model</h2>
+    <h3>Dataverse Connection</h3>
+    <p>Connect Power BI to Dataverse using the native connector. Import the following tables:</p>
+    
+    <table>
+      <tr>
+        <th>Table</th>
+        <th>Import Mode</th>
+        <th>Refresh</th>
+        <th>Key Columns</th>
+      </tr>
+      <tr>
+        <td><code>co_decision</code></td>
+        <td>Import</td>
+        <td>Hourly</td>
+        <td>decision_id, status, sealed_on, owner</td>
+      </tr>
+      <tr>
+        <td><code>co_assumption</code></td>
+        <td>Import</td>
+        <td>Hourly</td>
+        <td>assumption_id, expires_on, status, half_life_days</td>
+      </tr>
+      <tr>
+        <td><code>co_driftsignal</code></td>
+        <td>Import</td>
+        <td>15 min</td>
+        <td>signal_id, severity, status, detected_on, resolved_on</td>
+      </tr>
+      <tr>
+        <td><code>co_claim</code></td>
+        <td>Import</td>
+        <td>Hourly</td>
+        <td>claim_id, confidence, status</td>
+      </tr>
+      <tr>
+        <td><code>co_contradiction</code></td>
+        <td>Import</td>
+        <td>Hourly</td>
+        <td>contradiction_id, status</td>
+      </tr>
+      <tr>
+        <td><code>co_reviewsession</code></td>
+        <td>Import</td>
+        <td>Daily</td>
+        <td>session_id, decision_id, completed_on</td>
+      </tr>
+    </table>
+    
+    <!-- DAX Measures -->
+    <h2>DAX Measures</h2>
+    
+    <h3>CI Component Measures</h3>
+    
+    <div class="code-block">
+      <pre><span class="comment">// Decision Coverage - % of decisions with sealed DLR</span>
+<span class="function">Decision Coverage</span> = 
+<span class="keyword">VAR</span> TotalDecisions = <span class="function">COUNTROWS</span>(co_decision)
+<span class="keyword">VAR</span> SealedDecisions = <span class="function">CALCULATE</span>(
+    <span class="function">COUNTROWS</span>(co_decision),
+    co_decision[status] = <span class="string">"Sealed"</span>
+)
+<span class="keyword">RETURN</span>
+    <span class="function">DIVIDE</span>(SealedDecisions, TotalDecisions, <span class="number">0</span>) * <span class="number">100</span></pre>
+    </div>
+    
+    <div class="code-block">
+      <pre><span class="comment">// Assumption Health - % of assumptions within half-life</span>
+<span class="function">Assumption Health</span> = 
+<span class="keyword">VAR</span> TotalAssumptions = <span class="function">COUNTROWS</span>(co_assumption)
+<span class="keyword">VAR</span> ValidAssumptions = <span class="function">CALCULATE</span>(
+    <span class="function">COUNTROWS</span>(co_assumption),
+    co_assumption[expires_on] > <span class="function">TODAY</span>(),
+    co_assumption[status] = <span class="string">"Active"</span>
+)
+<span class="keyword">RETURN</span>
+    <span class="function">DIVIDE</span>(ValidAssumptions, TotalAssumptions, <span class="number">0</span>) * <span class="number">100</span></pre>
+    </div>
+    
+    <div class="code-block">
+      <pre><span class="comment">// Drift Velocity - inverse of active signal count</span>
+<span class="function">Drift Velocity</span> = 
+<span class="keyword">VAR</span> ActiveSignals = <span class="function">CALCULATE</span>(
+    <span class="function">COUNTROWS</span>(co_driftsignal),
+    co_driftsignal[status] = <span class="string">"Active"</span>
+)
+<span class="keyword">RETURN</span>
+    <span class="function">MAX</span>(<span class="number">0</span>, <span class="number">100</span> - (ActiveSignals * <span class="number">10</span>))</pre>
+    </div>
+    
+    <div class="code-block">
+      <pre><span class="comment">// Contradiction Rate - inverse of unresolved contradictions</span>
+<span class="function">Contradiction Rate</span> = 
+<span class="keyword">VAR</span> UnresolvedCount = <span class="function">CALCULATE</span>(
+    <span class="function">COUNTROWS</span>(co_contradiction),
+    co_contradiction[status] <> <span class="string">"Resolved"</span>
+)
+<span class="keyword">RETURN</span>
+    <span class="function">MAX</span>(<span class="number">0</span>, <span class="number">100</span> - (UnresolvedCount * <span class="number">15</span>))</pre>
+    </div>
+    
+    <div class="code-block">
+      <pre><span class="comment">// Patch Latency - average resolution time in hours</span>
+<span class="function">Patch Latency Score</span> = 
+<span class="keyword">VAR</span> AvgHours = <span class="function">AVERAGEX</span>(
+    <span class="function">FILTER</span>(co_driftsignal, co_driftsignal[status] = <span class="string">"Resolved"</span>),
+    <span class="function">DATEDIFF</span>(co_driftsignal[detected_on], co_driftsignal[resolved_on], <span class="keyword">HOUR</span>)
+)
+<span class="keyword">RETURN</span>
+    <span class="function">MAX</span>(<span class="number">0</span>, <span class="number">100</span> - (<span class="function">DIVIDE</span>(AvgHours, <span class="number">24</span>, <span class="number">0</span>) * <span class="number">10</span>))</pre>
+    </div>
+    
+    <div class="code-block">
+      <pre><span class="comment">// Loop Closure - % of decisions with completed review sessions</span>
+<span class="function">Loop Closure</span> = 
+<span class="keyword">VAR</span> DecisionsNeedingRS = <span class="function">CALCULATE</span>(
+    <span class="function">COUNTROWS</span>(co_decision),
+    co_decision[status] = <span class="string">"Sealed"</span>,
+    co_decision[sealed_on] < <span class="function">TODAY</span>() - <span class="number">30</span>
+)
+<span class="keyword">VAR</span> DecisionsWithRS = <span class="function">CALCULATE</span>(
+    <span class="function">DISTINCTCOUNT</span>(co_reviewsession[decision_id])
+)
+<span class="keyword">RETURN</span>
+    <span class="function">DIVIDE</span>(DecisionsWithRS, DecisionsNeedingRS, <span class="number">0</span>) * <span class="number">100</span></pre>
+    </div>
+    
+    <h3>Composite CI Score</h3>
+    
+    <div class="code-block">
+      <pre><span class="comment">// Coherence Index - weighted average of all components</span>
+<span class="function">Coherence Index</span> = 
+<span class="keyword">VAR</span> w1 = <span class="number">0.15</span>  <span class="comment">// Decision Coverage</span>
+<span class="keyword">VAR</span> w2 = <span class="number">0.15</span>  <span class="comment">// Assumption Health</span>
+<span class="keyword">VAR</span> w3 = <span class="number">0.15</span>  <span class="comment">// Drift Velocity</span>
+<span class="keyword">VAR</span> w4 = <span class="number">0.15</span>  <span class="comment">// Contradiction Rate</span>
+<span class="keyword">VAR</span> w5 = <span class="number">0.10</span>  <span class="comment">// Provenance Coverage</span>
+<span class="keyword">VAR</span> w6 = <span class="number">0.10</span>  <span class="comment">// Loop Closure</span>
+<span class="keyword">VAR</span> w7 = <span class="number">0.10</span>  <span class="comment">// Patch Latency</span>
+<span class="keyword">VAR</span> w8 = <span class="number">0.10</span>  <span class="comment">// Calibration</span>
+<span class="keyword">RETURN</span>
+    [Decision Coverage] * w1 +
+    [Assumption Health] * w2 +
+    [Drift Velocity] * w3 +
+    [Contradiction Rate] * w4 +
+    [Provenance Coverage] * w5 +
+    [Loop Closure] * w6 +
+    [Patch Latency Score] * w7 +
+    [Calibration] * w8</pre>
+    </div>
+    
+    <h3>Status Indicators</h3>
+    
+    <div class="code-block">
+      <pre><span class="comment">// CI Status Label</span>
+<span class="function">CI Status</span> = 
+<span class="keyword">SWITCH</span>(
+    <span class="keyword">TRUE</span>(),
+    [Coherence Index] >= <span class="number">90</span>, <span class="string">"EXCELLENT"</span>,
+    [Coherence Index] >= <span class="number">75</span>, <span class="string">"GOOD"</span>,
+    [Coherence Index] >= <span class="number">60</span>, <span class="string">"WARNING"</span>,
+    [Coherence Index] >= <span class="number">40</span>, <span class="string">"CRITICAL"</span>,
+    [Coherence Index] >= <span class="number">20</span>, <span class="string">"EMERGENCY"</span>,
+    <span class="string">"FAILURE"</span>
+)
+
+<span class="comment">// CI Color</span>
+<span class="function">CI Color</span> = 
+<span class="keyword">SWITCH</span>(
+    <span class="keyword">TRUE</span>(),
+    [Coherence Index] >= <span class="number">75</span>, <span class="string">"#22c55e"</span>,
+    [Coherence Index] >= <span class="number">60</span>, <span class="string">"#eab308"</span>,
+    [Coherence Index] >= <span class="number">40</span>, <span class="string">"#f97316"</span>,
+    <span class="string">"#ef4444"</span>
+)</pre>
+    </div>
+    
+    <!-- Visuals -->
+    <h2>Visual Specifications</h2>
+    
+    <table>
+      <tr>
+        <th>Visual</th>
+        <th>Type</th>
+        <th>Data</th>
+        <th>Conditional Formatting</th>
+      </tr>
+      <tr>
+        <td>CI Gauge</td>
+        <td>Gauge</td>
+        <td>[Coherence Index]</td>
+        <td>Color by [CI Color]</td>
+      </tr>
+      <tr>
+        <td>Component Bars</td>
+        <td>Clustered Bar Chart</td>
+        <td>All 8 component measures</td>
+        <td>≥75 green, 60-74 yellow, &lt;60 red</td>
+      </tr>
+      <tr>
+        <td>CI Trend</td>
+        <td>Line Chart</td>
+        <td>[CI by Date] over 30 days</td>
+        <td>Reference lines at 75, 60, 40</td>
+      </tr>
+      <tr>
+        <td>Drift Signals</td>
+        <td>Table</td>
+        <td>co_driftsignal (Active)</td>
+        <td>SEV-1 red row, SEV-2 orange</td>
+      </tr>
+      <tr>
+        <td>Assumption Calendar</td>
+        <td>Matrix</td>
+        <td>Assumptions by expiry week</td>
+        <td>Expired = red, &lt;7d = yellow</td>
+      </tr>
+      <tr>
+        <td>Domain Breakdown</td>
+        <td>Donut Chart</td>
+        <td>Signals by domain</td>
+        <td>Intel = cyan, Re = orange, Fran = purple</td>
+      </tr>
+    </table>
+    
+    <div class="note">
+      <strong>💡 Tip:</strong> Use bookmarks to create different views: Executive (high-level CI), Operations (drift signals), and Deep Dive (assumption details).
+    </div>
+    
+    <!-- Alerts -->
+    <h2>Data Alerts</h2>
+    
+    <table>
+      <tr>
+        <th>Alert Name</th>
+        <th>Condition</th>
+        <th>Frequency</th>
+        <th>Recipients</th>
+      </tr>
+      <tr>
+        <td>CI Critical</td>
+        <td>[Coherence Index] &lt; 60</td>
+        <td>When triggered</td>
+        <td>Leadership DL</td>
+      </tr>
+      <tr>
+        <td>CI Emergency</td>
+        <td>[Coherence Index] &lt; 40</td>
+        <td>When triggered</td>
+        <td>CxO + Coherence Council</td>
+      </tr>
+      <tr>
+        <td>Assumption Spike</td>
+        <td>[Expired Assumptions] &gt; 5</td>
+        <td>Daily</td>
+        <td>Domain Owners</td>
+      </tr>
+      <tr>
+        <td>Drift Surge</td>
+        <td>[Active Signals] &gt; 10</td>
+        <td>When triggered</td>
+        <td>Ops Team</td>
+      </tr>
+    </table>
+    
+    <footer>
+      Deep Sigma — Coherence Ops v2.1 — Power BI Dashboard Specification
+    </footer>
+  </div>
+</body>
+</html>

@@ -10,7 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 GALLERY = ROOT / "public_demo/edge"
 INDEX = (GALLERY / "index.html").as_uri()
-GENESIS = ROOT / "Deep_Sigma_Genesis_Demonstration_EDGE_v1_0_0_RC7_1.html"
+GENESIS = GALLERY / "genesis.html"
 DEMOS = [GALLERY / name for name in ("policy-fence.html", "decision-memory.html", "coherence-ops.html")]
 DEMOS.append(GENESIS)
 
@@ -47,10 +47,10 @@ def fits(page):
 
 def test_gallery_round_trip(page):
     page.goto(INDEX)
-    expect(page.locator("main a")).to_have_count(len(DEMOS))
+    expect(page.locator("main nav a")).to_have_count(len(DEMOS))
     for i, path in enumerate(DEMOS):
         fits(page)
-        page.locator("main a").nth(i).click()
+        page.locator("main nav a").nth(i).click()
         expect(page).to_have_url(path.as_uri())
         fits(page)
         page.get_by_role("link", name="EDGE gallery").click()

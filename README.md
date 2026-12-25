@@ -6,7 +6,7 @@ A museum operator marks a catalog error fixed. **Who checked?** Deep Sigma repla
 
 [Run the Python demo](#run-the-example) to see three outcomes. A **CLOSED** result means the fictional case passed its checks. The replay cannot authorize or apply a change.
 
-**Prefer a browser?** [Explore four offline EDGE demos](public_demo/edge/README.md). Start with an 82-inch draft that should say 82 feet.
+**Prefer a browser?** [Explore four offline EDGE demos](public_demo/edge/README.md). Start with an 82-inch draft that should say 82 feet. [Browse earlier EDGE files](public_demo/edge/archive/README.md) separately.
 
 ## Read the replay
 
@@ -34,10 +34,10 @@ For a smaller checkout, use a recent version of Git. These commands get the root
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/8ryanWh1t3/DeepSigma.git
 cd DeepSigma
-git sparse-checkout set public_demo
+git sparse-checkout set --no-cone '/README.md' '/public_demo/' '!/public_demo/edge/archive/'
 ```
 
-To read the other guides locally or run the full contributor checks, run `git sparse-checkout disable` first.
+The smaller checkout includes the guided demos and omits the archive. To open historical files, read the other guides locally or run the full contributor checks, run `git sparse-checkout disable` first.
 
 </details>
 

@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resonance Capture - Pipeline & Integration</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #2d1b4e 100%);
+            min-height: 100vh;
+            padding: 40px;
+            color: #fff;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            color: #bb86fc;
+        }
+        .subtitle {
+            text-align: center;
+            color: #a0a0a0;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+        .quote {
+            text-align: center;
+            color: #bb86fc;
+            font-style: italic;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+        
+        /* American Pie Reference */
+        .american-pie {
+            background: linear-gradient(135deg, rgba(187,134,252,0.15), rgba(187,134,252,0.05));
+            border: 1px solid rgba(187,134,252,0.3);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .american-pie h3 {
+            color: #bb86fc;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+        .pattern-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+        }
+        .pattern-item {
+            background: rgba(0,0,0,0.3);
+            padding: 15px 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .pattern-item .icon { font-size: 1.5rem; margin-bottom: 8px; }
+        .pattern-item .name { font-size: 0.85rem; color: #bb86fc; font-weight: 600; }
+        .pattern-item .desc { font-size: 0.75rem; color: #a0a0a0; margin-top: 5px; }
+        
+        /* Pipeline Flow */
+        .pipeline {
+            margin-bottom: 40px;
+        }
+        .pipeline h3 {
+            text-align: center;
+            color: #03dac6;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+        .pipeline-flow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .pipeline-stage {
+            flex: 1;
+            text-align: center;
+            padding: 20px 10px;
+            background: linear-gradient(135deg, rgba(3,218,198,0.15), rgba(3,218,198,0.05));
+            border: 2px solid rgba(3,218,198,0.4);
+            border-radius: 12px;
+            position: relative;
+        }
+        .pipeline-stage .num {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #03dac6;
+            color: #1a1a2e;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            font-size: 0.8rem;
+            font-weight: bold;
+            line-height: 24px;
+        }
+        .pipeline-stage .name {
+            font-weight: 700;
+            color: #03dac6;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+        .pipeline-stage .desc {
+            font-size: 0.7rem;
+            color: #a0a0a0;
+        }
+        .pipeline-arrow {
+            color: #03dac6;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+        
+        /* Object Types */
+        .objects {
+            margin-bottom: 40px;
+        }
+        .objects h3 {
+            text-align: center;
+            color: #cf6679;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+        .objects-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .object-card {
+            background: linear-gradient(135deg, rgba(207,102,121,0.15), rgba(207,102,121,0.05));
+            border: 1px solid rgba(207,102,121,0.4);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .object-card .code {
+            display: inline-block;
+            background: rgba(207,102,121,0.3);
+            color: #cf6679;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .object-card .name {
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+        .object-card .desc {
+            font-size: 0.85rem;
+            color: #a0a0a0;
+        }
+        
+        /* Integration Stack */
+        .integration {
+            margin-bottom: 40px;
+        }
+        .integration h3 {
+            text-align: center;
+            color: #ffb74d;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+        .stack-diagram {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .stack-layer {
+            padding: 18px 25px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .stack-layer.resonance {
+            background: linear-gradient(90deg, rgba(187,134,252,0.3), rgba(187,134,252,0.1));
+            border: 2px solid #bb86fc;
+        }
+        .stack-layer.truth {
+            background: linear-gradient(90deg, rgba(52,152,219,0.2), rgba(52,152,219,0.05));
+            border: 1px solid rgba(52,152,219,0.5);
+        }
+        .stack-layer.reasoning {
+            background: linear-gradient(90deg, rgba(243,156,18,0.2), rgba(243,156,18,0.05));
+            border: 1px solid rgba(243,156,18,0.5);
+        }
+        .stack-layer.memory {
+            background: linear-gradient(90deg, rgba(39,174,96,0.2), rgba(39,174,96,0.05));
+            border: 1px solid rgba(39,174,96,0.5);
+        }
+        .stack-layer .left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .stack-layer .icon { font-size: 1.3rem; }
+        .stack-layer .name { font-weight: 600; }
+        .stack-layer.resonance .name { color: #bb86fc; }
+        .stack-layer.truth .name { color: #3498db; }
+        .stack-layer.reasoning .name { color: #f39c12; }
+        .stack-layer.memory .name { color: #27ae60; }
+        .stack-layer .right {
+            font-size: 0.85rem;
+            color: #a0a0a0;
+        }
+        .overlay-indicator {
+            text-align: center;
+            color: #bb86fc;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+        
+        /* Metrics */
+        .metrics {
+            margin-bottom: 40px;
+        }
+        .metrics h3 {
+            text-align: center;
+            color: #64ffda;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+        .metric-card {
+            background: rgba(100,255,218,0.1);
+            border: 1px solid rgba(100,255,218,0.3);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+        .metric-card .label {
+            font-size: 0.8rem;
+            color: #a0a0a0;
+            margin-bottom: 8px;
+        }
+        .metric-card .value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #64ffda;
+        }
+        
+        /* Bottom Quote */
+        .bottom-section {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, rgba(187,134,252,0.1), rgba(3,218,198,0.1));
+            border-radius: 16px;
+            border: 1px solid rgba(187,134,252,0.2);
+        }
+        .bottom-section .main {
+            font-size: 1.2rem;
+            color: #fff;
+            margin-bottom: 15px;
+        }
+        .bottom-section .emphasis {
+            color: #bb86fc;
+            font-weight: 600;
+        }
+        .bottom-section .sub {
+            font-size: 0.95rem;
+            color: #a0a0a0;
+        }
+        
+        @media (max-width: 900px) {
+            .pattern-grid { grid-template-columns: repeat(3, 1fr); }
+            .pipeline-flow { flex-wrap: wrap; }
+            .objects-grid { grid-template-columns: 1fr; }
+            .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧲 Resonance Capture</h1>
+        <p class="subtitle">A Coherence Ops Module</p>
+        <p class="quote">"He didn't write a song. He built a memory interface."</p>
+        
+        <!-- American Pie Pattern -->
+        <div class="american-pie">
+            <h3>The "American Pie" Pattern — Why It Works</h3>
+            <div class="pattern-grid">
+                <div class="pattern-item">
+                    <div class="icon">🧠</div>
+                    <div class="name">Memory Compression</div>
+                    <div class="desc">One artifact contains decades</div>
+                </div>
+                <div class="pattern-item">
+                    <div class="icon">🫀</div>
+                    <div class="name">Unnamed Grief</div>
+                    <div class="desc">Names feelings without targets</div>
+                </div>
+                <div class="pattern-item">
+                    <div class="icon">⏳</div>
+                    <div class="name">Time as Character</div>
+                    <div class="desc">Listeners find themselves</div>
+                </div>
+                <div class="pattern-item">
+                    <div class="icon">🎭</div>
+                    <div class="name">Hidden Myth</div>
+                    <div class="desc">Heroes, fall, longing, question</div>
+                </div>
+                <div class="pattern-item">
+                    <div class="icon">🔁</div>
+                    <div class="name">Chorus as Ritual</div>
+                    <div class="desc">Listening becomes joining</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Pipeline -->
+        <div class="pipeline">
+            <h3>RC Pipeline — 7 Stages</h3>
+            <div class="pipeline-flow">
+                <div class="pipeline-stage">
+                    <div class="num">1</div>
+                    <div class="name">EXTRACT</div>
+                    <div class="desc">Find patterns in I/O</div>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-stage">
+                    <div class="num">2</div>
+                    <div class="name">COMPRESS</div>
+                    <div class="desc">RSIG + RFRN</div>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-stage">
+                    <div class="num">3</div>
+                    <div class="name">ANCHOR</div>
+                    <div class="desc">Build AIMGs</div>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-stage">
+                    <div class="num">4</div>
+                    <div class="name">ARC</div>
+                    <div class="desc">Myth structure</div>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-stage">
+                    <div class="num">5</div>
+                    <div class="name">ATTACH</div>
+                    <div class="desc">Bind to DLR/Canon</div>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-stage">
+                    <div class="num">6</div>
+                    <div class="name">DEPLOY</div>
+                    <div class="desc">Generate outputs</div>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-stage">
+                    <div class="num">7</div>
+                    <div class="name">MEASURE</div>
+                    <div class="desc">Did it stick?</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Object Types -->
+        <div class="objects">
+            <h3>RC Object Types</h3>
+            <div class="objects-grid">
+                <div class="object-card">
+                    <span class="code">RSIG</span>
+                    <div class="name">Resonance Signature</div>
+                    <div class="desc">The core shared feeling in one sentence. Test: Would someone nod before they finish reading?</div>
+                </div>
+                <div class="object-card">
+                    <span class="code">AIMG</span>
+                    <div class="name">Anchor Images</div>
+                    <div class="desc">3-7 concrete images people instantly "see." Test: Can you picture it without explanation?</div>
+                </div>
+                <div class="object-card">
+                    <span class="code">RFRN</span>
+                    <div class="name">Refrain Line</div>
+                    <div class="desc">The ≤8-word line that becomes tribal language. Test: Would someone say it in the hallway?</div>
+                </div>
+                <div class="object-card">
+                    <span class="code">MARC</span>
+                    <div class="name">Myth Arc</div>
+                    <div class="desc">Then → Now → Break → Turn → Ask. Time as a character people locate themselves inside.</div>
+                </div>
+                <div class="object-card">
+                    <span class="code">HOOK</span>
+                    <div class="name">Adoption Hook</div>
+                    <div class="desc">12-word opener that earns "read more." Test: Would someone stop scrolling?</div>
+                </div>
+                <div class="object-card">
+                    <span class="code">RITM</span>
+                    <div class="name">Ritual Moment</div>
+                    <div class="desc">Recurring touchpoint that reinforces the signal. Turns recognition into participation.</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Integration Stack -->
+        <div class="integration">
+            <h3>Where RC Sits in the Stack</h3>
+            <div class="stack-diagram">
+                <div class="overlay-indicator">↓ RC overlays all three buckets ↓</div>
+                <div class="stack-layer resonance">
+                    <div class="left">
+                        <span class="icon">🧲</span>
+                        <span class="name">RESONANCE CAPTURE</span>
+                    </div>
+                    <div class="right">What people feel/recognize (shared signal)</div>
+                </div>
+                <div class="stack-layer truth">
+                    <div class="left">
+                        <span class="icon">🔍</span>
+                        <span class="name">TRUTH</span>
+                    </div>
+                    <div class="right">RSIG attached to high-confidence Claims</div>
+                </div>
+                <div class="stack-layer reasoning">
+                    <div class="left">
+                        <span class="icon">🧠</span>
+                        <span class="name">REASONING</span>
+                    </div>
+                    <div class="right">MARC explains "why this decision matters"</div>
+                </div>
+                <div class="stack-layer memory">
+                    <div class="left">
+                        <span class="icon">📖</span>
+                        <span class="name">MEMORY</span>
+                    </div>
+                    <div class="right">RFRN becomes part of Canon language</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Metrics -->
+        <div class="metrics">
+            <h3>RC Metrics — Did It Land?</h3>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="label">Adoption Lift</div>
+                    <div class="value">+25%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Language Convergence</div>
+                    <div class="value">80%+</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Recall Acceleration</div>
+                    <div class="value">-30%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Engagement Delta</div>
+                    <div class="value">+2x</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Rework Reduction</div>
+                    <div class="value">-20%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Ritual Participation</div>
+                    <div class="value">70%+</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bottom -->
+        <div class="bottom-section">
+            <div class="main">Without RC: Coherence Ops is <span class="emphasis">correct</span> but feels like compliance.</div>
+            <div class="main">With RC: Coherence Ops is <span class="emphasis">inevitable</span> because it captures the frequency people already have.</div>
+            <div class="sub" style="margin-top: 15px;">RC turns "you should use this" into "finally, someone said it."</div>
+        </div>
+    </div>
+</body>
+</html>

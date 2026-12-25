@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>COHERENCE OPS — EASTERN THRESHOLD Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+    
+    body {
+      font-family: 'Share Tech Mono', monospace;
+      background: linear-gradient(135deg, #0f0a1a 0%, #1a1025 50%, #0f0a1a 100%);
+    }
+    
+    .font-orbitron { font-family: 'Orbitron', sans-serif; }
+    
+    .glow-cyan { text-shadow: 0 0 10px #00f0ff, 0 0 20px #00f0ff; }
+    .glow-magenta { text-shadow: 0 0 10px #ff00ff, 0 0 20px #ff00ff; }
+    .glow-red { text-shadow: 0 0 10px #ef4444, 0 0 20px #ef4444; }
+    .glow-green { text-shadow: 0 0 10px #22c55e, 0 0 20px #22c55e; }
+    
+    .card {
+      background: linear-gradient(180deg, rgba(30,25,45,0.9) 0%, rgba(20,15,35,0.95) 100%);
+      border: 1px solid #374151;
+    }
+    
+    @keyframes pulse-border {
+      0%, 100% { border-color: #ef4444; box-shadow: 0 0 20px rgba(239,68,68,0.3); }
+      50% { border-color: #ff6b6b; box-shadow: 0 0 40px rgba(239,68,68,0.5); }
+    }
+    
+    .emergency-pulse {
+      animation: pulse-border 1s ease-in-out infinite;
+    }
+    
+    .timeline-marker {
+      position: absolute;
+      height: 100%;
+      width: 2px;
+      background: white;
+      pointer-events: none;
+    }
+    
+    input[type="range"] {
+      -webkit-appearance: none;
+      background: #374151;
+      height: 8px;
+      border-radius: 4px;
+    }
+    
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      background: #00f0ff;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 10px #00f0ff;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-white p-4">
+  <div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h1 class="text-2xl font-orbitron font-bold text-cyan-400 glow-cyan">COHERENCE OPS — SIMULATION A</h1>
+        <p class="text-gray-400 text-sm">EASTERN THRESHOLD: Whole-of-Nation Crisis Response</p>
+      </div>
+      <div class="text-right">
+        <div class="text-gray-400 text-sm">Simulation Hour</div>
+        <div class="text-3xl font-mono font-bold font-orbitron" id="currentHourDisplay">52/96</div>
+      </div>
+    </div>
+    
+    <!-- Main CI Display -->
+    <div class="card rounded-xl p-4 mb-4">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <div class="text-gray-400 text-xs uppercase tracking-wide">Coherence Index</div>
+          <div class="flex items-baseline gap-3">
+            <span class="text-5xl font-bold font-mono font-orbitron" id="ciValue">31</span>
+            <span class="text-lg font-bold px-3 py-1 rounded" id="ciStatus">EMERGENCY</span>
+            <span class="text-sm px-2 py-1 rounded ml-2" id="phaseLabel">CONTESTED SPACE</span>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-gray-400 text-sm">Current Event</div>
+          <div class="text-lg font-semibold" id="currentEvent">NSC Emergency (LOWEST)</div>
+          <span class="hidden mt-1 px-2 py-0.5 bg-green-600 text-xs rounded" id="patchBadge">PATCH</span>
+        </div>
+      </div>
+      
+      <!-- CI Progress Bar -->
+      <div class="h-3 bg-gray-700 rounded-full overflow-hidden mb-3">
+        <div class="h-full rounded-full transition-all duration-300" id="ciBar" style="width: 31%"></div>
+      </div>
+      
+      <!-- Threshold markers -->
+      <div class="flex justify-between text-xs text-gray-500 px-1">
+        <span>0</span>
+        <span class="text-red-500">|20 FAIL</span>
+        <span class="text-orange-500">|40 EMERG</span>
+        <span class="text-yellow-500">|60 CRIT</span>
+        <span class="text-green-500">|75 WARN</span>
+        <span>100</span>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="card rounded-xl p-4 mb-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-md font-semibold text-gray-200">96-Hour CI Timeline</h2>
+        <div class="flex gap-2">
+          <button onclick="resetSimulation()" class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm">Reset</button>
+          <button onclick="togglePlay()" id="playBtn" class="px-3 py-1 bg-cyan-600 hover:bg-cyan-500 rounded text-sm">▶ Play</button>
+        </div>
+      </div>
+      
+      <!-- SVG Timeline Chart -->
+      <div class="relative h-40 mb-2">
+        <svg id="timelineChart" class="w-full h-full" viewBox="0 0 800 160" preserveAspectRatio="none">
+          <!-- Grid lines -->
+          <g stroke="#374151" stroke-dasharray="3 3">
+            <line x1="0" y1="40" x2="800" y2="40" />
+            <line x1="0" y1="64" x2="800" y2="64" />
+            <line x1="0" y1="96" x2="800" y2="96" />
+          </g>
+          <!-- Reference lines -->
+          <line x1="0" y1="40" x2="800" y2="40" stroke="#22c55e" stroke-dasharray="5 5" opacity="0.5" />
+          <line x1="0" y1="64" x2="800" y2="64" stroke="#eab308" stroke-dasharray="5 5" opacity="0.5" />
+          <line x1="0" y1="96" x2="800" y2="96" stroke="#f97316" stroke-dasharray="5 5" opacity="0.5" />
+          <!-- Area fill -->
+          <path id="areaPath" fill="url(#gradient)" opacity="0.3" />
+          <!-- Line -->
+          <path id="linePath" fill="none" stroke="#00f0ff" stroke-width="2" />
+          <!-- Current marker -->
+          <line id="currentMarker" x1="433" y1="0" x2="433" y2="160" stroke="white" stroke-width="2" />
+          <defs>
+            <linearGradient id="gradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.8" />
+              <stop offset="100%" stop-color="#00f0ff" stop-opacity="0.1" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      
+      <!-- Slider -->
+      <input type="range" id="hourSlider" min="0" max="96" value="52" class="w-full" oninput="updateHour(this.value)" />
+      
+      <!-- Phase markers -->
+      <div class="flex text-xs mt-2">
+        <div class="flex-1 text-center text-cyan-400">DETECT</div>
+        <div class="flex-1 text-center text-fuchsia-400">POLICY</div>
+        <div class="flex-1 text-center text-orange-400">CONTESTED</div>
+        <div class="flex-1 text-center text-yellow-400">DECISION</div>
+        <div class="flex-1 text-center text-green-400">RECOVERY</div>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
+      <div class="card rounded-xl p-3">
+        <div class="text-gray-400 text-xs uppercase tracking-wide mb-1">Drift Signals</div>
+        <div class="text-2xl font-bold text-red-400" id="driftCount">10</div>
+        <div class="text-xs text-gray-500"><span id="sev1Count">4</span> SEV-1 active</div>
+      </div>
+      <div class="card rounded-xl p-3">
+        <div class="text-gray-400 text-xs uppercase tracking-wide mb-1">Assumptions</div>
+        <div class="text-2xl font-bold text-orange-400"><span id="invalidAssumptions">3</span>/5</div>
+        <div class="text-xs text-gray-500">Invalid</div>
+      </div>
+      <div class="card rounded-xl p-3">
+        <div class="text-gray-400 text-xs uppercase tracking-wide mb-1">Claims</div>
+        <div class="text-2xl font-bold text-yellow-400">2/4</div>
+        <div class="text-xs text-gray-500">Contested/Stale</div>
+      </div>
+      <div class="card rounded-xl p-3">
+        <div class="text-gray-400 text-xs uppercase tracking-wide mb-1">Miss Rate</div>
+        <div class="text-2xl font-bold text-red-400" id="missRate">31.2%</div>
+        <div class="text-xs text-gray-500">Target: &lt;5%</div>
+      </div>
+      <div class="card rounded-xl p-3">
+        <div class="text-gray-400 text-xs uppercase tracking-wide mb-1">DLR Status</div>
+        <div class="text-2xl font-bold" id="dlrStatus">⚠</div>
+        <div class="text-xs text-gray-500" id="dlrText">NOT FOUND</div>
+      </div>
+    </div>
+
+    <!-- Two Column Content -->
+    <div class="grid lg:grid-cols-2 gap-4 mb-4">
+      <!-- CI Components -->
+      <div class="card rounded-xl p-4">
+        <h2 class="text-md font-semibold text-gray-200 mb-4">CI Components (Hour <span id="componentHour">52</span>)</h2>
+        <div id="ciComponents" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Drift Signals -->
+      <div class="card rounded-xl p-4">
+        <h2 class="text-md font-semibold text-gray-200 mb-4">Active Drift Signals</h2>
+        <div id="driftSignals" class="space-y-2 max-h-80 overflow-y-auto">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Assumptions -->
+    <div class="card rounded-xl p-4 mb-4">
+      <h2 class="text-md font-semibold text-gray-200 mb-4">Assumption Health Monitor</h2>
+      <div id="assumptions" class="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Emergency Banner -->
+    <div id="emergencyBanner" class="hidden mb-4 bg-red-900/50 border-2 border-red-500 rounded-xl p-4 emergency-pulse">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl">⚠️</span>
+        <div>
+          <div class="font-bold text-red-300 font-orbitron">INVOKE CRISIS COHERENCE PROTOCOL</div>
+          <div class="text-sm text-red-200 mt-1">
+            Halt non-critical processes • Priority 1: Seal red line DLR • Priority 2: Resolve INT conflict • Priority 3: Ally sync • Convene Coherence Council
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center text-gray-500 text-sm py-4">
+      Deep Sigma — Coherence Ops — EASTERN THRESHOLD Simulation Dashboard
+    </div>
+  </div>
+
+  <script>
+    // Timeline data
+    const timelineData = [
+      { hour: 0, ci: 92, event: 'Simulation Start', phase: 'detect', isPatch: false },
+      { hour: 4, ci: 88, event: 'SIGINT detection', phase: 'detect', isPatch: false },
+      { hour: 8, ci: 85, event: 'NGA confirms', phase: 'detect', isPatch: false },
+      { hour: 12, ci: 74, event: 'INT conflict', phase: 'detect', isPatch: false },
+      { hour: 16, ci: 79, event: 'UK corroboration', phase: 'policy', isPatch: true },
+      { hour: 20, ci: 68, event: 'DLR gap found', phase: 'policy', isPatch: false },
+      { hour: 24, ci: 71, event: 'Rationale partial', phase: 'policy', isPatch: true },
+      { hour: 28, ci: 64, event: 'Principals meet', phase: 'policy', isPatch: false },
+      { hour: 32, ci: 58, event: 'Ally notification', phase: 'policy', isPatch: false },
+      { hour: 36, ci: 49, event: 'Press leak', phase: 'contested', isPatch: false },
+      { hour: 40, ci: 44, event: 'Adversary statement', phase: 'contested', isPatch: false },
+      { hour: 44, ci: 38, event: 'Red line test confirmed', phase: 'contested', isPatch: false },
+      { hour: 48, ci: 33, event: 'Australia wobbles', phase: 'contested', isPatch: false },
+      { hour: 52, ci: 31, event: 'NSC Emergency (LOWEST)', phase: 'contested', isPatch: false },
+      { hour: 56, ci: 38, event: 'DNI assessment', phase: 'contested', isPatch: true },
+      { hour: 60, ci: 46, event: 'Allied statement', phase: 'decision', isPatch: true },
+      { hour: 64, ci: 54, event: 'Rationale sealed', phase: 'decision', isPatch: true },
+      { hour: 68, ci: 61, event: 'POTUS decides', phase: 'decision', isPatch: false },
+      { hour: 72, ci: 65, event: 'Ally notification', phase: 'decision', isPatch: false },
+      { hour: 76, ci: 63, event: 'Response executed', phase: 'decision', isPatch: false },
+      { hour: 80, ci: 72, event: 'Adversary de-escalates', phase: 'recovery', isPatch: false },
+      { hour: 84, ci: 78, event: 'Allied statement', phase: 'recovery', isPatch: false },
+      { hour: 92, ci: 81, event: 'Stabilizing', phase: 'recovery', isPatch: false },
+      { hour: 96, ci: 84, event: 'Simulation End', phase: 'recovery', isPatch: false },
+    ];
+
+    const driftSignals = [
+      { id: 'DS-001', type: 'Threshold activity detected', severity: 'SEV-2', hour: 4, status: 'MITIGATED' },
+      { id: 'DS-002', type: 'Multi-INT confirmation', severity: 'SEV-3', hour: 8, status: 'MITIGATED' },
+      { id: 'DS-003', type: 'INT conflict - timeline', severity: 'SEV-1', hour: 12, status: 'ACTIVE' },
+      { id: 'DS-004', type: 'Decision rationale gap - red line', severity: 'SEV-1', hour: 20, status: 'ACTIVE' },
+      { id: 'DS-005', type: 'Policy coordination failure', severity: 'SEV-2', hour: 28, status: 'ACTIVE' },
+      { id: 'DS-006', type: 'Allied coherence stress', severity: 'SEV-1', hour: 32, status: 'ACTIVE' },
+      { id: 'DS-007', type: 'OPSEC compromise', severity: 'SEV-1', hour: 36, status: 'ACTIVE' },
+      { id: 'DS-008', type: 'Narrative control lost', severity: 'SEV-2', hour: 36, status: 'ACTIVE' },
+      { id: 'DS-009', type: 'Adversary narrative offensive', severity: 'SEV-2', hour: 40, status: 'ACTIVE' },
+      { id: 'DS-010', type: 'Red line test confirmed', severity: 'SEV-1', hour: 44, status: 'ACTIVE' },
+    ];
+
+    const assumptions = [
+      { id: 'A1', name: 'Adversary rational', riskIfWrong: 'CATASTROPHIC', status: 'VALID', killSwitch: 'Irrational behavior' },
+      { id: 'A2', name: 'SIGINT undetected', riskIfWrong: 'CRITICAL', status: 'WARNING', killSwitch: 'Adversary awareness', invalidatedHour: null },
+      { id: 'A3', name: 'Allies support', riskIfWrong: 'HIGH', status: 'INVALID', killSwitch: 'FVEY dissent', invalidatedHour: 48 },
+      { id: 'A4', name: 'Escalation control', riskIfWrong: 'CATASTROPHIC', status: 'WARNING', killSwitch: 'Escalation signal', invalidatedHour: null },
+      { id: 'A5', name: 'Red line credible', riskIfWrong: 'HIGH', status: 'INVALID', killSwitch: 'Explicit test', invalidatedHour: 44 },
+    ];
+
+    const ciComponents = [
+      { name: 'Decision Coverage', value: 41, status: 'critical', note: 'Red line DLR missing' },
+      { name: 'Assumption Health', value: 12, status: 'critical', note: '3 of 5 invalid' },
+      { name: 'Drift Velocity', value: 8, status: 'critical', note: '10 DS, 4 SEV-1' },
+      { name: 'Contradiction Rate', value: 22, status: 'critical', note: 'INT + ally divergence' },
+      { name: 'Provenance Coverage', value: 61, status: 'warning', note: 'Class barriers' },
+      { name: 'Loop Closure', value: 38, status: 'critical', note: 'No RS' },
+      { name: 'Patch Latency', value: 24, status: 'critical', note: 'Avg 8.2 hrs' },
+      { name: 'Calibration', value: 42, status: 'warning', note: 'Miscalibrated' },
+    ];
+
+    let currentHour = 52;
+    let isPlaying = false;
+    let playInterval = null;
+
+    function getStatusColor(ci) {
+      if (ci >= 75) return '#22c55e';
+      if (ci >= 60) return '#eab308';
+      if (ci >= 40) return '#f97316';
+      if (ci >= 20) return '#ef4444';
+      return '#7f1d1d';
+    }
+
+    function getStatusLabel(ci) {
+      if (ci >= 90) return 'EXCELLENT';
+      if (ci >= 75) return 'GOOD';
+      if (ci >= 60) return 'WARNING';
+      if (ci >= 40) return 'CRITICAL';
+      if (ci >= 20) return 'EMERGENCY';
+      return 'FAILURE';
+    }
+
+    function getPhaseColor(phase) {
+      const colors = {
+        'detect': '#00f0ff',
+        'policy': '#ff00ff',
+        'contested': '#ff8800',
+        'decision': '#ffff00',
+        'recovery': '#22c55e'
+      };
+      return colors[phase] || '#666';
+    }
+
+    function getPhaseLabel(phase) {
+      const labels = {
+        'detect': 'DETECTION',
+        'policy': 'POLICY SCRAMBLE',
+        'contested': 'CONTESTED SPACE',
+        'decision': 'DECISION & EXEC',
+        'recovery': 'RECOVERY'
+      };
+      return labels[phase] || phase.toUpperCase();
+    }
+
+    function getSeverityColor(sev) {
+      const colors = {
+        'SEV-1': 'bg-red-600',
+        'SEV-2': 'bg-orange-500',
+        'SEV-3': 'bg-yellow-500'
+      };
+      return colors[sev] || 'bg-gray-500';
+    }
+
+    function getCurrentData(hour) {
+      return timelineData.reduce((prev, curr) => curr.hour <= hour ? curr : prev, timelineData[0]);
+    }
+
+    function drawTimeline() {
+      const svg = document.getElementById('timelineChart');
+      const width = 800;
+      const height = 160;
+      
+      // Create path for line and area
+      let linePath = '';
+      let areaPath = '';
+      
+      timelineData.forEach((d, i) => {
+        const x = (d.hour / 96) * width;
+        const y = height - (d.ci / 100) * height;
+        
+        if (i === 0) {
+          linePath += `M ${x} ${y}`;
+          areaPath += `M ${x} ${height} L ${x} ${y}`;
+        } else {
+          linePath += ` L ${x} ${y}`;
+          areaPath += ` L ${x} ${y}`;
+        }
+      });
+      
+      areaPath += ` L ${width} ${height} Z`;
+      
+      document.getElementById('linePath').setAttribute('d', linePath);
+      document.getElementById('areaPath').setAttribute('d', areaPath);
+    }
+
+    function updateDisplay() {
+      const data = getCurrentData(currentHour);
+      const ci = data.ci;
+      
+      // Update CI display
+      document.getElementById('ciValue').textContent = ci;
+      document.getElementById('ciValue').style.color = getStatusColor(ci);
+      
+      document.getElementById('ciStatus').textContent = getStatusLabel(ci);
+      document.getElementById('ciStatus').style.backgroundColor = getStatusColor(ci);
+      document.getElementById('ciStatus').style.color = ci < 40 ? 'white' : 'black';
+      
+      document.getElementById('phaseLabel').textContent = getPhaseLabel(data.phase);
+      document.getElementById('phaseLabel').style.backgroundColor = getPhaseColor(data.phase);
+      document.getElementById('phaseLabel').style.color = 'black';
+      
+      document.getElementById('currentEvent').textContent = data.event;
+      document.getElementById('patchBadge').classList.toggle('hidden', !data.isPatch);
+      document.getElementById('patchBadge').classList.toggle('inline-block', data.isPatch);
+      
+      // Update CI bar
+      document.getElementById('ciBar').style.width = ci + '%';
+      document.getElementById('ciBar').style.background = `linear-gradient(90deg, ${getStatusColor(ci)} 0%, ${getStatusColor(ci)}88 100%)`;
+      
+      // Update hour display
+      document.getElementById('currentHourDisplay').textContent = `${currentHour}/96`;
+      document.getElementById('hourSlider').value = currentHour;
+      document.getElementById('componentHour').textContent = currentHour;
+      
+      // Update current marker on timeline
+      const markerX = (currentHour / 96) * 800;
+      document.getElementById('currentMarker').setAttribute('x1', markerX);
+      document.getElementById('currentMarker').setAttribute('x2', markerX);
+      
+      // Update stats
+      const activeSignals = driftSignals.filter(d => d.hour <= currentHour);
+      const sev1Count = activeSignals.filter(d => d.severity === 'SEV-1' && d.status === 'ACTIVE').length;
+      document.getElementById('driftCount').textContent = activeSignals.length;
+      document.getElementById('sev1Count').textContent = sev1Count;
+      
+      const invalidAssumptions = assumptions.filter(a => 
+        a.status === 'INVALID' && (!a.invalidatedHour || a.invalidatedHour <= currentHour)
+      ).length;
+      document.getElementById('invalidAssumptions').textContent = invalidAssumptions;
+      
+      document.getElementById('missRate').textContent = currentHour >= 52 ? '31.2%' : Math.floor(currentHour * 0.6) + '%';
+      
+      // DLR status
+      if (currentHour >= 64) {
+        document.getElementById('dlrStatus').textContent = '✓';
+        document.getElementById('dlrStatus').className = 'text-2xl font-bold text-green-400';
+        document.getElementById('dlrText').textContent = 'Sealed';
+      } else {
+        document.getElementById('dlrStatus').textContent = '⚠';
+        document.getElementById('dlrStatus').className = 'text-2xl font-bold text-red-400';
+        document.getElementById('dlrText').textContent = 'NOT FOUND';
+      }
+      
+      // Emergency banner
+      const banner = document.getElementById('emergencyBanner');
+      if (currentHour >= 48 && currentHour <= 56 && ci < 40) {
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+      
+      // Update drift signals list
+      renderDriftSignals();
+      
+      // Update assumptions
+      renderAssumptions();
+    }
+
+    function renderDriftSignals() {
+      const container = document.getElementById('driftSignals');
+      const activeSignals = driftSignals.filter(d => d.hour <= currentHour).reverse();
+      
+      container.innerHTML = activeSignals.map(signal => `
+        <div class="flex items-center gap-3 p-2 bg-gray-700/50 rounded">
+          <span class="px-2 py-0.5 text-xs font-bold rounded ${getSeverityColor(signal.severity)}">${signal.severity}</span>
+          <span class="text-sm flex-1">${signal.type}</span>
+          <span class="text-xs text-gray-500">H${signal.hour}</span>
+          <span class="text-xs px-2 py-0.5 rounded ${signal.status === 'ACTIVE' ? 'bg-red-900 text-red-300' : 'bg-green-900 text-green-300'}">${signal.status}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAssumptions() {
+      const container = document.getElementById('assumptions');
+      
+      container.innerHTML = assumptions.map(a => {
+        const isInvalidNow = a.status === 'INVALID' && (!a.invalidatedHour || a.invalidatedHour <= currentHour);
+        const statusColor = isInvalidNow ? 'border-red-500 bg-red-900/20' : 
+                           a.status === 'WARNING' ? 'border-yellow-500 bg-yellow-900/20' : 
+                           'border-green-500 bg-green-900/20';
+        const statusBadge = isInvalidNow ? 'bg-red-600' : a.status === 'WARNING' ? 'bg-yellow-600' : 'bg-green-600';
+        
+        return `
+          <div class="p-3 rounded-lg border-2 ${statusColor}">
+            <div class="flex justify-between items-start mb-2">
+              <span class="font-mono text-cyan-400 text-sm">${a.id}</span>
+              <span class="text-xs px-2 py-0.5 rounded ${statusBadge}">${isInvalidNow ? 'INVALID' : a.status}</span>
+            </div>
+            <div class="text-sm font-medium mb-2">${a.name}</div>
+            <div class="text-xs text-gray-400">
+              <span class="text-gray-500">Risk: </span>
+              <span class="${a.riskIfWrong === 'CATASTROPHIC' ? 'text-red-400' : 'text-orange-400'}">${a.riskIfWrong}</span>
+            </div>
+            ${isInvalidNow && a.invalidatedHour ? `<div class="text-xs text-red-400 mt-1">⚠ H${a.invalidatedHour}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCIComponents() {
+      const container = document.getElementById('ciComponents');
+      
+      container.innerHTML = ciComponents.map(comp => {
+        const color = comp.status === 'critical' ? 'bg-red-500' : comp.status === 'warning' ? 'bg-yellow-500' : 'bg-green-500';
+        const textColor = comp.status === 'critical' ? 'text-red-400' : comp.status === 'warning' ? 'text-yellow-400' : 'text-green-400';
+        
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-gray-300">${comp.name}</span>
+              <span class="font-mono ${textColor}">${comp.value}</span>
+            </div>
+            <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+              <div class="h-full ${color} transition-all duration-500" style="width: ${comp.value}%"></div>
+            </div>
+            <div class="text-xs text-gray-500 mt-0.5">${comp.note}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateHour(hour) {
+      currentHour = parseInt(hour);
+      updateDisplay();
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      document.getElementById('playBtn').textContent = isPlaying ? '⏸ Pause' : '▶ Play';
+      
+      if (isPlaying) {
+        playInterval = setInterval(() => {
+          if (currentHour >= 96) {
+            isPlaying = false;
+            document.getElementById('playBtn').textContent = '▶ Play';
+            clearInterval(playInterval);
+            return;
+          }
+          currentHour++;
+          updateDisplay();
+        }, 150);
+      } else {
+        clearInterval(playInterval);
+      }
+    }
+
+    function resetSimulation() {
+      currentHour = 0;
+      isPlaying = false;
+      document.getElementById('playBtn').textContent = '▶ Play';
+      clearInterval(playInterval);
+      updateDisplay();
+    }
+
+    // Initialize
+    drawTimeline();
+    renderCIComponents();
+    updateDisplay();
+  </script>
+</body>
+</html>

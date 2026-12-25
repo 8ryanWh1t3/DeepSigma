@@ -1,0 +1,713 @@
+<!--
+ CERPA APPA EDGE v1.0.0
+ ============================================================
+ Army Protection Program Assessment — CERPA Operational UI
+ Deep Sigma EDGE format: single-file, zero-dependency, hardened
+ 
+ Tabs: Dashboard | Findings | Review Board | Trends | Memory | Admin | Audit
+ Roles: Executive | PM | Reviewer | Analyst | Admin | Auditor
+ KPIs: CIS, PAR, DES, DEG, BRQ, CG + 14 supporting metrics
+ Demo: Finding F-184 physical security deficiency lifecycle
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'"/>
+<!-- EDGE_HARDENING_V1 BEGIN -->
+<script>
+(function(){"use strict";
+var EDGE_BUILD_ID="EDGE_BUILD_ID:CERPA_APPA_EDGE_v1.0.0";
+function _b(c){return function(){throw new Error("EDGE hardening: "+c+" blocked")}}
+window.fetch=_b("fetch");window.XMLHttpRequest=_b("XHR");window.WebSocket=_b("WS");
+window.EventSource=_b("ES");try{navigator.sendBeacon=_b("beacon")}catch(_){}
+window.eval=_b("eval");try{window.Function=_b("Function")}catch(_){}
+window.open=_b("window.open");window.RTCPeerConnection=_b("RTC");
+window.BroadcastChannel=_b("BC");window.SharedWorker=_b("SW");window.Worker=_b("W");
+try{Object.defineProperty(window,"localStorage",{get:_b("localStorage"),configurable:false})}catch(_){}
+try{Object.defineProperty(window,"sessionStorage",{get:_b("sessionStorage"),configurable:false})}catch(_){}
+try{Object.defineProperty(window,"indexedDB",{get:_b("indexedDB"),configurable:false})}catch(_){}
+try{Object.defineProperty(window,"name",{value:"",writable:false,configurable:false})}catch(_){}
+if(typeof console!=="undefined")console.log("[EDGE] Hardening: "+EDGE_BUILD_ID);
+/* DOM self-check removed: CSP header enforces external resource blocking.
+   DOM scan false-positives in iframe/artifact rendering environments that
+   inject their own script/link tags. The CSP is the real enforcement layer. */
+})();
+</script>
+<!-- EDGE_HARDENING_V1 END -->
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Deep Sigma EDGE — CERPA APPA v1.0.0</title>
+<style>
+:root{--bg:#0b0f14;--card:#111824;--muted:#8aa0b5;--txt:#e7eef7;--accent:#7df9ff;--warn:#ffcc66;--bad:#ff6b6b;--ok:#5dff93;--ribbon:#1a2638;--line:#1b2a3a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);font-size:13px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+/* Header */
+header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;min-height:52px;background:rgba(8,12,20,.95);position:relative}
+header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(125,249,255,.15) 20%,rgba(255,107,255,.1) 50%,rgba(125,249,255,.15) 80%,transparent)}
+.brand{white-space:nowrap;font-weight:700;letter-spacing:.4px;font-size:14px}
+.brand small{display:block;color:var(--muted);font-size:10px;font-weight:400;letter-spacing:0}
+.role-sel{display:flex;align-items:center;gap:6px;margin-left:auto}
+.role-sel label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.role-sel select{background:#0d1520;color:var(--accent);border:1px solid rgba(125,249,255,.3);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:600}
+.status-pill{padding:3px 10px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.3px}
+.status-amber{color:#ffcc66;border:1px solid rgba(255,204,102,.4);background:rgba(255,204,102,.08)}
+.status-green{color:#5dff93;border:1px solid rgba(93,255,147,.3);background:rgba(93,255,147,.06)}
+.status-red{color:#ff6b6b;border:1px solid rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+
+/* Stage ribbon */
+.stage-ribbon{display:flex;align-items:center;gap:0;padding:0 16px;background:rgba(11,15,20,.85);border-bottom:1px solid var(--line);height:36px}
+.stage-pill{padding:3px 12px;border-radius:6px;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.4px;transition:all .2s}
+.stage-pill.c{color:#00b4d8;background:rgba(0,180,216,.08)}.stage-pill.e{color:#f59e0b;background:rgba(245,158,11,.08)}
+.stage-pill.r{color:#8b5cf6;background:rgba(139,92,246,.08)}.stage-pill.p{color:#ef4444;background:rgba(239,68,68,.08)}
+.stage-pill.a{color:#10b981;background:rgba(16,185,129,.08)}
+.stage-arrow{color:#2a3a4e;font-size:9px;margin:0 4px}
+
+/* Tabs */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);padding:0 16px;background:rgba(11,15,20,.9)}
+.ttab{padding:10px 16px;font-size:11px;font-weight:600;color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;transition:all .15s;letter-spacing:.3px}
+.ttab:hover{color:var(--txt)}.ttab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.ttab.hidden{display:none}
+
+/* Main */
+.main{height:calc(100vh - 136px);overflow-y:auto;padding:14px 18px}
+.main section{display:none;max-width:1400px}
+.main section.active{display:block}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:14px;color:#cfe2f7;letter-spacing:.3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px}
+.kpi-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.kpi-card .kv{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi-card .kl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+.kv.green{color:var(--ok)}.kv.amber{color:var(--warn)}.kv.red{color:var(--bad)}.kv.cyan{color:var(--accent)}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:7px 8px;border-bottom:1px solid #141e2d;text-align:left;vertical-align:top}
+th{color:#8aa0b5;font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+tbody tr{transition:background .1s}tbody tr:hover{background:rgba(125,249,255,.03)}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;letter-spacing:.3px;border:1px solid}
+.sev-high{color:#ff6b6b;border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+.sev-med{color:#ffcc66;border-color:rgba(255,204,102,.4);background:rgba(255,204,102,.08)}
+.sev-low{color:#7df9ff;border-color:rgba(125,249,255,.3);background:rgba(125,249,255,.06)}
+.st-new{color:#7df9ff;border-color:rgba(125,249,255,.3);background:rgba(125,249,255,.06)}
+.st-assigned{color:#a78bfa;border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.06)}
+.st-review{color:#fbbf24;border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.06)}
+.st-patched{color:#f97316;border-color:rgba(249,115,22,.3);background:rgba(249,115,22,.06)}
+.st-closed{color:#5dff93;border-color:rgba(93,255,147,.3);background:rgba(93,255,147,.06)}
+.st-reopened{color:#ff6b6b;border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+
+/* Buttons */
+button{background:#182235;color:var(--txt);border:1px solid #243449;border-radius:8px;padding:7px 14px;cursor:pointer;font-size:11px;transition:all .15s}
+button:hover{border-color:#2f4765}
+button.primary{border-color:rgba(125,249,255,.4);color:var(--accent)}
+button.ok{border-color:rgba(93,255,147,.4);color:var(--ok)}
+button.danger{border-color:rgba(255,107,107,.4);color:var(--bad)}
+
+/* Wireframe panels */
+.wire{background:#0a0f16;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
+.wire h4{margin:0 0 8px;font-size:12px;color:var(--accent);letter-spacing:.3px}
+.wire-row{display:flex;justify-content:space-between;padding:4px 0;font-size:11px;border-bottom:1px solid #141e2d}
+.wire-row:last-child{border:none}
+.wire-row .wl{color:var(--muted)}.wire-row .wv{font-weight:600;font-variant-numeric:tabular-nums}
+
+/* Timeline */
+.timeline{display:flex;gap:0;margin:10px 0;overflow-x:auto}
+.tl-step{flex:1;text-align:center;position:relative;min-width:80px}
+.tl-step-dot{width:10px;height:10px;border-radius:50%;margin:0 auto 4px;border:2px solid var(--line)}
+.tl-step-dot.done{background:var(--ok);border-color:var(--ok)}
+.tl-step-dot.active{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px rgba(125,249,255,.4)}
+.tl-step-dot.pending{background:transparent}
+.tl-step-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.tl-step-date{font-size:8px;color:#4a5a6a}
+.tl-step::after{content:'';position:absolute;top:5px;left:50%;width:100%;height:1px;background:var(--line)}
+.tl-step:last-child::after{display:none}
+
+/* Recurrence tag */
+.recur-tag{display:inline-block;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:700;color:#ff9f43;border:1px solid rgba(255,159,67,.3);background:rgba(255,159,67,.06)}
+
+/* Evidence */
+.ev-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #141e2d;font-size:11px}
+.ev-check{color:var(--ok);font-size:14px}.ev-miss{color:var(--bad);font-size:14px}
+
+/* Filters bar */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.filters select,.filters input{background:#0d1520;color:var(--txt);border:1px solid #243449;border-radius:6px;padding:5px 8px;font-size:11px}
+.filters input:focus,.filters select:focus{border-color:rgba(125,249,255,.5);outline:none}
+
+/* Policy pills */
+.policy-pills{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.policy-pill{padding:4px 12px;border-radius:6px;font-size:10px;font-weight:600;letter-spacing:.2px;border:1px solid}
+.pp-red{color:#ff6b6b;border-color:rgba(255,107,107,.3);background:rgba(255,107,107,.05)}
+.pp-cyan{color:var(--accent);border-color:rgba(125,249,255,.2);background:rgba(125,249,255,.04)}
+
+/* Permission matrix cell colors */
+.pm-yes{color:var(--ok)}.pm-no{color:#3a4a5e}.pm-read{color:var(--accent)}.pm-scoped{color:#a78bfa}.pm-limited{color:var(--warn)}
+
+/* Trend sparkline */
+.spark{display:inline-flex;align-items:end;gap:1px;height:20px;vertical-align:middle}
+.spark-bar{width:4px;border-radius:1px;background:var(--accent);opacity:.6}
+
+/* AI panel */
+.ai-panel{background:rgba(125,249,255,.03);border:1px solid rgba(125,249,255,.12);border-radius:8px;padding:10px;margin-top:8px}
+.ai-panel h4{margin:0 0 6px;font-size:11px;color:var(--accent);letter-spacing:.3px}
+.ai-row{font-size:11px;padding:3px 0;color:var(--muted)}
+.ai-advisory{font-size:9px;color:#4a5a6a;margin-top:6px;font-style:italic}
+
+/* Footer */
+footer{padding:8px 16px;border-top:1px solid var(--line);font-size:10px;color:var(--muted);text-align:center;background:rgba(8,12,20,.95)}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#243449;border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- ════ HEADER ════ -->
+<header>
+  <div class="brand">Deep Sigma EDGE<small>CERPA APPA v1.0.0</small></div>
+  <div class="stage-ribbon">
+    <span class="stage-pill c">CLAIM</span><span class="stage-arrow">▸</span>
+    <span class="stage-pill e">EVENT</span><span class="stage-arrow">▸</span>
+    <span class="stage-pill r">REVIEW</span><span class="stage-arrow">▸</span>
+    <span class="stage-pill p">PATCH</span><span class="stage-arrow">▸</span>
+    <span class="stage-pill a">APPLY</span>
+  </div>
+  <span class="status-pill status-amber">AMBER</span>
+  <div class="role-sel">
+    <label>Role</label>
+    <select id="roleSelect">
+      <option value="executive">Executive / Commander</option>
+      <option value="pm">Program Manager / Owner</option>
+      <option value="reviewer">Reviewer / Board Member</option>
+      <option value="analyst">Analyst / Assessment Lead</option>
+      <option value="admin">Governance Admin</option>
+      <option value="auditor">Auditor / Inspector</option>
+    </select>
+  </div>
+</header>
+
+<!-- ════ TABS ════ -->
+<div class="tabs" id="tabBar">
+  <button class="ttab active" data-tab="dashboard">Dashboard</button>
+  <button class="ttab" data-tab="findings">Findings</button>
+  <button class="ttab" data-tab="review">Review Board</button>
+  <button class="ttab" data-tab="trends">Trends</button>
+  <button class="ttab" data-tab="memory">Memory</button>
+  <button class="ttab" data-tab="admin">Admin</button>
+  <button class="ttab" data-tab="audit">Audit</button>
+</div>
+
+<!-- ════ MAIN ════ -->
+<div class="main" id="mainArea">
+
+<!-- ──── DASHBOARD ──── -->
+<section id="sec-dashboard" class="active">
+  <div class="kpi-row">
+    <div class="kpi-card"><div class="kv amber">78.4</div><div class="kl">CCCI</div></div>
+    <div class="kpi-card"><div class="kv green">81</div><div class="kl">CIS</div></div>
+    <div class="kpi-card"><div class="kv green">88%</div><div class="kl">PAR</div></div>
+    <div class="kpi-card"><div class="kv amber">22</div><div class="kl">DES</div></div>
+    <div class="kpi-card"><div class="kv cyan">47</div><div class="kl">Open Findings</div></div>
+    <div class="kpi-card"><div class="kv green">31</div><div class="kl">Closed</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Closure Trend</h3>
+      <div class="wire">
+        <div class="wire-row"><span class="wl">Q1 FY26</span><span class="wv">71.2</span></div>
+        <div class="wire-row"><span class="wl">Q2 FY26</span><span class="wv amber" style="color:var(--warn)">78.4</span></div>
+        <div class="wire-row"><span class="wl">Target</span><span class="wv" style="color:var(--ok)">85.0</span></div>
+      </div>
+      <div class="spark">
+        <div class="spark-bar" style="height:60%"></div><div class="spark-bar" style="height:65%"></div>
+        <div class="spark-bar" style="height:58%"></div><div class="spark-bar" style="height:70%"></div>
+        <div class="spark-bar" style="height:72%"></div><div class="spark-bar" style="height:78%"></div>
+        <div class="spark-bar" style="height:80%"></div><div class="spark-bar" style="height:84%"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Top Recurring Deficiencies</h3>
+      <table>
+        <thead><tr><th>#</th><th>Deficiency</th><th>Count</th><th>Trend</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Physical security training</td><td>7</td><td style="color:var(--bad)">↑</td></tr>
+          <tr><td>2</td><td>Access control documentation</td><td>5</td><td style="color:var(--warn)">→</td></tr>
+          <tr><td>3</td><td>Incident reporting lag</td><td>4</td><td style="color:var(--ok)">↓</td></tr>
+          <tr><td>4</td><td>Inspection evidence gaps</td><td>4</td><td style="color:var(--bad)">↑</td></tr>
+          <tr><td>5</td><td>Patch owner turnover</td><td>3</td><td style="color:var(--warn)">→</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Board-Ready Queue</h3>
+      <table>
+        <thead><tr><th>Finding</th><th>BRQ</th><th>Sev</th><th>Rec</th></tr></thead>
+        <tbody>
+          <tr><td>F-184</td><td style="color:var(--ok)">0.91</td><td><span class="badge sev-high">HIGH</span></td><td>Approve</td></tr>
+          <tr><td>F-201</td><td style="color:var(--ok)">0.88</td><td><span class="badge sev-med">MED</span></td><td>Close</td></tr>
+          <tr><td>F-155</td><td style="color:var(--bad)">0.63</td><td><span class="badge sev-high">HIGH</span></td><td>Send Back</td></tr>
+          <tr><td>F-210</td><td style="color:var(--warn)">0.72</td><td><span class="badge sev-med">MED</span></td><td>Review</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Command Attention Required</h3>
+      <div class="wire">
+        <div class="wire-row"><span class="wl" style="color:var(--bad)">●</span><span class="wv">9 findings exceed 21-day evidence gap</span></div>
+        <div class="wire-row"><span class="wl" style="color:var(--warn)">●</span><span class="wv">6 findings reopened this quarter</span></div>
+        <div class="wire-row"><span class="wl" style="color:var(--bad)">●</span><span class="wv">3 recurring deficiencies trending up</span></div>
+        <div class="wire-row"><span class="wl" style="color:var(--accent)">●</span><span class="wv">2 findings awaiting board > 14 days</span></div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:6px">
+        <button class="primary">Open Review Board</button>
+        <button>Export Brief</button>
+        <button>View Trends</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ──── FINDINGS ──── -->
+<section id="sec-findings">
+  <div class="filters">
+    <select><option>All Statuses</option><option>New</option><option>Assigned</option><option>In Review</option><option>Patch Approved</option><option>Closed</option><option>Reopened</option></select>
+    <select><option>All Severity</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option></select>
+    <select><option>All Functions</option><option>Protection</option><option>Access Control</option><option>Training</option></select>
+    <input type="text" placeholder="Search findings..." style="width:200px"/>
+    <button class="primary" id="btnNewFinding">+ New Finding</button>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Sev</th><th>Owner</th><th>BRQ</th><th>CG</th><th>DEG</th><th>Due</th></tr></thead>
+      <tbody>
+        <tr data-id="184"><td class="mono" style="color:var(--accent)">F-184</td><td>Physical Security SOP not aligned</td><td><span class="badge st-review">In Review</span></td><td><span class="badge sev-high">HIGH</span></td><td>J. Smith</td><td>0.91</td><td>22</td><td>8d</td><td>Apr 18</td></tr>
+        <tr data-id="201"><td class="mono" style="color:var(--accent)">F-201</td><td>Badge reader maintenance overdue</td><td><span class="badge st-patched">Patch Approved</span></td><td><span class="badge sev-med">MED</span></td><td>K. Lee</td><td>0.88</td><td>18</td><td>4d</td><td>Apr 22</td></tr>
+        <tr data-id="155"><td class="mono" style="color:var(--accent)">F-155</td><td>CCTV coverage gap Building 7</td><td><span class="badge st-review">In Review</span></td><td><span class="badge sev-high">HIGH</span></td><td>R. Chen</td><td>0.63</td><td>47</td><td>15d</td><td>Apr 10</td></tr>
+        <tr data-id="210"><td class="mono" style="color:var(--accent)">F-210</td><td>Training records incomplete Q1</td><td><span class="badge st-assigned">Assigned</span></td><td><span class="badge sev-med">MED</span></td><td>M. Davis</td><td>0.42</td><td>8</td><td>—</td><td>May 01</td></tr>
+        <tr data-id="195"><td class="mono" style="color:var(--accent)">F-195</td><td>Incident reporting SLA missed</td><td><span class="badge st-closed">Closed</span></td><td><span class="badge sev-low">LOW</span></td><td>A. Park</td><td>0.95</td><td>14</td><td>3d</td><td>—</td></tr>
+        <tr data-id="160"><td class="mono" style="color:var(--accent)">F-160</td><td>Perimeter fence inspection lapse</td><td><span class="badge st-reopened">Reopened</span></td><td><span class="badge sev-high">HIGH</span></td><td>J. Smith</td><td>0.55</td><td>62</td><td>22d</td><td>Apr 25</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Finding Detail: F-184 -->
+  <div class="card" id="findingDetail" style="display:none">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <span class="mono" style="font-size:16px;color:var(--accent);font-weight:700">F-184</span>
+      <span class="badge sev-high">HIGH</span>
+      <span class="badge st-review">In Review</span>
+      <span style="font-size:11px;color:var(--muted)">Owner: <strong style="color:var(--txt)">J. Smith</strong></span>
+      <span style="font-size:11px;color:var(--muted)">BRQ: <strong style="color:var(--ok)">0.91</strong></span>
+      <span class="recur-tag">RECURRING × 3</span>
+      <button style="margin-left:auto;font-size:10px;color:var(--muted)" id="btnCloseDetail">✕ Close</button>
+    </div>
+    <div style="font-size:14px;font-weight:600;margin-bottom:4px">Physical Security SOP not aligned to latest inspection benchmark</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px">Source: APP Assessment | Created: 2026-04-03 | Function: Protection | Command: HQDA OPMG</div>
+
+    <!-- Timeline -->
+    <div class="timeline">
+      <div class="tl-step"><div class="tl-step-dot done"></div><div class="tl-step-label">Observe</div><div class="tl-step-date">Apr 3</div></div>
+      <div class="tl-step"><div class="tl-step-dot done"></div><div class="tl-step-label">Assign</div><div class="tl-step-date">Apr 4</div></div>
+      <div class="tl-step"><div class="tl-step-dot active"></div><div class="tl-step-label">Review</div><div class="tl-step-date">Apr 6</div></div>
+      <div class="tl-step"><div class="tl-step-dot done"></div><div class="tl-step-label">Patch</div><div class="tl-step-date">Apr 7</div></div>
+      <div class="tl-step"><div class="tl-step-dot pending"></div><div class="tl-step-label">Prove</div><div class="tl-step-date">—</div></div>
+      <div class="tl-step"><div class="tl-step-dot pending"></div><div class="tl-step-label">Close</div><div class="tl-step-date">—</div></div>
+      <div class="tl-step"><div class="tl-step-dot pending"></div><div class="tl-step-label">Remember</div><div class="tl-step-date">—</div></div>
+    </div>
+
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <div class="wire">
+          <h4>Claim / Event</h4>
+          <div class="wire-row"><span class="wl">Claim</span><span class="wv">SOP is outdated and does not satisfy current protection requirement</span></div>
+          <div class="wire-row"><span class="wl">Event</span><span class="wv">Assessment identified gap in site procedure version and usage</span></div>
+          <div class="wire-row"><span class="wl">Risk</span><span class="wv">Medium operational exposure / High recurrence potential</span></div>
+        </div>
+        <div class="wire">
+          <h4>Review</h4>
+          <div class="wire-row"><span class="wl">Severity</span><span class="wv" style="color:var(--bad)">HIGH</span></div>
+          <div class="wire-row"><span class="wl">Recurring</span><span class="wv" style="color:#ff9f43">YES (3 prior)</span></div>
+          <div class="wire-row"><span class="wl">Root Cause</span><span class="wv">Document update ownership gap</span></div>
+          <div class="wire-row"><span class="wl">Reviewer</span><span class="wv">Board Chair</span></div>
+          <div class="wire-row"><span class="wl">Notes</span><span class="wv">Evidence package nearly complete</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="wire">
+          <h4>Patch</h4>
+          <div class="wire-row"><span class="wl">Action</span><span class="wv">Assign SOP custodian + publish new version + retrain staff</span></div>
+          <div class="wire-row"><span class="wl">Due</span><span class="wv">2026-04-18</span></div>
+          <div class="wire-row"><span class="wl">Authority</span><span class="wv">Board Chair</span></div>
+          <div class="wire-row"><span class="wl">PPI</span><span class="wv" style="color:var(--ok)">0.82</span></div>
+        </div>
+        <div class="wire">
+          <h4>Evidence</h4>
+          <div class="ev-item"><span class="ev-check">✓</span> revised_SOP.pdf <span style="margin-left:auto;font-size:9px;color:var(--ok)">validated</span></div>
+          <div class="ev-item"><span class="ev-check">✓</span> training_roster.xlsx <span style="margin-left:auto;font-size:9px;color:var(--ok)">validated</span></div>
+          <div class="ev-item"><span class="ev-check">✓</span> command_memo.pdf <span style="margin-left:auto;font-size:9px;color:var(--ok)">validated</span></div>
+          <div class="ev-item"><span class="ev-miss">○</span> validation_inspection_screenshot <span style="margin-left:auto;font-size:9px;color:var(--bad)">missing</span></div>
+          <div style="margin-top:6px;font-size:11px"><span style="color:var(--muted)">EDI:</span> <strong>2.4</strong> &nbsp; <span style="color:var(--muted)">DEG:</span> <strong style="color:var(--warn)">8 days</strong></div>
+        </div>
+        <!-- AI Assist Panel -->
+        <div class="ai-panel">
+          <h4>⚡ AI Assist</h4>
+          <div class="ai-row">Likely root cause: document update ownership gap (92% confidence)</div>
+          <div class="ai-row">Related prior: F-102, F-155, F-160 (same function/cause)</div>
+          <div class="ai-row">Missing evidence: validation inspection screenshot</div>
+          <div class="ai-row">Predicted reopen risk: <span style="color:var(--warn)">MEDIUM</span> (3 prior instances)</div>
+          <div class="ai-row">Suggested patch: assign permanent SOP custodian role to prevent recurrence</div>
+          <div class="ai-advisory">Advisory only. No authority travels through this panel.</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:6px" id="findingActions">
+      <button class="primary">Request Closure</button>
+      <button>Send to Review</button>
+      <button>Link Related</button>
+      <button>Export Packet</button>
+    </div>
+  </div>
+</section>
+
+<!-- ──── REVIEW BOARD ──── -->
+<section id="sec-review">
+  <div style="font-size:16px;font-weight:700;margin-bottom:10px">Review Board <span style="font-size:12px;color:var(--muted);font-weight:400">Session: Q2-APR-BOARD</span></div>
+  <div class="filters">
+    <button class="primary">Board Ready</button>
+    <button>High Severity</button>
+    <button>Recurring</button>
+    <button>Low Evidence</button>
+    <button>Overdue</button>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>Finding</th><th>Sev</th><th>BRQ</th><th>DEG</th><th>CG</th><th>Recurring</th><th>Recommendation</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td class="mono" style="color:var(--accent)">F-184</td><td><span class="badge sev-high">HIGH</span></td><td style="color:var(--ok)">0.91</td><td>8d</td><td>22</td><td><span class="recur-tag">×3</span></td><td>Approve Patch</td><td><button class="ok" style="font-size:10px">Approve</button></td></tr>
+        <tr><td class="mono" style="color:var(--accent)">F-201</td><td><span class="badge sev-med">MED</span></td><td style="color:var(--ok)">0.88</td><td>4d</td><td>18</td><td>—</td><td>Close</td><td><button class="ok" style="font-size:10px">Close</button></td></tr>
+        <tr><td class="mono" style="color:var(--accent)">F-155</td><td><span class="badge sev-high">HIGH</span></td><td style="color:var(--bad)">0.63</td><td style="color:var(--bad)">15d</td><td style="color:var(--bad)">47</td><td><span class="recur-tag">×2</span></td><td>Send Back</td><td><button class="danger" style="font-size:10px">Send Back</button></td></tr>
+        <tr><td class="mono" style="color:var(--accent)">F-210</td><td><span class="badge sev-med">MED</span></td><td style="color:var(--warn)">0.72</td><td>—</td><td>8</td><td>—</td><td>Review</td><td><button style="font-size:10px">Review</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid3" style="margin-top:10px">
+    <div class="card">
+      <h3>Selected: F-184</h3>
+      <div class="wire">
+        <h4>Finding / Risk</h4>
+        <div class="wire-row"><span class="wl">Claim</span><span class="wv">SOP outdated</span></div>
+        <div class="wire-row"><span class="wl">Event</span><span class="wv">Benchmark mismatch</span></div>
+        <div class="wire-row"><span class="wl">Severity</span><span class="wv" style="color:var(--bad)">HIGH</span></div>
+        <div class="wire-row"><span class="wl">Owner</span><span class="wv">J. Smith</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Patch / Evidence</h3>
+      <div class="wire">
+        <div class="wire-row"><span class="wl">Patch</span><span class="wv">Assign custodian + publish + retrain</span></div>
+        <div class="wire-row"><span class="wl">Due</span><span class="wv">Apr 18</span></div>
+        <div class="wire-row"><span class="wl">Evidence</span><span class="wv">3/4 attached (1 missing)</span></div>
+        <div class="wire-row"><span class="wl">PPI</span><span class="wv" style="color:var(--ok)">0.82</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Recurrence / History</h3>
+      <div class="wire">
+        <div class="wire-row"><span class="wl">Related</span><span class="wv">3 prior findings</span></div>
+        <div class="wire-row"><span class="wl">Last Q</span><span class="wv">Reopened once</span></div>
+        <div class="wire-row"><span class="wl">Cause</span><span class="wv">Same function / same cause</span></div>
+        <div class="wire-row"><span class="wl">Memory</span><span class="wv" style="color:var(--ok)">Reuse available</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Reviewer Decision</h3>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--muted)">Disposition:</span>
+      <button class="ok">Approve</button>
+      <button class="danger">Reject</button>
+      <button>Send Back</button>
+      <button>Escalate</button>
+      <span style="font-size:11px;color:var(--muted);margin-left:12px">Severity:</span>
+      <select style="width:80px"><option>HIGH</option><option>MED</option><option>LOW</option></select>
+    </div>
+    <div style="margin-top:8px">
+      <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:4px">Comments</label>
+      <textarea style="width:100%;height:50px;background:#0d1520;color:var(--txt);border:1px solid #243449;border-radius:6px;padding:6px;font-size:11px;resize:vertical" placeholder="Board notes..."></textarea>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:6px">
+      <button class="primary">Record Decision</button>
+      <button>Export Packet</button>
+    </div>
+  </div>
+</section>
+
+<!-- ──── TRENDS ──── -->
+<section id="sec-trends">
+  <div class="kpi-row" style="grid-template-columns:repeat(4,1fr)">
+    <div class="kpi-card"><div class="kv green">0.32</div><div class="kl">RDEV</div></div>
+    <div class="kpi-card"><div class="kv green">1.8x</div><div class="kl">RCR</div></div>
+    <div class="kpi-card"><div class="kv amber">4.8d</div><div class="kl">Avg OOL</div></div>
+    <div class="kpi-card"><div class="kv red">12d</div><div class="kl">Avg DEG</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Deficiency Echo Trend</h3>
+      <table>
+        <thead><tr><th>Deficiency Pattern</th><th>Q1</th><th>Q2</th><th>Direction</th></tr></thead>
+        <tbody>
+          <tr><td>Physical security training</td><td>5</td><td>7</td><td style="color:var(--bad)">↑ Rising</td></tr>
+          <tr><td>Access control documentation</td><td>4</td><td>5</td><td style="color:var(--warn)">→ Flat</td></tr>
+          <tr><td>Incident reporting lag</td><td>6</td><td>4</td><td style="color:var(--ok)">↓ Improving</td></tr>
+          <tr><td>Inspection evidence gaps</td><td>2</td><td>4</td><td style="color:var(--bad)">↑ Rising</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>CIS Components Over Time</h3>
+      <table>
+        <thead><tr><th>Component</th><th>Q1</th><th>Q2</th><th>Weight</th></tr></thead>
+        <tbody>
+          <tr><td>PAR</td><td>0.79</td><td style="color:var(--ok)">0.88</td><td>0.25</td></tr>
+          <tr><td>EDI_norm</td><td>0.68</td><td style="color:var(--ok)">0.74</td><td>0.20</td></tr>
+          <tr><td>1-FCR</td><td>0.84</td><td style="color:var(--ok)">0.90</td><td>0.25</td></tr>
+          <tr><td>1-DEG_norm</td><td>0.61</td><td style="color:var(--warn)">0.65</td><td>0.15</td></tr>
+          <tr><td>PPI</td><td>0.72</td><td style="color:var(--ok)">0.78</td><td>0.15</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Closure Risk Heatmap</h3>
+    <table>
+      <thead><tr><th></th><th>OOL 0-3d</th><th>OOL 4-7d</th><th>OOL 8-14d</th><th>OOL 14d+</th></tr></thead>
+      <tbody>
+        <tr><th>HIGH</th><td style="color:var(--ok)">2</td><td style="color:var(--warn)">5</td><td style="color:var(--bad)">3</td><td style="color:var(--bad)">1</td></tr>
+        <tr><th>MED</th><td style="color:var(--ok)">8</td><td style="color:var(--ok)">6</td><td style="color:var(--warn)">2</td><td>0</td></tr>
+        <tr><th>LOW</th><td style="color:var(--ok)">12</td><td style="color:var(--ok)">4</td><td>1</td><td>0</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ──── MEMORY ──── -->
+<section id="sec-memory">
+  <div class="card">
+    <h3>Memory Graph Lookup</h3>
+    <div class="filters">
+      <input type="text" placeholder="Search prior findings, patches, closures..." style="width:400px"/>
+      <button class="primary">Search Memory</button>
+    </div>
+    <div class="wire" style="margin-top:10px">
+      <h4>Prior Matches for "Physical Security SOP"</h4>
+      <div class="wire-row"><span class="wl mono">F-102</span><span class="wv">Q3 FY25 — SOP version mismatch at Site Bravo. Closed. PAR: held.</span></div>
+      <div class="wire-row"><span class="wl mono">F-155</span><span class="wv">Q4 FY25 — CCTV coverage gap Building 7. In Review. CG: 47.</span></div>
+      <div class="wire-row"><span class="wl mono">F-160</span><span class="wv">Q4 FY25 — Perimeter fence inspection lapse. Reopened. Patch failed.</span></div>
+      <div class="wire-row"><span class="wl mono">MG-77</span><span class="wv">SOP custodian role not assigned at unit level — root cause pattern.</span></div>
+      <div class="wire-row"><span class="wl mono">MG-91</span><span class="wv">Reusable patch: custodian assignment + version control + retrain cycle.</span></div>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:var(--muted)">
+      CMR: <strong style="color:var(--ok)">0.64</strong> — 64% of new findings have reusable prior patch history available.
+    </div>
+  </div>
+</section>
+
+<!-- ──── ADMIN ──── -->
+<section id="sec-admin">
+  <div class="grid2">
+    <div class="card">
+      <h3>Role Mappings</h3>
+      <table>
+        <thead><tr><th>Role</th><th>Surface</th><th>Users</th></tr></thead>
+        <tbody>
+          <tr><td>Executive / Commander</td><td>Command UI</td><td>4</td></tr>
+          <tr><td>Program Manager</td><td>Ops UI</td><td>12</td></tr>
+          <tr><td>Reviewer / Board</td><td>Command + Ops</td><td>6</td></tr>
+          <tr><td>Analyst</td><td>Ops UI</td><td>8</td></tr>
+          <tr><td>Governance Admin</td><td>Governance UI</td><td>2</td></tr>
+          <tr><td>Auditor / Inspector</td><td>Governance UI</td><td>3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Workflow Rules</h3>
+      <div class="wire">
+        <div class="wire-row"><span class="wl">Rule 1</span><span class="wv">No self-certification of closure</span></div>
+        <div class="wire-row"><span class="wl">Rule 2</span><span class="wv">No closure without owner + patch + evidence</span></div>
+        <div class="wire-row"><span class="wl">Rule 3</span><span class="wv">No overwrite of historical canon — append only</span></div>
+        <div class="wire-row"><span class="wl">Rule 4</span><span class="wv">Authority must be role-bound and state-bound</span></div>
+        <div class="wire-row"><span class="wl">Rule 5</span><span class="wv">No evidence editing after review lock</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Permission Matrix</h3>
+    <table>
+      <thead><tr><th>Action</th><th>Executive</th><th>PM</th><th>Reviewer</th><th>Analyst</th><th>Admin</th><th>Auditor</th></tr></thead>
+      <tbody>
+        <tr><td>View dashboard</td><td class="pm-yes">Yes</td><td class="pm-yes">Yes</td><td class="pm-yes">Yes</td><td class="pm-yes">Yes</td><td class="pm-yes">Yes</td><td class="pm-yes">Yes</td></tr>
+        <tr><td>Create finding</td><td class="pm-no">—</td><td class="pm-yes">Yes</td><td class="pm-no">—</td><td class="pm-yes">Yes</td><td class="pm-no">—</td><td class="pm-no">—</td></tr>
+        <tr><td>Edit finding</td><td class="pm-no">—</td><td class="pm-scoped">Scoped</td><td class="pm-scoped">Scoped</td><td class="pm-yes">Yes</td><td class="pm-no">—</td><td class="pm-no">—</td></tr>
+        <tr><td>Approve / reject</td><td class="pm-limited">Limited</td><td class="pm-no">—</td><td class="pm-yes">Yes</td><td class="pm-no">—</td><td class="pm-no">—</td><td class="pm-no">—</td></tr>
+        <tr><td>Create patch</td><td class="pm-no">—</td><td class="pm-yes">Yes</td><td class="pm-read">Read</td><td class="pm-read">Read</td><td class="pm-no">—</td><td class="pm-no">—</td></tr>
+        <tr><td>Upload evidence</td><td class="pm-no">—</td><td class="pm-yes">Yes</td><td class="pm-no">—</td><td class="pm-yes">Yes</td><td class="pm-no">—</td><td class="pm-no">—</td></tr>
+        <tr><td>Approve closure</td><td class="pm-limited">Limited</td><td class="pm-no">—</td><td class="pm-yes">Yes</td><td class="pm-no">—</td><td class="pm-no">—</td><td class="pm-no">—</td></tr>
+        <tr><td>Reopen finding</td><td class="pm-limited">Limited</td><td class="pm-no">—</td><td class="pm-yes">Yes</td><td class="pm-no">—</td><td class="pm-no">—</td><td class="pm-no">—</td></tr>
+        <tr><td>Manage roles</td><td class="pm-no">—</td><td class="pm-no">—</td><td class="pm-no">—</td><td class="pm-no">—</td><td class="pm-yes">Yes</td><td class="pm-no">—</td></tr>
+        <tr><td>Audit export</td><td class="pm-limited">Limited</td><td class="pm-no">—</td><td class="pm-limited">Limited</td><td class="pm-no">—</td><td class="pm-yes">Yes</td><td class="pm-yes">Yes</td></tr>
+      </tbody>
+    </table>
+    <div class="policy-pills">
+      <span class="policy-pill pp-red">No self-certification of closure</span>
+      <span class="policy-pill pp-red">No closure without owner + patch + evidence</span>
+      <span class="policy-pill pp-cyan">No overwrite of historical canon</span>
+      <span class="policy-pill pp-cyan">Authority = role-bound + state-bound</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>KPI Thresholds</h3>
+    <table>
+      <thead><tr><th>KPI</th><th>Green</th><th>Amber</th><th>Red</th></tr></thead>
+      <tbody>
+        <tr><td>CIS</td><td style="color:var(--ok)">≥ 0.75</td><td style="color:var(--warn)">0.50–0.74</td><td style="color:var(--bad)">< 0.50</td></tr>
+        <tr><td>PAR</td><td style="color:var(--ok)">≥ 0.85</td><td style="color:var(--warn)">0.65–0.84</td><td style="color:var(--bad)">< 0.65</td></tr>
+        <tr><td>BRQ</td><td style="color:var(--ok)">≥ 0.80</td><td style="color:var(--warn)">0.60–0.79</td><td style="color:var(--bad)">< 0.60</td></tr>
+        <tr><td>DEG</td><td style="color:var(--ok)">≤ 5 days</td><td style="color:var(--warn)">6–14 days</td><td style="color:var(--bad)">> 14 days</td></tr>
+        <tr><td>CG</td><td style="color:var(--ok)">≤ 20</td><td style="color:var(--warn)">21–40</td><td style="color:var(--bad)">> 40</td></tr>
+        <tr><td>RDEV</td><td style="color:var(--ok)">≥ 0.50</td><td style="color:var(--warn)">0.25–0.49</td><td style="color:var(--bad)">< 0.25</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ──── AUDIT ──── -->
+<section id="sec-audit">
+  <div class="card">
+    <h3>Audit Workspace</h3>
+    <div class="filters">
+      <select><option>All Closures</option><option>Verified</option><option>Unverified</option><option>Reopened</option></select>
+      <select><option>All Periods</option><option>Q2 FY26</option><option>Q1 FY26</option><option>Q4 FY25</option></select>
+      <button class="primary">Export Audit Package</button>
+    </div>
+    <table>
+      <thead><tr><th>Finding</th><th>Closure Date</th><th>Verified</th><th>Evidence Count</th><th>Reopened</th><th>Decision By</th><th>Provenance</th></tr></thead>
+      <tbody>
+        <tr><td class="mono" style="color:var(--accent)">F-195</td><td>2026-03-28</td><td style="color:var(--ok)">✓ Verified</td><td>4</td><td>No</td><td>Board Chair</td><td class="mono" style="font-size:9px;color:var(--muted)">CL-198 → R-287 → P-540</td></tr>
+        <tr><td class="mono" style="color:var(--accent)">F-130</td><td>2026-03-15</td><td style="color:var(--ok)">✓ Verified</td><td>3</td><td>No</td><td>Board Chair</td><td class="mono" style="font-size:9px;color:var(--muted)">CL-185 → R-260 → P-510</td></tr>
+        <tr><td class="mono" style="color:var(--accent)">F-160</td><td>2026-02-20</td><td style="color:var(--bad)">✕ Reopened</td><td>2</td><td style="color:var(--bad)">Yes</td><td>Deputy</td><td class="mono" style="font-size:9px;color:var(--muted)">CL-172 → R-245 → P-495</td></tr>
+        <tr><td class="mono" style="color:var(--accent)">F-102</td><td>2025-12-10</td><td style="color:var(--ok)">✓ Verified</td><td>5</td><td>No</td><td>Board Chair</td><td class="mono" style="font-size:9px;color:var(--muted)">CL-140 → R-200 → P-420</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Evidence Chain — F-195</h3>
+    <div class="wire">
+      <div class="wire-row"><span class="wl">Claim</span><span class="wv">C-410 created 2026-03-05 by U-204</span></div>
+      <div class="wire-row"><span class="wl">Event</span><span class="wv">E-970 observed 2026-03-04 at Site Charlie</span></div>
+      <div class="wire-row"><span class="wl">Review</span><span class="wv">R-287 started 2026-03-10 by Board Chair</span></div>
+      <div class="wire-row"><span class="wl">Patch</span><span class="wv">P-540 proposed 2026-03-12 by A. Park</span></div>
+      <div class="wire-row"><span class="wl">Evidence</span><span class="wv">4 artifacts uploaded 2026-03-15–18, all validated</span></div>
+      <div class="wire-row"><span class="wl">Closure</span><span class="wv">CL-198 approved 2026-03-28 by Board Chair</span></div>
+      <div class="wire-row"><span class="wl">Status</span><span class="wv" style="color:var(--ok)">Verified • Not reopened • PAR: held</span></div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  Deep Sigma EDGE — CERPA APPA v1.0.0 — Claim | Event | Review | Patch | Apply — Same data model, different authority surfaces.
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ── Tab switching ─── */
+var tabs = document.querySelectorAll(".ttab");
+var secs = document.querySelectorAll(".main section");
+tabs.forEach(function(t){
+  t.addEventListener("click",function(){
+    tabs.forEach(function(x){x.classList.remove("active")});
+    secs.forEach(function(x){x.classList.remove("active")});
+    t.classList.add("active");
+    var sec = document.getElementById("sec-"+t.getAttribute("data-tab"));
+    if(sec) sec.classList.add("active");
+  });
+});
+
+/* ── Role switching ─── */
+var roleVis = {
+  executive: {dashboard:1,findings:1,review:1,trends:1,memory:1,admin:0,audit:0},
+  pm:        {dashboard:1,findings:1,review:0,trends:0,memory:1,admin:0,audit:0},
+  reviewer:  {dashboard:1,findings:1,review:1,trends:1,memory:1,admin:0,audit:0},
+  analyst:   {dashboard:1,findings:1,review:0,trends:1,memory:1,admin:0,audit:0},
+  admin:     {dashboard:1,findings:1,review:0,trends:1,memory:1,admin:1,audit:1},
+  auditor:   {dashboard:0,findings:0,review:0,trends:1,memory:1,admin:0,audit:1}
+};
+
+var roleSel = document.getElementById("roleSelect");
+function applyRole(){
+  var r = roleSel.value;
+  var vis = roleVis[r];
+  tabs.forEach(function(t){
+    var tab = t.getAttribute("data-tab");
+    if(vis[tab]) t.classList.remove("hidden");
+    else t.classList.add("hidden");
+  });
+  // If active tab is hidden, switch to first visible
+  var active = document.querySelector(".ttab.active");
+  if(active && active.classList.contains("hidden")){
+    var first = document.querySelector(".ttab:not(.hidden)");
+    if(first) first.click();
+  }
+  // Show/hide action buttons based on role
+  var na = document.getElementById("btnNewFinding");
+  if(na) na.style.display = (r==="pm"||r==="analyst") ? "" : "none";
+}
+roleSel.addEventListener("change", applyRole);
+applyRole();
+
+/* ── Finding detail toggle ─── */
+var detail = document.getElementById("findingDetail");
+var tbody = document.querySelector("#sec-findings tbody");
+if(tbody){
+  tbody.addEventListener("click",function(e){
+    var tr = e.target.closest("tr");
+    if(tr && tr.getAttribute("data-id")==="184"){
+      detail.style.display = "block";
+      detail.scrollIntoView({behavior:"smooth",block:"start"});
+    }
+  });
+}
+var closeBtn = document.getElementById("btnCloseDetail");
+if(closeBtn){
+  closeBtn.addEventListener("click",function(){
+    detail.style.display = "none";
+  });
+}
+
+})();
+</script>
+</body>
+</html>

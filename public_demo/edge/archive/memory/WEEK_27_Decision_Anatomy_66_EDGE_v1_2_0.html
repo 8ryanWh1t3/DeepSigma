@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decision Anatomy — CERPA Five-Organ Body (66-Point) · EDGE v1.2.0</title>
+<style>
+  :root{
+    --bg:#0B1220; --panel:#0F172A; --panel2:#111C31; --line:#1E2A44; --ink:#E5EDF7;
+    --dim:#93A4C0; --dimmer:#5C6E8C; --green:#4ADE80;
+    --c-claim:#60A5FA; --c-event:#F87171; --c-review:#C084FC; --c-patch:#FBBF24; --c-apply:#34D399;
+    --present:#4ADE80; --missing:#3A4763; --nomodel:#6B4F1D;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.45;}
+  code,.mono{font-family:"Courier New",monospace;}
+  a{color:var(--green);}
+  .wrap{max-width:1500px;margin:0 auto;padding:16px;}
+  header.top{display:flex;flex-wrap:wrap;align-items:center;gap:14px;
+    border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px;}
+  .brand{display:flex;flex-direction:column;gap:2px;}
+  .brand h1{margin:0;font-size:20px;letter-spacing:1px;font-weight:800;}
+  .brand .sub{font-size:13px;color:var(--dim);}
+  .spacer{flex:1;}
+  .ver{font-size:13px;color:var(--dimmer);font-family:"Courier New",monospace;}
+  .btn{background:#132038;color:var(--ink);border:1px solid var(--line);border-radius:6px;
+    padding:9px 14px;font-size:14px;cursor:pointer;font-weight:700;}
+  .btn:hover{border-color:var(--green);color:var(--green);}
+  .btn.primary{background:#0f2a1c;border-color:#1f5138;color:var(--green);}
+  input[type=file]{display:none;}
+  select{background:#0e1a30;color:var(--ink);border:1px solid var(--line);border-radius:6px;
+    padding:8px 10px;font-size:14px;min-width:260px;}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px;}
+  .field{display:flex;flex-direction:column;gap:4px;}
+  .field label{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;}
+  .status{font-size:13px;color:var(--dim);}
+  .status.ok{color:var(--green);}
+  .status.err{color:#F87171;}
+  .empty{background:var(--panel);border:1px dashed var(--line);border-radius:12px;
+    padding:40px;text-align:center;color:var(--dim);}
+  .empty h2{color:var(--ink);margin:0 0 8px;font-size:18px;}
+  .empty .drop{border:1px dashed var(--line);border-radius:10px;padding:26px;margin-top:16px;}
+  .empty .drop.hot{border-color:var(--green);background:#0f2a1c33;}
+  /* summary gauges */
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px;}
+  .gauge{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;}
+  .gauge .k{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;}
+  .gauge .v{font-size:26px;font-weight:800;margin-top:4px;font-family:"Courier New",monospace;}
+  .gauge .m{font-size:13px;color:var(--dimmer);margin-top:2px;}
+  .bar{height:7px;background:#0c1730;border-radius:4px;margin-top:8px;overflow:hidden;border:1px solid var(--line);}
+  .bar>i{display:block;height:100%;background:var(--green);}
+  /* organ grid */
+  .organs{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px;}
+  @media(max-width:1200px){.organs{grid-template-columns:repeat(2,1fr);} }
+  @media(max-width:640px){.organs{grid-template-columns:1fr;} }
+  .organ{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--line);border-radius:10px;padding:12px;}
+  .organ h3{margin:0 0 2px;font-size:15px;letter-spacing:.5px;display:flex;align-items:center;gap:8px;}
+  .organ .badge{font-size:13px;font-weight:800;border-radius:5px;padding:2px 7px;font-family:"Courier New",monospace;}
+  .organ .ratio{font-size:13px;color:var(--dim);margin-bottom:8px;font-family:"Courier New",monospace;}
+  .organ .stagenote{font-size:13px;color:var(--dimmer);margin-bottom:8px;font-style:italic;}
+  .pts{list-style:none;margin:0;padding:0;}
+  .pt{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-top:1px solid #16223c;font-size:13px;}
+  .pt:first-child{border-top:none;}
+  .dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px;margin-top:3px;border:1px solid #0006;}
+  .pt .num{color:var(--dimmer);font-family:"Courier New",monospace;flex:0 0 24px;font-size:13px;}
+  .pt .lab{flex:1;}
+  .pt .val{color:var(--dim);font-size:13px;display:block;margin-top:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+  .pt.present .lab{color:var(--ink);}
+  .pt.missing .lab{color:var(--dim);}
+  .pt.nomodel .lab{color:var(--dimmer);}
+  .pt.nomodel .num{opacity:.6;}
+  /* cross-cutting + trace */
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+  @media(max-width:900px){.row2{grid-template-columns:1fr;} }
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;}
+  .card h3{margin:0 0 10px;font-size:15px;letter-spacing:.5px;}
+  .cross{display:flex;flex-direction:column;gap:8px;}
+  .crossitem{display:flex;align-items:center;gap:10px;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;}
+  .crossitem .cdot{width:12px;height:12px;border-radius:50%;flex:0 0 12px;}
+  .crossitem .ctitle{font-weight:700;}
+  .crossitem .cwhy{color:var(--dim);margin-left:auto;font-size:13px;}
+  .trace{font-size:14px;line-height:1.7;}
+  .trace .tk{color:var(--green);font-weight:700;}
+  .trace .muted{color:var(--dimmer);}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin:6px 0 16px;font-size:13px;color:var(--dim);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend .dot{width:10px;height:10px;}
+  footer.foot{border-top:1px solid var(--line);padding-top:14px;margin-top:8px;color:var(--dim);font-size:13px;}
+  footer.foot .motto{font-style:italic;color:var(--ink);}
+  footer.foot .metric{color:var(--green);font-weight:700;font-family:"Courier New",monospace;}
+  .hidden{display:none !important;}
+  /* view tabs */
+  .viewtabs{display:flex;gap:8px;margin-bottom:14px;}
+  .vtab{background:var(--panel);color:var(--dim);border:1px solid var(--line);border-bottom:2px solid var(--line);
+    border-radius:8px 8px 0 0;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;}
+  .vtab.active{color:var(--ink);border-bottom-color:var(--green);background:var(--panel2);}
+  /* graph */
+  .gcontrols{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;}
+  .gcontrols input[type=text]{background:#0e1a30;color:var(--ink);border:1px solid var(--line);
+    border-radius:6px;padding:8px 10px;font-size:14px;min-width:220px;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{font-size:13px;border:1px solid var(--line);border-radius:14px;padding:3px 10px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;color:var(--dim);user-select:none;}
+  .chip .cd{width:9px;height:9px;border-radius:50%;}
+  .chip.off{opacity:.4;text-decoration:line-through;}
+  .graphwrap{position:relative;background:#080e1c;border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  #graphCanvas{display:block;width:100%;height:620px;cursor:grab;}
+  #graphCanvas:active{cursor:grabbing;}
+  .ghint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--dimmer);pointer-events:none;
+    background:#0a1120cc;border:1px solid var(--line);border-radius:6px;padding:4px 8px;}
+  .gpanel{position:absolute;top:12px;right:12px;width:320px;max-height:590px;overflow:auto;
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;}
+  .gpanel h4{margin:0 0 4px;font-size:15px;}
+  .gpanel .ntype{font-family:"Courier New",monospace;font-size:13px;margin-bottom:8px;}
+  .gpanel .attr{display:flex;gap:8px;padding:3px 0;border-top:1px solid #16223c;}
+  .gpanel .attr .ak{color:var(--dim);flex:0 0 42%;}
+  .gpanel .attr .av{color:var(--ink);flex:1;word-break:break-word;}
+  .gpanel .rel{padding:4px 0;border-top:1px solid #16223c;}
+  .gpanel .rel .rp{color:var(--green);font-family:"Courier New",monospace;font-size:13px;}
+  .gpanel .seclabel{margin:10px 0 2px;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;}
+  .gpanel .closex{float:right;cursor:pointer;color:var(--dim);font-weight:800;}
+  .glegend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--dim);}
+  .glegend span{display:inline-flex;align-items:center;gap:6px;}
+  .glegend i{width:11px;height:11px;border-radius:50%;}
+  .pill{display:inline-block;font-size:13px;font-family:"Courier New",monospace;border:1px solid var(--line);
+    border-radius:5px;padding:2px 7px;color:var(--dim);}
+  .pill.commit{color:var(--green);border-color:#1f5138;}
+  .pill.halt{color:#F87171;border-color:#5a2230;}
+  .pill.review{color:var(--c-claim);border-color:#26436f;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>DECISION ANATOMY</h1>
+      <div class="sub">CERPA Five-Organ Body &middot; 66-Point Completeness &middot; Deep Sigma / Coherence Ops</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="ver" id="verTag">EDGE v1.2.0</div>
+    <label class="btn primary" for="fileInput">IMPORT WORKBOOK</label>
+    <input type="file" id="fileInput" accept=".xlsx" />
+  </header>
+
+  <div class="controls hidden" id="controls">
+    <div class="field">
+      <label>Import file</label>
+      <div class="status" id="importStatus">No file loaded.</div>
+    </div>
+    <div class="field">
+      <label>Decision (Claim)</label>
+      <select id="decisionSelect"></select>
+    </div>
+    <div class="field">
+      <label>Why-retrieval</label>
+      <div class="status ok" id="whyTime">&mdash;</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="clearBtn">Clear</button>
+  </div>
+
+  <div class="viewtabs hidden" id="viewtabs">
+    <button class="vtab active" data-view="anatomy" id="tabAnatomy">Decision Anatomy</button>
+    <button class="vtab" data-view="graph" id="tabGraph">Object Graph Explorer</button>
+  </div>
+
+  <div class="empty" id="emptyState">
+    <h2>Import the CERPA cockpit to populate the anatomy</h2>
+    <div>This EDGE reads <span class="mono">CERPA_Commander_Decision_Cockpit_STRICT_v1_18_0.xlsx</span> as its single import file &mdash;
+      no plugins, no network. It parses the workbook in your browser and maps all 100 records onto the 66-point Decision Anatomy.</div>
+    <div class="drop" id="dropZone">Drop the <span class="mono">.xlsx</span> here, or use <b>IMPORT WORKBOOK</b> above.</div>
+    <div style="margin-top:14px;font-size:13px;color:var(--dimmer);">Requires a modern Chromium-based browser (uses the native DecompressionStream API).</div>
+  </div>
+
+  <div id="viz" class="hidden">
+    <div class="summary" id="summary"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--present)"></i> Present (captured)</span>
+      <span><i class="dot" style="background:var(--missing)"></i> Missing (modeled, empty)</span>
+      <span><i class="dot" style="background:var(--nomodel)"></i> Not modeled (schema gap)</span>
+    </div>
+    <div class="organs" id="organs"></div>
+    <div class="row2">
+      <div class="card">
+        <h3>Cross-Cutting Systems</h3>
+        <div class="cross" id="cross"></div>
+      </div>
+      <div class="card">
+        <h3>WHY Retrieval &mdash; A Complete Decision Says</h3>
+        <div class="trace" id="trace"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="graphView" class="hidden">
+    <div class="gcontrols">
+      <div class="field"><label>Search node</label>
+        <input type="text" id="gSearch" placeholder="e.g. C-0001, JLTV, Reyes" autocomplete="off"/></div>
+      <div class="field"><label>Group &mdash; show an object's connections</label>
+        <select id="groupSelect"><option value="">All objects</option></select></div>
+      <div class="field"><label>Node types</label><div class="chips" id="typeChips"></div></div>
+      <div class="field"><label>Layout</label>
+        <button class="btn" id="reheatBtn">Re-run layout</button></div>
+      <div class="spacer"></div>
+      <div class="field"><label>Graph</label><div class="status" id="graphStats">&mdash;</div></div>
+    </div>
+    <div class="graphwrap">
+      <canvas id="graphCanvas"></canvas>
+      <div class="gpanel hidden" id="nodePanel"></div>
+      <div class="ghint">Drag nodes &middot; drag background to pan &middot; scroll to zoom &middot; click a node for its relationships</div>
+    </div>
+    <div class="glegend" id="glegend"></div>
+  </div>
+
+  <footer class="foot">
+    <div class="motto">"If it isn't captured, it will be forgotten. If it can't be retrieved, it will be re-litigated. If it can't be challenged, it will drift." &mdash; Deep Sigma</div>
+    <div style="margin-top:6px;">Killer metric: median WHY retrieval <span class="metric">&le; 60 seconds</span>. If you can't explain it fast, you don't own it.</div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   DECISION ANATOMY EDGE — 66-point CERPA five-organ visualization.
+   Single import file: the v1.18.0 CERPA cockpit .xlsx.
+   Zero external dependencies. Pure-Web-API xlsx reader.
+   ============================================================ */
+
+/* ---------- 66-point anatomy: [n, organ, label, recordType, field] ----------
+   recordType: C=Claim, E=Event, R=Review, P=Patch, A=Apply
+   field: workbook column the point maps to, or null = not modeled in this schema */
+var ANATOMY = [
+  // C — CLAIM (01-20)
+  [1,"C","Frame / Context","C","Mission Context"],
+  [2,"C","Intent / Purpose","C","Claim"],
+  [3,"C","Question Being Answered","C","Decision Title"],
+  [4,"C","Scope / Boundaries","C","Decision Class"],
+  [5,"C","Belief / Proposition","C","Claim"],
+  [6,"C","Assumptions (Explicit)","C","Assumption Summary"],
+  [7,"C","Assumptions (Implicit)","C",null],
+  [8,"C","Confidence / Certainty","C","Confidence %"],
+  [9,"C","Expected Outcome","C","Impact Summary"],
+  [10,"C","Success Criteria","C",null],
+  [11,"C","Constraints / Limits","C","Risk Tier"],
+  [12,"C","Dependencies","C",null],
+  [13,"C","Stakeholders Impacted","C","Authority Summary"],
+  [14,"C","Time Horizon","C","Review Date"],
+  [15,"C","Cost of Being Wrong","C","Blast Radius Level"],
+  [16,"C","Evidence Summary","C","Evidence Summary"],
+  [17,"C","Claim Owner","C","Owner"],
+  [18,"C","Created By / Source","C","Owner"],
+  [19,"C","Created Date / Time","C","Last Updated"],
+  [20,"C","Kill Switch / Abort Condition","C","Kill Switch Defined?"],
+  // E — EVENT (21-32)
+  [21,"E","Reality Contact / Trigger","E","Event Summary"],
+  [22,"E","Evidence Input Received","E","Evidence Updated?"],
+  [23,"E","Source / Origin","E","Output / Artifact"],
+  [24,"E","Observation / Measurement","E","Event Type"],
+  [25,"E","Contradiction Detected","E","Assumptions Affected?"],
+  [26,"E","Threshold Breach","E",null],
+  [27,"E","Outcome Observed","E","Impact Moved?"],
+  [28,"E","Drift Signal Generated","E","Next Stage"],
+  [29,"E","Impact Detected","E","Impact Moved?"],
+  [30,"E","Event Owner","E","Event Owner"],
+  [31,"E","Event Date / Time","E","Event Date"],
+  [32,"E","Urgency / Severity","E",null],
+  // R — REVIEW (33-48)
+  [33,"R","Sensemaking / Analysis","R","Learning Summary"],
+  [34,"R","Options Considered","C","Options Considered"],
+  [35,"R","Rejected Alternatives","C","Rejected Options"],
+  [36,"R","Rationale / Reasoning","R","Learning Summary"],
+  [37,"R","Evidence Evaluation","R","Observed Outcome"],
+  [38,"R","Confidence Reassessment","R","Reality Match?"],
+  [39,"R","Assumption Validation","R","Assumptions Held?"],
+  [40,"R","Contradiction Resolution","R","Drift Detected?"],
+  [41,"R","Drift Diagnosis","R","Drift Detected?"],
+  [42,"R","Blast Radius Assessment","R","Impact Expanded?"],
+  [43,"R","Risk Assessment","C","Risk Tier"],
+  [44,"R","Decision Recommendation","R","Recommended Action"],
+  [45,"R","Review Authority","R","Reviewer"],
+  [46,"R","Review Date / Time","R","Review Date"],
+  [47,"R","Review Participants","R","Reviewer"],
+  [48,"R","Decision Seal / Approval","R","Recommended Action"],
+  // P — PATCH (49-60)
+  [49,"P","Correction Required","P","Patch Reason"],
+  [50,"P","Patch Type","P","Patch Type"],
+  [51,"P","Patch Description","P","Patch Reason"],
+  [52,"P","Patch Action Plan","P","Corrected Condition"],
+  [53,"P","Rollback Plan","P","Original Condition"],
+  [54,"P","Owner / Responsible Party","P","Patch Owner"],
+  [55,"P","Due Date / Timeline","P","Patch Date"],
+  [56,"P","Done-When Criteria","P","Corrected Condition"],
+  [57,"P","Version Plan","P","Objects Updated"],
+  [58,"P","Communication Plan","P",null],
+  [59,"P","Follow-Up Review Date","P","Applied Date"],
+  [60,"P","Change Control ID","P","Patch ID"],
+  // A — APPLY (61-66)
+  [61,"A","Authority / Decision Right","A","Apply Owner"],
+  [62,"A","Implementation Plan","A","Applied Change"],
+  [63,"A","Applied By / Execution Owner","A","Apply Owner"],
+  [64,"A","Verification / Acceptance Check","A","Notification Status"],
+  [65,"A","Behavior Change / Effect","A","New Operating State"],
+  [66,"A","Memory Graph Update / Lineage Closure","A","Memory Updated?"]
+];
+var ORGANS = {
+  C:{name:"C — CLAIM",   color:"var(--c-claim)", out:"Believe"},
+  E:{name:"E — EVENT",   color:"var(--c-event)", out:"Reality"},
+  R:{name:"R — REVIEW",  color:"var(--c-review)",out:"Decide"},
+  P:{name:"P — PATCH",   color:"var(--c-patch)", out:"Correct"},
+  A:{name:"A — APPLY",   color:"var(--c-apply)", out:"Act"}
+};
+
+/* ---------- pure-JS xlsx reader (ZIP + raw-deflate + minimal XML) ---------- */
+function u16(dv,o){return dv.getUint16(o,true);}
+function u32(dv,o){return dv.getUint32(o,true);}
+async function inflateRaw(bytes){
+  var ds=new DecompressionStream("deflate-raw");
+  var stream=new Blob([bytes]).stream().pipeThrough(ds);
+  var ab=await new Response(stream).arrayBuffer();
+  return new Uint8Array(ab);
+}
+function readCentralDir(buf){
+  var dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+  var eocd=-1;
+  for(var i=buf.length-22;i>=0;i--){ if(u32(dv,i)===0x06054b50){eocd=i;break;} }
+  if(eocd<0) throw new Error("Not a zip/xlsx (no EOCD).");
+  var count=u16(dv,eocd+10), off=u32(dv,eocd+16), p=off, entries={};
+  var dec=new TextDecoder("utf-8");
+  for(var n=0;n<count;n++){
+    if(u32(dv,p)!==0x02014b50) break;
+    var method=u16(dv,p+10), compSize=u32(dv,p+20);
+    var nameLen=u16(dv,p+28), extraLen=u16(dv,p+30), commentLen=u16(dv,p+32);
+    var localOff=u32(dv,p+42);
+    var name=dec.decode(buf.subarray(p+46,p+46+nameLen));
+    entries[name]={method:method,compSize:compSize,localOff:localOff};
+    p+=46+nameLen+extraLen+commentLen;
+  }
+  return {dv:dv,entries:entries};
+}
+async function readEntry(buf,dv,entry){
+  var lo=entry.localOff;
+  if(u32(dv,lo)!==0x04034b50) throw new Error("Bad local header.");
+  var nameLen=u16(dv,lo+26), extraLen=u16(dv,lo+28);
+  var start=lo+30+nameLen+extraLen;
+  var comp=buf.subarray(start,start+entry.compSize);
+  if(entry.method===0) return comp;
+  return await inflateRaw(comp);
+}
+function xmlText(bytes){return new TextDecoder("utf-8").decode(bytes);}
+function unesc(s){
+  return s.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"')
+          .replace(/&apos;/g,"'").replace(/&#(\d+);/g,function(_,d){return String.fromCharCode(+d);})
+          .replace(/&amp;/g,"&");
+}
+/* shared strings: each <si> may hold <t> or multiple <r><t> */
+function parseSharedStrings(xml){
+  var out=[]; if(!xml) return out;
+  var re=/<si>([\s\S]*?)<\/si>/g, m;
+  while((m=re.exec(xml))){
+    var inner=m[1], tre=/<t[^>]*>([\s\S]*?)<\/t>/g, t, s="";
+    while((t=tre.exec(inner))) s+=t[1];
+    out.push(unesc(s));
+  }
+  return out;
+}
+function colLetters(ref){var i=0;while(i<ref.length && ref.charCodeAt(i)>=65)i++;return ref.slice(0,i);}
+function rowNum(ref){return parseInt(ref.replace(/[A-Z]/g,""),10);}
+/* parse a sheet into {rowNum: {colLetters: value}} */
+function parseSheet(xml,shared){
+  var rows={}, rre=/<row[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g, r;
+  while((r=rre.exec(xml))){
+    var rn=+r[1], body=r[2], cells={};
+    var cre=/<c\b([^>]*)(?:\/>|>([\s\S]*?)<\/c>)/g, c;
+    while((c=cre.exec(body))){
+      var attrs=c[1], content=c[2]||"";
+      var refm=/r="([A-Z]+\d+)"/.exec(attrs); if(!refm) continue;
+      var col=colLetters(refm[1]);
+      var tm=/t="([^"]+)"/.exec(attrs), type=tm?tm[1]:null, val="";
+      if(type==="inlineStr"){
+        var im=/<t[^>]*>([\s\S]*?)<\/t>/.exec(content); val=im?unesc(im[1]):"";
+      } else {
+        var vm=/<v>([\s\S]*?)<\/v>/.exec(content);
+        if(vm){ val=vm[1];
+          if(type==="s"){ val=shared[parseInt(val,10)]||""; }
+          else { val=unesc(val); }
+        }
+      }
+      cells[col]=val;
+    }
+    rows[rn]=cells;
+  }
+  return rows;
+}
+function excelDate(serial){
+  var n=parseFloat(serial); if(!isFinite(n)) return serial;
+  var ms=Math.round((n-25569)*86400000); // 25569 = days from 1970 to 1900 epoch
+  var d=new Date(ms);
+  if(isNaN(d.getTime())) return serial;
+  return d.toISOString().slice(0,10);
+}
+/* map worksheet rows -> array of record objects keyed by header (header row = 4, data 5-54) */
+function sheetToRecords(rows){
+  var HDR=4, hdr={};
+  var hrow=rows[HDR]||{};
+  for(var col in hrow){ hdr[col]=hrow[col]; }
+  var recs=[];
+  for(var rn=5;rn<=54;rn++){
+    var row=rows[rn]; if(!row) continue;
+    var obj={}, any=false;
+    for(var c in row){
+      var name=hdr[c]; if(!name) continue;
+      var v=row[c];
+      if(v!==""&&v!=null){ any=true; }
+      if(/date|updated/i.test(name) && v!=="" && /^\d+(\.\d+)?$/.test(v)) v=excelDate(v);
+      obj[name]=v;
+    }
+    if(any) recs.push(obj);
+  }
+  return recs;
+}
+async function parseWorkbook(arrayBuffer){
+  var buf=new Uint8Array(arrayBuffer);
+  var cd=readCentralDir(buf);
+  async function get(path){
+    var e=cd.entries[path]; if(!e) return null;
+    return xmlText(await readEntry(buf,cd.dv,e));
+  }
+  // workbook + rels -> sheet name to file
+  var wbXml=await get("xl/workbook.xml");
+  var relXml=await get("xl/_rels/workbook.xml.rels");
+  var sheets=[], sre=/<sheet\b[^>]*name="([^"]+)"[^>]*r:id="([^"]+)"[^>]*\/>/g, sm;
+  if(wbXml){ while((sm=sre.exec(wbXml))) sheets.push({name:unesc(sm[1]),rid:sm[2]}); }
+  var rels={}, rre=/<Relationship\b[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"[^>]*\/>/g, rm;
+  if(relXml){ while((rm=rre.exec(relXml))){ rels[rm[1]]=rm[2]; } }
+  var shared=parseSharedStrings(await get("xl/sharedStrings.xml"));
+  var data={};
+  for(var i=0;i<sheets.length;i++){
+    var tgt=rels[sheets[i].rid]; if(!tgt) continue;
+    var path="xl/"+tgt.replace(/^\/?xl\//,"").replace(/^\//,"");
+    if(path.indexOf("worksheets/")<0) path="xl/"+tgt.replace(/^\//,"");
+    var xml=await get(path) || await get("xl/"+tgt);
+    if(!xml) continue;
+    var rows=parseSheet(xml,shared);
+    data[sheets[i].name]=sheetToRecords(rows);
+    if(sheets[i].name==="EXPORT") data.__EXPORT_ROWS=rows;
+  }
+  return data;
+}
+/* build the complete object graph from the EXPORT relationships block (all cached edges) */
+function buildGraph(data){
+  var rows=data.__EXPORT_ROWS||{};
+  var edges=[], recNodes={}, nodes={};
+  for(var rn in rows){
+    var r=rows[rn], a=r["A"]||"";
+    if(/^(GE|GR|GP|GA|GL|MG)-\d+$/.test(a)){
+      if(present(r["C"])&&present(r["D"])&&present(r["F"]))
+        edges.push({eid:a, st:r["B"]||"", s:r["C"], p:r["D"], ot:r["E"]||"", o:r["F"], src:r["G"]||""});
+    } else if(/^[CERPA]-\d+$/.test(a) && present(r["B"])){
+      recNodes[a]={id:a, type:r["B"], name:r["C"]||"", cls:r["D"]||"", status:r["E"]||"", owner:r["F"]||"", date:r["G"]||"", detail:r["H"]||""};
+    }
+  }
+  // nodes: records first (rich), then concept endpoints from edges
+  for(var id in recNodes) nodes[id]=recNodes[id];
+  edges.forEach(function(e){
+    [[e.s,e.st],[e.o,e.ot]].forEach(function(pair){
+      var id=pair[0], ty=pair[1]||"Object";
+      if(!nodes[id]) nodes[id]={id:id, type:ty, name:id, concept:true};
+    });
+  });
+  var nodeList=Object.keys(nodes).map(function(k){return nodes[k];});
+  // degree
+  var deg={}; edges.forEach(function(e){deg[e.s]=(deg[e.s]||0)+1;deg[e.o]=(deg[e.o]||0)+1;});
+  nodeList.forEach(function(n){n.deg=deg[n.id]||0;});
+  return {nodes:nodeList, edges:edges};
+}
+
+/* ---------- app state ---------- */
+var STATE={data:null, claims:[], byClaim:{}, current:null};
+var LS_KEY="decision_anatomy_edge_v1";
+
+function present(v){ return v!==undefined && v!==null && String(v).trim()!==""; }
+function truthy(v){ var s=String(v||"").trim().toLowerCase(); return s==="yes"||s==="true"; }
+
+/* index events/reviews/patches/applies to a claim */
+function indexData(data){
+  var claims=(data.CLAIM||[]).filter(function(c){return present(c["Claim ID"]);});
+  var events=data.EVENT||[], reviews=data.REVIEW||[], patches=data.PATCH||[],
+      applies=data.APPLY||[], links=data.EVENT_CLAIM||[];
+  var reviewById={}; reviews.forEach(function(r){ if(present(r["Review ID"])) reviewById[r["Review ID"]]=r; });
+  var patchById={};  patches.forEach(function(p){ if(present(p["Patch ID"]))  patchById[p["Patch ID"]]=p; });
+  var by={};
+  claims.forEach(function(c){
+    var id=c["Claim ID"];
+    // events: home claim (EVENT.Claim ID) + linked via EVENT_CLAIM
+    var evIds={};
+    events.forEach(function(e){ if(e["Claim ID"]===id && present(e["Event ID"])) evIds[e["Event ID"]]=e; });
+    links.forEach(function(l){ if(l["Claim ID"]===id){
+      var ev=events.filter(function(e){return e["Event ID"]===l["Event ID"];})[0];
+      if(ev) evIds[l["Event ID"]]=ev;
+    }});
+    var evs=Object.keys(evIds).map(function(k){return evIds[k];});
+    var revs=reviews.filter(function(r){return r["Claim ID"]===id;});
+    // patches whose review belongs to this claim
+    var revIds={}; revs.forEach(function(r){revIds[r["Review ID"]]=1;});
+    var pats=patches.filter(function(p){return revIds[p["Review ID"]];});
+    var patIds={}; pats.forEach(function(p){patIds[p["Patch ID"]]=1;});
+    var apps=applies.filter(function(a){return patIds[a["Patch ID"]];});
+    by[id]={claim:c,events:evs,reviews:revs,patches:pats,applies:apps};
+  });
+  return {claims:claims,by:by};
+}
+
+/* evaluate one anatomy point for the current decision -> 'present'|'missing'|'nomodel', plus value */
+function evalPoint(pt,ctx){
+  var recType=pt[3], field=pt[4];
+  if(field===null) return {st:"nomodel",val:"not modeled in this dataset"};
+  var recs;
+  if(recType==="C") recs=[ctx.claim];
+  else if(recType==="E") recs=ctx.events;
+  else if(recType==="R") recs=ctx.reviews;
+  else if(recType==="P") recs=ctx.patches;
+  else recs=ctx.applies;
+  if(!recs || recs.length===0) return {st:"missing",val:"(no "+ (recType==="E"?"event":recType==="R"?"review":recType==="P"?"patch":"apply") +" recorded)"};
+  for(var i=0;i<recs.length;i++){
+    var v=recs[i][field];
+    if(present(v)){
+      var disp=v;
+      if(field==="Confidence %"){ var n=parseFloat(v); if(isFinite(n)) disp=Math.round(n*100)+"%"; }
+      return {st:"present",val:String(disp)};
+    }
+  }
+  return {st:"missing",val:"(empty)"};
+}
+
+/* ---------- rendering ---------- */
+function el(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+function renderAll(){
+  var ctx=STATE.current; if(!ctx) return;
+  // per-point eval
+  var evals=ANATOMY.map(function(pt){ return {pt:pt, r:evalPoint(pt,ctx)}; });
+  var counts={present:0,missing:0,nomodel:0};
+  evals.forEach(function(e){counts[e.r.st]++;});
+  var modeled=66-counts.nomodel;
+  var pct=modeled? Math.round(counts.present/modeled*100):0;
+
+  // summary gauges
+  var c=ctx.claim;
+  var action=c["Commander Action"]||"—";
+  var pill=/HALT/.test(action)?"halt":/REVIEW/.test(action)?"review":"commit";
+  el("summary").innerHTML=
+    gauge("Decision","<span class='pill "+pill+"'>"+esc(action)+"</span>", esc(c["Claim ID"]+" · "+(c["Status"]||"")), null)
+   +gauge("Anatomy Completeness", counts.present+" / "+modeled, pct+"% of modeled points captured", pct)
+   +gauge("Points Present", String(counts.present), "of 66 total anatomy points", Math.round(counts.present/66*100))
+   +gauge("Schema Coverage", modeled+" / 66", counts.nomodel+" points not modeled", Math.round(modeled/66*100))
+   +gauge("Chain Depth",
+       (ctx.events.length?"E":"–")+" "+(ctx.reviews.length?"R":"–")+" "+(ctx.patches.length?"P":"–")+" "+(ctx.applies.length?"A":"–"),
+       ctx.events.length+" ev · "+ctx.reviews.length+" rev · "+ctx.patches.length+" patch · "+ctx.applies.length+" apply", null);
+
+  // organs
+  var order=["C","E","R","P","A"], html="";
+  order.forEach(function(og){
+    var pts=evals.filter(function(e){return e.pt[1]===og;});
+    var modeledN=pts.filter(function(e){return e.r.st!=="nomodel";}).length;
+    var presN=pts.filter(function(e){return e.r.st==="present";}).length;
+    var color=ORGANS[og].color;
+    var stageEmpty=(og!=="C") && ({E:ctx.events,R:ctx.reviews,P:ctx.patches,A:ctx.applies}[og].length===0);
+    var lis=pts.map(function(e){
+      var st=e.r.st, dotc = st==="present"?"var(--present)":st==="missing"?"var(--missing)":"var(--nomodel)";
+      var valLine = st==="present" ? "<span class='val'>"+esc(e.r.val)+"</span>" : (st==="nomodel"?"<span class='val'>not modeled</span>":"<span class='val'>"+esc(e.r.val)+"</span>");
+      return "<li class='pt "+st+"'><span class='dot' style='background:"+dotc+"'></span>"
+        +"<span class='num'>"+(e.pt[0]<10?"0":"")+e.pt[0]+"</span>"
+        +"<span class='lab'>"+esc(e.pt[2])+valLine+"</span></li>";
+    }).join("");
+    html+="<div class='organ' style='border-top-color:"+color+"'>"
+      +"<h3 style='color:"+color+"'>"+esc(ORGANS[og].name)+" <span class='badge' style='color:"+color+";border:1px solid "+color+"'>"+ORGANS[og].out+"</span></h3>"
+      +"<div class='ratio'>"+presN+" / "+modeledN+" points captured</div>"
+      +(stageEmpty?"<div class='stagenote'>stage not exercised for this decision</div>":"")
+      +"<ul class='pts'>"+lis+"</ul></div>";
+  });
+  el("organs").innerHTML=html;
+
+  // cross-cutting systems
+  var evidence = present(c["Evidence Summary"]) || ctx.events.some(function(e){return truthy(e["Evidence Updated?"]);});
+  var authority= present(c["Authority Summary"]) || ctx.reviews.some(function(r){return present(r["Reviewer"]);});
+  var lineage  = ctx.patches.length>0 || ctx.applies.some(function(a){return truthy(a["Memory Updated?"]);});
+  el("cross").innerHTML=
+     crossItem("Evidence & Provenance", evidence, evidence?"sources + chain of custody present":"no evidence captured")
+    +crossItem("Authority & Ownership", authority, authority?"decision rights + stewardship present":"authority not captured")
+    +crossItem("Lineage & Memory Graph", lineage, lineage?"versioning + lineage closure present":"no patch/lineage recorded");
+
+  // WHY-retrieval sentence (the "complete decision says" template)
+  var why=buildWhy(ctx);
+  el("trace").innerHTML=why;
+  el("whyTime").textContent="< 1s  (target ≤ 60s)";
+}
+function gauge(k,v,m,pct){
+  return "<div class='gauge'><div class='k'>"+esc(k)+"</div><div class='v'>"+v+"</div><div class='m'>"+esc(m)+"</div>"
+    +(pct!==null?"<div class='bar'><i style='width:"+pct+"%'></i></div>":"")+"</div>";
+}
+function crossItem(title,ok,why){
+  var color=ok?"var(--present)":"var(--missing)";
+  return "<div class='crossitem'><span class='cdot' style='background:"+color+"'></span>"
+    +"<span class='ctitle'>"+esc(title)+"</span><span class='cwhy'>"+esc(why)+"</span></div>";
+}
+function firstVal(recs,field){ for(var i=0;i<recs.length;i++){ if(present(recs[i][field])) return recs[i][field]; } return null; }
+function buildWhy(ctx){
+  var c=ctx.claim;
+  function tk(s){return "<span class='tk'>"+esc(s)+"</span>";}
+  function muted(s){return "<span class='muted'>"+esc(s)+"</span>";}
+  var x = present(c["Decision Title"])?tk(c["Decision Title"]):muted("(no decision stated)");
+  var y = present(c["Evidence Summary"])?tk(c["Evidence Summary"]):muted("(no evidence)");
+  var a = present(c["Assumption Summary"])?tk(c["Assumption Summary"]):muted("(no assumptions)");
+  var z = present(c["Authority Summary"])?tk(c["Authority Summary"]):muted("(no authority)");
+  var o = present(c["Impact Summary"])?tk(c["Impact Summary"]):muted("(no expected outcome)");
+  var s = present(c["Kill Switch Defined?"])?tk("kill switch: "+c["Kill Switch Defined?"]):muted("(no kill switch)");
+  var p = ctx.patches.length? tk(firstVal(ctx.patches,"Patch Reason")||("patch "+ctx.patches[0]["Patch ID"])) : muted("(no patch path exercised)");
+  return "We chose "+x+", because of "+y+", under assumptions "+a+", with authority from "+z
+    +", expecting "+o+", watching "+s+", and if reality changes, we patch through "+p+".";
+}
+
+/* ---------- import flow ---------- */
+function setStatus(msg,cls){ var s=el("importStatus"); s.textContent=msg; s.className="status"+(cls?" "+cls:""); }
+function populateDecisions(){
+  var sel=el("decisionSelect"); sel.innerHTML="";
+  STATE.claims.forEach(function(c){
+    var o=document.createElement("option");
+    o.value=c["Claim ID"];
+    o.textContent=c["Claim ID"]+" — "+(c["Decision Title"]||"(untitled)");
+    sel.appendChild(o);
+  });
+  sel.onchange=function(){ STATE.current=STATE.byClaim[sel.value]; renderAll(); };
+  if(STATE.claims.length){ sel.value=STATE.claims[0]["Claim ID"]; STATE.current=STATE.byClaim[sel.value]; }
+}
+function showViz(){
+  el("emptyState").classList.add("hidden");
+  el("controls").classList.remove("hidden");
+  el("viewtabs").classList.remove("hidden");
+  el("viz").classList.remove("hidden");
+  G.built=false; setView("anatomy");
+}
+async function handleFile(file){
+  try{
+    setStatus("Reading "+file.name+" …");
+    var ab=await file.arrayBuffer();
+    var data=await parseWorkbook(ab);
+    if(!data.CLAIM || !data.CLAIM.length) throw new Error("No CLAIM records found — is this the CERPA cockpit workbook?");
+    var idx=indexData(data);
+    STATE.data=data; STATE.claims=idx.claims; STATE.byClaim=idx.by;
+    var counts=["CLAIM","EVENT","REVIEW","PATCH","APPLY"].map(function(s){return (data[s]||[]).filter(function(r){return present(r[s.charAt(0)+s.slice(1).toLowerCase()+" ID"]) || present(r["Claim ID"]) || present(r[Object.keys(r)[0]]);}).length;});
+    var tot=idx.claims.length+(data.EVENT||[]).filter(function(e){return present(e["Event ID"]);}).length
+      +(data.REVIEW||[]).filter(function(r){return present(r["Review ID"]);}).length
+      +(data.PATCH||[]).filter(function(p){return present(p["Patch ID"]);}).length
+      +(data.APPLY||[]).filter(function(a){return present(a["Apply ID"]);}).length;
+    setStatus(file.name+"  ·  "+idx.claims.length+" claims, "+tot+" total records loaded", "ok");
+    try{ localStorage.setItem(LS_KEY, JSON.stringify({name:file.name,data:data})); }catch(e){}
+    showViz(); populateDecisions(); renderAll();
+  }catch(err){
+    setStatus("Import failed: "+err.message, "err");
+    el("controls").classList.remove("hidden");
+  }
+}
+function restore(){
+  try{
+    var raw=localStorage.getItem(LS_KEY); if(!raw) return;
+    var saved=JSON.parse(raw); if(!saved || !saved.data || !saved.data.CLAIM) return;
+    var idx=indexData(saved.data);
+    STATE.data=saved.data; STATE.claims=idx.claims; STATE.byClaim=idx.by;
+    setStatus(saved.name+"  ·  restored from last session ("+idx.claims.length+" claims)", "ok");
+    showViz(); populateDecisions(); renderAll();
+  }catch(e){}
+}
+
+/* ============================================================
+   OBJECT GRAPH EXPLORER — zero-dependency force layout on canvas
+   ============================================================ */
+var TYPECOLOR={
+  Claim:"#60A5FA", Decision:"#60A5FA", Event:"#F87171", Review:"#C084FC",
+  Patch:"#FBBF24", Apply:"#34D399",
+  Person:"#22D3EE", Organization:"#818CF8", Duty:"#A3E635", Policy:"#F0ABFC",
+  Program:"#FCA5A5", Benchmark:"#FDE68A", Assessment:"#5EEAD4", Outcome:"#4ADE80",
+  Evidence:"#93C5FD", Assumption:"#FBBF24", Authority:"#F472B6", Object:"#94A3B8"
+};
+function typeColor(t){ return TYPECOLOR[t]||TYPECOLOR.Object; }
+var G={nodes:[],edges:[],adj:{},canvas:null,ctx:null,cam:{x:0,y:0,z:1},
+  sel:null,hover:null,drag:null,pan:null,alpha:0,raf:0,typesOff:{},built:false,
+  focus:null,focusSet:{}};
+
+function graphInit(){
+  var data=STATE.data; if(!data) return;
+  var g=buildGraph(data);
+  G.nodes=g.nodes; G.edges=g.edges; G.adj={};
+  G.nodes.forEach(function(n){ G.adj[n.id]=[]; });
+  G.edges.forEach(function(e){
+    if(G.adj[e.s]) G.adj[e.s].push({dir:"out",pred:e.p,other:e.o});
+    if(G.adj[e.o]) G.adj[e.o].push({dir:"in",pred:e.p,other:e.s});
+  });
+  // seed positions on a circle
+  var N=G.nodes.length, cx=0, cy=0, R=Math.max(220,N*3.2);
+  G.nodes.forEach(function(n,i){
+    var a=i/N*Math.PI*2; n.x=cx+Math.cos(a)*R*(0.6+0.4*Math.random());
+    n.y=cy+Math.sin(a)*R*(0.6+0.4*Math.random()); n.vx=0; n.vy=0;
+    n.w=158; n.h=54;
+  });
+  G.canvas=el("graphCanvas"); G.ctx=G.canvas.getContext("2d");
+  G.focus=null; G.focusSet={};
+  sizeCanvas(); buildTypeChips(); buildLegend(); populateGroupSelect();
+  el("graphStats").textContent=G.nodes.length+" nodes · "+G.edges.length+" edges";
+  fitView(); G.built=true; reheat();
+  bindGraphEvents();
+}
+/* group dropdown: pick an object -> show only that object and its connections */
+function populateGroupSelect(){
+  var sel=el("groupSelect"); if(!sel) return;
+  var order=["Claim","Event","Review","Patch","Apply","Person","Organization","Duty","Policy","Program","Benchmark","Assessment","Outcome","Evidence","Assumption","Authority","Decision","Object"];
+  var byType={}; G.nodes.forEach(function(n){ (byType[n.type]=byType[n.type]||[]).push(n); });
+  var html="<option value=''>All objects ("+G.nodes.length+")</option>";
+  order.forEach(function(t){
+    var arr=byType[t]; if(!arr) return;
+    arr.sort(function(a,b){return (a.id>b.id?1:-1);});
+    html+="<optgroup label='"+esc(t)+" ("+arr.length+")'>";
+    arr.forEach(function(n){
+      var lbl=n.id+(n.name && n.name!==n.id ? " — "+n.name : "");
+      if(lbl.length>52) lbl=lbl.slice(0,51)+"…";
+      html+="<option value='"+esc(n.id)+"'>"+esc(lbl)+"</option>";
+    });
+    html+="</optgroup>";
+  });
+  sel.innerHTML=html;
+  sel.onchange=function(){ setFocus(sel.value||null); };
+}
+function setFocus(id){
+  if(!id){ G.focus=null; G.focusSet={}; selectNode(null); fitView(); draw();
+    var gs=el("groupSelect"); if(gs) gs.value=""; return; }
+  var nd=G._byId[id]; if(!nd){ return; }
+  G.focus=id; G.focusSet={};
+  (G.adj[id]||[]).forEach(function(r){ G.focusSet[r.other]=1; });
+  selectNode(nd);
+  // center + fit the focused neighborhood
+  var ids=[id].concat(Object.keys(G.focusSet));
+  var xs=ids.map(function(k){return G._byId[k].x;}), ys=ids.map(function(k){return G._byId[k].y;});
+  var minx=Math.min.apply(null,xs),maxx=Math.max.apply(null,xs),miny=Math.min.apply(null,ys),maxy=Math.max.apply(null,ys);
+  var gw=(maxx-minx)+220, gh=(maxy-miny)+160;
+  G.cam.z=Math.max(0.35,Math.min(1.3, Math.min(G._w/gw, G._h/gh)));
+  G.cam.x=G._w/2-((minx+maxx)/2)*G.cam.z; G.cam.y=G._h/2-((miny+maxy)/2)*G.cam.z;
+  draw();
+}
+function sizeCanvas(){
+  var c=G.canvas, dpr=window.devicePixelRatio||1;
+  var w=c.clientWidth, h=c.clientHeight;
+  c.width=w*dpr; c.height=h*dpr; G.ctx.setTransform(dpr,0,0,dpr,0,0); G._w=w; G._h=h;
+}
+function fitView(){
+  var xs=G.nodes.map(function(n){return n.x;}), ys=G.nodes.map(function(n){return n.y;});
+  var minx=Math.min.apply(null,xs),maxx=Math.max.apply(null,xs),miny=Math.min.apply(null,ys),maxy=Math.max.apply(null,ys);
+  var gw=(maxx-minx)||1, gh=(maxy-miny)||1;
+  var z=Math.min(G._w/(gw+120), G._h/(gh+120)); G.cam.z=Math.max(0.15,Math.min(2,z));
+  G.cam.x=G._w/2-((minx+maxx)/2)*G.cam.z; G.cam.y=G._h/2-((miny+maxy)/2)*G.cam.z;
+}
+function reheat(){ G.alpha=1.0; if(!G.raf) tick(); }
+function tick(){
+  step(); draw();
+  if(G.alpha>0.02){ G.alpha*=0.965; G.raf=requestAnimationFrame(tick); }
+  else { G.alpha=0; G.raf=0; draw(); }
+}
+function step(){
+  var ns=G.nodes, n=ns.length, k=G.alpha;
+  var REP=9000, SPR=0.02, LEN=205, CEN=0.006;
+  for(var i=0;i<n;i++){ var a=ns[i]; if(a===G.drag) continue; a.fx=0; a.fy=0; }
+  for(var i=0;i<n;i++){
+    var a=ns[i];
+    for(var j=i+1;j<n;j++){
+      var b=ns[j]; var dx=a.x-b.x, dy=a.y-b.y, d2=dx*dx+dy*dy+0.01;
+      var f=REP/d2; var d=Math.sqrt(d2); var fx=f*dx/d, fy=f*dy/d;
+      a.fx+=fx; a.fy+=fy; b.fx-=fx; b.fy-=fy;
+    }
+  }
+  G.edges.forEach(function(e){
+    var a=G._byId[e.s], b=G._byId[e.o]; if(!a||!b) return;
+    var dx=b.x-a.x, dy=b.y-a.y, d=Math.sqrt(dx*dx+dy*dy)||0.01;
+    var f=SPR*(d-LEN); var fx=f*dx/d, fy=f*dy/d;
+    a.fx+=fx; a.fy+=fy; b.fx-=fx; b.fy-=fy;
+  });
+  for(var i=0;i<n;i++){
+    var a=ns[i]; if(a===G.drag) continue;
+    a.fx+=-a.x*CEN; a.fy+=-a.y*CEN;
+    a.vx=(a.vx+a.fx*k)*0.85; a.vy=(a.vy+a.fy*k)*0.85;
+    a.x+=a.vx; a.y+=a.vy;
+  }
+}
+function draw(){
+  var ctx=G.ctx; if(!ctx) return;
+  ctx.clearRect(0,0,G._w,G._h);
+  var cam=G.cam;
+  function sx(x){return x*cam.z+cam.x;} function sy(y){return y*cam.z+cam.y;}
+  var selAdj={}; if(G.sel){ selAdj[G.sel.id]=1; (G.adj[G.sel.id]||[]).forEach(function(r){selAdj[r.other]=1;}); }
+  // edges
+  G.edges.forEach(function(e){
+    var a=G._byId[e.s], b=G._byId[e.o]; if(!a||!b) return;
+    if(hidden(a)||hidden(b)) return;
+    var hot = G.sel && (e.s===G.sel.id||e.o===G.sel.id);
+    ctx.strokeStyle = hot ? "rgba(74,222,128,0.85)" : (G.sel?"rgba(120,140,170,0.10)":"rgba(120,140,170,0.22)");
+    ctx.lineWidth = hot?1.8:1;
+    ctx.beginPath(); ctx.moveTo(sx(a.x),sy(a.y)); ctx.lineTo(sx(b.x),sy(b.y)); ctx.stroke();
+  });
+  // nodes as 3-line boxes/cards
+  G.nodes.forEach(function(nd){
+    if(hidden(nd)) return;
+    var dim = G.sel && !selAdj[nd.id];
+    var col=typeColor(nd.type);
+    var w=nd.w*cam.z, h=nd.h*cam.z;
+    var x=sx(nd.x)-w/2, y=sy(nd.y)-h/2;
+    var lines=nodeLines(nd);
+    ctx.globalAlpha = dim?0.28:1;
+    // card body
+    roundRect(ctx,x,y,w,h,Math.max(4,6*cam.z));
+    ctx.fillStyle="#0e1a30"; ctx.fill();
+    // left accent bar
+    ctx.fillStyle=col; roundRect(ctx,x,y,Math.max(3,4*cam.z),h,Math.max(4,6*cam.z)); ctx.fill();
+    // border
+    var sel=(nd===G.sel), hov=(nd===G.hover);
+    ctx.lineWidth = sel?2.4:(hov?1.8:1.2);
+    ctx.strokeStyle = sel?"#fff":(hov?"#cbd5e1":col);
+    roundRect(ctx,x,y,w,h,Math.max(4,6*cam.z)); ctx.stroke();
+    // text: 3 lines when readable, else just line 1
+    if(cam.z>=0.5 || sel || hov || (G.focus)){
+      var pad=8*cam.z, lx=x+pad+3*cam.z, ty=y+pad;
+      var fs1=Math.max(9,13*cam.z), fs2=Math.max(8,12.5*cam.z), fs3=Math.max(8,12*cam.z);
+      var maxw=w-pad*2-3*cam.z;
+      ctx.textBaseline="top";
+      ctx.font="bold "+fs1+"px Arial"; ctx.fillStyle=col;
+      ctx.fillText(fit(ctx,lines[0],maxw), lx, ty);
+      if(cam.z>=0.5){
+        ctx.font=fs2+"px Arial"; ctx.fillStyle="#E5EDF7";
+        ctx.fillText(fit(ctx,lines[1],maxw), lx, ty+fs1+3*cam.z);
+        ctx.font=fs3+"px Arial"; ctx.fillStyle="#93A4C0";
+        ctx.fillText(fit(ctx,lines[2],maxw), lx, ty+fs1+fs2+6*cam.z);
+      }
+      ctx.textBaseline="alphabetic";
+    }
+  });
+  ctx.globalAlpha=1;
+}
+function roundRect(ctx,x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function fit(ctx,s,maxw){
+  s=String(s==null?"":s);
+  if(ctx.measureText(s).width<=maxw) return s;
+  while(s.length>1 && ctx.measureText(s+"…").width>maxw) s=s.slice(0,-1);
+  return s+"…";
+}
+/* the 3 line values shown on each card */
+function nodeLines(nd){
+  var l1=nd.id+"  ·  "+nd.type;
+  var l2=nd.name||nd.id;
+  var l3;
+  if(nd.concept){ l3=nd.deg+" connection"+(nd.deg===1?"":"s"); }
+  else {
+    l3=[nd.status,nd.owner].filter(function(v){return present(v);}).join("  ·  ");
+    if(!l3) l3=(nd.cls||nd.date||(nd.deg+" links"));
+  }
+  return [l1,l2,l3];
+}
+function hidden(n){
+  if(G.typesOff[n.type]) return true;
+  if(G.focus){ if(n.id!==G.focus && !G.focusSet[n.id]) return true; }
+  return false;
+}
+G._byId={};
+function reindex(){ G._byId={}; G.nodes.forEach(function(n){G._byId[n.id]=n;}); }
+
+function buildTypeChips(){
+  reindex();
+  var types={}; G.nodes.forEach(function(n){types[n.type]=(types[n.type]||0)+1;});
+  var order=["Claim","Event","Review","Patch","Apply","Person","Organization","Duty","Policy","Program","Benchmark","Assessment","Outcome","Evidence","Assumption","Authority","Decision"];
+  var keys=Object.keys(types).sort(function(a,b){var ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
+  var html=keys.map(function(t){
+    return "<span class='chip' data-type='"+esc(t)+"'><i class='cd' style='background:"+typeColor(t)+"'></i>"+esc(t)+" ("+types[t]+")</span>";
+  }).join("");
+  el("typeChips").innerHTML=html;
+  Array.prototype.forEach.call(el("typeChips").querySelectorAll(".chip"),function(ch){
+    ch.addEventListener("click",function(){
+      var t=ch.getAttribute("data-type");
+      G.typesOff[t]=!G.typesOff[t]; ch.classList.toggle("off",!!G.typesOff[t]); draw();
+    });
+  });
+}
+function buildLegend(){
+  var order=["Claim","Event","Review","Patch","Apply"];
+  var extra=["Person","Organization","Policy","Program","Outcome"];
+  var html=order.concat(extra).map(function(t){
+    return "<span><i style='background:"+typeColor(t)+"'></i>"+esc(t)+"</span>";
+  }).join("");
+  el("glegend").innerHTML=html+"<span style='color:var(--dimmer)'>each node is a 3-line card (ID·type / name / status·owner) — use the Group dropdown to show one object's connections</span>";
+}
+function pickNode(mx,my){
+  var cam=G.cam, best=null;
+  // iterate in reverse so topmost (last drawn) wins
+  for(var i=G.nodes.length-1;i>=0;i--){
+    var nd=G.nodes[i]; if(hidden(nd)) continue;
+    var w=nd.w*cam.z, h=nd.h*cam.z;
+    var x=nd.x*cam.z+cam.x-w/2, y=nd.y*cam.z+cam.y-h/2;
+    if(mx>=x && mx<=x+w && my>=y && my<=y+h){ best=nd; break; }
+  }
+  return best;
+}
+function selectNode(nd){
+  G.sel=nd;
+  if(!nd){ el("nodePanel").classList.add("hidden"); draw(); return; }
+  var rels=G.adj[nd.id]||[];
+  var outs=rels.filter(function(r){return r.dir==="out";}), ins=rels.filter(function(r){return r.dir==="in";});
+  var h="<span class='closex' id='panelClose'>✕</span>";
+  h+="<h4 style='color:"+typeColor(nd.type)+"'>"+esc(nd.name||nd.id)+"</h4>";
+  h+="<div class='ntype'>"+esc(nd.id)+"  ·  "+esc(nd.type)+"</div>";
+  if(!nd.concept){
+    [["Status",nd.status],["Owner",nd.owner],["Date",nd.date],["Class",nd.cls],["Detail",nd.detail]].forEach(function(p){
+      if(present(p[1])) h+="<div class='attr'><span class='ak'>"+p[0]+"</span><span class='av'>"+esc(p[1])+"</span></div>";
+    });
+  }
+  h+="<div class='seclabel'>Outgoing ("+outs.length+")</div>";
+  h+= outs.length? outs.map(function(r){return "<div class='rel'><span class='rp'>"+esc(r.pred)+"</span> → "+esc(r.other)+"</div>";}).join(""):"<div class='rel' style='color:var(--dimmer)'>none</div>";
+  h+="<div class='seclabel'>Incoming ("+ins.length+")</div>";
+  h+= ins.length? ins.map(function(r){return "<div class='rel'>"+esc(r.other)+" <span class='rp'>"+esc(r.pred)+"</span> →</div>";}).join(""):"<div class='rel' style='color:var(--dimmer)'>none</div>";
+  var p=el("nodePanel"); p.innerHTML=h; p.classList.remove("hidden");
+  el("panelClose").addEventListener("click",function(){selectNode(null);});
+  draw();
+}
+function bindGraphEvents(){
+  var c=G.canvas;
+  c.onmousedown=function(e){
+    var m=mouse(e), nd=pickNode(m.x,m.y);
+    if(nd){ G.drag=nd; nd._dragging=true; }
+    else { G.pan={x:e.clientX,y:e.clientY,cx:G.cam.x,cy:G.cam.y}; }
+  };
+  window.addEventListener("mousemove",function(e){
+    if(G.drag){ var m=mouse(e); G.drag.x=(m.x-G.cam.x)/G.cam.z; G.drag.y=(m.y-G.cam.y)/G.cam.z; G.drag.vx=0; G.drag.vy=0; draw(); }
+    else if(G.pan){ G.cam.x=G.pan.cx+(e.clientX-G.pan.x); G.cam.y=G.pan.cy+(e.clientY-G.pan.y); draw(); }
+    else { var m=mouse(e); var h=pickNode(m.x,m.y); if(h!==G.hover){G.hover=h; c.style.cursor=h?"pointer":"grab"; draw();} }
+  });
+  window.addEventListener("mouseup",function(e){
+    if(G.drag){ G.drag._dragging=false; G.drag=null; reheat(); }
+    G.pan=null;
+  });
+  c.onclick=function(e){
+    if(G._moved) { G._moved=false; return; }
+    var m=mouse(e), nd=pickNode(m.x,m.y); selectNode(nd||null);
+  };
+  c.onwheel=function(e){
+    e.preventDefault(); var m=mouse(e); var f=e.deltaY<0?1.12:0.89;
+    var nz=Math.max(0.12,Math.min(3,G.cam.z*f));
+    G.cam.x=m.x-(m.x-G.cam.x)*(nz/G.cam.z); G.cam.y=m.y-(m.y-G.cam.y)*(nz/G.cam.z); G.cam.z=nz; draw();
+  };
+  el("reheatBtn").onclick=function(){ reheat(); };
+  el("gSearch").oninput=function(){
+    var q=el("gSearch").value.trim().toLowerCase(); if(!q){ setFocus(null); return; }
+    var hit=G.nodes.filter(function(n){return (n.id+" "+(n.name||"")).toLowerCase().indexOf(q)>=0;})[0];
+    if(hit){ var gs=el("groupSelect"); if(gs) gs.value=hit.id; setFocus(hit.id); }
+  };
+  window.addEventListener("resize",function(){ if(currentView==="graph"){ sizeCanvas(); draw(); } });
+}
+function mouse(e){ var r=G.canvas.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+
+/* ---------- view switching ---------- */
+var currentView="anatomy";
+function setView(v){
+  currentView=v;
+  el("tabAnatomy").classList.toggle("active",v==="anatomy");
+  el("tabGraph").classList.toggle("active",v==="graph");
+  el("viz").classList.toggle("hidden",v!=="anatomy");
+  el("graphView").classList.toggle("hidden",v!=="graph");
+  if(v==="graph"){
+    if(!G.built){ graphInit(); } else { sizeCanvas(); fitView(); draw(); }
+  }
+}
+
+/* ---------- wiring ---------- */
+el("tabAnatomy").addEventListener("click",function(){ setView("anatomy"); });
+el("tabGraph").addEventListener("click",function(){ setView("graph"); });
+el("fileInput").addEventListener("change",function(e){ if(e.target.files[0]) handleFile(e.target.files[0]); });
+el("clearBtn").addEventListener("click",function(){
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}
+  STATE={data:null,claims:[],byClaim:{},current:null};
+  el("viz").classList.add("hidden"); el("controls").classList.add("hidden");
+  el("viewtabs").classList.add("hidden"); el("graphView").classList.add("hidden");
+  if(G.raf){cancelAnimationFrame(G.raf);G.raf=0;} G.built=false; G.sel=null; G.focus=null; G.focusSet={}; currentView="anatomy";
+  el("emptyState").classList.remove("hidden"); setStatus("No file loaded.");
+});
+var dz=el("dropZone");
+["dragenter","dragover"].forEach(function(ev){ dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add("hot");}); });
+["dragleave","drop"].forEach(function(ev){ dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove("hot");}); });
+dz.addEventListener("drop",function(e){ var f=e.dataTransfer.files[0]; if(f) handleFile(f); });
+document.addEventListener("dragover",function(e){e.preventDefault();});
+document.addEventListener("drop",function(e){e.preventDefault();});
+
+restore();
+</script>
+</body>
+</html>

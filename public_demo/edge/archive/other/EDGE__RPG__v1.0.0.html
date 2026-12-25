@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src data:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'">
+  <meta name="theme-color" content="#443B35">
+  <title>DEEP SIGMA RPG — EDGE Console</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --buff: #FDC57E;
+      --blue: #00939B;
+      --purple: #B73F74;
+      --dark: #443B35;
+      --buff-22: #FDC57E38;
+      --buff-55: #FDC57E8C;
+      --blue-22: #00939B38;
+      --blue-55: #00939B8C;
+      --purple-22: #B73F7438;
+      --purple-55: #B73F748C;
+      --dark-55: #443B358C;
+      --edge: 2px solid var(--buff);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      color: var(--buff);
+      background:
+        radial-gradient(circle at 50% 35%, var(--blue-22), transparent 35%),
+        repeating-linear-gradient(90deg, transparent 0 69px, var(--blue-22) 70px 71px),
+        repeating-linear-gradient(0deg, transparent 0 69px, var(--purple-22) 70px 71px),
+        var(--dark);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(125deg, transparent 0 33%, var(--purple-22) 33.2% 33.5%, transparent 33.7% 100%);
+      opacity: .8;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible { outline: 3px solid var(--buff); outline-offset: 3px; }
+    .visually-hidden {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0,0,0,0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-rows: 54px minmax(0, 1fr) 44px;
+      gap: 8px;
+      padding: 12px 18px 10px;
+    }
+    .topbar, .footerbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      max-width: 1500px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .brandline { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+    .brandline strong {
+      font-size: clamp(15px, 1.35vw, 22px);
+      letter-spacing: .12em;
+      white-space: nowrap;
+    }
+    .brandline span {
+      color: var(--blue);
+      font-size: clamp(10px, .8vw, 13px);
+      font-weight: 800;
+      letter-spacing: .12em;
+      white-space: nowrap;
+    }
+    .statusline { display: flex; align-items: center; gap: 8px; }
+    .status-pill {
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      padding: 5px 9px;
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .12em;
+      white-space: nowrap;
+    }
+    .status-pill.alt { color: var(--purple); }
+    .status-pill.ready { color: var(--buff); }
+
+    .console-zone {
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .device {
+      position: relative;
+      width: min(96vw, 1500px);
+      aspect-ratio: 2.5 / 1;
+      max-height: calc(100vh - 126px);
+      display: grid;
+      grid-template-columns: minmax(112px, 15.5%) minmax(0, 69%) minmax(112px, 15.5%);
+      filter: drop-shadow(0 22px 24px var(--dark-55));
+      transform-origin: center;
+    }
+    .device.sleep .screen { filter: brightness(.08); }
+    .device.sleep .sleep-label { opacity: 1; pointer-events: auto; }
+
+    .rail {
+      position: relative;
+      z-index: 2;
+      overflow: hidden;
+      border: 4px solid var(--dark);
+      box-shadow: inset 0 0 0 2px var(--buff-22), inset 0 0 40px var(--dark-55);
+    }
+    .rail.left {
+      background: var(--blue);
+      border-radius: 34% 8% 8% 34% / 16% 6% 6% 16%;
+    }
+    .rail.right {
+      background: var(--purple);
+      border-radius: 8% 34% 34% 8% / 6% 16% 16% 6%;
+    }
+    .rail::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid var(--buff-55);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    .screen-shell {
+      position: relative;
+      z-index: 3;
+      padding: clamp(9px, 1vw, 16px);
+      background: var(--dark);
+      border-block: 5px solid var(--dark);
+      box-shadow: inset 0 0 0 2px var(--buff-22), 0 0 0 2px var(--dark);
+    }
+    .screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border: 2px solid var(--buff-55);
+      border-radius: 14px;
+      background: var(--dark);
+      box-shadow: inset 0 0 70px var(--blue-22);
+      transition: filter .24s ease;
+    }
+    .screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent 0 4px, var(--dark-55) 5px);
+      opacity: .18;
+    }
+    .sleep-label {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      background: var(--dark);
+      color: var(--buff);
+      font-size: clamp(14px, 1.2vw, 22px);
+      font-weight: 900;
+      letter-spacing: .18em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+    }
+
+    .shoulder {
+      position: absolute;
+      top: -11px;
+      z-index: 4;
+      height: 28px;
+      border: 3px solid var(--dark);
+      background: var(--buff);
+      color: var(--dark);
+      font-size: 11px;
+      font-weight: 1000;
+      cursor: pointer;
+      box-shadow: inset 0 -5px 0 var(--buff-55);
+    }
+    .shoulder:active, .control:active { transform: translateY(2px) scale(.97); }
+    .shoulder.zl { left: 2.8%; width: 6.4%; border-radius: 20px 5px 5px 5px; }
+    .shoulder.l { left: 9.6%; width: 5.2%; border-radius: 5px; }
+    .shoulder.r { right: 9.6%; width: 5.2%; border-radius: 5px; }
+    .shoulder.zr { right: 2.8%; width: 6.4%; border-radius: 5px 20px 5px 5px; }
+    .power {
+      position: absolute;
+      top: -9px;
+      right: 16.6%;
+      z-index: 5;
+      width: 23px;
+      height: 18px;
+      border: 2px solid var(--dark);
+      border-radius: 5px;
+      background: var(--buff);
+      color: var(--dark);
+      font-size: 0;
+      cursor: pointer;
+    }
+    .power::after { content: ""; display: block; width: 6px; height: 6px; margin: 3px auto; border: 2px solid var(--dark); border-top-color: transparent; border-radius: 50%; }
+
+    .control {
+      position: absolute;
+      z-index: 3;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--dark);
+      border-radius: 50%;
+      background: var(--dark);
+      color: var(--buff);
+      font-weight: 1000;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 2px var(--buff-22), 0 4px 0 var(--dark-55);
+      transition: transform .08s ease, box-shadow .12s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .control.pressed { box-shadow: 0 0 18px var(--buff); transform: scale(.94); }
+    .small-control { width: clamp(24px, 2.2vw, 34px); height: clamp(24px, 2.2vw, 34px); font-size: clamp(13px, 1.1vw, 18px); }
+    .minus { top: 8%; right: 14%; border-radius: 8px; height: clamp(14px, 1.2vw, 18px); }
+    .plus { top: 8%; left: 14%; border-radius: 8px; }
+    .capture { bottom: 9%; right: 16%; border-radius: 7px; font-size: 12px; }
+    .home { bottom: 9%; left: 16%; font-size: 12px; }
+
+    .stick {
+      width: clamp(54px, 5.8vw, 88px);
+      height: clamp(54px, 5.8vw, 88px);
+      background: var(--dark);
+      border: 3px solid var(--buff-55);
+      box-shadow: inset 0 0 0 8px var(--dark), inset 0 0 0 10px var(--buff-22), 0 7px 0 var(--dark-55);
+    }
+    .stick::after {
+      content: "";
+      width: 55%;
+      height: 55%;
+      border: 2px dashed var(--buff-55);
+      border-radius: 50%;
+    }
+    .left-stick { top: 18%; left: 20%; }
+    .right-stick { top: 58%; left: 22%; }
+
+    .dpad { position: absolute; left: 21%; top: 53%; width: 58%; aspect-ratio: 1; }
+    .dpad .control { width: 34%; height: 34%; font-size: clamp(11px, .9vw, 16px); }
+    .dpad .up { left: 33%; top: 0; }
+    .dpad .right { right: 0; top: 33%; }
+    .dpad .down { left: 33%; bottom: 0; }
+    .dpad .leftward { left: 0; top: 33%; }
+
+    .face { position: absolute; left: 20%; top: 18%; width: 60%; aspect-ratio: 1; }
+    .face .control { width: 34%; height: 34%; font-size: clamp(11px, 1vw, 17px); }
+    .face .x { left: 33%; top: 0; }
+    .face .a { right: 0; top: 33%; }
+    .face .b { left: 33%; bottom: 0; }
+    .face .y { left: 0; top: 33%; }
+    .rail-label {
+      position: absolute;
+      bottom: 3%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      color: var(--dark);
+      font-size: clamp(7px, .55vw, 10px);
+      font-weight: 1000;
+      letter-spacing: .14em;
+      white-space: nowrap;
+    }
+
+    .game-ui { position: absolute; inset: 0; display: grid; grid-template-rows: 34px minmax(0, 1fr) 62px 27px; }
+    .hud {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--blue-55);
+      background: var(--dark);
+      font-size: clamp(8px, .72vw, 12px);
+      font-weight: 900;
+      letter-spacing: .08em;
+    }
+    .truth-light { display: inline-flex; align-items: center; gap: 6px; color: var(--blue); }
+    .truth-light::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 12px currentColor; }
+    .cerpa-track { display: flex; justify-content: center; min-width: 0; gap: 4px; }
+    .cerpa-chip { padding: 3px 6px; border: 1px solid var(--buff-22); color: var(--buff-55); border-radius: 999px; white-space: nowrap; }
+    .cerpa-chip.active { color: var(--dark); background: var(--buff); border-color: var(--buff); }
+    .metrics { display: flex; gap: 8px; white-space: nowrap; }
+    .metrics b { color: var(--purple); }
+
+    .scene {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(250px, .92fr) minmax(270px, 1.08fr);
+      overflow: hidden;
+    }
+    .scene-copy {
+      position: relative;
+      z-index: 2;
+      padding: clamp(12px, 1.2vw, 20px);
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--purple) var(--dark);
+    }
+    .eyebrow { margin: 0 0 7px; color: var(--blue); font-size: clamp(9px, .75vw, 12px); font-weight: 1000; letter-spacing: .14em; text-transform: uppercase; }
+    .scene h1 { margin: 0 0 9px; color: var(--buff); font-size: clamp(22px, 2.15vw, 38px); line-height: .95; letter-spacing: -.03em; }
+    .scene .lede { margin: 0 0 12px; color: var(--buff); font-size: clamp(11px, .95vw, 16px); line-height: 1.35; max-width: 52ch; }
+    .options { display: grid; gap: 6px; }
+    .option {
+      position: relative;
+      width: 100%;
+      min-height: 34px;
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 9px;
+      border: 1px solid var(--buff-22);
+      border-radius: 7px;
+      background: var(--dark);
+      color: var(--buff);
+      text-align: left;
+      cursor: pointer;
+      font-size: clamp(9px, .82vw, 13px);
+      font-weight: 750;
+    }
+    .option .index { color: var(--blue); font-weight: 1000; }
+    .option .tag { color: var(--purple); font-size: .82em; letter-spacing: .06em; }
+    .option.selected { border-color: var(--buff); background: var(--buff); color: var(--dark); box-shadow: 0 0 16px var(--buff-22); }
+    .option.selected .index, .option.selected .tag { color: var(--dark); }
+    .option.locked { opacity: .45; }
+
+    .world-view {
+      position: relative;
+      min-width: 0;
+      overflow: hidden;
+      border-left: 1px solid var(--purple-55);
+      background: var(--dark);
+      perspective: 520px;
+    }
+    .world-view::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, transparent 49.6%, var(--blue-55) 50%, transparent 50.4%),
+        linear-gradient(0deg, transparent 49.6%, var(--purple-55) 50%, transparent 50.4%);
+      opacity: .32;
+    }
+    .corridor { position: absolute; inset: 8%; }
+    .corridor span { position: absolute; display: block; border: 2px solid var(--blue); box-shadow: 0 0 10px var(--blue-22); }
+    .corridor .c1 { inset: 0; clip-path: polygon(0 0,100% 0,75% 25%,25% 25%,25% 75%,75% 75%,100% 100%,0 100%); }
+    .corridor .c2 { inset: 15%; border-color: var(--purple); box-shadow: 0 0 10px var(--purple-22); }
+    .corridor .c3 { inset: 31%; }
+    .corridor .c4 { inset: 45%; border-color: var(--buff); box-shadow: 0 0 12px var(--buff-22); }
+    .floor-grid {
+      position: absolute;
+      left: -20%; right: -20%; bottom: -24%; height: 74%;
+      transform: rotateX(68deg);
+      transform-origin: bottom;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 36px, var(--blue-55) 37px 39px),
+        repeating-linear-gradient(0deg, transparent 0 28px, var(--purple-55) 29px 31px);
+      opacity: .55;
+    }
+    .encounter {
+      position: absolute;
+      left: 50%; top: 47%;
+      transform: translate(-50%,-50%);
+      width: clamp(70px, 8vw, 126px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 3px solid var(--purple);
+      background: var(--dark);
+      rotate: 45deg;
+      box-shadow: 0 0 32px var(--purple-55), inset 0 0 22px var(--purple-22);
+      animation: breathe 2.8s ease-in-out infinite;
+    }
+    .encounter::before, .encounter::after { content: ""; position: absolute; inset: 20%; border: 2px solid var(--buff); }
+    .encounter::after { inset: 35%; border-color: var(--blue); }
+    .encounter-label {
+      position: absolute;
+      left: 50%; bottom: 10%;
+      transform: translateX(-50%);
+      color: var(--purple);
+      font-size: clamp(8px, .72vw, 12px);
+      font-weight: 1000;
+      letter-spacing: .13em;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .world-badge {
+      position: absolute;
+      top: 10px; right: 10px;
+      border: 1px solid var(--buff-55);
+      padding: 5px 7px;
+      color: var(--buff);
+      font-size: clamp(8px, .65vw, 11px);
+      font-weight: 900;
+      letter-spacing: .09em;
+    }
+    .map-nodes { position: absolute; inset: 16% 12%; }
+    .map-node { position: absolute; width: 13px; height: 13px; border: 2px solid var(--buff); rotate: 45deg; background: var(--dark); box-shadow: 0 0 10px var(--buff-55); }
+    .map-node.active { background: var(--purple); }
+    .map-node:nth-child(1) { left: 8%; top: 58%; }
+    .map-node:nth-child(2) { left: 28%; top: 42%; }
+    .map-node:nth-child(3) { left: 49%; top: 52%; }
+    .map-node:nth-child(4) { left: 68%; top: 26%; }
+    .map-node:nth-child(5) { left: 83%; top: 47%; }
+    .map-line { position: absolute; left: 13%; top: 53%; width: 71%; height: 2px; background: var(--blue); rotate: -9deg; transform-origin: left; box-shadow: 0 0 8px var(--blue-55); }
+
+    .sigma-panel {
+      position: relative;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-top: 1px solid var(--blue-55);
+      background: var(--dark);
+      overflow: hidden;
+    }
+    .sigma-mark { width: 38px; height: 38px; margin: auto; border: 2px solid var(--blue); rotate: 45deg; display: grid; place-items: center; box-shadow: 0 0 14px var(--blue-55); }
+    .sigma-mark::after { content: "Σ"; rotate: -45deg; color: var(--buff); font-weight: 1000; font-size: 18px; }
+    .sigma-copy { min-width: 0; }
+    .sigma-copy strong { display: block; color: var(--blue); font-size: clamp(8px, .7vw, 11px); letter-spacing: .13em; }
+    .sigma-copy p { margin: 2px 0 0; color: var(--buff); font-size: clamp(9px, .82vw, 13px); line-height: 1.25; white-space: normal; }
+    .trust-gauge { text-align: right; color: var(--purple); font-size: clamp(8px, .7vw, 11px); font-weight: 900; white-space: nowrap; }
+    .trust-gauge b { display: block; color: var(--buff); font-size: 1.35em; }
+
+    .hints {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 3px 8px;
+      border-top: 1px solid var(--buff-22);
+      background: var(--dark);
+      font-size: clamp(7px, .62vw, 10px);
+      font-weight: 900;
+      letter-spacing: .06em;
+      white-space: nowrap;
+    }
+    .hint-key { color: var(--dark); background: var(--buff); border-radius: 50%; padding: 1px 5px; }
+    .hint-key.x { background: var(--blue); }
+    .hint-key.y { background: var(--purple); }
+
+    .drawer, .menu {
+      position: absolute;
+      z-index: 15;
+      inset: 34px 0 27px auto;
+      width: min(46%, 410px);
+      padding: 14px;
+      border-left: 2px solid var(--purple);
+      background: var(--dark);
+      transform: translateX(102%);
+      transition: transform .22s ease;
+      overflow: auto;
+    }
+    .drawer.open, .menu.open { transform: translateX(0); }
+    .drawer h2, .menu h2 { margin: 0 0 10px; color: var(--buff); font-size: clamp(16px, 1.45vw, 24px); }
+    .drawer-card { margin: 0 0 8px; padding: 9px; border: 1px solid var(--blue-55); border-left: 5px solid var(--blue); }
+    .drawer-card strong { display: block; color: var(--blue); font-size: 11px; letter-spacing: .09em; }
+    .drawer-card p { margin: 4px 0; font-size: 12px; line-height: 1.25; }
+    .drawer-card small { color: var(--purple); font-weight: 800; }
+    .menu-actions { display: grid; gap: 7px; }
+    .menu-actions button { padding: 9px; border: 1px solid var(--buff-55); background: var(--dark); color: var(--buff); text-align: left; cursor: pointer; font-weight: 800; }
+    .menu-actions button:hover, .menu-actions button:focus-visible { background: var(--buff); color: var(--dark); }
+    .integrity { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--purple-55); font-size: 10px; line-height: 1.5; color: var(--blue); }
+    .toast {
+      position: fixed;
+      z-index: 50;
+      left: 50%; bottom: 56px;
+      transform: translate(-50%, 18px);
+      padding: 8px 14px;
+      border: 1px solid var(--buff);
+      background: var(--dark);
+      color: var(--buff);
+      opacity: 0;
+      transition: opacity .18s ease, transform .18s ease;
+      font-size: 12px;
+      font-weight: 850;
+      letter-spacing: .05em;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%,0); }
+
+    .footerbar { color: var(--buff); font-size: clamp(8px, .7vw, 11px); font-weight: 800; letter-spacing: .06em; }
+    .footerbar .legal { color: var(--blue); text-align: right; }
+
+    @keyframes breathe { 0%,100% { scale: .94; opacity: .72; } 50% { scale: 1.04; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+    @media (max-width: 900px), (max-height: 620px) {
+      .stage { grid-template-rows: 38px minmax(0,1fr) 30px; padding: 6px 8px; gap: 4px; }
+      .status-pill:nth-child(2) { display: none; }
+      .footerbar .legal { display: none; }
+      .device { width: min(99vw, 1400px); max-height: calc(100vh - 78px); }
+      .scene { grid-template-columns: 1fr 1fr; }
+      .sigma-panel { grid-template-columns: 42px minmax(0,1fr) auto; }
+    }
+    @media (max-width: 640px) {
+      .brandline span, .statusline { display: none; }
+      .device { grid-template-columns: 19% 62% 19%; }
+      .scene { grid-template-columns: 1fr; }
+      .world-view { position: absolute; inset: 34px 0 89px 50%; opacity: .32; pointer-events: none; }
+      .scene-copy { padding: 10px; }
+      .metrics { display: none; }
+      .cerpa-chip { padding-inline: 3px; }
+      .sigma-panel { grid-template-columns: 34px minmax(0,1fr); }
+      .trust-gauge { display: none; }
+      .hints span:nth-child(n+7) { display: none; }
+    }
+
+    /* FIELD BUILD 2 — compact grid-crawler interface */
+    .game-ui { grid-template-rows: 31px minmax(0, 1fr) 54px 24px; }
+    .hud { grid-template-columns: auto minmax(250px,1fr) auto; padding: 4px 8px; }
+    .cerpa-chip { font-size: clamp(7px,.6vw,10px); }
+    .rpg-stage { min-height: 0; overflow: hidden; position: relative; }
+    .dungeon-layout { width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0,1.65fr) minmax(180px,.7fr); }
+    .viewport { position: relative; min-width: 0; overflow: hidden; border-right: 1px solid var(--purple-55); background: var(--dark); }
+    .viewport::after { content:""; position:absolute; inset:0; pointer-events:none; background: radial-gradient(circle at 50% 48%, transparent 0 24%, var(--dark-55) 82%); }
+    .lane { position: absolute; inset: 0; perspective: 520px; overflow: hidden; }
+    .horizon { position:absolute; left:50%; top:50%; width:2px; height:2px; box-shadow:0 0 60px 34px var(--blue-22); }
+    .ceiling, .ground { position:absolute; left:-10%; width:120%; height:52%; opacity:.62; }
+    .ceiling { top:-8%; transform:perspective(260px) rotateX(-64deg); transform-origin:top; background:repeating-linear-gradient(90deg,transparent 0 39px,var(--purple-55) 40px 42px),repeating-linear-gradient(0deg,transparent 0 28px,var(--blue-22) 29px 31px); }
+    .ground { bottom:-8%; transform:perspective(260px) rotateX(64deg); transform-origin:bottom; background:repeating-linear-gradient(90deg,transparent 0 39px,var(--blue-55) 40px 42px),repeating-linear-gradient(0deg,transparent 0 28px,var(--purple-22) 29px 31px); }
+    .depth-frame { position:absolute; border:2px solid var(--blue); box-shadow:0 0 10px var(--blue-22),inset 0 0 14px var(--blue-22); }
+    .depth-1 { inset:8%; }
+    .depth-2 { inset:24%; }
+    .depth-3 { inset:38%; }
+    .front-wall { position:absolute; display:grid; place-items:center; border:2px solid var(--buff); background:var(--dark); box-shadow:0 0 24px var(--buff-22),inset 0 0 36px var(--purple-22); color:var(--buff); font-size:clamp(8px,.72vw,11px); font-weight:1000; letter-spacing:.14em; text-align:center; }
+    .front-wall.d1 { inset:9%; }
+    .front-wall.d2 { inset:25%; }
+    .front-wall.d3 { inset:39%; }
+    .side-wall { position:absolute; top:0; bottom:0; width:33%; border:1px solid var(--purple); background:linear-gradient(90deg,var(--dark),var(--purple-22)); opacity:.82; }
+    .side-wall.left { left:0; clip-path:polygon(0 0,100% 25%,100% 75%,0 100%); }
+    .side-wall.right { right:0; clip-path:polygon(0 25%,100% 0,100% 100%,0 75%); transform:scaleX(-1); }
+    .world-object { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) rotate(45deg); width:clamp(48px,6.2vw,92px); aspect-ratio:1; border:3px solid var(--purple); background:var(--dark); box-shadow:0 0 30px var(--purple-55),inset 0 0 18px var(--blue-22); z-index:4; animation:breathe 2.8s ease-in-out infinite; }
+    .world-object::after { content:attr(data-glyph); position:absolute; inset:0; display:grid; place-items:center; transform:rotate(-45deg); color:var(--buff); font-size:clamp(20px,2vw,34px); font-weight:1000; }
+    .view-label { position:absolute; z-index:6; left:9px; top:8px; max-width:75%; color:var(--blue); font-size:clamp(8px,.68vw,11px); font-weight:1000; letter-spacing:.1em; }
+    .view-prompt { position:absolute; z-index:6; left:50%; bottom:9px; transform:translateX(-50%); padding:4px 8px; border:1px solid var(--buff-55); background:var(--dark); color:var(--buff); font-size:clamp(8px,.68vw,11px); font-weight:900; white-space:nowrap; }
+    .party-rail { min-width:0; padding:7px; overflow:auto; background:var(--dark); scrollbar-width:thin; scrollbar-color:var(--purple) var(--dark); }
+    .rail-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; color:var(--blue); font-size:clamp(8px,.68vw,11px); font-weight:1000; letter-spacing:.1em; }
+    .hero-card { position:relative; display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:6px; align-items:center; margin-bottom:5px; padding:5px 6px; border:1px solid var(--buff-22); border-left:4px solid var(--blue); background:var(--dark); font-size:clamp(7px,.62vw,10px); }
+    .hero-card.active { border-color:var(--buff); box-shadow:0 0 12px var(--buff-22); }
+    .hero-card.down { opacity:.5; border-left-color:var(--purple); }
+    .hero-sigil { width:22px; height:22px; display:grid; place-items:center; border:1px solid var(--blue); transform:rotate(45deg); }
+    .hero-sigil span { transform:rotate(-45deg); color:var(--buff); font-weight:1000; }
+    .hero-copy strong { display:block; color:var(--buff); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hero-copy small { color:var(--blue); }
+    .hero-bars { min-width:48px; text-align:right; color:var(--purple); font-weight:900; }
+    .bar { height:3px; margin-top:2px; background:var(--buff-22); overflow:hidden; }
+    .bar i { display:block; height:100%; background:var(--blue); }
+    .bar.mp i { background:var(--purple); }
+    .mission-mini { margin-top:7px; padding:7px; border:1px solid var(--purple-55); font-size:clamp(7px,.62vw,10px); line-height:1.35; }
+    .mission-mini strong { color:var(--purple); }
+
+    .map-wrap { position:absolute; inset:0; display:grid; place-items:center; background:var(--dark); }
+    .mini-map { display:grid; grid-template-columns:repeat(9,clamp(16px,2.15vw,30px)); grid-template-rows:repeat(9,clamp(16px,2.15vw,30px)); gap:2px; transform:rotateX(8deg); }
+    .map-cell { display:grid; place-items:center; border:1px solid var(--blue-22); color:var(--buff); background:var(--dark); font-size:clamp(7px,.65vw,11px); font-weight:1000; }
+    .map-cell.wall { background:var(--blue-22); border-color:var(--blue-55); }
+    .map-cell.unknown { opacity:.1; }
+    .map-cell.player { color:var(--dark); background:var(--buff); border-color:var(--buff); box-shadow:0 0 14px var(--buff-55); }
+    .map-cell.marker { border-color:var(--purple); }
+
+    .combat-layout { height:100%; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(210px,.8fr); }
+    .combat-field { position:relative; display:grid; place-items:center; overflow:hidden; border-right:1px solid var(--purple-55); background:radial-gradient(circle at 50% 48%,var(--purple-22),transparent 45%),var(--dark); }
+    .combat-field::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 47px,var(--blue-22) 48px 49px),repeating-linear-gradient(0deg,transparent 0 35px,var(--purple-22) 36px 37px); transform:perspective(300px) rotateX(64deg) translateY(42%); }
+    .enemy { position:relative; z-index:2; width:clamp(95px,12vw,172px); aspect-ratio:1; display:grid; place-items:center; border:4px solid var(--purple); transform:rotate(45deg); background:var(--dark); box-shadow:0 0 38px var(--purple-55),inset 0 0 32px var(--blue-22); }
+    .enemy::before,.enemy::after { content:""; position:absolute; inset:18%; border:2px solid var(--buff); }
+    .enemy::after { inset:34%; border-color:var(--blue); }
+    .enemy-glyph { transform:rotate(-45deg); color:var(--buff); font-size:clamp(20px,2.2vw,38px); font-weight:1000; }
+    .enemy-card { position:absolute; z-index:3; left:10px; top:9px; right:10px; display:flex; justify-content:space-between; gap:10px; font-size:clamp(8px,.68vw,11px); font-weight:900; }
+    .enemy-card strong { color:var(--purple); }
+    .enemy-hp { flex:1; max-width:190px; height:6px; margin-top:4px; border:1px solid var(--purple); }
+    .enemy-hp i { display:block; height:100%; background:var(--purple); }
+    .intent { position:absolute; z-index:3; bottom:10px; left:50%; transform:translateX(-50%); padding:5px 8px; border:1px solid var(--buff); background:var(--dark); font-size:clamp(8px,.68vw,11px); font-weight:1000; white-space:nowrap; }
+    .combat-menu { padding:8px; overflow:auto; }
+    .combat-menu h2 { margin:0 0 4px; color:var(--buff); font-size:clamp(15px,1.35vw,23px); }
+    .combat-menu p { margin:0 0 7px; color:var(--blue); font-size:clamp(8px,.68vw,11px); }
+    .combat-actions { display:grid; gap:5px; }
+    .action-btn { display:grid; grid-template-columns:22px minmax(0,1fr) auto; align-items:center; gap:6px; padding:6px 7px; border:1px solid var(--buff-22); background:var(--dark); color:var(--buff); text-align:left; cursor:pointer; font-size:clamp(8px,.68vw,11px); font-weight:850; }
+    .action-btn.selected { color:var(--dark); background:var(--buff); border-color:var(--buff); }
+    .action-btn em { color:var(--purple); font-style:normal; font-size:.86em; }
+    .action-btn.selected em { color:var(--dark); }
+
+    .full-screen { height:100%; overflow:auto; padding:clamp(10px,1vw,16px); scrollbar-width:thin; scrollbar-color:var(--purple) var(--dark); }
+    .full-screen .eyebrow { margin-bottom:5px; }
+    .full-screen h1 { margin:0 0 7px; color:var(--buff); font-size:clamp(22px,2vw,34px); line-height:.98; }
+    .full-screen .lede { max-width:70ch; margin:0 0 10px; font-size:clamp(9px,.78vw,13px); line-height:1.35; }
+    .screen-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+    .screen-card { padding:8px; border:1px solid var(--blue-55); background:var(--dark); font-size:clamp(8px,.7vw,11px); line-height:1.35; }
+    .screen-card.selected { border-color:var(--buff); box-shadow:0 0 14px var(--buff-22); }
+    .screen-card strong { display:block; color:var(--blue); margin-bottom:3px; letter-spacing:.06em; }
+    .screen-card small { color:var(--purple); }
+    .loadout-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+    .lens-card { min-height:72px; padding:7px; border:1px solid var(--blue-55); background:var(--dark); color:var(--buff); text-align:left; cursor:pointer; }
+    .lens-card.selected { border-color:var(--buff); background:var(--buff); color:var(--dark); }
+    .lens-card.chosen { border-color:var(--buff); box-shadow:inset 0 0 18px var(--blue-22); }
+    .lens-card.cursor { outline:2px solid var(--purple); outline-offset:2px; }
+    .lens-card.locked { opacity:.45; }
+    .lens-card strong { display:block; color:var(--blue); font-size:clamp(9px,.78vw,13px); }
+    .lens-card.selected strong,.lens-card.selected small { color:var(--dark); }
+    .lens-card span { display:block; margin:3px 0; font-size:clamp(8px,.68vw,11px); font-weight:900; }
+    .lens-card small { color:var(--purple); font-size:clamp(7px,.6vw,9px); }
+    .deploy-card { grid-column:1/-1; min-height:38px; display:flex; align-items:center; justify-content:space-between; }
+    .gate-options { display:grid; gap:6px; max-width:780px; }
+    .gate-option { padding:8px 10px; border:1px solid var(--buff-22); background:var(--dark); color:var(--buff); text-align:left; cursor:pointer; }
+    .gate-option.selected { background:var(--buff); color:var(--dark); border-color:var(--buff); }
+    .gate-option strong { display:block; font-size:clamp(9px,.78vw,13px); }
+    .gate-option small { color:var(--purple); }
+    .gate-option.selected small { color:var(--dark); }
+    .ending-seal { width:78px; height:78px; margin:2px 0 12px; display:grid; place-items:center; border:3px solid var(--buff); transform:rotate(45deg); box-shadow:0 0 28px var(--buff-55); }
+    .ending-seal span { transform:rotate(-45deg); font-size:30px; font-weight:1000; }
+    .badge-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+    .badge-card { min-height:104px; display:grid; grid-template-columns:48px minmax(0,1fr); grid-template-rows:auto auto; gap:4px 8px; align-items:center; padding:8px; border:1px solid var(--buff-22); background:var(--dark); }
+    .badge-card.earned { border-color:var(--buff); box-shadow:inset 0 0 22px var(--blue-22),0 0 12px var(--buff-22); }
+    .badge-card.locked { opacity:.38; filter:grayscale(1); }
+    .badge-medal { grid-row:1/3; width:42px; height:42px; display:grid; place-items:center; border:3px double var(--buff); border-radius:50%; color:var(--buff); background:var(--dark); font-size:12px; font-weight:1000; box-shadow:0 0 12px var(--buff-55); }
+    .badge-card strong { color:var(--blue); font-size:clamp(8px,.72vw,11px); letter-spacing:.08em; }
+    .badge-card small { color:var(--buff); font-size:clamp(7px,.62vw,9px); line-height:1.25; }
+
+    .sigma-panel { grid-template-columns:42px minmax(0,1fr) auto; padding:5px 8px; }
+    .sigma-mark { width:30px; height:30px; }
+    .sigma-panel.audit { background:linear-gradient(90deg,var(--blue-22),var(--dark)); }
+    .sigma-flags { text-align:right; font-size:clamp(7px,.6vw,9px); color:var(--purple); font-weight:900; }
+    .sigma-flags b { display:block; color:var(--buff); font-size:1.2em; }
+    .hints { gap:8px; padding:2px 6px; }
+    .drawer,.menu { inset:31px 0 24px auto; width:min(48%,430px); }
+
+    @media (max-width:900px),(max-height:620px) {
+      .dungeon-layout,.combat-layout { grid-template-columns:minmax(0,1.5fr) minmax(150px,.72fr); }
+      .party-rail { padding:4px; }
+      .hero-card { margin-bottom:3px; padding:3px 4px; }
+      .mission-mini { display:none; }
+      .full-screen { padding:8px; }
+    }
+    @media (max-width:640px) {
+      .hud { grid-template-columns:auto 1fr; }
+      .cerpa-track { display:none; }
+      .dungeon-layout,.combat-layout { grid-template-columns:1fr; }
+      .party-rail,.combat-menu { position:absolute; right:0; top:0; bottom:0; width:43%; z-index:7; background:var(--dark-55); backdrop-filter:blur(4px); }
+      .loadout-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .screen-grid { grid-template-columns:1fr; }
+      .badge-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .sigma-panel { grid-template-columns:30px minmax(0,1fr); }
+      .sigma-flags { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <header class="topbar">
+      <div class="brandline">
+        <strong>DEEP SIGMA RPG</strong>
+        <span>DEFENDING SHARED REALITY</span>
+      </div>
+      <div class="statusline" aria-label="System status">
+        <span class="status-pill ready" id="offline-status">EDGE OFFLINE</span>
+        <span class="status-pill" id="gamepad-status">GAMEPAD: SEARCHING</span>
+        <span class="status-pill alt">FIELD 2.1</span>
+      </div>
+    </header>
+
+    <section class="console-zone" aria-label="DEEP SIGMA handheld console simulator">
+      <div class="device" id="device">
+        <button class="shoulder zl" type="button" data-input="ZL" aria-label="ZL: show provenance">ZL</button>
+        <button class="shoulder l" type="button" data-input="L" aria-label="L: previous CERPA stage">L</button>
+        <button class="shoulder r" type="button" data-input="R" aria-label="R: next CERPA stage">R</button>
+        <button class="shoulder zr" type="button" data-input="ZR" aria-label="ZR: show blast radius">ZR</button>
+        <button class="power" type="button" data-input="POWER" aria-label="Power or sleep"></button>
+
+        <section class="rail left" aria-label="Left controller">
+          <button class="control small-control minus" type="button" data-input="MINUS" aria-label="Minus: mission map">−</button>
+          <button class="control stick left-stick" type="button" data-input="LS" aria-label="Left stick: navigate"></button>
+          <div class="dpad" aria-label="Directional controls">
+            <button class="control up" type="button" data-input="UP" aria-label="Up">▲</button>
+            <button class="control right" type="button" data-input="RIGHT" aria-label="Right">▶</button>
+            <button class="control down" type="button" data-input="DOWN" aria-label="Down">▼</button>
+            <button class="control leftward" type="button" data-input="LEFT" aria-label="Left">◀</button>
+          </div>
+          <button class="control small-control capture" type="button" data-input="CAPTURE" aria-label="Capture: export EDGE state">▣</button>
+          <span class="rail-label">TRUTH / NAV</span>
+        </section>
+
+        <section class="screen-shell">
+          <div class="screen" id="screen">
+            <div class="game-ui">
+              <div class="hud">
+                <span class="truth-light" id="truth-light">TRUTH: STABLE</span>
+                <div class="cerpa-track" id="cerpa-track" aria-label="CERPA mission stages"></div>
+                <div class="metrics"><span>CI <b id="ci-value">72</b></span><span>SIGNAL <b id="confidence-value">12</b>%</span><span>A <b id="assumption-value">4</b></span></div>
+              </div>
+              <section class="rpg-stage" id="scene" aria-live="polite"></section>
+              <aside class="sigma-panel" aria-label="SIGMA co-pilot">
+                <div class="sigma-mark" aria-hidden="true"></div>
+                <div class="sigma-copy">
+                  <strong>SIGMA // CO-PILOT</strong>
+                  <p id="sigma-line">I can surface a path. You remain the deciding authority.</p>
+                </div>
+                <div class="sigma-flags">TRUST / AUDIT<b id="trust-value">60 / CLEAN</b></div>
+              </aside>
+              <div class="hints" id="control-hints" aria-label="Controls">
+                <span class="hint-key">A</span><span>SELECT</span>
+                <span class="hint-key">B</span><span>BACK</span>
+                <span class="hint-key x">X</span><span>ASK SIGMA</span>
+                <span class="hint-key y">Y</span><span>LEDGER</span>
+              </div>
+            </div>
+            <aside class="drawer" id="evidence-drawer" aria-label="Evidence ledger"></aside>
+            <aside class="menu" id="system-menu" aria-label="EDGE system menu"></aside>
+            <div class="sleep-label">SLEEP // PRESS A TO RESUME</div>
+          </div>
+        </section>
+
+        <section class="rail right" aria-label="Right controller">
+          <button class="control small-control plus" type="button" data-input="PLUS" aria-label="Plus: system menu">+</button>
+          <div class="face" aria-label="Action controls">
+            <button class="control x" type="button" data-input="X" aria-label="X: ask SIGMA">X</button>
+            <button class="control a" type="button" data-input="A" aria-label="A: select">A</button>
+            <button class="control b" type="button" data-input="B" aria-label="B: back">B</button>
+            <button class="control y" type="button" data-input="Y" aria-label="Y: evidence">Y</button>
+          </div>
+          <button class="control stick right-stick" type="button" data-input="RS" aria-label="Right stick: focus view"></button>
+          <button class="control small-control home" type="button" data-input="HOME" aria-label="Home: mission select">⌂</button>
+          <span class="rail-label">STORY / ACTION</span>
+        </section>
+      </div>
+    </section>
+
+    <footer class="footerbar">
+      <span>LOCAL 1–4 PLAYER COUNCIL · ARROWS · ENTER=A · ESC=B · X=SIGMA · Y=LEDGER</span>
+      <span class="legal">FICTIONAL INTERACTION SIMULATOR · NO FIRMWARE · NO SYSTEM SOFTWARE · NO PLATFORM AFFILIATION</span>
+    </footer>
+  </main>
+
+  <input class="visually-hidden" id="state-import" type="file" accept=".edge,.json,application/json">
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const VERSION="2.1.0";
+    const KIND="deep-sigma-edge-rpg-state";
+    const STORAGE_KEY="deep-sigma-edge-rpg-v2";
+    const CERPA=["CLAIM","EVENT","REVIEW","PATCH","APPLY"];
+    const DIRS=[{x:0,y:-1,g:"▲",n:"N"},{x:1,y:0,g:"▶",n:"E"},{x:0,y:1,g:"▼",n:"S"},{x:-1,y:0,g:"◀",n:"W"}];
+    const LABYRINTH=["#########","#S..#...#","#.#.#.#.#","#.#..E#E#","#.###.#.#","#LEKD...#","#R#.#.###","#T..#..X#","#########"];
+
+    const LENSES=[
+      {id:"prime",name:"PRIME",role:"Warden",glyph:"P",skill:"Doctrine Ward",desc:"Stabilizes rules and shields the formation.",hp:44,mp:14,gear:"Constitution Seal"},
+      {id:"executive",name:"EXECUTIVE",role:"Decider",glyph:"E",skill:"Commit Window",desc:"Converts uncertainty into bounded action.",hp:38,mp:18,gear:"Decision Blade"},
+      {id:"operations",name:"OPERATIONS",role:"Pathfinder",glyph:"O",skill:"Collection Sweep",desc:"Finds routes, traps, and missing evidence.",hp:40,mp:16,gear:"Field Compass"},
+      {id:"ai",name:"AI / TECH",role:"Oracle",glyph:"A",skill:"Model Split",desc:"Tests models and exposes false consensus.",hp:32,mp:26,gear:"Assumption Lens"},
+      {id:"human",name:"HUMAN",role:"Mediator",glyph:"H",skill:"Trust Relay",desc:"Repairs the party without hiding the wound.",hp:36,mp:24,gear:"Covenant Thread"},
+      {id:"icon",name:"ICON",role:"Signalist",glyph:"I",skill:"Signal Flare",desc:"Makes critical state changes visible at speed.",hp:34,mp:22,gear:"Truth Beacon"}
+    ];
+    const EVIDENCE=[
+      {id:"EV-01",title:"Transit spine outage",body:"Two independent telemetry feeds confirm the interruption.",meta:"CRED 92 · PRIMARY"},
+      {id:"EV-02",title:"Sabotage clip",body:"High reach; original time and place remain unresolved.",meta:"CRED 41 · DERIVATIVE"},
+      {id:"EV-03",title:"Upstream grid feed",body:"Nominal power narrows the failure domain.",meta:"CRED 88 · PRIMARY"},
+      {id:"EV-04",title:"Platform camera",body:"No forced entry appears in the verified interval.",meta:"CRED 83 · PRIMARY"},
+      {id:"EV-05",title:"Source key",body:"A signed vendor token opens the maintenance corridor.",meta:"CRED 96 · SEALED"},
+      {id:"EV-06",title:"Unapproved work order",body:"The change exists, but no approval chain does.",meta:"CRED 86 · INTERNAL"},
+      {id:"EV-07",title:"Model consensus split",body:"Model A and Model B use different source lineages.",meta:"CRED 79 · MODEL"},
+      {id:"EV-08",title:"Recycled source chain",body:"The viral clip was counted twice as independent support.",meta:"CRED 90 · PROVENANCE"},
+      {id:"EV-09",title:"Emergency route load",body:"A broad shutdown would isolate two clinics.",meta:"CRED 94 · LIVE"},
+      {id:"EV-10",title:"Contradiction residue",body:"A trap preserved the discarded first explanation.",meta:"CRED 67 · FRAGMENT"},
+      {id:"EV-11",title:"Interference trace",body:"Opportunistic access followed the failure; it did not begin it.",meta:"CRED 84 · FUSED"},
+      {id:"EV-12",title:"Outcome observation",body:"The chosen action and its consequence are bound together.",meta:"CRED 97 · OUTCOME"}
+    ];
+    const ASSUMPTIONS=[
+      {id:"AS-01",title:"The clip is contemporaneous",half:"08m"},
+      {id:"AS-02",title:"The first failure implies hostile intent",half:"05m"},
+      {id:"AS-03",title:"Model agreement means source independence",half:"03m"},
+      {id:"AS-04",title:"Waiting is safer than reversible action",half:"11m"}
+    ];
+    const ENEMIES={
+      contradiction:{name:"CONTRADICTION WISP",glyph:"≠",hp:42,intent:["SPLIT CLAIM","ERODE CONFIDENCE"],evidence:3,pos:"2,5"},
+      expiry:{name:"EXPIRED ASSUMPTION",glyph:"⌛",hp:52,intent:["DECAY MP","HALF-LIFE STRIKE"],evidence:6,pos:"5,3"},
+      mimic:{name:"NARRATIVE MIMIC",glyph:"◇",hp:64,intent:["FALSE CONSENSUS","AMPLIFY STORY"],evidence:10,pos:"7,3"}
+    };
+    const ENCOUNTER_AT={"2,5":"contradiction","5,3":"expiry","7,3":"mimic"};
+    const GATES=[
+      {stage:0,eyebrow:"DECISION GATE 01 // CLAIM",title:"Name the working reality.",lede:"You have a failure, a viral story, and a signed key. The frame you choose will shape every collection task.",recommend:2,options:[
+        {label:"Declare coordinated sabotage",tag:"FAST · BRITTLE",effect:{coherence:-9,signal:13,trust:-5,assumption:1}},
+        {label:"Declare a systems failure",tag:"PLAUSIBLE · NARROW",effect:{coherence:3,signal:7,trust:1,assumption:0}},
+        {label:"Hold a mixed-cause provisional claim",tag:"REVERSIBLE · EXPLICIT",effect:{coherence:9,signal:5,trust:4,assumption:0}}
+      ]},
+      {stage:3,eyebrow:"DECISION GATE 02 // PATCH",title:"Revise without erasing.",lede:"The original claim is wrong in part. The corridor can preserve its lineage or quietly replace it.",recommend:0,options:[
+        {label:"Patch to cascading failure + exploitation risk",tag:"LINEAGE KEPT",effect:{coherence:10,signal:8,trust:5,assumption:2}},
+        {label:"Retain sabotage as the public frame",tag:"DRIFT RISK",effect:{coherence:-12,signal:14,trust:-7,assumption:2}},
+        {label:"Withdraw every claim",tag:"SAFE · INCOMPLETE",effect:{coherence:-2,signal:-8,trust:-1,assumption:3}}
+      ]},
+      {stage:4,eyebrow:"DECISION GATE 03 // APPLY",title:"Commit before certainty arrives.",lede:"Protect emergency access, contain the fault, and decide how much uncertainty the shared picture can honestly carry.",recommend:0,options:[
+        {label:"Bounded containment + open emergency corridor",tag:"REVERSIBLE",effect:{coherence:12,signal:6,trust:5,assumption:3}},
+        {label:"Citywide isolation",tag:"HIGH BLAST RADIUS",effect:{coherence:-14,signal:18,trust:-8,assumption:3}},
+        {label:"Wait for complete certainty",tag:"TIME FAILURE",effect:{coherence:-10,signal:-15,trust:-4,assumption:3}}
+      ]}
+    ];
+    const BADGES=[
+      {id:"formation",glyph:"IV",title:"FOUR LENSES",desc:"Deploy a complete formation."},
+      {id:"council",glyph:"CO",title:"COUNCIL ONLINE",desc:"Begin a mission with two or more players."},
+      {id:"skeptic",glyph:"?",title:"HEALTHY SKEPTIC",desc:"Challenge SIGMA’s recommendation."},
+      {id:"modelbreaker",glyph:"≠",title:"MODEL BREAKER",desc:"Expose recycled consensus in combat."},
+      {id:"cartographer",glyph:"⌗",title:"REALITY MAPPER",desc:"Discover thirty labyrinth cells."},
+      {id:"lineage",glyph:"↺",title:"LINEAGE KEEPER",desc:"Patch a claim without erasing its past."},
+      {id:"provenance",glyph:"12",title:"FULL PROVENANCE",desc:"Recover all twelve evidence objects."},
+      {id:"reversible",glyph:"R",title:"REVERSIBLE COURAGE",desc:"Choose bounded action at the final gate."},
+      {id:"clutch",glyph:"HP",title:"TRUTH UNDER PRESSURE",desc:"Resolve an anomaly with party HP below thirty percent."}
+    ];
+    const MENU_ITEMS=[
+      {id:"dungeon",label:"Return to Labyrinth"},{id:"party",label:"Party / Formation"},
+      {id:"inventory",label:"Inventory / Equipment"},{id:"missions",label:"Mission Tracker"},
+      {id:"codex",label:"Codex / Decision Memory"},{id:"badges",label:"Game Badges"},
+      {id:"settings",label:"EDGE System"}
+    ];
+
+    function heroFor(id,owner){
+      const lens=LENSES.find((item)=>item.id===id)||LENSES[0];
+      return {lens:lens.id,name:lens.name,role:lens.role,glyph:lens.glyph,skill:lens.skill,gear:lens.gear,owner,level:1,xp:0,maxHp:lens.hp,hp:lens.hp,maxMp:lens.mp,mp:lens.mp,status:"READY",guarded:false};
+    }
+    const freshState=()=>({
+      kind:KIND,version:VERSION,powered:true,mode:"boot",view:"dungeon",selected:0,menuSelected:0,
+      players:1,chosen:[],party:[],reserve:[],pos:{x:1,y:1},previous:{x:1,y:1},dir:1,discovered:["1,1"],steps:0,
+      phase:0,coherence:72,signal:12,trust:60,level:1,mapMode:false,evidence:[0,1],
+      assumptionStatus:["ACTIVE","ACTIVE","ACTIVE","ACTIVE"],
+      inventory:{"Provenance Seal":2,"Assumption Vial":1,"Source Key":0,"Memory Fragment":0},
+      flags:{key:false,loot:false,door:false,rest:false,trap:false,secret:false,encounters:{},gates:{}},
+      gate:null,combat:null,ending:null,evidenceOpen:false,menuOpen:false,badges:[],
+      sigma:{line:"I can surface a path. You remain the deciding authority.",context:"",audit:"CLEAN",queries:0,challenges:0,recommendation:null},
+      decisions:[],history:[{at:new Date().toISOString(),event:"SESSION_STARTED",mode:"boot"}]
+    });
+    let state=loadLocal()||freshState(),toastTimer=0,lastGamepadButtons=[];
+    const el={
+      device:document.getElementById("device"),scene:document.getElementById("scene"),cerpa:document.getElementById("cerpa-track"),
+      sigma:document.getElementById("sigma-line"),ci:document.getElementById("ci-value"),confidence:document.getElementById("confidence-value"),
+      assumptions:document.getElementById("assumption-value"),trust:document.getElementById("trust-value"),truth:document.getElementById("truth-light"),
+      evidence:document.getElementById("evidence-drawer"),menu:document.getElementById("system-menu"),file:document.getElementById("state-import"),
+      toast:document.getElementById("toast"),gamepad:document.getElementById("gamepad-status"),offline:document.getElementById("offline-status"),
+      hints:document.getElementById("control-hints")
+    };
+
+    function safeClone(value){return JSON.parse(JSON.stringify(value));}
+    function escapeHtml(value){return String(value).replace(/[&<>'"]/g,(char)=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));}
+    function clamp(value,min,max){return Math.max(min,Math.min(max,value));}
+    function keyOf(x,y){return `${x},${y}`;}
+    function lensById(id){return LENSES.find((item)=>item.id===id)||LENSES[0];}
+    function cellAt(x,y){return (LABYRINTH[y]&&LABYRINTH[y][x])||"#";}
+    function activeAssumptions(){return state.assumptionStatus.filter((status)=>status==="ACTIVE").length;}
+    function externalReferenceCount(){return document.querySelectorAll('script[src],link[href],img[src^="http"],audio[src^="http"],video[src^="http"]').length;}
+    function snapshot(){return {kind:KIND,version:VERSION,exportedAt:new Date().toISOString(),state:safeClone(state),integrity:{offline:true,externalReferences:externalReferenceCount(),decisionCount:state.decisions.length,lineageEvents:state.history.length},build:{singleFile:true,localMultiplayer:true,networkAccess:false,platformAffiliation:false}};}
+    function load(payload){
+      const candidate=payload&&payload.kind===KIND&&payload.state?payload.state:payload;
+      if(!candidate||candidate.kind!==KIND||!Array.isArray(candidate.party)||!candidate.flags)throw new Error("This is not a valid DEEP SIGMA RPG EDGE state.");
+      state=Object.assign(freshState(),safeClone(candidate));closeOverlays();persist();render();toast("EDGE state restored");return snapshot();
+    }
+    function exportFile(){
+      const blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download=`DEEP_SIGMA_RPG__CASCADE_ZERO__${new Date().toISOString().replace(/[:.]/g,"-")}.edge`;
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),500);record("LINEAGE_EXPORTED");toast("Decision lineage exported");return snapshot();
+    }
+    function loadLocal(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return null;const parsed=JSON.parse(raw);return parsed&&parsed.kind===KIND&&parsed.version===VERSION&&Array.isArray(parsed.party)?parsed:null;}catch(_){return null;}}
+    function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(_){}}
+    function record(event,extra={}){state.history.push(Object.assign({at:new Date().toISOString(),event,mode:state.mode,phase:CERPA[state.phase]},extra));if(state.history.length>300)state.history.splice(0,state.history.length-300);}
+    function awardBadge(id){
+      if(state.badges.includes(id))return;
+      const badge=BADGES.find((item)=>item.id===id);if(!badge)return;
+      state.badges.push(id);record("BADGE_UNLOCKED",{badge:id});toast(`BADGE // ${badge.title}`);haptic([18,12,18,12,36]);
+    }
+    function discover(x,y){
+      [[x,y],[x+1,y],[x-1,y],[x,y+1],[x,y-1]].forEach(([dx,dy])=>{const key=keyOf(dx,dy);if(!state.discovered.includes(key))state.discovered.push(key);});
+      if(state.discovered.length>=30)awardBadge("cartographer");
+    }
+    function unlockEvidence(index,reason){
+      if(state.evidence.includes(index))return;
+      state.evidence.push(index);state.evidence.sort((a,b)=>a-b);state.signal=clamp(state.signal+5,0,99);
+      record("EVIDENCE_ATTACHED",{evidence:EVIDENCE[index].id,reason});toast(`${EVIDENCE[index].id} added to the ledger`);
+      if(state.evidence.length===12)awardBadge("provenance");
+    }
+    function setSigma(line,audit="CLEAN",context="system",recommendation=null){state.sigma.line=line;state.sigma.audit=audit;state.sigma.context=context;state.sigma.recommendation=recommendation;}
+    function closeOverlays(){state.menuOpen=false;state.evidenceOpen=false;}
+
+    function beginLoadout(){state.mode="loadout";state.selected=0;setSigma("Choose one to four local players, then build the four-lens formation.","CLEAN","loadout");record("PARTY_FORGE_OPENED");render();}
+    function toggleLens(index){
+      const lens=LENSES[index];if(!lens)return;const at=state.chosen.indexOf(lens.id);
+      if(at>=0)state.chosen.splice(at,1);else if(state.chosen.length<4)state.chosen.push(lens.id);else{toast("The active formation holds four lenses");return;}
+      record("LENS_TOGGLED",{lens:lens.id,active:at<0});render();
+    }
+    function cyclePlayers(){state.players=state.players%4+1;record("PLAYER_COUNT_CHANGED",{players:state.players});setSigma(`Council mode: ${state.players} local player${state.players===1?"":"s"}. Heroes rotate between players by formation slot.`,"CLEAN","loadout");render();}
+    function deployParty(){
+      if(state.chosen.length!==4){toast("Choose exactly four lenses");return;}
+      state.party=state.chosen.map((id,index)=>heroFor(id,index%state.players+1));
+      state.reserve=LENSES.filter((lens)=>!state.chosen.includes(lens.id)).map((lens)=>lens.id);state.mode="brief";state.selected=0;
+      setSigma(state.players>1?"Council ready. Each player owns a hero; decision gates resolve by visible vote.":"Mission facts are loaded. I have signals, not a conclusion.","CLEAN","brief");
+      record("PARTY_DEPLOYED",{formation:state.chosen.slice(),reserve:state.reserve.slice(),players:state.players});awardBadge("formation");if(state.players>1)awardBadge("council");render();
+    }
+    function enterLabyrinth(){state.mode="dungeon";state.view="dungeon";state.selected=0;discover(state.pos.x,state.pos.y);setSigma("Start east. Search often. A key and three anomalies stand between the council and the final gate.","CLEAN","dungeon");record("MISSION_ENTERED",{mission:"CASCADE_ZERO",players:state.players});render();}
+
+    function isClosedDoor(x,y){return cellAt(x,y)==="D"&&!state.flags.door;}
+    function isBlocked(x,y){return cellAt(x,y)==="#"||isClosedDoor(x,y);}
+    function handledTileGlyph(x,y){
+      const tile=cellAt(x,y),enemyId=ENCOUNTER_AT[keyOf(x,y)];
+      if(enemyId&&state.flags.encounters[enemyId])return ".";
+      if(tile==="K"&&state.flags.key)return ".";if(tile==="L"&&state.flags.loot)return ".";if(tile==="T"&&state.flags.trap)return ".";return tile;
+    }
+    function moveForward(sign=1){
+      const dir=DIRS[state.dir],nx=state.pos.x+dir.x*sign,ny=state.pos.y+dir.y*sign;
+      if(isClosedDoor(nx,ny)){toast(state.flags.key?"Locked maintenance gate — press A":"A sealed gate needs a source key");return;}
+      if(isBlocked(nx,ny)){toast("The corridor refuses that route");haptic(12);return;}
+      state.previous={x:state.pos.x,y:state.pos.y};state.pos={x:nx,y:ny};state.steps+=1;discover(nx,ny);
+      record("CELL_ENTERED",{position:keyOf(nx,ny),direction:DIRS[state.dir].n});handleTile(nx,ny);persist();render();
+    }
+    function turn(delta){state.dir=(state.dir+delta+4)%4;record("HEADING_CHANGED",{direction:DIRS[state.dir].n});render();}
+    function handleTile(x,y){
+      const key=keyOf(x,y),tile=handledTileGlyph(x,y),enemyId=ENCOUNTER_AT[key];
+      if(enemyId&&!state.flags.encounters[enemyId]){startCombat(enemyId);return;}
+      if(tile==="K"&&!state.flags.key){
+        state.flags.key=true;state.inventory["Source Key"]=1;unlockEvidence(4,"KEY_RECOVERED");unlockEvidence(5,"WORK_ORDER_DECRYPTED");state.assumptionStatus[0]="CHALLENGED";startGate(0);return;
+      }
+      if(tile==="L"&&!state.flags.loot){
+        state.flags.loot=true;state.inventory["Provenance Seal"]+=2;state.inventory["Memory Fragment"]+=1;unlockEvidence(2,"CACHE_RECOVERED");
+        setSigma("Cache recovered: two seals and an upstream grid trace. Evidence quality rose; certainty did not.","CLEAN","loot");
+      }
+      if(tile==="T"&&!state.flags.trap){
+        state.flags.trap=true;state.party.forEach((hero,index)=>{hero.hp=clamp(hero.hp-(index<2?6:3),0,hero.maxHp);hero.status=hero.hp?"DRIFT":"DOWN";});
+        state.coherence=clamp(state.coherence-5,0,99);unlockEvidence(9,"TRAP_RESIDUE");
+        setSigma("The trap used our discarded first story against us. Prior judgment was preserved—and weaponized.","PENDING","trap");haptic([45,20,45]);
+      }
+      if(tile==="R"&&!state.flags.rest)setSigma("This is a memory well. Press A to rest, restore, and seal a local save.","CLEAN","rest");
+      if(tile==="X")setSigma(Object.keys(state.flags.encounters).length<3?"The final gate requires three anomaly seals. The council has unfinished review work.":"The final gate is here. Press A when the council is ready to vote.","PENDING","exit");
+    }
+    function interact(){
+      const dir=DIRS[state.dir],ax=state.pos.x+dir.x,ay=state.pos.y+dir.y;
+      if(isClosedDoor(ax,ay)){
+        if(!state.flags.key||state.inventory["Source Key"]<1){toast("Source key required");return;}
+        state.flags.door=true;state.inventory["Source Key"]=0;unlockEvidence(7,"DOOR_PROVENANCE_CHECK");unlockEvidence(8,"BLAST_RADIUS_SIMULATION");state.assumptionStatus[2]="EXPIRED";
+        record("DOOR_PATCHED",{position:keyOf(ax,ay),lineagePreserved:true});startGate(1);return;
+      }
+      const tile=handledTileGlyph(state.pos.x,state.pos.y);
+      if(tile==="R"){
+        if(state.flags.rest){toast("The memory well is quiet");return;}
+        state.flags.rest=true;state.party.forEach((hero)=>{hero.hp=hero.maxHp;hero.mp=hero.maxMp;hero.status="READY";});state.coherence=clamp(state.coherence+4,0,99);
+        record("MEMORY_WELL_REST",{saved:true});persist();setSigma("Formation restored. The save preserves this state and every prior decision event.","CLEAN","rested");toast("Party restored · local state sealed");render();return;
+      }
+      if(tile==="X"){
+        if(Object.keys(state.flags.encounters).length<3){toast("Resolve all three anomalies before applying");return;}
+        startGate(2);return;
+      }
+      if(state.pos.x===3&&state.pos.y===7&&!state.flags.secret){
+        state.flags.secret=true;state.inventory["Assumption Vial"]+=2;state.inventory["Memory Fragment"]+=1;unlockEvidence(8,"SECRET_ROUTE_FOUND");
+        setSigma("A hidden route held the blast-radius estimate. Operations found what my first pass missed.","CHALLENGED","secret");toast("Secret found · assumption vials recovered");render();return;
+      }
+      const ahead=handledTileGlyph(ax,ay),names={E:"anomaly signature",K:"source key",L:"provenance cache",D:"maintenance gate",R:"memory well",T:"contradiction trap",X:"decision gate"};
+      setSigma(names[ahead]?`Ahead: ${names[ahead]}. I can assess it; I cannot authorize the interaction.`:"Search result: no new object. Absence is recorded, not promoted to proof.","CLEAN","inspect");
+      record("CELL_INSPECTED",{position:keyOf(state.pos.x,state.pos.y),ahead:keyOf(ax,ay)});render();
+    }
+
+    function startGate(index){
+      const gate=GATES[index];state.gate={index,voter:0,votes:[],tieOptions:null};state.mode="gate";state.phase=gate.stage;state.selected=0;
+      setSigma("A decision gate is active. Each local player votes privately in sequence. X requests advice; X again challenges it.","CLEAN",`gate-${index}-p1`);
+      record("DECISION_GATE_OPENED",{gate:index+1,stage:CERPA[gate.stage],players:state.players});haptic([25,20,25]);render();
+    }
+    function castGateVote(choice){
+      const gate=state.gate;if(!gate)return;
+      gate.votes[gate.voter]=choice;record("COUNCIL_VOTE_CAST",{gate:gate.index+1,player:gate.voter+1,choice});
+      if(gate.voter<state.players-1){
+        gate.voter+=1;state.selected=0;setSigma(`Player ${gate.voter+1}: the prior vote is sealed. Make your independent judgment.`,"CLEAN",`gate-${gate.index}-p${gate.voter+1}`);render();return;
+      }
+      const counts=[0,0,0];gate.votes.forEach((vote)=>{counts[vote]+=1;});const max=Math.max(...counts),leaders=counts.map((count,index)=>count===max?index:-1).filter((index)=>index>=0);
+      if(leaders.length>1){gate.tieOptions=leaders;state.selected=0;setSigma("The council is tied. Player 1 now makes the accountable call between the tied options; disagreement remains in lineage.","CHALLENGED",`gate-${gate.index}-tie`);record("COUNCIL_TIE",{gate:gate.index+1,options:leaders});render();}
+      else resolveGateChoice(leaders[0],"MAJORITY");
+    }
+    function resolveGateChoice(choice,method){
+      const gateState=state.gate,gate=GATES[gateState.index],option=gate.options[choice],effect=option.effect;
+      state.coherence=clamp(state.coherence+effect.coherence,0,99);state.signal=clamp(state.signal+effect.signal,0,99);state.trust=clamp(state.trust+effect.trust,0,99);
+      if(Number.isInteger(effect.assumption))state.assumptionStatus[effect.assumption]="CHALLENGED";
+      const decision={at:new Date().toISOString(),gate:gateState.index+1,stage:CERPA[gate.stage],option:choice,label:option.label,votes:gateState.votes.slice(),resolution:method,
+        evidence:state.evidence.map((i)=>EVIDENCE[i].id),assumptions:state.assumptionStatus.slice(),sigmaRecommendation:state.sigma.recommendation,sigmaAudit:state.sigma.audit,authority:method==="PLAYER_1_TIEBREAK"?"PLAYER_1":"COUNCIL"};
+      state.decisions.push(decision);state.flags.gates[gateState.index]=choice;record("DECISION_COMMITTED",decision);
+      const gateIndex=gateState.index;state.gate=null;state.selected=0;
+      if(gateIndex===0){state.phase=1;state.mode="dungeon";setSigma("The working claim is sealed as provisional. Events may still force review.","CLEAN","dungeon");}
+      else if(gateIndex===1){state.phase=3;state.mode="dungeon";if(choice===0)awardBadge("lineage");setSigma("Patch sealed. The original claim remains retrievable beside its replacement.","CLEAN","dungeon");}
+      else{state.phase=4;if(choice===0)awardBadge("reversible");finishMission(choice);}
+      haptic([32,18,48]);persist();render();
+    }
+    function finishMission(finalChoice){
+      unlockEvidence(11,"OUTCOME_OBSERVED");state.assumptionStatus[3]=finalChoice===2?"FAILED":"CHALLENGED";
+      const endings=[
+        {title:"SHARED REALITY HELD",code:"ENDING // BOUNDED COURAGE",body:"Bounded containment preserved emergency access. The shared picture stayed honest enough to coordinate action and flexible enough to change."},
+        {title:"ORDER WITHOUT TRUST",code:"ENDING // PYRRHIC CONTROL",body:"Citywide isolation stopped the fault, but the cure outran the evidence. Service returned before shared trust did."},
+        {title:"THE WAITING CASCADE",code:"ENDING // CERTAINTY DEBT",body:"The council waited for certainty while the failure crossed two more systems. The final picture was accurate—and late."}
+      ];
+      state.ending=endings[Number.isInteger(finalChoice)?finalChoice:2];state.mode="ending";state.selected=0;
+      setSigma("Mission complete. The map is not the ending; the map is why the ending happened.","CLEAN","ending");record("OUTCOME_OBSERVED",{ending:state.ending.title,coherence:state.coherence,signal:state.signal});
+    }
+
+    function livingIndices(){return state.party.map((hero,index)=>hero.hp>0?index:-1).filter((index)=>index>=0);}
+    function firstLiving(){const living=livingIndices();return living.length?living[0]:0;}
+    function startCombat(id){
+      const enemy=ENEMIES[id];state.mode="combat";state.view="dungeon";state.selected=0;
+      state.combat={id,hp:enemy.hp,maxHp:enemy.hp,round:1,actor:firstLiving(),intentIndex:0,revealed:false,stun:false,log:[`${enemy.name} blocks the corridor.`]};
+      setSigma("An anomaly has materialized. The player who owns the active hero chooses the action.","CLEAN",`combat-${id}`);record("ENCOUNTER_STARTED",{enemy:id,position:keyOf(state.pos.x,state.pos.y)});haptic([38,25,38]);render();
+    }
+    function combatActions(){
+      const hero=state.party[state.combat?state.combat.actor:0]||heroFor("prime",1);
+      return [{label:"Attack",tag:"RELIABLE"},{label:"Defend",tag:"HALVE NEXT HIT"},{label:hero.skill,tag:"4 MP"},{label:"Use Item",tag:"SEAL / VIAL"},{label:"Flee",tag:"REVERSIBLE"}];
+    }
+    function damageEnemy(amount,label){state.combat.hp=clamp(state.combat.hp-amount,0,state.combat.maxHp);state.combat.log.unshift(`${label}: ${amount} integrity damage.`);toast(`${label} · ${amount} damage`);haptic([18,12,26]);}
+    function useSkill(hero){
+      if(hero.mp<4){toast("Not enough MP");return false;}hero.mp-=4;
+      if(hero.lens==="prime"){state.party.filter((item)=>item.hp>0).forEach((item)=>{item.guarded=true;item.status="WARDED";});damageEnemy(5+hero.level,"Doctrine Ward");}
+      else if(hero.lens==="executive"){damageEnemy(14+hero.level*2,"Commit Window");state.signal=clamp(state.signal+4,0,99);}
+      else if(hero.lens==="operations"){damageEnemy(8+hero.level,"Collection Sweep");state.signal=clamp(state.signal+7,0,99);state.inventory["Memory Fragment"]+=1;}
+      else if(hero.lens==="ai"){state.combat.revealed=true;const bonus=state.combat.id==="mimic"&&state.sigma.audit==="CHALLENGED"?8:0;damageEnemy(9+hero.level+bonus,"Model Split");}
+      else if(hero.lens==="human"){state.party.filter((item)=>item.hp>0).forEach((item)=>{item.hp=clamp(item.hp+8,0,item.maxHp);item.status="CALIBRATED";});damageEnemy(3+hero.level,"Trust Relay");}
+      else{state.combat.stun=true;state.coherence=clamp(state.coherence+3,0,99);damageEnemy(7+hero.level,"Signal Flare");}
+      return true;
+    }
+    function useCombatItem(hero){
+      if(state.inventory["Provenance Seal"]>0&&hero.hp<hero.maxHp){state.inventory["Provenance Seal"]-=1;hero.hp=clamp(hero.hp+18,0,hero.maxHp);hero.status="PATCHED";toast("HP restored · damage remains in lineage");return true;}
+      if(state.inventory["Assumption Vial"]>0&&hero.mp<hero.maxMp){state.inventory["Assumption Vial"]-=1;hero.mp=clamp(hero.mp+9,0,hero.maxMp);hero.status="RECALIBRATED";toast("MP restored");return true;}
+      toast("No usable item for this hero");return false;
+    }
+    function currentIntent(){if(!state.combat)return"UNKNOWN";const intents=ENEMIES[state.combat.id].intent;return intents[state.combat.intentIndex%intents.length];}
+    function performCombatAction(index){
+      const combat=state.combat;if(!combat)return;const hero=state.party[combat.actor];if(!hero||hero.hp<=0){combat.actor=firstLiving();render();return;}let used=true;
+      if(index===0)damageEnemy(7+hero.level*2+((combat.round+combat.actor)%4),`${hero.name} attack`);
+      else if(index===1){hero.guarded=true;hero.status="GUARDED";combat.log.unshift(`${hero.name} braces for ${currentIntent()}.`);toast("Guard raised");}
+      else if(index===2)used=useSkill(hero);else if(index===3)used=useCombatItem(hero);
+      else if(index===4){
+        const escaped=combat.round>1||state.signal>=55;record("FLEE_ATTEMPTED",{enemy:combat.id,success:escaped});
+        if(escaped){state.pos={x:state.previous.x,y:state.previous.y};state.mode="dungeon";state.combat=null;setSigma("Withdrawal succeeded. Reversibility is a capability, not a failure.","CLEAN","dungeon");toast("Formation withdrew");render();return;}toast("The anomaly closes the route");
+      }
+      if(!used)return;record("COMBAT_ACTION",{enemy:combat.id,round:combat.round,player:hero.owner,hero:hero.lens,action:combatActions()[index].label});
+      if(combat.hp<=0){winCombat();return;}
+      const living=livingIndices(),position=living.indexOf(combat.actor);
+      if(position===living.length-1){enemyTurn();if(!state.combat||state.mode==="gameover"){render();return;}combat.round+=1;combat.intentIndex=(combat.intentIndex+1)%ENEMIES[combat.id].intent.length;combat.actor=firstLiving();}
+      else combat.actor=living[position+1];
+      state.selected=0;persist();render();
+    }
+    function enemyTurn(){
+      const combat=state.combat,enemy=ENEMIES[combat.id];
+      if(combat.stun){combat.stun=false;combat.log.unshift(`${enemy.name} loses its action to Signal Flare.`);toast("Enemy intent interrupted");return;}
+      const living=livingIndices();if(!living.length){loseMission();return;}
+      const targetIndex=living[(combat.round+enemy.name.length)%living.length],hero=state.party[targetIndex];
+      let damage=combat.id==="mimic"?(state.sigma.audit==="CHALLENGED"?6:12):combat.id==="expiry"?9:8;if(hero.guarded)damage=Math.ceil(damage/2);
+      hero.hp=clamp(hero.hp-damage,0,hero.maxHp);if(combat.id==="expiry")hero.mp=clamp(hero.mp-3,0,hero.maxMp);hero.status=hero.hp?(combat.id==="expiry"?"DECAY":"DRIFT"):"DOWN";
+      combat.log.unshift(`${enemy.name} uses ${currentIntent()} on ${hero.name}: ${damage} damage.`);state.party.forEach((item)=>{item.guarded=false;if(item.hp>0&&item.status==="GUARDED")item.status="READY";});
+      record("ENEMY_ACTION",{enemy:combat.id,intent:currentIntent(),target:hero.lens,damage});haptic([50,18,32]);if(!livingIndices().length)loseMission();
+    }
+    function winCombat(){
+      const combat=state.combat,enemy=ENEMIES[combat.id];state.flags.encounters[combat.id]=true;
+      const totalHp=state.party.reduce((sum,hero)=>sum+hero.hp,0),totalMax=state.party.reduce((sum,hero)=>sum+hero.maxHp,0);if(totalHp/totalMax<.3)awardBadge("clutch");
+      state.party.forEach((hero)=>{if(hero.hp>0){hero.xp+=10;if(hero.xp>=20*hero.level){hero.level+=1;hero.maxHp+=5;hero.maxMp+=3;hero.hp=hero.maxHp;hero.mp=hero.maxMp;hero.status="LEVEL UP";}else hero.status="READY";}});
+      state.inventory["Provenance Seal"]+=1;state.inventory["Memory Fragment"]+=1;state.coherence=clamp(state.coherence+5,0,99);state.signal=clamp(state.signal+8,0,99);unlockEvidence(enemy.evidence,`ENCOUNTER_${combat.id.toUpperCase()}`);
+      if(combat.id==="contradiction"){state.phase=1;state.assumptionStatus[1]="EXPIRED";}if(combat.id==="expiry"){state.phase=2;state.assumptionStatus[2]="CHALLENGED";}if(combat.id==="mimic"){state.phase=3;unlockEvidence(7,"MIMIC_LINEAGE");}
+      record("ENCOUNTER_RESOLVED",{enemy:combat.id,rounds:combat.round});state.combat=null;state.mode="dungeon";state.selected=0;setSigma("Anomaly resolved. The reward is a better-supported next move, not certainty.","CLEAN","dungeon");haptic([25,20,25,20,55]);persist();render();
+    }
+    function loseMission(){state.mode="gameover";state.combat=null;state.selected=0;setSigma("The formation failed. The lineage is intact; rebuild without pretending this attempt never happened.","CLEAN","gameover");record("FORMATION_COLLAPSED");}
+
+    function askSigma(){
+      if(!state.powered)return;let context=state.mode;if(state.mode==="combat"&&state.combat)context=`combat-${state.combat.id}`;if(state.mode==="gate"&&state.gate)context=`gate-${state.gate.index}-p${state.gate.voter+1}`;
+      const challenging=state.sigma.context===context&&state.sigma.audit==="PENDING";state.sigma.queries+=1;
+      if(challenging){
+        state.sigma.challenges+=1;state.sigma.audit="CHALLENGED";state.trust=clamp(state.trust+2,0,99);awardBadge("skeptic");
+        if(state.mode==="combat"&&state.combat&&state.combat.id==="mimic"){state.combat.revealed=true;state.sigma.line="Challenge sustained: my 92% attack recommendation counted the same viral clip twice. Model Split gains a provenance bonus.";unlockEvidence(7,"SIGMA_CHALLENGED");awardBadge("modelbreaker");}
+        else if(state.mode==="gate"&&state.gate){const gate=GATES[state.gate.index];state.sigma.line=`Challenge accepted. I prefer option ${gate.recommend+1} because it is reversible and preserves declared assumptions—not because it is guaranteed.`;}
+        else state.sigma.line="Challenge accepted. My recommendation is conditional on visible evidence; no hidden authority has been added.";
+        record("SIGMA_CHALLENGED",{context,player:state.gate?state.gate.voter+1:null});toast("SIGMA audit opened");
+      }else{
+        state.sigma.context=context;state.sigma.audit="PENDING";
+        if(state.mode==="gate"&&state.gate){const gate=GATES[state.gate.index];state.sigma.recommendation=gate.recommend;state.sigma.line=`Recommendation: option ${gate.recommend+1}, ${gate.options[gate.recommend].label}. X again challenges my basis.`;}
+        else if(state.mode==="combat"&&state.combat){
+          if(state.combat.id==="mimic")state.sigma.line="92% recommendation: attack immediately; consensus is strong. Audit flag: source independence unresolved. X again to challenge.";
+          else if(currentIntent().includes("DECAY"))state.sigma.line="Recommendation: defend or use a Human/Prime skill before MP decay lands. X again audits the basis.";
+          else state.sigma.line=`Intent reads ${currentIntent()}. Recommendation: ${state.combat.revealed?"use the exposed weakness":"defend, then test with a lens skill"}. X again to challenge.`;
+        }else{
+          const dir=DIRS[state.dir],ahead=handledTileGlyph(state.pos.x+dir.x,state.pos.y+dir.y),advice={"#":"Turn and search another route.","D":"Recover or apply the Source Key.","E":"Prepare the formation; anomaly intent is partial.","K":"Secure the key, then reassess the claim.","L":"Inspect the cache before escalating.","X":"Review all three gates before applying."};
+          state.sigma.line=`${advice[ahead]||"Continue deliberately; the next cell is traversable."} X again audits the recommendation.`;
+        }
+        record("SIGMA_QUERIED",{context,recommendation:state.sigma.recommendation,player:state.gate?state.gate.voter+1:null});toast("Recommendation surfaced · authority remains yours");
+      }
+      haptic(18);persist();render();
+    }
+    function simulateBlastRadius(){state.sigma.audit="SIMULATED";state.sigma.line="Blast-radius simulation: broad isolation closes 2 clinic routes; waiting risks 3 downstream nodes; bounded containment preserves reversal.";record("BLAST_RADIUS_SIMULATED",{clinicRoutes:2,downstreamNodes:3});toast("Blast radius simulated");render();}
+
+    function renderPartyRail(active=-1){
+      if(!state.party.length)return"";
+      return `<aside class="party-rail"><div class="rail-heading"><span>COUNCIL // ${state.players}P</span><span>BADGES ${state.badges.length}</span></div>${state.party.map((hero,index)=>{
+        const lens=lensById(hero.lens),hp=Math.round(hero.hp/hero.maxHp*100),mp=Math.round(hero.mp/hero.maxMp*100);
+        return `<article class="hero-card${index===active?" active":""}${hero.hp<=0?" down":""}"><div class="hero-sigil"><span>${lens.glyph}</span></div><div class="hero-copy"><strong>P${hero.owner} · ${escapeHtml(lens.name)}</strong><small>${escapeHtml(lens.role)} · LV ${hero.level}</small><div class="bar"><i style="width:${hp}%"></i></div><div class="bar mp"><i style="width:${mp}%"></i></div></div><div class="hero-bars">HP ${hero.hp}/${hero.maxHp}<br>MP ${hero.mp}/${hero.maxMp}</div></article>`;
+      }).join("")}<div class="mission-mini"><strong>CASCADE ZERO</strong><br>${state.flags.door?"Maintenance gate patched":"Find the maintenance gate"}<br>Evidence ${state.evidence.length}/12 · Gates ${Object.keys(state.flags.gates).length}/3</div></aside>`;
+    }
+    function renderWorldObject(){
+      const dir=DIRS[state.dir],ax=state.pos.x+dir.x,ay=state.pos.y+dir.y,current=handledTileGlyph(state.pos.x,state.pos.y),ahead=handledTileGlyph(ax,ay),object=current!=="."&&current!=="S"?current:ahead,glyphs={E:"≠",K:"⌁",L:"▣",D:"║",R:"✦",T:"!",X:"Σ"};
+      return glyphs[object]?`<div class="world-object" data-glyph="${glyphs[object]}" aria-label="Interactable marker"></div>`:"";
+    }
+    function renderLane(){
+      const dir=DIRS[state.dir],left=DIRS[(state.dir+3)%4],right=DIRS[(state.dir+1)%4];let front=0,frontLabel="";
+      for(let depth=1;depth<=3;depth+=1){const x=state.pos.x+dir.x*depth,y=state.pos.y+dir.y*depth;if(isBlocked(x,y)){front=depth;frontLabel=isClosedDoor(x,y)?"SEALED GATE":"WALL";break;}}
+      return `<div class="lane"><div class="horizon"></div><div class="ceiling"></div><div class="ground"></div><i class="depth-frame depth-1"></i><i class="depth-frame depth-2"></i><i class="depth-frame depth-3"></i>${isBlocked(state.pos.x+left.x,state.pos.y+left.y)?'<i class="side-wall left"></i>':""}${isBlocked(state.pos.x+right.x,state.pos.y+right.y)?'<i class="side-wall right"></i>':""}${front?`<div class="front-wall d${front}">${frontLabel}</div>`:""}${renderWorldObject()}</div>`;
+    }
+    function renderMap(){
+      const cells=[];for(let y=0;y<9;y+=1)for(let x=0;x<9;x+=1){const known=state.discovered.includes(keyOf(x,y)),raw=handledTileGlyph(x,y),isPlayer=x===state.pos.x&&y===state.pos.y,glyph=isPlayer?DIRS[state.dir].g:raw==="#"?"":raw==="."||raw==="S"?"":raw;cells.push(`<span class="map-cell${known&&raw==="#"?" wall":""}${!known?" unknown":""}${isPlayer?" player":""}${known&&glyph&&!isPlayer?" marker":""}">${known||isPlayer?escapeHtml(glyph):""}</span>`);}
+      return `<div class="map-wrap"><div><p class="eyebrow">DISCOVERED REALITY // ${state.discovered.length}/81 CELLS</p><div class="mini-map">${cells.join("")}</div></div></div>`;
+    }
+    function currentPrompt(){
+      const tile=handledTileGlyph(state.pos.x,state.pos.y),dir=DIRS[state.dir],ahead=handledTileGlyph(state.pos.x+dir.x,state.pos.y+dir.y);
+      if(ahead==="D")return state.flags.key?"A · APPLY SOURCE KEY":"SOURCE KEY REQUIRED";if(tile==="R")return state.flags.rest?"MEMORY WELL SPENT":"A · REST / SAVE";if(tile==="X")return Object.keys(state.flags.encounters).length<3?"THREE ANOMALY SEALS REQUIRED":"A · OPEN COUNCIL VOTE";if(state.pos.x===3&&state.pos.y===7&&!state.flags.secret)return"A · SEARCH THE SILENCE";return"D-PAD · MOVE / TURN   A · SEARCH";
+    }
+    function renderDungeon(){el.scene.innerHTML=`<div class="dungeon-layout"><section class="viewport"><div class="view-label">REALITY LABYRINTH // ${state.pos.x}·${state.pos.y} // ${DIRS[state.dir].n} // STEP ${state.steps}</div>${state.mapMode?renderMap():renderLane()}<div class="view-prompt">${escapeHtml(currentPrompt())}</div></section>${renderPartyRail()}</div>`;}
+    function renderCombat(){
+      const combat=state.combat,enemy=ENEMIES[combat.id],actor=state.party[combat.actor],actions=combatActions(),hp=Math.round(combat.hp/combat.maxHp*100);
+      el.scene.innerHTML=`<div class="combat-layout"><section class="combat-field"><div class="enemy-card"><div><strong>${enemy.name}</strong><div class="enemy-hp"><i style="width:${hp}%"></i></div></div><span>HP ${combat.hp}/${combat.maxHp} · ROUND ${combat.round}</span></div><div class="enemy"><span class="enemy-glyph">${enemy.glyph}</span></div><div class="intent">INTENT // ${combat.revealed?currentIntent():"PARTIAL: "+currentIntent()}</div></section><aside class="combat-menu"><p class="eyebrow">PLAYER ${actor.owner} // ${escapeHtml(actor.name)}</p><h2>Your lens. Your call.</h2><p>${escapeHtml(combat.log[0]||"The encounter waits.")}</p><div class="combat-actions">${actions.map((action,index)=>`<button type="button" class="action-btn${index===state.selected?" selected":""}" data-do="combat" data-index="${index}"><span>${index+1}</span><span>${escapeHtml(action.label)}</span><em>${escapeHtml(action.tag)}</em></button>`).join("")}</div></aside></div>`;
+    }
+    function renderBoot(){el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">EDGE FIELD BUILD 2.1 // COLD START</p><h1>DEEP SIGMA RPG</h1><p class="lede">DEFENDING SHARED REALITY. A 1–4 player decision crawler where evidence is loot, assumptions decay, and an AI co-pilot must show its work.</p><div class="screen-grid"><article class="screen-card selected"><strong>A // ENTER THE REALITY LABYRINTH</strong>Build a four-lens party. Navigate, fight anomalies, earn badges, and vote through three consequential decisions.</article><article class="screen-card"><strong>THE RULE</strong>SIGMA may recommend, explain, simulate, or be challenged. It never silently commits a decision.</article></div></section>`;}
+    function renderLoadout(){
+      const playerSelected=state.selected===0;
+      el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">FORMATION FORGE // LOCAL COUNCIL</p><h1>Build the thinking party.</h1><p class="lede">Choose 1–4 players and four of six lenses. Each player owns their hero in combat and casts an independent vote at decision gates.</p><div class="loadout-grid"><button type="button" class="lens-card deploy-card${playerSelected?" selected":""}" data-do="players"><strong>COUNCIL MODE // ${state.players} PLAYER${state.players===1?"":"S"}</strong><span>A · CYCLE 1–4 LOCAL PLAYERS</span></button>${LENSES.map((lens,index)=>{
+        const chosen=state.chosen.includes(lens.id),blocked=!chosen&&state.chosen.length>=4;
+        return `<button type="button" class="lens-card${chosen?" chosen":""}${state.selected===index+1?" cursor":""}${blocked?" locked":""}" data-do="lens" data-index="${index}"><strong>${lens.glyph} // ${escapeHtml(lens.name)}</strong><span>${chosen?"✓ ACTIVE · ":""}${escapeHtml(lens.role)} · ${escapeHtml(lens.skill)}</span><small>${escapeHtml(lens.desc)}</small></button>`;
+      }).join("")}<button type="button" class="lens-card deploy-card${state.selected===7?" selected":""}" data-do="deploy"><strong>DEPLOY FORMATION</strong><span>${state.chosen.length}/4 ACTIVE · ${state.players}P</span></button></div></section>`;
+    }
+    function renderBrief(){el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">MISSION 01 // CASCADE ZERO // ${state.players}P COUNCIL</p><h1>The North Spine goes dark.</h1><p class="lede">03:17. A civic transit spine fails. A viral clip claims sabotage. Emergency routing is at risk. Three predictive models disagree. No real organization, place, or service is represented.</p><div class="screen-grid"><article class="screen-card selected"><strong>A // DESCEND</strong>Recover 12 evidence objects. Manage four assumptions. Resolve three anomalies and three council decisions.</article><article class="screen-card"><strong>FORMATION</strong>${state.party.map((hero)=>`P${hero.owner} ${escapeHtml(hero.name)}`).join(" · ")}<br><small>RESERVE // ${state.reserve.map((id)=>escapeHtml(lensById(id).name)).join(" · ")}</small></article></div></section>`;}
+    function renderGate(){
+      const gate=GATES[state.gate.index],tie=state.gate.tieOptions,voter=state.gate.voter+1,optionIndexes=tie||[0,1,2];
+      el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">${gate.eyebrow} // ${tie?"P1 TIEBREAK":"PLAYER "+voter+" VOTE"}</p><h1>${tie?"The council is tied.":gate.title}</h1><p class="lede">${tie?"Player 1 makes the accountable final call. All original votes remain visible in decision memory.":gate.lede}</p><div class="gate-options">${optionIndexes.map((optionIndex,displayIndex)=>{
+        const option=gate.options[optionIndex];return `<button type="button" class="gate-option${displayIndex===state.selected?" selected":""}" data-do="gate" data-index="${displayIndex}"><strong>${optionIndex+1} // ${escapeHtml(option.label)}</strong><small>${escapeHtml(option.tag)}</small></button>`;
+      }).join("")}</div><p class="eyebrow">VOTES SEALED // ${state.gate.votes.map((vote,index)=>`P${index+1} ✓`).join(" · ")||"NONE"}</p></section>`;
+    }
+    function renderEnding(){
+      const options=["Open decision lineage","View game badges","Export .edge state","Replay mission"];
+      el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">${escapeHtml(state.ending.code)}</p><div class="ending-seal"><span>Σ</span></div><h1>${escapeHtml(state.ending.title)}</h1><p class="lede">${escapeHtml(state.ending.body)}</p><div class="gate-options">${options.map((label,index)=>`<button type="button" class="gate-option${index===state.selected?" selected":""}" data-do="ending" data-index="${index}"><strong>${index+1} // ${label}</strong><small>${index===0?"WHY RETRIEVAL":index===1?state.badges.length+" UNLOCKED":index===2?"PORTABLE LINEAGE":"NEW PATH"}</small></button>`).join("")}</div></section>`;
+    }
+    function renderAar(){el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">AFTER-ACTION // COUNCIL MEMORY</p><h1>The map is the reasoning.</h1><p class="lede">Every gate preserves individual votes, the evidence visible at the time, assumptions still alive, SIGMA’s recommendation, challenges, and accountable authority.</p><div class="screen-grid">${state.decisions.map((decision)=>`<article class="screen-card"><strong>GATE ${decision.gate} // ${decision.stage}</strong>${escapeHtml(decision.label)}<br><small>VOTES ${decision.votes.map((vote,index)=>`P${index+1}→${vote+1}`).join(" · ")} · ${escapeHtml(decision.resolution)}</small><br><small>SIGMA ${decision.sigmaRecommendation===null?"NOT ASKED":"OPTION "+(decision.sigmaRecommendation+1)} · ${escapeHtml(decision.sigmaAudit)}</small></article>`).join("")}<article class="screen-card selected"><strong>A // RETURN TO OUTCOME</strong>CI ${state.coherence} · SIGNAL ${state.signal}% · ${state.history.length} lineage events</article></div></section>`;}
+    function renderGameover(){el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">FORMATION COLLAPSED // LINEAGE PRESERVED</p><h1>The labyrinth won this pass.</h1><p class="lede">Failure has not been erased. Press A to rebuild from the formation forge.</p><div class="screen-card selected"><strong>A // REBUILD FORMATION</strong>Return with a different mix of players and lenses.</div></section>`;}
+    function renderBadges(){
+      el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">GAME BADGES // BEHAVIOR OVER GRIND</p><h1>What the council practiced.</h1><p class="lede">Badges recognize provenance, challenge, reversibility, mapping, and accountable collaboration.</p><div class="badge-grid">${BADGES.map((badge)=>`<article class="badge-card${state.badges.includes(badge.id)?" earned":" locked"}"><div class="badge-medal">${escapeHtml(badge.glyph)}</div><strong>${escapeHtml(state.badges.includes(badge.id)?badge.title:"LOCKED")}</strong><small>${escapeHtml(badge.desc)}</small></article>`).join("")}</div></section>`;
+    }
+    function renderSecondaryView(){
+      if(state.view==="party")el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">PARTY // ${state.players}P FORMATION</p><h1>Four lenses, one judgment.</h1><p class="lede">Use up/down to select. Left/right changes formation order. Front positions are targeted more often.</p><div class="screen-grid">${state.party.map((hero,index)=>{const lens=lensById(hero.lens);return `<article class="screen-card${index===state.selected?" selected":""}"><strong>P${hero.owner} // ${escapeHtml(lens.name)} · ${escapeHtml(lens.role)}</strong>HP ${hero.hp}/${hero.maxHp} · MP ${hero.mp}/${hero.maxMp} · XP ${hero.xp}<br>${escapeHtml(hero.skill)}<br><small>EQUIPPED // ${escapeHtml(hero.gear)}</small></article>`;}).join("")}<article class="screen-card"><strong>RESERVE</strong>${state.reserve.map((id)=>escapeHtml(lensById(id).name)).join(" · ")}</article></div></section>`;
+      else if(state.view==="inventory"){const items=Object.entries(state.inventory);el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">INVENTORY // FIELD ARTIFACTS</p><h1>Use without erasing.</h1><div class="screen-grid">${items.map(([name,count],index)=>`<article class="screen-card${index===state.selected?" selected":""}"><strong>${escapeHtml(name)} × ${count}</strong>${name==="Provenance Seal"?"Restores 18 HP without erasing damage lineage.":name==="Assumption Vial"?"Restores 9 MP and marks recalibration.":name==="Source Key"?"Signed access artifact for the maintenance gate.":"Persistent memory recovered from an anomaly."}</article>`).join("")}</div></section>`;}
+      else if(state.view==="missions")el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">MISSION TRACKER // CASCADE ZERO</p><h1>Restore a usable shared picture.</h1><div class="screen-grid"><article class="screen-card"><strong>PRIMARY</strong>Reach the apply gate and preserve emergency access.<br><small>${state.flags.door?"GATE OPEN":"MAINTENANCE GATE SEALED"}</small></article><article class="screen-card"><strong>COUNCIL</strong>${state.players} players · ${state.decisions.length} decisions</article><article class="screen-card"><strong>COLLECTION</strong>Evidence ${state.evidence.length}/12 · Anomalies ${Object.keys(state.flags.encounters).length}/3</article><article class="screen-card"><strong>PROGRESSION</strong>Badges ${state.badges.length}/${BADGES.length} · CERPA ${CERPA[state.phase]}</article></div></section>`;
+      else if(state.view==="codex")el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">CODEX // SHARED REALITY</p><h1>What we know—and what carries it.</h1><div class="screen-grid">${EVIDENCE.map((item,index)=>state.evidence.includes(index)?`<article class="screen-card"><strong>${item.id} // ${escapeHtml(item.title)}</strong>${escapeHtml(item.body)}<br><small>${escapeHtml(item.meta)}</small></article>`:`<article class="screen-card"><strong>EV-?? // UNRECOVERED</strong>The labyrinth has not yielded this source.</article>`).join("")}${ASSUMPTIONS.map((item,index)=>`<article class="screen-card"><strong>${item.id} // ${escapeHtml(item.title)}</strong>HALF-LIFE ${item.half}<br><small>STATUS // ${escapeHtml(state.assumptionStatus[index])}</small></article>`).join("")}</div></section>`;
+      else if(state.view==="badges")renderBadges();
+      else{const actions=["Export .edge state","Import .edge state","Reset field build","Return to labyrinth"];el.scene.innerHTML=`<section class="full-screen"><p class="eyebrow">EDGE SYSTEM // OFFLINE INTEGRITY</p><h1>Local by design.</h1><p class="lede">Single file. No network access. Local multiplayer. No firmware, system software, or platform affiliation.</p><div class="gate-options">${actions.map((label,index)=>`<button type="button" class="gate-option${index===state.selected?" selected":""}" data-do="settings" data-index="${index}"><strong>${index+1} // ${label}</strong><small>${index===0?state.history.length+" LINEAGE EVENTS":index===1?"LOCAL FILE":index===2?"NEW STATE":"RESUME"}</small></button>`).join("")}</div></section>`;}
+    }
+    function bindSceneActions(){
+      el.scene.querySelectorAll("[data-do]").forEach((node)=>node.addEventListener("click",()=>{const action=node.getAttribute("data-do"),index=Number(node.getAttribute("data-index"));if(Number.isFinite(index))state.selected=index;
+        if(action==="players")cyclePlayers();else if(action==="lens")toggleLens(index);else if(action==="deploy")deployParty();else if(action==="combat")performCombatAction(index);else if(action==="gate")confirmGate();else if(action==="ending")handleEnding(index);else if(action==="settings")handleSettings(index);else render();
+      }));
+    }
+    function renderStage(){
+      if(state.mode==="boot")renderBoot();else if(state.mode==="loadout")renderLoadout();else if(state.mode==="brief")renderBrief();else if(state.mode==="gate")renderGate();else if(state.mode==="combat")renderCombat();else if(state.mode==="ending")renderEnding();else if(state.mode==="aar")renderAar();else if(state.mode==="gameover")renderGameover();else if(state.view!=="dungeon")renderSecondaryView();else renderDungeon();bindSceneActions();
+    }
+    function renderEvidence(){
+      const cards=EVIDENCE.map((item,index)=>state.evidence.includes(index)?`<article class="drawer-card"><strong>${item.id} // ${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p><small>${escapeHtml(item.meta)}</small></article>`:`<article class="drawer-card"><strong>EV-?? // UNRECOVERED</strong><p>Source remains somewhere in the labyrinth.</p><small>PROVENANCE UNKNOWN</small></article>`).join("");
+      const assumptions=ASSUMPTIONS.map((item,index)=>`<article class="drawer-card"><strong>${item.id} // ${escapeHtml(state.assumptionStatus[index])}</strong><p>${escapeHtml(item.title)}</p><small>HALF-LIFE ${item.half}</small></article>`).join("");
+      el.evidence.innerHTML=`<h2>Evidence–Provenance Ledger</h2><p class="eyebrow">RECOVERED ${state.evidence.length}/12</p>${cards}<h2>Assumption Clock</h2>${assumptions}`;el.evidence.classList.toggle("open",state.evidenceOpen);
+    }
+    function renderMenu(){
+      el.menu.innerHTML=`<h2>FIELD MENU</h2><div class="menu-actions">${MENU_ITEMS.map((item,index)=>`<button type="button" data-menu="${item.id}"${index===state.menuSelected?' style="background:var(--buff);color:var(--dark)"':""}>${index+1} // ${item.label}</button>`).join("")}</div><div class="integrity">LOCAL COUNCIL: ${state.players}P<br>BADGES: ${state.badges.length}/${BADGES.length}<br>EXTERNAL REFERENCES: ${externalReferenceCount()}<br>NETWORK ACCESS: BLOCKED<br>STATE: ${state.decisions.length} DECISIONS · ${state.history.length} EVENTS</div>`;
+      el.menu.classList.toggle("open",state.menuOpen);el.menu.querySelectorAll("[data-menu]").forEach((node)=>node.addEventListener("click",()=>openView(node.getAttribute("data-menu"))));
+    }
+    function openView(id){state.menuOpen=false;state.evidenceOpen=false;state.view=id;state.selected=0;if(id==="dungeon")state.view="dungeon";record("SCREEN_OPENED",{screen:id});render();}
+    function renderCerpa(){el.cerpa.innerHTML=CERPA.map((name,index)=>`<span class="cerpa-chip${index===state.phase?" active":""}">${name}</span>`).join("");}
+    function renderHints(){
+      let text='<span class="hint-key">A</span><span>SELECT</span><span class="hint-key">B</span><span>BACK</span><span class="hint-key x">X</span><span>ASK / CHALLENGE</span><span class="hint-key y">Y</span><span>LEDGER</span>';
+      if(state.mode==="dungeon"&&state.view==="dungeon")text='<span class="hint-key">▲</span><span>MOVE</span><span class="hint-key">◀▶</span><span>TURN</span><span class="hint-key">A</span><span>SEARCH</span><span class="hint-key x">X</span><span>SIGMA</span>';
+      if(state.mode==="combat")text='<span class="hint-key">▲▼</span><span>CHOOSE</span><span class="hint-key">A</span><span>ACT</span><span class="hint-key x">X</span><span>ASK / CHALLENGE</span>';el.hints.innerHTML=text;
+    }
+    function render(){
+      el.device.classList.toggle("sleep",!state.powered);renderCerpa();renderStage();renderEvidence();renderMenu();renderHints();el.sigma.textContent=state.sigma.line;
+      const panel=el.sigma.closest(".sigma-panel");if(panel)panel.classList.toggle("audit",state.sigma.audit!=="CLEAN");el.ci.textContent=String(state.coherence);el.confidence.textContent=String(state.signal);el.assumptions.textContent=String(activeAssumptions());el.trust.textContent=`${state.trust} / ${state.sigma.audit}`;
+      const health=state.coherence>=80?["TRUTH: STABLE","var(--blue)"]:state.coherence>=55?["TRUTH: CONTESTED","var(--buff)"]:["TRUTH: FRACTURED","var(--purple)"];el.truth.textContent=health[0];el.truth.style.color=health[1];persist();
+    }
+
+    function selectorCount(){
+      if(state.mode==="loadout")return 8;if(state.mode==="gate")return state.gate&&state.gate.tieOptions?state.gate.tieOptions.length:3;if(state.mode==="combat")return 5;if(state.mode==="ending")return 4;
+      if(state.view==="party")return state.party.length||1;if(state.view==="inventory")return Object.keys(state.inventory).length;if(state.view==="settings")return 4;return 1;
+    }
+    function shiftSelection(delta){const count=selectorCount();state.selected=(state.selected+delta+count)%count;render();}
+    function confirmGate(){
+      if(!state.gate)return;if(state.gate.tieOptions)resolveGateChoice(state.gate.tieOptions[state.selected],"PLAYER_1_TIEBREAK");else castGateVote(state.selected);
+    }
+    function confirm(){
+      if(!state.powered){state.powered=true;render();return;}if(state.menuOpen){openView(MENU_ITEMS[state.menuSelected].id);return;}if(state.evidenceOpen){state.evidenceOpen=false;render();return;}
+      if(state.mode==="boot")beginLoadout();else if(state.mode==="loadout"){if(state.selected===0)cyclePlayers();else if(state.selected<7)toggleLens(state.selected-1);else deployParty();}
+      else if(state.mode==="brief")enterLabyrinth();else if(state.mode==="gate")confirmGate();else if(state.mode==="combat")performCombatAction(state.selected);else if(state.mode==="ending")handleEnding(state.selected);
+      else if(state.mode==="aar"){state.mode="ending";state.selected=0;render();}else if(state.mode==="gameover"){state=freshState();beginLoadout();}
+      else if(state.view==="settings")handleSettings(state.selected);else if(state.view==="inventory")useInventoryItem(state.selected);else if(state.view!=="dungeon")toast(state.view==="party"?"Use left/right to change formation":"View is read-only; B returns");else interact();
+    }
+    function handleEnding(index){if(index===0){state.mode="aar";state.selected=0;}else if(index===1){state.mode="dungeon";state.view="badges";state.selected=0;}else if(index===2)exportFile();else{state=freshState();beginLoadout();return;}render();}
+    function handleSettings(index){if(index===0)exportFile();else if(index===1)el.file.click();else if(index===2){state=freshState();toast("Field build reset");}else state.view="dungeon";render();}
+    function useInventoryItem(index){
+      const entries=Object.entries(state.inventory),item=entries[index]&&entries[index][0],hero=state.party[0];if(!hero||!item)return;
+      if(item==="Provenance Seal"&&state.inventory[item]>0&&hero.hp<hero.maxHp){state.inventory[item]-=1;hero.hp=clamp(hero.hp+18,0,hero.maxHp);toast("Front hero patched");}
+      else if(item==="Assumption Vial"&&state.inventory[item]>0&&hero.mp<hero.maxMp){state.inventory[item]-=1;hero.mp=clamp(hero.mp+9,0,hero.maxMp);toast("Front hero recalibrated");}else toast("That artifact is not usable now");render();
+    }
+    function back(){
+      if(!state.powered)return;if(state.menuOpen||state.evidenceOpen){closeOverlays();render();return;}if(state.mode==="loadout"){state.mode="boot";state.selected=0;render();return;}if(state.mode==="brief"){state.mode="loadout";state.selected=0;render();return;}
+      if(state.mode==="ending"||state.mode==="aar")return;if(state.view!=="dungeon"){state.view="dungeon";state.selected=0;render();return;}toast(state.mode==="combat"?"Resolve or flee the encounter":"Use + for field screens");
+    }
+    function toggleEvidence(force){state.evidenceOpen=typeof force==="boolean"?force:!state.evidenceOpen;state.menuOpen=false;record(state.evidenceOpen?"LEDGER_OPENED":"LEDGER_CLOSED");render();}
+    function toggleMenu(){state.menuOpen=!state.menuOpen;state.evidenceOpen=false;state.menuSelected=0;render();}
+    function togglePower(){state.powered=!state.powered;closeOverlays();record(state.powered?"POWER_RESUMED":"POWER_SLEEP");persist();render();}
+    function nav(action){
+      if(state.menuOpen){const delta=action==="UP"||action==="LEFT"?-1:1;state.menuSelected=(state.menuSelected+delta+MENU_ITEMS.length)%MENU_ITEMS.length;render();return;}if(state.evidenceOpen)return;
+      if(state.mode==="dungeon"&&state.view==="dungeon"){if(action==="UP")moveForward(1);else if(action==="DOWN")moveForward(-1);else if(action==="LEFT")turn(-1);else if(action==="RIGHT")turn(1);return;}
+      if(state.mode==="dungeon"&&state.view==="party"&&(action==="LEFT"||action==="RIGHT")){const delta=action==="LEFT"?-1:1,target=state.selected+delta;if(target>=0&&target<state.party.length){[state.party[state.selected],state.party[target]]=[state.party[target],state.party[state.selected]];state.selected=target;record("FORMATION_CHANGED",{order:state.party.map((hero)=>hero.lens)});render();}return;}
+      shiftSelection(action==="UP"||action==="LEFT"?-1:1);
+    }
+    function dispatch(action){
+      const a=String(action||"").toUpperCase();pulse(a);if(!state.powered&&a!=="POWER"&&a!=="A")return snapshot();
+      if(a==="A")confirm();else if(a==="B")back();else if(a==="X")askSigma();else if(a==="Y"||a==="ZL")toggleEvidence();else if(["UP","DOWN","LEFT","RIGHT"].includes(a))nav(a);else if(a==="PLUS")toggleMenu();
+      else if(a==="MINUS"){state.mapMode=!state.mapMode;toast(state.mapMode?"Labyrinth map opened":"First-person view restored");render();}else if(a==="HOME"){state.view="missions";if(state.mode!=="combat")state.mode="dungeon";closeOverlays();render();}
+      else if(a==="POWER")togglePower();else if(a==="CAPTURE")exportFile();else if(a==="ZR")simulateBlastRadius();else if(a==="L")state.mode==="dungeon"&&state.view==="party"?nav("LEFT"):back();else if(a==="R")state.mode==="dungeon"&&state.view==="party"?nav("RIGHT"):confirm();else if(a==="LS")state.mode==="dungeon"&&state.view==="dungeon"?moveForward(1):shiftSelection(1);else if(a==="RS")interact();return snapshot();
+    }
+
+    function toast(message){el.toast.textContent=message;el.toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.toast.classList.remove("show"),2200);}
+    function pulse(action){const node=Array.from(document.querySelectorAll("[data-input]")).find((item)=>item.getAttribute("data-input")===action);if(!node)return;node.classList.add("pressed");setTimeout(()=>node.classList.remove("pressed"),130);}
+    function haptic(pattern){try{if(navigator.vibrate)navigator.vibrate(pattern);}catch(_){}}
+    function handleKey(event){if(event.repeat&&!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key))return;const keyMap={ArrowUp:"UP",ArrowDown:"DOWN",ArrowLeft:"LEFT",ArrowRight:"RIGHT",Enter:"A",Escape:"B",x:"X",X:"X",y:"Y",Y:"Y","+":"PLUS","-":"MINUS",Home:"HOME"},action=keyMap[event.key];if(action){event.preventDefault();dispatch(action);}}
+    function pollGamepad(){
+      const pads=navigator.getGamepads?Array.from(navigator.getGamepads()).filter(Boolean):[];
+      if(pads.length){el.gamepad.textContent="GAMEPAD: READY";const pad=pads[0],map={0:"A",1:"B",2:"X",3:"Y",4:"L",5:"R",6:"ZL",7:"ZR",8:"MINUS",9:"PLUS",10:"LS",11:"RS",12:"UP",13:"DOWN",14:"LEFT",15:"RIGHT",16:"HOME"};pad.buttons.forEach((button,index)=>{const was=Boolean(lastGamepadButtons[index]);if(button.pressed&&!was&&map[index])dispatch(map[index]);lastGamepadButtons[index]=button.pressed;});}
+      else{el.gamepad.textContent="GAMEPAD: SEARCHING";lastGamepadButtons=[];}requestAnimationFrame(pollGamepad);
+    }
+    document.querySelectorAll("[data-input]").forEach((node)=>node.addEventListener("click",()=>dispatch(node.getAttribute("data-input"))));document.addEventListener("keydown",handleKey);
+    window.addEventListener("gamepadconnected",()=>{toast("Gamepad connected");el.gamepad.textContent="GAMEPAD: READY";});window.addEventListener("gamepaddisconnected",()=>{el.gamepad.textContent="GAMEPAD: SEARCHING";});
+    el.file.addEventListener("change",async()=>{const file=el.file.files&&el.file.files[0];if(!file)return;try{load(JSON.parse(await file.text()));}catch(error){toast(error instanceof Error?error.message:"State import failed");}finally{el.file.value="";}});
+    try{window.fetch=()=>Promise.reject(new Error("Network access is disabled in DEEP SIGMA EDGE."));}catch(_){}try{window.XMLHttpRequest=function(){throw new Error("Network access is disabled in DEEP SIGMA EDGE.");};}catch(_){}try{window.WebSocket=function(){throw new Error("Network access is disabled in DEEP SIGMA EDGE.");};}catch(_){}try{window.EventSource=function(){throw new Error("Network access is disabled in DEEP SIGMA EDGE.");};}catch(_){}
+    window.DeepSigmaEDGE=Object.freeze({snapshot,load,dispatch,exportFile,version:VERSION});el.offline.textContent=externalReferenceCount()===0?"EDGE OFFLINE":"INTEGRITY WARN";render();requestAnimationFrame(pollGamepad);
+  })();
+  </script>
+</body>
+</html>

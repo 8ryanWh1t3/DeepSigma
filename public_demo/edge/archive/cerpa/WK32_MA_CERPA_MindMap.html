@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MA CERPA Mind Map · EDGE v1.0.0</title>
+<style>
+:root{
+  --bg:#0B1220;
+  --panel:#101A2C;
+  --panel2:#0E1728;
+  --line:#1E2C45;
+  --line2:#283A58;
+  --txt:#D7E1F0;
+  --dim:#8FA3BF;
+  --dim2:#6B7F9E;
+  --signal:#4ADE80;
+  --amber:#F59E0B;
+  --c1:#4ADE80;
+  --c2:#38BDF8;
+  --c3:#A78BFA;
+  --c4:#F472B6;
+  --c5:#FBBF24;
+  --c6:#2DD4BF;
+  --c7:#FB923C;
+  --c8:#818CF8;
+  --c9:#94A3B8;
+  --c10:#F87171;
+  --mono:'JetBrains Mono','IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,'Courier New',monospace;
+  --sans:'IBM Plex Sans','Segoe UI',Inter,Roboto,-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;margin:0;}
+body{
+  background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:13px;
+  overflow:hidden;-webkit-font-smoothing:antialiased;
+}
+#app{display:flex;flex-direction:column;height:100%;}
+
+/* ---------- header ---------- */
+header{
+  flex:0 0 auto;border-bottom:1px solid var(--line);background:var(--panel2);
+  padding:10px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:baseline;gap:9px;min-width:0;}
+.brand .sig{
+  font-family:var(--mono);font-size:15px;color:var(--signal);letter-spacing:.06em;font-weight:700;
+}
+.brand .ttl{font-size:13px;color:var(--txt);font-weight:600;letter-spacing:.02em;}
+.brand .ver{font-family:var(--mono);font-size:13px;color:var(--dim2);}
+.spacer{flex:1 1 auto;}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+button.btn{
+  font-family:var(--mono);font-size:13px;color:var(--dim);background:var(--panel);
+  border:1px solid var(--line2);border-radius:3px;padding:5px 9px;cursor:pointer;
+  letter-spacing:.03em;transition:all .12s ease;
+}
+button.btn:hover{color:var(--signal);border-color:var(--signal);}
+button.btn:active{transform:translateY(1px);}
+button.btn.on{color:var(--bg);background:var(--signal);border-color:var(--signal);font-weight:700;}
+#q{
+  font-family:var(--mono);font-size:13px;color:var(--txt);background:var(--panel);
+  border:1px solid var(--line2);border-radius:3px;padding:5px 9px;width:190px;outline:none;
+}
+#q:focus{border-color:var(--signal);}
+#q::placeholder{color:var(--dim2);}
+.hits{font-family:var(--mono);font-size:13px;color:var(--dim2);min-width:52px;}
+
+/* ---------- body ---------- */
+#main{flex:1 1 auto;display:flex;min-height:0;}
+#stage{
+  flex:1 1 auto;position:relative;overflow:hidden;cursor:grab;
+  background-image:radial-gradient(circle at 1px 1px, #17233A 1px, transparent 0);
+  background-size:28px 28px;
+}
+#stage.drag{cursor:grabbing;}
+#viewport{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;}
+#links{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;}
+#nodes{position:absolute;left:0;top:0;}
+
+/* ---------- node ---------- */
+.node{
+  position:absolute;background:var(--panel);border:1px solid var(--line2);
+  border-left:3px solid var(--c9);border-radius:4px;padding:7px 9px 8px 9px;
+  cursor:pointer;user-select:none;transition:border-color .12s ease, background .12s ease, box-shadow .12s ease;
+}
+.node:hover{background:#14213A;box-shadow:0 0 0 1px rgba(74,222,128,.22);}
+.node.sel{background:#16233D;box-shadow:0 0 0 2px var(--signal);}
+.node.hit{background:#1B2A16;}
+.node.dimd{opacity:.28;}
+.node .lbl{
+  font-size:13px;line-height:1.32;font-weight:600;color:var(--txt);letter-spacing:.01em;
+  word-wrap:break-word;overflow-wrap:anywhere;
+}
+.node .sub{
+  font-family:var(--mono);font-size:13px;line-height:1.34;color:var(--dim);margin-top:4px;
+  word-wrap:break-word;overflow-wrap:anywhere;
+}
+.node.root{background:#132038;border:1px solid var(--signal);border-left:3px solid var(--signal);}
+.node.root .lbl{color:var(--signal);font-size:13px;}
+.node .row{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap;}
+.chip{
+  font-family:var(--mono);font-size:13px;line-height:1;padding:3px 5px;border-radius:2px;
+  border:1px solid var(--line2);color:var(--dim2);
+}
+.chip.kids{color:var(--dim);}
+.chip.open{color:var(--amber);border-color:#5A4213;background:#20180A;}
+.chip.col{color:var(--signal);border-color:#1F4A31;background:#0E2318;}
+mark{background:#2B4A1E;color:var(--signal);padding:0 1px;border-radius:2px;}
+
+/* ---------- detail ---------- */
+#detail{
+  flex:0 0 320px;border-left:1px solid var(--line);background:var(--panel2);
+  display:flex;flex-direction:column;min-height:0;
+}
+#detail.hide{display:none;}
+#dhead{padding:10px 12px;border-bottom:1px solid var(--line);}
+#dpath{font-family:var(--mono);font-size:13px;color:var(--dim2);line-height:1.45;word-wrap:break-word;}
+#dttl{font-size:13px;font-weight:700;color:var(--signal);margin-top:6px;line-height:1.35;}
+#dbody{padding:10px 12px;overflow:auto;flex:1 1 auto;}
+#dbody p{margin:0 0 10px 0;font-size:13px;line-height:1.55;color:var(--txt);}
+#dbody .k{
+  font-family:var(--mono);font-size:13px;color:var(--dim2);letter-spacing:.06em;
+  text-transform:uppercase;margin:12px 0 5px 0;
+}
+#dbody ul{margin:0;padding-left:16px;}
+#dbody li{font-size:13px;line-height:1.5;color:var(--dim);margin-bottom:4px;}
+.warn{border-left:2px solid var(--amber);background:#1A1408;padding:7px 9px;border-radius:2px;}
+.warn p{color:#FCD98B !important;margin:0 !important;}
+
+/* ---------- legend / footer ---------- */
+footer{
+  flex:0 0 auto;border-top:1px solid var(--line);background:var(--panel2);
+  padding:6px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:13px;color:var(--dim2);
+}
+.lg{display:flex;align-items:center;gap:5px;}
+.sw{width:9px;height:9px;border-radius:2px;display:inline-block;}
+
+/* ---------- modal ---------- */
+#modal{
+  position:fixed;inset:0;background:rgba(3,7,15,.82);display:none;
+  align-items:center;justify-content:center;z-index:50;padding:24px;
+}
+#modal.show{display:flex;}
+#mbox{
+  background:var(--panel);border:1px solid var(--line2);border-radius:5px;
+  width:min(760px,100%);max-height:80vh;display:flex;flex-direction:column;
+}
+#mhead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;}
+#mhead .t{font-family:var(--mono);font-size:13px;color:var(--signal);letter-spacing:.05em;}
+#mtxt{
+  flex:1 1 auto;width:100%;border:0;background:var(--panel2);color:var(--txt);
+  font-family:var(--mono);font-size:13px;line-height:1.5;padding:12px;resize:none;outline:none;min-height:340px;
+}
+@media print{
+  header,footer,#detail,#modal{display:none !important;}
+  body{background:#fff;}
+  #stage{background:#fff;overflow:visible;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="brand">
+      <span class="sig">&#931;</span>
+      <span class="ttl">MA CERPA Mind Map &middot; HQDA Pilot Design (MA Process 4)</span>
+      <span class="ver">EDGE v1.0.0</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="ctl">
+      <input id="q" type="text" placeholder="search &#8230;  ( / )" autocomplete="off" spellcheck="false">
+      <span class="hits" id="hits"></span>
+      <button class="btn" id="bL1">L1</button>
+      <button class="btn" id="bL2">L2</button>
+      <button class="btn" id="bAll">ALL</button>
+      <button class="btn" id="bGaps">GAPS</button>
+      <button class="btn" id="bFit">FIT</button>
+      <button class="btn" id="bZo">&minus;</button>
+      <button class="btn" id="bZi">+</button>
+      <button class="btn" id="bOut">OUTLINE</button>
+      <button class="btn" id="bDet">PANEL</button>
+    </div>
+  </header>
+
+  <div id="main">
+    <div id="stage">
+      <div id="viewport">
+        <svg id="links" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="nodes"></div>
+      </div>
+    </div>
+    <aside id="detail">
+      <div id="dhead">
+        <div id="dpath">&#8212;</div>
+        <div id="dttl">Select a node</div>
+      </div>
+      <div id="dbody">
+        <p>Click any node to read its detail. Clicking a node with children also expands or collapses it.</p>
+        <div class="k">Controls</div>
+        <ul>
+          <li>Drag background to pan &middot; wheel to zoom</li>
+          <li>L1 / L2 / ALL set expansion depth</li>
+          <li>GAPS isolates unresolved items in the source</li>
+          <li>OUTLINE opens a copyable text outline</li>
+          <li>Keys: / search &middot; + &minus; zoom &middot; 0 fit &middot; Esc clear</li>
+        </ul>
+        <div class="k">Provenance</div>
+        <ul>
+          <li>Source: MA_CERPA.txt</li>
+          <li>Author of record: CPT Caleb Starcher, DAMO-ODP/MA</li>
+          <li>Nothing in this map is inferred beyond the source text; unresolved source items are marked OPEN, not silently completed.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <span>State &middot; local only</span>
+    <span class="lg"><i class="sw" style="background:var(--c1)"></i>Architecture</span>
+    <span class="lg"><i class="sw" style="background:var(--c2)"></i>Framework</span>
+    <span class="lg"><i class="sw" style="background:var(--c3)"></i>Core Capability</span>
+    <span class="lg"><i class="sw" style="background:var(--c4)"></i>Stakeholders</span>
+    <span class="lg"><i class="sw" style="background:var(--c5)"></i>Reasoning Loop</span>
+    <span class="lg"><i class="sw" style="background:var(--c6)"></i>Terminology</span>
+    <span class="lg"><i class="sw" style="background:var(--c7)"></i>Appendix A</span>
+    <span class="lg"><i class="sw" style="background:var(--c8)"></i>Appendix B</span>
+    <span class="lg"><i class="sw" style="background:var(--c9)"></i>References</span>
+    <span class="lg"><i class="sw" style="background:var(--c10)"></i>Open Items</span>
+    <span class="spacer"></span>
+    <span>MA CERPA Mind Map &middot; EDGE v1.0.0 &middot; offline &middot; zero external refs</span>
+  </footer>
+</div>
+
+<div id="modal"><div id="mbox">
+  <div id="mhead"><span class="t">TEXT OUTLINE</span><span class="spacer"></span>
+    <button class="btn" id="mSel">SELECT ALL</button><button class="btn" id="mX">CLOSE</button></div>
+  <textarea id="mtxt" spellcheck="false" readonly></textarea>
+</div></div>
+
+<script>
+"use strict";
+
+/* =========================================================================
+   MA CERPA Mind Map - EDGE v1.0.0
+   Source of truth: MA_CERPA.txt (HQDA Pilot Design: Executable Governance
+   via DEEP SIGMA CERPA - CERPA focus on Mission Assurance Process 4).
+   Nodes marked open:true reflect items the source leaves unresolved.
+   ========================================================================= */
+
+var DATA = {
+  id:"r", label:"HQDA Pilot Design \u2014 Executable Governance via DEEP SIGMA CERPA",
+  note:"Pilot demonstrating the CERPA (Claim, Event, Review, Patch, Apply) latent primitive model as the Army Orchestration Protocol, scoped to Mission Assurance Process 4 (Monitor and Report).",
+  meta:["Author of record: CPT Caleb Starcher, DAMO-ODP/MA","Core objective: actualize governance decisions \u2014 surface each decision to the holder of the correct delegated authority, always carrying the complete why","Phase A is manual data entry in a custom Power App; no ingest, crawl, or parse of files or repositories"],
+  children:[
+
+  {id:"a", label:"1 \u00b7 Architecture Stack", note:"How the pilot positions itself: a structural framework for AI rather than a standalone AI model.", children:[
+    {id:"a1", label:"CERPA \u2014 Latent Primitive Model", note:"The atomic governance primitive. Binds intent and authority to execution in an append-only transaction ledger. In this pilot CERPA is used strictly to capture decision exhaust surrounding a military artifact.", children:[
+      {id:"a1c", label:"Claim", note:"The assertion entered into the record \u2014 what is believed or proposed about the asset, risk, or resource."},
+      {id:"a1e", label:"Event", note:"The occurrence bound to the claim. Evidence binds at the Event stage."},
+      {id:"a1r", label:"Review", note:"Determination of what evidence permits the organization to say. Executed by the stakeholder working group under peer review."},
+      {id:"a1p", label:"Patch", note:"Forward-looking architectural correction or configuration adjustment encoded before the next execution cycle \u2014 not a retroactive fix of what the simulation got wrong."},
+      {id:"a1a", label:"Apply", note:"The corrected ruleset goes live across the database and governs all subsequent entries."}
+    ]},
+    {id:"a2", label:"AOP \u2014 Army Orchestration Protocol", note:"THEORY / METHODS. Leverages AI graph data layers within Deep Sigma. The protocol side of the stack."},
+    {id:"a3", label:"AOL \u2014 Army Orchestration Layer", note:"PRACTICE / ACTION. The visual interface operationalized by the AOP and driven by the CERPA latent primitive model."},
+    {id:"a4", label:"Positioning \u2014 Structure for AI", note:"Contextually, architecturally, and semantically positioned as a structural framework, not a standalone AI model. CERPA serves as an AI-resilient semantic gateway actualizing governance decisions inside the DoW Mission Assurance construct."},
+    {id:"a5", label:"Postulate", note:"If the latent primitive model holds under the complexity of Mission Assurance governance, it yields a repeatable template with clear potential for the rest of Army Enterprise Governance."},
+    {id:"a6", label:"Phase A Constraint", note:"No ingestion, crawling, or parsing of physical files or repositories. A custom Power App captures decision exhaust manually, connects it to its artifact, and defines how CERPA is used in operational workflows. Chosen to maintain a rapid implementation cycle."}
+  ]},
+
+  {id:"b", label:"2 \u00b7 Pilot Framework \u2014 End, Ways, Means", note:"Strategic posture of the pilot, plus the scope boundary that keeps it bounded.", children:[
+    {id:"b0", label:"Scope \u2014 MA Process 4: Monitor and Report", note:"Scoped strictly to the fourth process of the Mission Assurance construct. Process 4 tracks changes to operational status, threat posture, and mitigation progress to maintain senior leader situational awareness \u2014 here focused on connecting DCI risk and mitigation to actual dollars spent."},
+    {id:"b1", label:"End \u2014 Objectives", note:"The two operational outcomes the pilot must produce: a live risk-to-dollars linkage, and a defensible proof of principle for enterprise adoption.", children:[
+      {id:"b1a", label:"Connect DCI risk and mitigation to dollars spent", note:"Dynamically connect Defense Critical Infrastructure risk and proposed mitigations to actual financial expenditures, so senior leadership can assess cost-effectiveness and fiscal impact of risk-reduction decisions."},
+      {id:"b1b", label:"Validate the LPM for HQDA enterprise adoption", note:"Establish a validated proof of principle justifying expansion of the latent primitive model across the broader HQDA enterprise."}
+    ]},
+    {id:"b2", label:"Ways \u2014 Methodology", note:"How the pilot proceeds: a cross-functional working group running a continuous reasoning loop under transparent peer review.", children:[
+      {id:"b2a", label:"Gather key stakeholders", note:"Cross-functional working group drawn from the Secretariat, ARSTAF, and field commands."},
+      {id:"b2b", label:"Coherence Operations Reasoning Loop", note:"Continuous cycle of two tightly bound halves \u2014 Theory Development (6 conceptual steps) and Practice Theory (6 operational pilot stages) \u2014 keeping conceptual principles verifiably tied to database executions in the Power App."},
+      {id:"b2c", label:"Subject to peer review", note:"All operations, schema designs, and Power App entries run under transparent peer review among working group members for structural and policy compliance."}
+    ]},
+    {id:"b3", label:"Means \u2014 Resources", note:"What the pilot has to work with: a purpose-built Power App, a human governance body, and training to keep entry quality high.", children:[
+      {id:"b3a", label:"Process 4 Power App", note:"Custom app built off the LPM to handle Process 4 manual data entry, connect decision exhaust to its corresponding military artifact, and track decision state changes."},
+      {id:"b3b", label:"Stakeholder Working Group", note:"The designated human governance body providing domain expertise, reviewing findings, and validating derived standings."},
+      {id:"b3c", label:"Targeted Training Program", note:"Dedicated modules ensuring the working group and action officers can navigate, input, and interpret data in the Power App."}
+    ]}
+  ]},
+
+  {id:"c", label:"3 \u00b7 Core Capability \u2014 Actualizing Governance Decisions", note:"The orchestration layer acts as a semantic gateway binding decisions to their authoritative lineages, rather than routing data files.", children:[
+    {id:"c1", label:"Surface decisions to authorized humans", note:"The system evaluates the delegated authority chain specified in the CERPA Technical Implementation Standard and routes decision prompts, policy constraints, and override requests only to the named individual holding the valid authority slice."},
+    {id:"c2", label:"Carry the why via decision exhaust", note:"The why of a military artifact is rarely in the static document \u2014 it lives in the surrounding staff work. Capturing that judgment through manual Power App inputs permanently binds the rationale to the artifact record."},
+    {id:"c3", label:"Prevent coherence drift", note:"Pairing the decision with its authority and evidence at the moment of action prevents decentralized execution from gradually diverging from the commander's original intent."}
+  ]},
+
+  {id:"d", label:"4 \u00b7 Stakeholder Working Group", note:"Process 4 cannot run in an administrative vacuum; it requires a synchronized coalition to prioritize resources against vulnerabilities.", children:[
+    {id:"d1", label:"Operational Program Ownership", note:"Who owns the Army Mission Assurance program operationally, and who supplies the system architecture the pilot runs on.", children:[
+      {id:"d1a", label:"DAMO-ODP \u2014 Operations Directorate Protection Division", note:"Owned by HQDA DCS G-3/5/7. Operational owner and lead proponent for the Army Mission Assurance program."},
+      {id:"d1b", label:"PMG \u2014 Provost Marshal General", note:"Supplies project management and system architecture for DEEP SIGMA, the AOP, and critical data-environment layers. Merges local physical security boundaries with DAMO-ODP enterprise operational intent to safeguard Task Critical Assets."}
+    ]},
+    {id:"d2", label:"Policy, Oversight and Legal", note:"Distinct but overlapping oversight lanes across the Secretariat and ARSTAF that Process 4 execution depends on \u2014 cyber, installations, protection policy, financial auditability, and legal.", children:[
+      {id:"d2a", label:"PCA \u2014 Principal Cyber Advisor", note:"Primary oversight and synchronization authority for Defense Critical Infrastructure and operational technology; PCA Transformation Plan."},
+      {id:"d2b", label:"ASA(IE&E)", note:"Installations, energy, water, master planning, and real property requirements \u2014 ensuring localized infrastructure projects align with programmatic funding."},
+      {id:"d2c", label:"ASA(M&RA)", note:"Overarching policy and program oversight for the Army Protection Program; maintains direct top-level oversight of Mission Assurance."},
+      {id:"d2d", label:"ASA(FM&C)", note:"Principal responsibility for financial management, budgeting, and comptroller functions. Ensures the financial data entered to connect DCI risk to dollars spent aligns with Army auditability requirements and cost-accounting standards."},
+      {id:"d2e", label:"OTJAG \u2014 Judge Advocate General", note:"Comprehensive legal oversight of pilot execution and compliance with military jurisprudence. Assists in establishing and codifying the custom LPM architecture and decision schemas as proprietary Army intellectual property."}
+    ]},
+    {id:"d3", label:"PPBE Allocation and Materiel Realization", note:"Binds resourcing demand, budget allocation, and installation execution authorities so dollars and physical resources match directly to TCAs across the PPBE cycle \u2014 creating visible accountability from programming through execution, bound semantically by decision authority intent.", children:[
+      {id:"d3a", label:"HQDA G-8 \u2014 Program / Budget", note:"Focal point for matching resources to risk. Reconciles mitigation costs and risk calculations compiled in the Power App with the programming phase of PPBE, mapping risks to the Program Objective Memorandum."},
+      {id:"d3b", label:"HQDA G-4 \u2014 Logistics / Sustainment", note:"Integrates logistics and maintenance policy; codifies sustainment resource requirements and critical infrastructure maintenance capability in the resourcing plan."},
+      {id:"d3c", label:"AMC \u2014 Army Materiel Command", note:"Primary materiel integrator; synchronizes sustainment, restoration, and modernization funding execution across the organic industrial base and tactical formations."},
+      {id:"d3d", label:"IMCOM \u2014 Installation Management Command", note:"Major subordinate command of AMC. Executes day-to-day distribution of Restoration and Modernization and FSRM resources to base garrisons."},
+      {id:"d3e", label:"Asset Owner allocation notification", open:true, note:"UNRESOLVED IN SOURCE. The source marks this bullet as needing to be written. Intent captured: the asset owner should receive notification of the decision to allocate resourcing against their TCA Risk Response Plans and risk prioritization input. If allocation is actioned inside PPBE or the APP GOSC / BOD, the owner can plan implementation; if declined, the owner and the Senior Commander know to continue local mitigation and continue accepting risk. Open question in source: can the system notify the asset owner of the allocation for execution?"}
+    ]},
+    {id:"d4", label:"Mission and Risk Owners", note:"Field commanders and executing agencies holding direct operational equity \u2014 grounds the pilot in field reality.", children:[
+      {id:"d4a", label:"Asset Owner \u2014 ACOMs, ASCCs, DRUs", note:"Primary proponents with PPBE responsibility for physical assets. Nominate TCAs, execute Risk Response Plans, and ensure mitigation actions are accurately logged."},
+      {id:"d4b", label:"Senior Commander of the Asset", note:"Designated by Army senior leadership. Exercises Title 10 command authority over the installation, synchronizes and integrates Army priorities, and retains final authority to prioritize the assets facing greatest risk. Integrates MA assessments into local resource allocation and coordinates support agreements."},
+      {id:"d4c", label:"Installation / Garrison Commander", note:"The Senior Commander's senior executive for installation activities; responsible for day-to-day operation and management of installations and base support services hosting TCAs. Per AR 600-20 para 2-5b(20)(b), charged with developing and implementing an Integrated Protection Plan covering critical infrastructure risk management, physical security, emergency management, and continuity of operations."},
+      {id:"d4d", label:"NGB \u2014 National Guard Bureau", note:"Owns and operates a large inventory of state-level installations and joint training sites; holds direct operational equity over supporting operational technology infrastructure connected to local DCIs."},
+      {id:"d4e", label:"ARCYBER \u2014 Army Cyber Command", note:"Primary operational force defending and securing Army networks. Provides technical input on cyber threat definitions, network boundaries, and vulnerability monitoring within Process 4."},
+      {id:"d4f", label:"USACE and OCAR", note:"Grouped as executing and managing components overseeing a substantial portion of Reserve facilities and Civil Works; ensure facility baselines and engineering designs synchronize with the pilot risk model."}
+    ]},
+    {id:"d5", label:"Technical Oversight and Validation", note:"Independent technical evaluation of both the model and the data \u2014 validity, security, network standardization, and accreditation compliance.", children:[
+      {id:"d5a", label:"CIO \u2014 Chief Information Officer", note:"Conducts before, during, and after evaluations of Process 4 from a strict technical perspective across the entire reasoning loop. Ensures the LPM is valid and the data is valid, secure, and compliant with G-6 network standardization, RMF/ATO requirements, and Zero Trust standards."},
+      {id:"d5b", label:"HQDA G-6", note:"Provides policy oversight, network routing architecture, and data standardization controls so the Power App transaction ledger aligns with enterprise communications routing guidelines."}
+    ]}
+  ]},
+
+  {id:"e", label:"5 \u00b7 Coherence Operations Reasoning Loop", note:"Six conceptual stages of Theory Development transition into six operational stages of Practice Theory. The Power App is built during Theory Development.", children:[
+    {id:"e1", label:"Part A \u2014 Theory Development (6 preceding steps)", note:"Rigorous conceptual baseline modeling before any operational data is entered. The Power App is built and configured during this phase to map these frameworks into working database schemas.", children:[
+      {id:"e1a", label:"1 Observation \u2014 describe before explaining", note:"Document current unmitigated DCI risk baselines, existing reporting processes, and real-world system vulnerabilities exactly as observed on the installation \u2014 no hypothetical justifications, no premature fixes."},
+      {id:"e1b", label:"2 Principle \u2014 extract the rule", note:"Identify the governing regulatory, budgetary, or operational policy lines (for example DoWI 3020.45, AR 525-26, AR 600-20 command delegations) that dictate how identified risks must be handled under normal operations."},
+      {id:"e1c", label:"3 Model \u2014 give the rule a working shape", note:"Translate extracted policy rules into structured relational logic boundaries in the Power App \u2014 categorical levels of risk acceptance, and which specific human authorities may accept Tier-1 versus Tier-2 TCA risk."},
+      {id:"e1d", label:"4 Relationship \u2014 explain the behavior of the parts", note:"Map dependencies between DCI risk levels, critical missions, and actual financial expenditure lines, showing how shifting a resource or dollar constraint dynamically affects overall operational readiness."},
+      {id:"e1e", label:"5 Prediction \u2014 commit dependency to consequence", note:"Formulate measurable expectations. Source example: if $250K of Restoration and Modernization funding is entered to resolve critical power vulnerabilities on Asset Y, the derived readiness standing of its corresponding mission transitions from Degraded to Current."},
+      {id:"e1f", label:"6 Question \u2014 submit expectations to reality", note:"Define the specific query parameters the Power App test must answer to validate the prediction."}
+    ]},
+    {id:"e2", label:"Part B \u2014 Practice Theory (6 pilot stages)", note:"Hands-on testing and verification of the CERPA model inside the Power App once the baseline is established.", children:[
+      {id:"e2a", label:"1 Experiment \u2014 baseline and hypotheses", note:"Create the conditions for uncertainty to be answered. Working group members instantiate the baseline rules and predictions from the Question phase; these claims are written into the database as formal experimental conditions."},
+      {id:"e2b", label:"2 Action \u2014 perform the test", note:"Action officers execute simulated status changes or funding deviations, manually entering the complete surrounding decision exhaust and linking it directly to the military artifact (for example an EXORD or memo)."},
+      {id:"e2c", label:"3 Result \u2014 record what happened", note:"The Power App processes the entered data, logs the outcome, maps the updated risk profile against actual dollar spend, and displays the final standing plus its decision exhaust on the authorized leader's dashboard."},
+      {id:"e2d", label:"4 Review \u2014 determine validating evidence", note:"The working group, including CIO technical evaluation and validation, convenes to evaluate the resulting standing and determine by peer review whether the recorded financial ledger and risk-mitigation data constitute sufficient evidence."},
+      {id:"e2e", label:"5 Patch \u2014 formulate system improvements", note:"What must change before the next use or test. A formal, forward-looking architectural correction or configuration adjustment encoded into system parameters before the next execution cycle."},
+      {id:"e2f", label:"6 Application \u2014 make changes operational", note:"The corrected ruleset goes live across the database; the system programmatically applies patched logic to all subsequent entries so future decisions align and verify against updated policy boundaries."}
+    ]}
+  ]},
+
+  {id:"f", label:"7 \u00b7 Terminology and Core Definitions", note:"Section 7 in the source. Note that the source skips section 6 entirely.", children:[
+    {id:"f1", label:"LPM \u2014 Latent Primitive Model", note:"An abstraction layer organizing military data and strategic reasoning into unified, structurally secure, machine-readable relations. In this pilot the LPM is represented by CERPA, which isolates the why and how of governance decisions."},
+    {id:"f2", label:"CERPA", note:"Claim, Event, Review, Patch, Apply \u2014 the atomic governance primitive of the LPM. Here used strictly as the framework for capturing decision exhaust surrounding military artifacts, binding intent and authority to execution in an append-only transaction ledger."},
+    {id:"f3", label:"Decision Exhaust", note:"All the judgment used to make a decision. Manually captured using CERPA and connected directly to the corresponding military artifact in the Power App to preserve the operational why."},
+    {id:"f4", label:"Semantic Gateway", note:"An active ingestion and structuring interface where raw unstructured operational and administrative inputs are mathematically mapped, semantically parsed, and policy-governed before commitment to the enterprise data fabric."},
+    {id:"f5", label:"Disaggregated Coherence \u2014 vertical", note:"Coherence reaching from top-level civilian and military authorities through the joint staff and Army commands down to tactical field units, rendering highly decentralized operations verifiably compliant with original intent."},
+    {id:"f6", label:"Federated Coherence \u2014 horizontal", note:"Alignment across organizations retaining independent legal or policy status \u2014 inter-agency, coalition, state National Guard \u2014 preserving unity of logic without forcing unity of command."},
+    {id:"f7", label:"Domain Coherence \u2014 cross-classification", note:"Claims, events, reviews, and corrections persist across NIPR, SIPR, and JWICS while strictly retaining classification standards, propagating authorized effects rather than raw data."},
+    {id:"f8", label:"The Autonomy Wall", open:true, note:"UNRESOLVED IN SOURCE. Listed in the terminology section with no definition supplied. The concept is exercised in Appendix A through HITL enforcement, but the term itself is never defined in this document."},
+    {id:"f9", label:"Human-in-the-Loop (HITL)", open:true, note:"UNRESOLVED IN SOURCE. Listed in the terminology section with no definition supplied, though Appendix A specifies its enforcement rules."}
+  ]},
+
+  {id:"g", label:"Appendix A \u2014 Security, Authority and the Autonomy Wall", note:"Rigid write rules to operate within an IL5 enclave and maintain trust.", children:[
+    {id:"g1", label:"HITL Enforcement", note:"Only a human may determine that a threat exists, authorize an action under delegation, or set an actualization state to Verified."},
+    {id:"g2", label:"Sealed Record Integrity", note:"Every manually entered record carries the transaction-time stamp, the valid-time stamp, and the cryptographically bound identity of the human actor \u2014 ensuring absolute nonrepudiation."},
+    {id:"g3", label:"Adversarial Hardening", note:"The working group simulates data poisoning by intentionally entering corrupted, out-of-bounds, or unauthorized decision strings, verifying that the semantic primitive rejects the writes with the correct catalogued rejection codes and fails closed."}
+  ]},
+
+  {id:"h", label:"Appendix B \u2014 NIPR-to-SIPR Cross-Enclave Synchronization", note:"Process 4 requires data entry on both unclassified and classified enclaves. Core DCI database, threat ratings, and readiness standings live on SIPR; much of the resource, infrastructure, and budget data is processed on NIPR.", children:[
+    {id:"h1", label:"NIPR Power App instance", note:"Collects unclassified baseline asset data, real property records, facilities modernization schedules, and financial transactions. Captures the initial Claim and Observation stages of the loop."},
+    {id:"h2", label:"SIPR Power App instance", note:"Collects classified threat vulnerability evaluations, mission dependencies, and critical security overrides."},
+    {id:"h3", label:"Replication and data diode transfer", note:"A secure Cross-Domain Solution pushes structured unclassified JSON transaction payloads from the NIPR instance into the SIPR instance."},
+    {id:"h4", label:"Domain Coherence realized", note:"Automated replication is the physical execution of Domain Coherence \u2014 SIPR maintains a real-time consolidated picture of both classified security posture and unclassified resource investment pipeline."}
+  ]},
+
+  {id:"i", label:"Appendix C \u2014 References Cited", note:"Ten source documents referenced throughout the pilot design outline.", children:[
+    {id:"i1", label:"AR 600-20 \u2014 Army Command Policy", note:"HQDA, 15 April 2026. Basis for Senior Commander and Garrison Commander authorities, including the Integrated Protection Plan requirement at para 2-5b(20)(b)."},
+    {id:"i2", label:"DA PAM 525-26 \u2014 Army Mission Assurance Construct: Implementation", note:"HQDA, January 2026. Defines the MA construct within which Process 4 sits."},
+    {id:"i3", label:"PCA Transformation Plan", note:"Action Memo, Office of the Principal Cyber Advisor to the Secretary of the Army, 19 March 2026. Covers DCI and ACI."},
+    {id:"i4", label:"AGO 2025-02 \u2014 HQDA Functions, Responsibilities and Organizations", note:"Army General Orders No. 2025-02, 20 January 2025."},
+    {id:"i5", label:"AGO 2024-01 \u2014 Assignment of Functions and Responsibilities", note:"Listed in source as rescinded and replaced by AGO 2020-01."},
+    {id:"i6", label:"AR 525-2 \u2014 The Army Protection Program", note:"HQDA, 2023."},
+    {id:"i7", label:"ADP 3-37 \u2014 Protection", note:"HQDA, 2019."},
+    {id:"i8", label:"Deep Sigma \u2014 Week 30 AskSage Presentation", note:"Deep Sigma: The Coherence Architecture for Governed Decision-Making, 2026."},
+    {id:"i9", label:"CERPA Technical Implementation Standard v1.10.0", open:true, note:"Cited as December 2026. That date is in the future relative to the pilot design, so the citation cannot be verified as published. This is the document the pilot relies on for the delegated authority chain and the Appendix B rejection code catalogue \u2014 the dependency is load-bearing."},
+    {id:"i10", label:"Army Facilities Investment Plan 2.0 Board 3", note:"Army Materiel Command, 14 November 2025."}
+  ]},
+
+  {id:"j", label:"Open Items and Structural Gaps", note:"Items the source leaves unresolved, contradictory, or unverifiable. Surfaced rather than silently completed.", children:[
+    {id:"j1", label:"Asset Owner notification bullet unwritten", open:true, note:"Section 4, PPBE grouping. Source contains an explicit drafting note that one more bullet is needed, plus an open question about whether the system can notify the asset owner of an allocation decision for execution. This is a live design question, not editorial cleanup: it determines whether notification is a CERPA Apply-stage effect or an out-of-band process."},
+    {id:"j2", label:"Autonomy Wall undefined", open:true, note:"Listed in Section 7 terminology with an empty definition. Appendix A is titled for it but never defines it."},
+    {id:"j3", label:"HITL undefined", open:true, note:"Listed in Section 7 terminology with an empty definition, though Appendix A specifies enforcement rules."},
+    {id:"j4", label:"Section numbering skips 6", open:true, note:"The document runs Section 5 (Coherence Operations Reasoning Loop) directly to Section 7 (Terminology). Either a section was removed or the numbering was never reconciled."},
+    {id:"j5", label:"CERPA TIS citation dated in the future", open:true, note:"Reference 9 is dated December 2026. Sections 3 and Appendix A both depend on it for the delegated authority chain and the rejection code catalogue."},
+    {id:"j6", label:"Department of War naming", open:true, note:"Source uses Department of War (DoW) and DoWI 3020.45. Verify this naming against currently effective issuance titles before external release, since the referenced instruction number is conventionally cited under a different department name."},
+    {id:"j7", label:"Success measures not stated", open:true, note:"The pilot defines End, Ways, and Means and a validation loop, but states no numeric acceptance thresholds \u2014 no retrieval-time target, provenance coverage floor, or loop-closure rate. Without those, validated for HQDA enterprise adoption has no pass condition."}
+  ]}
+
+]};
+
+/* ---------------- runtime ---------------- */
+var STORE = "ma_cerpa_mindmap_v1_0_0";
+var W = [300, 250, 230, 220, 210];
+var CGAP = 60, VGAP = 14, PAD = 40;
+var COLORS = ["--c1","--c2","--c3","--c4","--c5","--c6","--c7","--c8","--c9","--c10"];
+
+var stage = document.getElementById("stage");
+var viewport = document.getElementById("viewport");
+var linksSvg = document.getElementById("links");
+var nodesLayer = document.getElementById("nodes");
+var qEl = document.getElementById("q");
+var hitsEl = document.getElementById("hits");
+
+var view = {x:PAD, y:PAD, s:1};
+var collapsed = {};
+var selId = null;
+var query = "";
+var gapsOnly = false;
+var index = [];
+var byId = {};
+
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function kidsOf(n){ return n.children || []; }
+function visKids(n){ return collapsed[n.id] ? [] : kidsOf(n); }
+
+function buildIndex(n, depth, parent, branch){
+  n._depth = depth; n._parent = parent || null;
+  n._branch = (depth === 0) ? null : (depth === 1 ? n.id : branch);
+  byId[n.id] = n;
+  index.push(n);
+  kidsOf(n).forEach(function(k){ buildIndex(k, depth+1, n, n._branch); });
+}
+
+function branchColor(n){
+  if(n._depth === 0) return "var(--signal)";
+  var top = DATA.children.map(function(c){return c.id;}).indexOf(n._branch);
+  if(top < 0) top = 0;
+  return "var(" + COLORS[top % COLORS.length] + ")";
+}
+
+function matches(n){
+  if(gapsOnly) return !!n.open;
+  if(!query) return false;
+  var hay = (n.label + " " + (n.note||"") + " " + (n.meta||[]).join(" ")).toLowerCase();
+  return hay.indexOf(query) >= 0;
+}
+
+function anyMatchInSubtree(n){
+  if(matches(n)) return true;
+  return kidsOf(n).some(anyMatchInSubtree);
+}
+
+function expandToMatches(){
+  if(!query && !gapsOnly) return;
+  (function walk(n){
+    var hit = kidsOf(n).some(anyMatchInSubtree);
+    if(hit) delete collapsed[n.id];
+    kidsOf(n).forEach(walk);
+  })(DATA);
+}
+
+function setDepth(d){
+  collapsed = {};
+  index.forEach(function(n){
+    if(n._depth >= d && kidsOf(n).length) collapsed[n.id] = true;
+  });
+  save(); render(true);
+}
+
+function highlight(text){
+  var e = esc(text);
+  if(!query) return e;
+  var i = e.toLowerCase().indexOf(query);
+  if(i < 0) return e;
+  return e.slice(0,i) + "<mark>" + e.slice(i, i+query.length) + "</mark>" + e.slice(i+query.length);
+}
+
+function makeEl(n){
+  var d = document.createElement("div");
+  d.className = "node" + (n._depth === 0 ? " root" : "");
+  d.style.width = W[Math.min(n._depth, W.length-1)] + "px";
+  d.style.borderLeftColor = branchColor(n);
+  d.dataset.id = n.id;
+
+  var html = '<div class="lbl">' + highlight(n.label) + "</div>";
+  var sub = n.note ? (n.note.length > 132 ? n.note.slice(0,130) + "\u2026" : n.note) : "";
+  if(sub && n._depth <= 2) html += '<div class="sub">' + highlight(sub) + "</div>";
+
+  var chips = "";
+  var kc = kidsOf(n).length;
+  if(kc) chips += '<span class="chip ' + (collapsed[n.id] ? "col" : "kids") + '">' +
+                  (collapsed[n.id] ? "+" : "\u2212") + " " + kc + "</span>";
+  if(n.open) chips += '<span class="chip open">OPEN</span>';
+  if(chips) html += '<div class="row">' + chips + "</div>";
+
+  d.innerHTML = html;
+
+  var hit = (query || gapsOnly) && matches(n);
+  if(hit) d.classList.add("hit");
+  else if(query || gapsOnly) d.classList.add("dimd");
+  if(n.id === selId) d.classList.add("sel");
+
+  d.addEventListener("click", function(ev){
+    ev.stopPropagation();
+    selId = n.id;
+    if(kidsOf(n).length){
+      if(collapsed[n.id]) delete collapsed[n.id]; else collapsed[n.id] = true;
+    }
+    save(); render(false); showDetail(n);
+  });
+  return d;
+}
+
+function collect(n, out){
+  out.push(n);
+  visKids(n).forEach(function(k){ collect(k, out); });
+}
+
+function measure(n){
+  var ks = visKids(n);
+  if(!ks.length){ n._sh = n._h; return n._sh; }
+  var total = 0;
+  ks.forEach(function(k,i){ total += measure(k); if(i) total += VGAP; });
+  n._sh = Math.max(n._h, total);
+  return n._sh;
+}
+
+function place(n, top){
+  var ks = visKids(n);
+  if(!ks.length){ n._y = top + n._sh/2; return; }
+  var childTotal = 0;
+  ks.forEach(function(k,i){ childTotal += k._sh + (i ? VGAP : 0); });
+  var cy = top + (n._sh - childTotal)/2;
+  ks.forEach(function(k){ place(k, cy); cy += k._sh + VGAP; });
+  n._y = (ks[0]._y + ks[ks.length-1]._y)/2;
+}
+
+function colX(depth){
+  var x = 0;
+  for(var i=0;i<depth;i++) x += W[Math.min(i, W.length-1)] + CGAP;
+  return x;
+}
+
+function render(refit){
+  var vis = [];
+  collect(DATA, vis);
+
+  nodesLayer.innerHTML = "";
+  vis.forEach(function(n){
+    n._el = makeEl(n);
+    n._x = colX(n._depth);
+    n._el.style.left = n._x + "px";
+    n._el.style.top = "0px";
+    nodesLayer.appendChild(n._el);
+  });
+  vis.forEach(function(n){ n._h = n._el.offsetHeight; });
+
+  measure(DATA);
+  place(DATA, 0);
+
+  var maxX = 0, maxY = 0;
+  vis.forEach(function(n){
+    n._el.style.top = (n._y - n._h/2) + "px";
+    maxX = Math.max(maxX, n._x + parseFloat(n._el.style.width));
+    maxY = Math.max(maxY, n._y + n._h/2);
+  });
+
+  linksSvg.setAttribute("width", maxX + 20);
+  linksSvg.setAttribute("height", maxY + 20);
+  var paths = [];
+  vis.forEach(function(n){
+    visKids(n).forEach(function(k){
+      var x1 = n._x + parseFloat(n._el.style.width), y1 = n._y;
+      var x2 = k._x, y2 = k._y;
+      var mx = x1 + (x2 - x1) * 0.5;
+      var dim = (query || gapsOnly) && !(anyMatchInSubtree(k) || matches(n));
+      paths.push('<path d="M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2 +
+        '" fill="none" stroke="' + branchColor(k) + '" stroke-width="1.4" opacity="' + (dim ? 0.12 : 0.55) + '"/>');
+    });
+  });
+  linksSvg.innerHTML = paths.join("");
+
+  nodesLayer.style.width = (maxX + 20) + "px";
+  nodesLayer.style.height = (maxY + 20) + "px";
+
+  if(refit) fit(maxX, maxY);
+  applyView();
+  countHits();
+}
+
+function applyView(){
+  viewport.style.transform = "translate(" + view.x + "px," + view.y + "px) scale(" + view.s + ")";
+}
+
+function fit(mx, my){
+  var w = stage.clientWidth - PAD*2, h = stage.clientHeight - PAD*2;
+  if(mx === undefined){ mx = parseFloat(nodesLayer.style.width); my = parseFloat(nodesLayer.style.height); }
+  var raw = Math.min(w / mx, h / my, 1);
+  var FLOOR = 0.34;                 // below this, node text stops being readable
+  view.s = Math.max(FLOOR, Math.min(1, raw));
+  view.x = PAD;
+  if(raw < FLOOR){
+    view.y = PAD;                   // floored: top-align and let the user pan
+  } else {
+    view.y = Math.max(PAD, (stage.clientHeight - my * view.s) / 2);
+  }
+  applyView(); save();
+}
+
+function countHits(){
+  if(!query && !gapsOnly){ hitsEl.textContent = ""; return; }
+  var c = index.filter(matches).length;
+  hitsEl.textContent = c + (gapsOnly ? " open" : " hit" + (c === 1 ? "" : "s"));
+}
+
+/* ---------------- detail panel ---------------- */
+function pathOf(n){
+  var p = [], c = n;
+  while(c){ p.unshift(c.label); c = c._parent; }
+  return p;
+}
+function showDetail(n){
+  var p = pathOf(n);
+  document.getElementById("dpath").textContent = p.slice(0, -1).join("  \u203a  ") || "\u2014";
+  document.getElementById("dttl").textContent = n.label;
+  var b = document.getElementById("dbody");
+  var h = "";
+  if(n.open) h += '<div class="warn"><p>Flagged OPEN \u2014 unresolved in the source document.</p></div><div class="k">Detail</div>';
+  if(n.note) h += "<p>" + esc(n.note) + "</p>";
+  if(n.meta && n.meta.length){
+    h += '<div class="k">Anchors</div><ul>';
+    n.meta.forEach(function(m){ h += "<li>" + esc(m) + "</li>"; });
+    h += "</ul>";
+  }
+  var ks = kidsOf(n);
+  if(ks.length){
+    h += '<div class="k">Children (' + ks.length + ")</div><ul>";
+    ks.forEach(function(k){ h += "<li>" + esc(k.label) + (k.open ? "  \u2014 OPEN" : "") + "</li>"; });
+    h += "</ul>";
+  }
+  h += '<div class="k">Location</div><ul><li>Depth ' + n._depth + " \u00b7 node id " + esc(n.id) + "</li></ul>";
+  b.innerHTML = h;
+  b.scrollTop = 0;
+}
+
+/* ---------------- outline export ---------------- */
+function outline(){
+  var out = ["MA CERPA Mind Map - EDGE v1.0.0", "Source: MA_CERPA.txt", ""];
+  (function walk(n, d){
+    var pre = new Array(d+1).join("  ");
+    out.push(pre + (d ? "- " : "# ") + n.label + (n.open ? "   [OPEN]" : ""));
+    if(n.note) out.push(pre + "  " + n.note);
+    kidsOf(n).forEach(function(k){ walk(k, d+1); });
+  })(DATA, 0);
+  return out.join("\n");
+}
+
+/* ---------------- persistence ---------------- */
+function save(){
+  try{
+    localStorage.setItem(STORE, JSON.stringify({c:collapsed, v:view, s:selId}));
+  }catch(e){ /* storage unavailable - non-fatal */ }
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(STORE);
+    if(!raw) return false;
+    var o = JSON.parse(raw);
+    if(o && o.c) collapsed = o.c;
+    if(o && o.v) view = o.v;
+    if(o && o.s) selId = o.s;
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ---------------- interaction ---------------- */
+var drag = null;
+stage.addEventListener("mousedown", function(e){
+  if(e.target.closest(".node")) return;
+  drag = {x:e.clientX, y:e.clientY, vx:view.x, vy:view.y};
+  stage.classList.add("drag");
+});
+window.addEventListener("mousemove", function(e){
+  if(!drag) return;
+  view.x = drag.vx + (e.clientX - drag.x);
+  view.y = drag.vy + (e.clientY - drag.y);
+  applyView();
+});
+window.addEventListener("mouseup", function(){
+  if(drag){ drag = null; stage.classList.remove("drag"); save(); }
+});
+stage.addEventListener("wheel", function(e){
+  e.preventDefault();
+  var r = stage.getBoundingClientRect();
+  var px = e.clientX - r.left, py = e.clientY - r.top;
+  var f = e.deltaY < 0 ? 1.11 : 1/1.11;
+  var ns = Math.max(0.15, Math.min(2.4, view.s * f));
+  view.x = px - (px - view.x) * (ns / view.s);
+  view.y = py - (py - view.y) * (ns / view.s);
+  view.s = ns; applyView(); save();
+}, {passive:false});
+
+function zoomBy(f){
+  var r = stage.getBoundingClientRect();
+  var px = r.width/2, py = r.height/2;
+  var ns = Math.max(0.15, Math.min(2.4, view.s * f));
+  view.x = px - (px - view.x) * (ns / view.s);
+  view.y = py - (py - view.y) * (ns / view.s);
+  view.s = ns; applyView(); save();
+}
+
+document.getElementById("bZi").onclick = function(){ zoomBy(1.18); };
+document.getElementById("bZo").onclick = function(){ zoomBy(1/1.18); };
+document.getElementById("bFit").onclick = function(){ fit(); };
+document.getElementById("bL1").onclick = function(){ setDepth(1); };
+document.getElementById("bL2").onclick = function(){ setDepth(2); };
+document.getElementById("bAll").onclick = function(){ collapsed = {}; save(); render(true); };
+document.getElementById("bDet").onclick = function(){
+  var d = document.getElementById("detail");
+  d.classList.toggle("hide");
+  this.classList.toggle("on", !d.classList.contains("hide"));
+};
+document.getElementById("bGaps").onclick = function(){
+  gapsOnly = !gapsOnly;
+  this.classList.toggle("on", gapsOnly);
+  if(gapsOnly){ collapsed = {}; expandToMatches(); }
+  render(gapsOnly); 
+};
+document.getElementById("bOut").onclick = function(){
+  document.getElementById("mtxt").value = outline();
+  document.getElementById("modal").classList.add("show");
+};
+document.getElementById("mX").onclick = function(){ document.getElementById("modal").classList.remove("show"); };
+document.getElementById("mSel").onclick = function(){
+  var t = document.getElementById("mtxt"); t.focus(); t.select();
+};
+document.getElementById("modal").addEventListener("click", function(e){
+  if(e.target === this) this.classList.remove("show");
+});
+
+var qT = null;
+qEl.addEventListener("input", function(){
+  clearTimeout(qT);
+  qT = setTimeout(function(){
+    query = qEl.value.trim().toLowerCase();
+    if(query) expandToMatches();
+    render(false);
+  }, 140);
+});
+
+window.addEventListener("keydown", function(e){
+  if(e.target === qEl){
+    if(e.key === "Escape"){ qEl.value = ""; query = ""; render(false); qEl.blur(); }
+    return;
+  }
+  if(e.key === "/"){ e.preventDefault(); qEl.focus(); }
+  else if(e.key === "+" || e.key === "="){ zoomBy(1.18); }
+  else if(e.key === "-" || e.key === "_"){ zoomBy(1/1.18); }
+  else if(e.key === "0"){ fit(); }
+  else if(e.key === "Escape"){
+    document.getElementById("modal").classList.remove("show");
+    qEl.value = ""; query = "";
+    if(gapsOnly){ gapsOnly = false; document.getElementById("bGaps").classList.remove("on"); }
+    render(false);
+  }
+});
+
+var rT = null;
+window.addEventListener("resize", function(){
+  clearTimeout(rT); rT = setTimeout(function(){ render(false); }, 160);
+});
+
+/* ---------------- boot ---------------- */
+buildIndex(DATA, 0, null, null);
+var had = load();
+if(!had){
+  index.forEach(function(n){ if(n._depth >= 2 && kidsOf(n).length) collapsed[n.id] = true; });
+}
+document.getElementById("bDet").classList.add("on");
+render(!had);
+if(selId && byId[selId]) showDetail(byId[selId]); else showDetail(DATA);
+
+window.__MM = {DATA:DATA, index:index, byId:byId, outline:outline, render:render};
+</script>
+</body>
+</html>

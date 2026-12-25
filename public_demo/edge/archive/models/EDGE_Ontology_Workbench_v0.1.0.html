@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'"/>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Deep Sigma — Ontology Workbench v0.1.0</title>
+<!-- EDGE_POLICY_EXCEPTION: download -->
+<!-- EDGE_POLICY_EXCEPTION: clipboard -->
+<script>
+(function(){
+  'use strict';
+  var BUILD='DEEP_SIGMA_ONTOLOGY_WORKBENCH_v0.1.0';
+  var nativeFetch=window.fetch.bind(window);
+  function blocked(cap){return function(){throw new Error('EDGE hardening: '+cap+' is blocked')}}
+  window.fetch=function(input,init){
+    var raw=typeof input==='string'?input:input.url;
+    var u=new URL(raw,window.location.href);
+    if(u.origin!==window.location.origin) throw new Error('EDGE hardening: external network blocked');
+    return nativeFetch(input,init);
+  };
+  window.XMLHttpRequest=blocked('XMLHttpRequest');
+  window.WebSocket=blocked('WebSocket');
+  window.EventSource=blocked('EventSource');
+  try{navigator.sendBeacon=blocked('sendBeacon')}catch(_){ }
+  window.open=blocked('window.open');
+  try{window.eval=blocked('eval')}catch(_){ }
+  try{window.Function=blocked('Function constructor')}catch(_){ }
+  window.RTCPeerConnection=blocked('RTCPeerConnection');
+  window.webkitRTCPeerConnection=blocked('RTCPeerConnection');
+  window.BroadcastChannel=blocked('BroadcastChannel');
+  window.SharedWorker=blocked('SharedWorker');
+  window.Worker=blocked('Worker');
+  try{Object.defineProperty(window,'localStorage',{get:blocked('localStorage'),configurable:false})}catch(_){ }
+  try{Object.defineProperty(window,'sessionStorage',{get:blocked('sessionStorage'),configurable:false})}catch(_){ }
+  try{Object.defineProperty(window,'indexedDB',{get:blocked('indexedDB'),configurable:false})}catch(_){ }
+  console.log('[EDGE] Loopback-only hardening active: '+BUILD);
+})();
+</script>
+<style>
+:root{
+  --ink:#1b1916;--paper:#f1eadb;--paper2:#e7ddca;--panel:#27231e;--panel2:#312b25;
+  --line:#6d604e;--muted:#b3a58f;--cream:#f6efdf;--rust:#9a4e3d;--olive:#66705a;
+  --ochre:#b28a4b;--clay:#7d5e4b;--good:#758068;--warn:#b28a4b;--bad:#9a4e3d;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono',monospace;
+  --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--ink);color:var(--cream);font-family:var(--sans)}
+body{background:radial-gradient(circle at 15% 0%,#332b22 0,#1b1916 38%,#141311 100%)}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.shell{max-width:1540px;margin:0 auto;padding:18px}.topbar{display:flex;gap:18px;align-items:flex-start;justify-content:space-between;border:1px solid var(--line);background:rgba(39,35,30,.96);padding:18px 20px;border-radius:14px}
+.brand-kicker{font:700 12px/1 var(--mono);letter-spacing:.18em;color:var(--ochre);text-transform:uppercase}.brand h1{margin:8px 0 4px;font-size:28px;letter-spacing:.01em}.brand p{margin:0;color:var(--muted);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}.chip{border:1px solid var(--line);border-radius:999px;padding:6px 9px;font:700 10px/1 var(--mono);letter-spacing:.08em;background:#211e1a;color:var(--paper)}.chip.hot{border-color:var(--rust);color:#f3d9d0}.chip.good{border-color:var(--olive);color:#dde5d5}
+.contract{margin:10px 0 14px;border:1px solid #4b4338;background:#201d19;border-radius:10px;padding:8px 12px;display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font:600 10px/1.4 var(--mono)}.contract b{color:var(--ochre)}
+.controlbar{display:grid;grid-template-columns:minmax(240px,1.2fr) minmax(220px,1fr) auto auto auto auto;gap:8px;align-items:center;margin-bottom:12px}.controlbar .filebox{display:flex;gap:8px;align-items:center}.field,select,textarea,input[type=text]{border:1px solid var(--line);background:#1d1a17;color:var(--cream);border-radius:8px;padding:9px 10px;outline:none}select{min-height:38px}.field:focus,select:focus,textarea:focus,input:focus{border-color:var(--ochre);box-shadow:0 0 0 2px rgba(178,138,75,.15)}
+.btn{border:1px solid var(--line);background:#2a251f;color:var(--cream);padding:9px 11px;border-radius:8px;font-weight:700;font-size:12px}.btn:hover{border-color:var(--ochre);background:#352f28}.btn.primary{background:var(--rust);border-color:#b66a55;color:#fff}.btn.good{background:var(--olive);border-color:#7f8d71;color:white}.btn.ghost{background:transparent}.btn:disabled{opacity:.45;cursor:not-allowed}
+.statusline{display:flex;align-items:center;gap:10px;color:var(--muted);font:600 11px/1.4 var(--mono);min-height:24px;margin:2px 0 10px}.status-dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}.status-dot.good{background:var(--good)}.status-dot.bad{background:var(--bad)}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.nav button{border:1px solid #4c4338;background:#221f1b;color:#cfc2ae;border-radius:8px;padding:8px 10px;font-weight:800;font-size:11px;letter-spacing:.03em}.nav button.active{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.panel{display:none;border:1px solid var(--line);background:rgba(39,35,30,.97);border-radius:14px;min-height:640px}.panel.active{display:block}.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;padding:17px 18px;border-bottom:1px solid #4c4338}.panel-head h2{margin:0 0 5px;font-size:19px}.panel-head p{margin:0;color:var(--muted);font-size:12px;max-width:860px}.panel-body{padding:18px}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.metrics{grid-template-columns:repeat(6,minmax(120px,1fr))}.metric{border:1px solid #504637;background:#211e1a;border-radius:10px;padding:13px}.metric .n{font:800 23px/1 var(--mono);color:var(--paper)}.metric .l{font:700 10px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:7px}
+.card{border:1px solid #4e463b;background:#211e1a;border-radius:10px;padding:13px}.card h3{margin:0 0 10px;font-size:13px;color:var(--paper)}.card p{margin:4px 0;color:var(--muted);font-size:12px;line-height:1.45}.mono{font-family:var(--mono)}.small{font-size:11px}.muted{color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:7px}.row{border:1px solid #4a4237;background:#1c1916;border-radius:8px;padding:9px 10px}.row.click{cursor:pointer}.row.click:hover{border-color:var(--ochre)}.row-title{font-weight:800;font-size:12px}.row-sub{font:500 10px/1.4 var(--mono);color:var(--muted);margin-top:3px;word-break:break-all}.badge{display:inline-block;border:1px solid #5b5041;border-radius:999px;padding:3px 6px;margin-right:4px;font:700 9px/1 var(--mono);color:#dbcdb6}.badge.error{border-color:var(--bad);color:#e6b3a7}.badge.warning{border-color:var(--warn);color:#ecd59d}.badge.info{border-color:var(--olive);color:#cfdbc6}
+.split{display:grid;grid-template-columns:minmax(320px,.8fr) minmax(520px,1.7fr);gap:12px}.split-even{display:grid;grid-template-columns:1fr 1fr;gap:12px}.toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.toolbar input[type=text]{min-width:260px;flex:1}.toolbar select{min-width:160px}
+textarea{width:100%;min-height:480px;resize:vertical;font:12px/1.5 var(--mono);tab-size:2}.codebox{white-space:pre-wrap;word-break:break-word;background:#171512;border:1px solid #4e463b;border-radius:8px;padding:11px;font:11px/1.55 var(--mono);color:#e9dfce;max-height:520px;overflow:auto}.table-wrap{overflow:auto;max-height:500px;border:1px solid #4e463b;border-radius:8px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:left;padding:8px 9px;border-bottom:1px solid #3e382f;vertical-align:top}th{position:sticky;top:0;background:#2a251f;color:var(--paper);font:800 10px/1.2 var(--mono);z-index:2}td{color:#d5c9b8}tr:hover td{background:#24201b}
+.svg-wrap{border:1px solid #4e463b;background:#171512;border-radius:10px;overflow:hidden;min-height:590px}.svg-wrap svg{display:block;width:100%;height:590px}.edge-line{stroke:#655846;stroke-width:1;opacity:.48}.edge-label{fill:#8f806b;font:8px var(--mono)}.node circle{stroke:#c6b699;stroke-width:1.2}.node text{fill:#f3eadb;font:9px var(--mono);pointer-events:none}.node{cursor:pointer}.node:hover circle{stroke:#fff;stroke-width:2}
+.notice{border-left:3px solid var(--ochre);background:#29231b;padding:10px 12px;color:#d9cbb5;font-size:12px;line-height:1.5;border-radius:6px}.notice.bad{border-left-color:var(--bad)}.notice.good{border-left-color:var(--good)}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.formgrid label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font:700 10px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.06em}.formgrid .wide{grid-column:1/-1}.checkrow{display:flex;align-items:center;gap:8px;color:var(--paper);font-weight:700;font-size:12px}.empty{padding:40px;text-align:center;color:var(--muted)}
+footer{padding:16px 3px 3px;color:#887a68;font:10px/1.5 var(--mono);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:1100px){.controlbar{grid-template-columns:1fr 1fr auto auto}.metrics{grid-template-columns:repeat(3,1fr)}.split,.split-even{grid-template-columns:1fr}.g3,.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.shell{padding:9px}.topbar{flex-direction:column}.chips{justify-content:flex-start}.controlbar{grid-template-columns:1fr}.metrics,.g2,.g3,.g4,.formgrid{grid-template-columns:1fr}.panel{min-height:500px}.panel-body{padding:12px}.svg-wrap svg{height:500px}.svg-wrap{min-height:500px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-kicker">Deep Sigma · Semantic Engineering</div>
+      <h1>Σ ONTOLOGY WORKBENCH</h1>
+      <p>RDF · OWL · Turtle · SHACL · SPARQL · SKOS · semantic diff · governed change</p>
+    </div>
+    <div class="chips">
+      <span class="chip hot">v0.1.0</span><span class="chip">RDF</span><span class="chip">OWL</span><span class="chip">TTL</span><span class="chip">SHACL</span><span class="chip">SPARQL</span><span class="chip">SKOS</span><span class="chip good">CERPA</span>
+    </div>
+  </div>
+  <div class="contract"><b>ACTION CONTRACT</b><span>Network: LOOPBACK ONLY</span><span>|</span><span>Persistence: NONE</span><span>|</span><span>External resources: NONE</span><span>|</span><span>Authoritative apply: HUMAN-GATED</span></div>
+
+  <div class="controlbar">
+    <div class="filebox"><input id="fileInput" class="field" type="file" accept=".ttl,.rdf,.owl,.xml,.nt,.n3,.jsonld,.trig,.nq,.txt"/></div>
+    <select id="sampleSelect"><option value="">Load a bundled ontology/query…</option></select>
+    <button class="btn" id="loadSampleBtn">Load</button>
+    <button class="btn" id="mergeLensesBtn">Base + Lenses</button>
+    <button class="btn good" id="analyzeBtn">Analyze</button>
+    <button class="btn ghost" id="baselineBtn">Set Baseline</button>
+  </div>
+  <div class="statusline"><span id="statusDot" class="status-dot"></span><span id="statusText">Booting semantic engine…</span><span id="datasetLabel"></span></div>
+
+  <div class="nav" id="nav"></div>
+
+  <section class="panel active" data-tab="overview">
+    <div class="panel-head"><div><h2>Overview</h2><p>Ontology inventory, graph health, namespace surface, imports, and diagnostics.</p></div><button class="btn" id="refreshOverviewBtn">Refresh</button></div>
+    <div class="panel-body"><div id="metricGrid" class="grid metrics"></div><div class="grid g3" style="margin-top:12px"><div class="card"><h3>Ontology metadata</h3><div id="ontologyMeta" class="list"></div></div><div class="card"><h3>Top RDF types</h3><div id="topTypes" class="list"></div></div><div class="card"><h3>Top predicates</h3><div id="topPredicates" class="list"></div></div></div><div class="card" style="margin-top:12px"><h3>Diagnostics</h3><div id="diagnostics"></div></div></div>
+  </section>
+
+  <section class="panel" data-tab="graph">
+    <div class="panel-head"><div><h2>Graph</h2><p>PATHFINDER-style traversal of RDF resources. Click any node to refocus; depth controls semantic neighborhood expansion.</p></div></div>
+    <div class="panel-body"><div class="toolbar"><input id="graphFocus" type="text" placeholder="IRI or select an entity in Explorer"/><select id="graphDepth"><option value="1">Depth 1</option><option value="2" selected>Depth 2</option><option value="3">Depth 3</option></select><button class="btn primary" id="graphRunBtn">Traverse</button></div><div class="svg-wrap" id="graphCanvas"></div></div>
+  </section>
+
+  <section class="panel" data-tab="explorer">
+    <div class="panel-head"><div><h2>Explorer</h2><p>Classes, properties, individuals, SKOS concepts, shapes, restrictions, and other graph resources.</p></div></div>
+    <div class="panel-body"><div class="split"><div><div class="toolbar"><input id="entitySearch" type="text" placeholder="Search label, qname, IRI…"/><select id="kindFilter"><option value="">All kinds</option><option value="class">Classes</option><option value="objectProperty">Object properties</option><option value="datatypeProperty">Datatype properties</option><option value="individual">Individuals</option><option value="skosConcept">SKOS concepts</option><option value="restriction">Restrictions</option></select></div><div id="entityList" class="list" style="max-height:540px;overflow:auto"></div></div><div class="card"><h3>Entity detail</h3><div id="entityDetail" class="empty">Select an entity.</div></div></div></div>
+  </section>
+
+  <section class="panel" data-tab="compose">
+    <div class="panel-head"><div><h2>Compose</h2><p>Create machine-readable ontology fragments without hand-writing every triple. Generated changes are appended to the Turtle Studio and remain non-authoritative until CERPA review.</p></div></div>
+    <div class="panel-body"><div class="split-even"><div class="card"><h3>Semantic object builder</h3><div class="formgrid"><label>Kind<select id="composeKind"><option>Class</option><option>ObjectProperty</option><option>DatatypeProperty</option><option>Individual</option><option>SKOS Concept</option></select></label><label>Namespace<input id="composeNs" type="text" value="https://deepsigma.ai/ns/workbench#"/></label><label>Local name<input id="composeLocal" type="text" placeholder="MissionThread"/></label><label>Label<input id="composeLabel" type="text" placeholder="Mission Thread"/></label><label id="composeRelLabel">Parent / Type / Domain<input id="composeRel" type="text" placeholder="Full IRI (optional)"/></label><label id="composeRangeLabel">Range / Broader<input id="composeRange" type="text" placeholder="Full IRI (optional)"/></label><label class="wide">Comment<input id="composeComment" type="text" placeholder="Human-readable definition or constraint."/></label></div><div class="toolbar" style="margin-top:12px"><button class="btn primary" id="generateFragmentBtn">Generate Fragment</button><button class="btn good" id="appendFragmentBtn" disabled>Append to Studio</button></div></div><div class="card"><h3>Generated Turtle</h3><div id="generatedFragment" class="codebox">Nothing generated yet.</div></div></div></div>
+  </section>
+
+  <section class="panel" data-tab="studio">
+    <div class="panel-head"><div><h2>Turtle Studio</h2><p>Direct source editing. Parse before moving to validation, diff, or CERPA.</p></div><div class="toolbar"><button class="btn" id="normalizeBtn">Normalize Turtle</button><button class="btn good" id="parseStudioBtn">Parse & Analyze</button></div></div>
+    <div class="panel-body"><textarea id="ttlEditor" spellcheck="false"></textarea></div>
+  </section>
+
+  <section class="panel" data-tab="owl">
+    <div class="panel-head"><div><h2>OWL / Reasoner</h2><p>Inspect restrictions and materialize a bounded RDFS/OWL inference closure. Asserted triples are never overwritten automatically.</p></div><button class="btn primary" id="inferBtn">Run Reasoner</button></div>
+    <div class="panel-body"><div class="grid g2"><div class="card"><h3>OWL restrictions</h3><div id="restrictionList" class="list"></div></div><div class="card"><h3>Reasoner result</h3><div id="reasonerResult" class="empty">Run the reasoner to materialize inferred triples.</div></div></div></div>
+  </section>
+
+  <section class="panel" data-tab="shacl">
+    <div class="panel-head"><div><h2>SHACL</h2><p>Validate RDF data against bundled or custom node/property shapes. This build implements the SHACL constraints used by the current Deep Sigma core shapes and common deterministic constraints.</p></div><button class="btn primary" id="validateBtn">Validate</button></div>
+    <div class="panel-body"><div class="toolbar"><select id="shapeSampleSelect"><option value="">Select bundled SHACL shapes…</option></select><button class="btn" id="loadShapeBtn">Load Shapes</button></div><div class="split-even"><textarea id="shapesEditor" spellcheck="false" style="min-height:430px"></textarea><div class="card"><h3>Validation results</h3><div id="shaclResult" class="empty">Load shapes and validate.</div></div></div></div>
+  </section>
+
+  <section class="panel" data-tab="sparql">
+    <div class="panel-head"><div><h2>SPARQL Lab</h2><p>Execute real rdflib SPARQL against the current graph. Bundled queries prove Deep Sigma why-retrieval, assumption, contradiction, drift, and seal paths.</p></div><button class="btn primary" id="runQueryBtn">Run Query</button></div>
+    <div class="panel-body"><div class="toolbar"><select id="querySampleSelect"><option value="">Select bundled SPARQL…</option></select><button class="btn" id="loadQueryBtn">Load Query</button></div><textarea id="queryEditor" spellcheck="false" style="min-height:220px"></textarea><div class="card" style="margin-top:12px"><h3>Results</h3><div id="queryResult" class="empty">No query executed.</div></div></div>
+  </section>
+
+  <section class="panel" data-tab="skos">
+    <div class="panel-head"><div><h2>SKOS Studio</h2><p>Controlled vocabulary surface for concepts, preferred/alternate labels, broader/narrower relations, definitions, and concept schemes.</p></div><button class="btn primary" id="loadSkosBtn">Inspect SKOS</button></div>
+    <div class="panel-body"><div id="skosResult" class="empty">Inspect the current graph for SKOS concepts.</div></div>
+  </section>
+
+  <section class="panel" data-tab="diff">
+    <div class="panel-head"><div><h2>Semantic Diff + Blast Radius</h2><p>Canonical graph comparison handles blank-node identity safely, then traverses affected resources to estimate downstream semantic impact.</p></div><button class="btn primary" id="runDiffBtn">Run Diff</button></div>
+    <div class="panel-body"><div id="diffSummary" class="notice">Baseline is captured when a dataset is first loaded or when you press <b>Set Baseline</b>.</div><div class="grid g3" style="margin-top:12px"><div class="card"><h3>Added triples</h3><div id="addedTriples" class="list"></div></div><div class="card"><h3>Removed triples</h3><div id="removedTriples" class="list"></div></div><div class="card"><h3>Impact radius</h3><div id="impactList" class="list"></div></div></div></div>
+  </section>
+
+  <section class="panel" data-tab="cerpa">
+    <div class="panel-head"><div><h2>CERPA Governed Change</h2><p>Claim → Event → Review → Patch → Apply. The workbench can stage and evidence a semantic change; human approval remains the authority boundary.</p></div><button class="btn primary" id="generateCerpaBtn">Generate Packet</button></div>
+    <div class="panel-body"><div class="split-even"><div class="card"><h3>Review</h3><div class="formgrid"><label class="wide">Change claim<input id="cerpaClaim" type="text" value="Ontology semantic change proposed"/></label><label>Reviewer<input id="cerpaReviewer" type="text" placeholder="Human authority / reviewer"/></label><label class="wide">Review note<input id="cerpaNote" type="text" placeholder="Rationale, conditions, caveats"/></label><label class="wide"><span class="checkrow"><input id="cerpaApproved" type="checkbox"/> I approve this candidate semantic change for staging.</span></label></div><div class="toolbar" style="margin-top:12px"><button class="btn" id="downloadCerpaBtn" disabled>Download Packet</button><button class="btn good" id="applyBaselineBtn" disabled>Apply as New Baseline</button></div><div class="notice" style="margin-top:10px">Applying here updates the in-memory workbench baseline only. It does not write to GitHub, a triplestore, SharePoint, or any authoritative repository.</div></div><div class="card"><h3>CERPA packet</h3><div id="cerpaResult" class="codebox">No packet generated.</div></div></div></div>
+  </section>
+
+  <section class="panel" data-tab="export">
+    <div class="panel-head"><div><h2>Export</h2><p>Serialize the current graph into interoperable RDF forms. A generated Excel projection is bundled with the build; live workbook export is deliberately kept separate from the canonical RDF graph.</p></div></div>
+    <div class="panel-body"><div class="card"><h3>Semantic exports</h3><div class="toolbar"><select id="exportFormat"><option value="turtle">Turtle (.ttl)</option><option value="xml">RDF/XML (.rdf)</option><option value="nt">N-Triples (.nt)</option><option value="json-ld">JSON-LD (.jsonld)</option><option value="trig">TriG (.trig)</option></select><button class="btn primary" id="exportBtn">Generate & Download</button><button class="btn" id="copyHashBtn">Copy Graph Hash</button></div><div id="exportInfo" class="notice">No export generated yet.</div></div></div>
+  </section>
+
+  <footer><span>DEEP SIGMA · Σ ONTOLOGY WORKBENCH · v0.1.0</span><span>PATHFINDER sees · RESONATOR tests · COMPOSER governs · CERPA applies</span></footer>
+</div>
+<script>
+'use strict';
+const tabs=[['overview','Overview'],['graph','Graph'],['explorer','Explorer'],['compose','Compose'],['studio','TTL Studio'],['owl','OWL'],['shacl','SHACL'],['sparql','SPARQL'],['skos','SKOS'],['diff','Diff + Impact'],['cerpa','CERPA'],['export','Export']];
+const state={currentText:'',currentFormat:'turtle',currentName:'',baselineText:'',baselineFormat:'turtle',baselineName:'',analysis:null,samples:[],selectedEntity:'',fragment:'',cerpaPacket:null,server:null};
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function status(msg,kind='warn'){ $('statusText').textContent=msg; $('statusDot').className='status-dot'+(kind==='good'?' good':kind==='bad'?' bad':''); }
+function datasetLabel(){ $('datasetLabel').textContent=state.currentName?` · ${state.currentName} · ${state.currentFormat}`:''; }
+function api(path,payload){return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.message||j.error||('HTTP '+r.status));return j})}
+function currentPayload(){return{text:state.currentText,format:state.currentFormat,filename:state.currentName}}
+function setTab(id){document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));if(id==='explorer')renderEntityList();if(id==='graph'&&!$('graphCanvas').dataset.loaded)runGraph();}
+function setupNav(){const nav=$('nav');tabs.forEach(([id,label],i)=>{const b=document.createElement('button');b.textContent=label;b.dataset.tab=id;if(i===0)b.classList.add('active');b.addEventListener('click',()=>setTab(id));nav.appendChild(b)})}
+function metric(n,l){return `<div class="metric"><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`}
+function term(t){return t?esc(t.qname||t.value||''):''}
+function tripleRow(x){return `<div class="row"><div class="row-title mono">${term(x.s)} <span class="muted">${term(x.p)}</span> ${term(x.o)}</div></div>`}
+async function boot(){
+  setupNav();
+  try{state.server=await fetch('/api/status').then(r=>r.json());status(`Semantic engine online · rdflib ${state.server.rdflib} · loopback only`,'good')}catch(e){status('Semantic engine unavailable. Start ontology_workbench_server.py and open this page through http://127.0.0.1:8765/','bad');return}
+  const inv=await fetch('/api/samples').then(r=>r.json());state.samples=inv.samples||[];populateSamples();
+  await loadSample('coherence_ops_v2.ttl',true);
+}
+function populateSamples(){
+  const s=$('sampleSelect');const sh=$('shapeSampleSelect');const q=$('querySampleSelect');
+  state.samples.forEach(x=>{const o=document.createElement('option');o.value=x.name;o.textContent=`${x.kind.toUpperCase()} · ${x.name}`;s.appendChild(o);if(x.kind==='shapes'){const z=o.cloneNode(true);sh.appendChild(z)}if(x.kind==='query'){const z=o.cloneNode(true);q.appendChild(z)}})
+}
+async function sampleText(name){const r=await fetch('/api/sample?name='+encodeURIComponent(name));if(!r.ok)throw new Error('Sample not found');return r.text()}
+async function loadSample(name,setBase=false){
+  if(!name)return;const text=await sampleText(name);state.currentText=text;state.currentName=name;state.currentFormat=guessFormatClient(name);$('ttlEditor').value=text;datasetLabel();if(setBase||!state.baselineText)setBaseline(false);await analyze();
+}
+function guessFormatClient(name){name=(name||'').toLowerCase();if(name.endsWith('.rdf')||name.endsWith('.owl')||name.endsWith('.xml'))return'xml';if(name.endsWith('.nt'))return'nt';if(name.endsWith('.jsonld'))return'json-ld';if(name.endsWith('.trig'))return'trig';return'turtle'}
+function setBaseline(show=true){state.baselineText=state.currentText;state.baselineFormat=state.currentFormat;state.baselineName=state.currentName;if(show)status('Baseline captured from current graph.','good');$('applyBaselineBtn').disabled=true}
+async function analyze(){
+  state.currentText=$('ttlEditor').value||state.currentText;if(!state.currentText.trim()){status('No RDF/OWL/Turtle loaded.','bad');return}
+  status('Parsing and analyzing graph…');
+  try{const a=await api('/api/analyze',currentPayload());state.analysis=a;renderOverview();renderEntityList();renderRestrictions();status(`PASS · ${a.triples} triples · ${a.classes} classes · SHA-256 ${a.hash.slice(0,12)}…`,'good');datasetLabel()}catch(e){status('PARSE FAIL · '+e.message,'bad');}
+}
+function renderOverview(){const a=state.analysis;if(!a)return;$('metricGrid').innerHTML=[metric(a.triples,'Triples'),metric(a.classes,'OWL/RDFS classes'),metric(a.objectProperties,'Object properties'),metric(a.datatypeProperties,'Datatype properties'),metric(a.namedIndividuals,'Named individuals'),metric(a.restrictions,'OWL restrictions'),metric(a.skosConcepts,'SKOS concepts'),metric(a.blankNodes,'Blank nodes'),metric(a.uriNodes,'IRI nodes'),metric(a.literals,'Literals'),metric(a.nodeShapes,'SHACL node shapes'),metric(a.hash.slice(0,10)+'…','Canonical graph hash')].join('');
+  $('ontologyMeta').innerHTML=(a.ontologies||[]).length?(a.ontologies||[]).map(o=>`<div class="row"><div class="row-title">${esc(o.label||o.qname)}</div><div class="row-sub">${esc(o.iri)}</div><div class="row-sub">Version: ${esc((o.version||[]).join(', ')||'—')} · Imports: ${esc((o.imports||[]).length)}</div></div>`).join(''):'<div class="empty">No owl:Ontology declaration.</div>';
+  $('topTypes').innerHTML=(a.topTypes||[]).map(x=>`<div class="row"><div class="row-title mono">${esc(x.type)}</div><div class="row-sub">${x.count} occurrence(s)</div></div>`).join('');
+  $('topPredicates').innerHTML=(a.topPredicates||[]).map(x=>`<div class="row"><div class="row-title mono">${esc(x.predicate)}</div><div class="row-sub">${x.count} triple(s)</div></div>`).join('');
+  const d=a.diagnostics||{issues:[]};$('diagnostics').innerHTML=`<div class="notice ${d.errors?'bad':d.warnings?'':'good'}">${d.errors||0} error(s) · ${d.warnings||0} warning(s) · ${d.info||0} informational</div><div class="list" style="margin-top:9px">${(d.issues||[]).slice(0,80).map(i=>`<div class="row"><span class="badge ${esc(i.severity)}">${esc(i.severity)}</span><b class="mono small">${esc(i.code)}</b><div class="row-sub">${esc(i.message)}${i.entity?' · '+esc(i.entity.qname):''}</div></div>`).join('')||'<div class="empty">No diagnostics.</div>'}</div>`;
+}
+function renderEntityList(){const a=state.analysis;if(!a)return;const q=($('entitySearch').value||'').toLowerCase();const kind=$('kindFilter').value;const rows=(a.catalog||[]).filter(x=>(!kind||x.kind===kind)&&(!q||(`${x.label} ${x.qname} ${x.iri}`).toLowerCase().includes(q))).slice(0,500);$('entityList').innerHTML=rows.map(x=>`<div class="row click" data-iri="${esc(x.iri)}"><div><span class="badge">${esc(x.kind)}</span><span class="row-title">${esc(x.label)}</span></div><div class="row-sub">${esc(x.qname)} · out ${x.outDegree} · in ${x.inDegree}</div></div>`).join('')||'<div class="empty">No matching entities.</div>';document.querySelectorAll('#entityList [data-iri]').forEach(el=>el.addEventListener('click',()=>loadEntity(el.dataset.iri)))}
+async function loadEntity(iri){state.selectedEntity=iri;$('graphFocus').value=iri;try{const d=await api('/api/entity',{...currentPayload(),iri});$('entityDetail').className='';$('entityDetail').innerHTML=`<div class="notice"><b>${esc(d.label)}</b><br><span class="mono small">${term(d.entity)}</span><br>${esc(d.kind)}</div><h3 style="margin-top:12px">Outgoing</h3><div class="list">${(d.outgoing||[]).map(x=>`<div class="row"><div class="row-title mono">${term(x.predicate)}</div><div class="row-sub">${term(x.object)}</div></div>`).join('')||'<div class="empty">None</div>'}</div><h3 style="margin-top:12px">Incoming</h3><div class="list">${(d.incoming||[]).map(x=>`<div class="row"><div class="row-title mono">${term(x.predicate)}</div><div class="row-sub">${term(x.subject)}</div></div>`).join('')||'<div class="empty">None</div>'}</div>`}catch(e){$('entityDetail').innerHTML='<div class="notice bad">'+esc(e.message)+'</div>'}}
+async function runGraph(){if(!state.currentText)return;status('Traversing graph…');try{const d=await api('/api/neighborhood',{...currentPayload(),iri:($('graphFocus').value||state.selectedEntity||'').trim(),depth:Number($('graphDepth').value),limit:100});renderGraph(d);$('graphCanvas').dataset.loaded='1';status(`Graph traversal · ${d.nodes.length} nodes · ${d.edges.length} edges`,'good')}catch(e){status('Graph error · '+e.message,'bad')}}
+function nodeColor(kind){return {ontology:'#9a4e3d',class:'#b28a4b',objectProperty:'#66705a',datatypeProperty:'#7d5e4b',individual:'#846d60',skosConcept:'#8b6c45',restriction:'#6c725f',nodeShape:'#8a5b4d'}[kind]||'#4f493f'}
+function renderGraph(d){const wrap=$('graphCanvas');if(!d.nodes.length){wrap.innerHTML='<div class="empty">Graph is empty.</div>';return}const W=1100,H=590,cx=550,cy=292;const groups={};d.nodes.forEach(n=>(groups[n.distance]||(groups[n.distance]=[])).push(n));const pos={};Object.keys(groups).forEach(k=>{const dist=Number(k),arr=groups[k],r=dist===0?0:dist===1?160:dist===2?275:365;arr.forEach((n,i)=>{const ang=-Math.PI/2+(2*Math.PI*i/Math.max(arr.length,1));pos[n.id]={x:cx+r*Math.cos(ang),y:cy+r*Math.sin(ang)}})});let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="RDF graph neighborhood">`;(d.edges||[]).forEach(e=>{const a=pos[e.source],b=pos[e.target];if(!a||!b)return;const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;svg+=`<line class="edge-line" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/><text class="edge-label" x="${mx}" y="${my}">${esc((e.predicate||'').slice(0,26))}</text>`});d.nodes.forEach(n=>{const p=pos[n.id],r=n.distance===0?18:10;svg+=`<g class="node" data-node-iri="${esc(n.id)}" transform="translate(${p.x},${p.y})"><circle r="${r}" fill="${nodeColor(n.kind)}"/><text x="${r+5}" y="3">${esc((n.label||n.qname).slice(0,32))}</text></g>`});svg+='</svg>';wrap.innerHTML=svg;wrap.querySelectorAll('[data-node-iri]').forEach(el=>el.addEventListener('click',()=>{state.selectedEntity=el.dataset.nodeIri;$('graphFocus').value=state.selectedEntity;runGraph()}))}
+function renderRestrictions(){const a=state.analysis;if(!a)return;const rs=a.restrictions||[];$('restrictionList').innerHTML=rs.map(r=>`<div class="row"><div class="row-title mono">${esc((r.owners&&r.owners[0]?r.owners[0].qname:r.qname))}</div><div class="row-sub">${esc(r.onProperty&&r.onProperty[0]?r.onProperty[0].qname:'restriction')} ${esc(r.cardinality&&r.cardinality[0]?r.cardinality[0].value:r.minCardinality&&r.minCardinality[0]?'>= '+r.minCardinality[0].value:r.maxCardinality&&r.maxCardinality[0]?'<= '+r.maxCardinality[0].value:'')}</div></div>`).join('')||'<div class="empty">No owl:Restriction nodes.</div>'}
+async function infer(){status('Running bounded OWL/RDFS materialization…');try{const r=await api('/api/infer',{...currentPayload(),outputFormat:'turtle'});$('reasonerResult').className='';$('reasonerResult').innerHTML=`<div class="notice good"><b>${r.metrics.inferredTriples}</b> inferred triples · ${r.metrics.totalTriples} total</div><div class="row-sub" style="margin:10px 0">${esc(r.metrics.rules.join(' · '))}</div><div class="codebox">${esc(r.text.slice(0,26000))}${r.text.length>26000?'\n… preview truncated':''}</div><div class="toolbar" style="margin-top:9px"><button class="btn" id="downloadInferred">Download inferred TTL</button></div>`;$('downloadInferred').addEventListener('click',()=>downloadText('inferred_ontology.ttl',r.text));status('Reasoner complete. Asserted graph remains unchanged.','good')}catch(e){status('Reasoner fail · '+e.message,'bad')}}
+function composeFragment(){const kind=$('composeKind').value,ns=$('composeNs').value.trim(),local=$('composeLocal').value.trim(),label=$('composeLabel').value.trim(),rel=$('composeRel').value.trim(),range=$('composeRange').value.trim(),comment=$('composeComment').value.trim();if(!ns||!local){status('Compose requires namespace + local name.','bad');return}const iri=ns+local;const lit=s=>'"'+String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';let lines=[];if(kind==='Class'){lines.push(`<${iri}> a <${OWL_CLASS}>`);if(label)lines.push(`  ; <${RDFS_LABEL}> ${lit(label)}`);if(rel)lines.push(`  ; <${RDFS_SUBCLASS}> <${rel}>`)}else if(kind==='ObjectProperty'){lines.push(`<${iri}> a <${OWL_OBJECT_PROPERTY}>`);if(label)lines.push(`  ; <${RDFS_LABEL}> ${lit(label)}`);if(rel)lines.push(`  ; <${RDFS_DOMAIN}> <${rel}>`);if(range)lines.push(`  ; <${RDFS_RANGE}> <${range}>`)}else if(kind==='DatatypeProperty'){lines.push(`<${iri}> a <${OWL_DATATYPE_PROPERTY}>`);if(label)lines.push(`  ; <${RDFS_LABEL}> ${lit(label)}`);if(rel)lines.push(`  ; <${RDFS_DOMAIN}> <${rel}>`);if(range)lines.push(`  ; <${RDFS_RANGE}> <${range}>`)}else if(kind==='Individual'){lines.push(`<${iri}> a <${OWL_NAMED_INDIVIDUAL}>`);if(rel)lines.push(`  , <${rel}>`);if(label)lines.push(`  ; <${RDFS_LABEL}> ${lit(label)}`)}else{lines.push(`<${iri}> a <${SKOS_CONCEPT}>`);if(label)lines.push(`  ; <${SKOS_PREFLABEL}> ${lit(label)}`);if(range)lines.push(`  ; <${SKOS_BROADER}> <${range}>`)}if(comment)lines.push(`  ; <${RDFS_COMMENT}> ${lit(comment)}`);state.fragment=lines.join('\n')+' .';$('generatedFragment').textContent=state.fragment;$('appendFragmentBtn').disabled=false;status('Turtle fragment generated. Review before appending.','good')}
+const OWL_CLASS='http://www.w3.org/2002/07/owl#Class',OWL_OBJECT_PROPERTY='http://www.w3.org/2002/07/owl#ObjectProperty',OWL_DATATYPE_PROPERTY='http://www.w3.org/2002/07/owl#DatatypeProperty',OWL_NAMED_INDIVIDUAL='http://www.w3.org/2002/07/owl#NamedIndividual',RDFS_LABEL='http://www.w3.org/2000/01/rdf-schema#label',RDFS_SUBCLASS='http://www.w3.org/2000/01/rdf-schema#subClassOf',RDFS_DOMAIN='http://www.w3.org/2000/01/rdf-schema#domain',RDFS_RANGE='http://www.w3.org/2000/01/rdf-schema#range',RDFS_COMMENT='http://www.w3.org/2000/01/rdf-schema#comment',SKOS_CONCEPT='http://www.w3.org/2004/02/skos/core#Concept',SKOS_PREFLABEL='http://www.w3.org/2004/02/skos/core#prefLabel',SKOS_BROADER='http://www.w3.org/2004/02/skos/core#broader';
+function appendFragment(){if(!state.fragment)return;$('ttlEditor').value=$('ttlEditor').value.replace(/\s*$/,'')+'\n\n# --- Workbench candidate change ---\n'+state.fragment+'\n';state.currentText=$('ttlEditor').value;setTab('studio');status('Fragment appended as candidate. Parse before review.','good')}
+async function normalize(){status('Normalizing graph as Turtle…');try{const r=await api('/api/export',{...currentPayload(),outputFormat:'turtle'});state.currentText=r.text;state.currentFormat='turtle';state.currentName=(state.currentName||'ontology').replace(/\.[^.]+$/,'.ttl');$('ttlEditor').value=r.text;datasetLabel();await analyze();status('Normalized Turtle generated from graph.','good')}catch(e){status('Normalize fail · '+e.message,'bad')}}
+async function loadShapes(){const n=$('shapeSampleSelect').value;if(!n)return;$('shapesEditor').value=await sampleText(n);status('Loaded '+n,'good')}
+async function validate(){const txt=$('shapesEditor').value;if(!txt.trim()){status('Load or enter SHACL shapes first.','bad');return}status('Validating SHACL…');try{const r=await api('/api/validate',{...currentPayload(),shapesText:txt,shapesFormat:'turtle'});const s=r.shacl;$('shaclResult').className='';$('shaclResult').innerHTML=`<div class="notice ${s.conforms?'good':'bad'}"><b>${s.conforms?'CONFORMS':'NON-CONFORMANT'}</b> · ${s.errors} error(s) · ${s.warnings} warning(s)</div><div class="list" style="margin-top:10px">${(s.results||[]).slice(0,200).map(x=>`<div class="row"><span class="badge ${esc(x.severity)}">${esc(x.code)}</span><div class="row-title">${term(x.focus)} ${x.path?'→ '+term(x.path):''}</div><div class="row-sub">${esc(x.message)}</div></div>`).join('')||'<div class="empty">No SHACL violations.</div>'}</div>`;status('SHACL validation complete.','good')}catch(e){status('SHACL fail · '+e.message,'bad')}}
+async function loadQuery(){const n=$('querySampleSelect').value;if(!n)return;$('queryEditor').value=await sampleText(n);status('Loaded '+n,'good')}
+async function runQuery(){const q=$('queryEditor').value;if(!q.trim()){status('Enter a SPARQL query.','bad');return}status('Executing SPARQL…');try{const r=await api('/api/query',{...currentPayload(),query:q});renderQuery(r);status('SPARQL complete.','good')}catch(e){$('queryResult').innerHTML='<div class="notice bad">'+esc(e.message)+'</div>';status('SPARQL fail · '+e.message,'bad')}}
+function renderQuery(r){$('queryResult').className='';if(r.type==='ASK'){$('queryResult').innerHTML='<div class="notice good">ASK → <b>'+esc(r.boolean)+'</b></div>';return}if(r.graph){$('queryResult').innerHTML='<div class="codebox">'+esc(r.graph)+'</div>';return}const vars=r.variables||[];let h='<div class="table-wrap"><table><thead><tr>'+vars.map(v=>'<th>?'+esc(v)+'</th>').join('')+'</tr></thead><tbody>';h+=(r.rows||[]).map(row=>'<tr>'+vars.map(v=>'<td class="mono">'+(row[v]?term(row[v]):'—')+'</td>').join('')+'</tr>').join('');h+='</tbody></table></div><div class="row-sub" style="margin-top:8px">'+esc(r.count||0)+' row(s)</div>';$('queryResult').innerHTML=h}
+async function inspectSkos(){status('Inspecting SKOS…');try{const r=await api('/api/skos',currentPayload());$('skosResult').className='';$('skosResult').innerHTML=`<div class="notice">${r.conceptCount} concept(s)</div><div class="grid g3" style="margin-top:10px">${(r.concepts||[]).map(c=>`<div class="card"><h3>${esc(c.label)}</h3><p class="mono small">${esc(c.qname)}</p><p><b>Broader:</b> ${(c.broader||[]).map(term).join(', ')||'—'}</p><p><b>Narrower:</b> ${(c.narrower||[]).map(term).join(', ')||'—'}</p><p><b>Related:</b> ${(c.related||[]).map(term).join(', ')||'—'}</p></div>`).join('')||'<div class="empty">No SKOS concepts. Resources with skos:definition alone are not automatically skos:Concept.</div>'}</div>`;status('SKOS inspection complete.','good')}catch(e){status('SKOS fail · '+e.message,'bad')}}
+async function runDiff(){if(!state.baselineText){status('Set a baseline first.','bad');return}state.currentText=$('ttlEditor').value;status('Computing canonical semantic diff…');try{const r=await api('/api/diff',{baseText:state.baselineText,baseFormat:state.baselineFormat,baseFilename:state.baselineName,currentText:state.currentText,currentFormat:state.currentFormat,currentFilename:state.currentName,depth:2});const d=r.diff,i=r.impact;$('diffSummary').className='notice '+((d.addedCount||d.removedCount)?'':'good');$('diffSummary').innerHTML=`<b>${d.addedCount}</b> added · <b>${d.removedCount}</b> removed · ${d.unchangedTriples} unchanged · impact <b>${esc(i.severity)}</b> · ${i.downstreamResources} downstream resource(s)`;$('addedTriples').innerHTML=(d.added||[]).slice(0,120).map(tripleRow).join('')||'<div class="empty">None</div>';$('removedTriples').innerHTML=(d.removed||[]).slice(0,120).map(tripleRow).join('')||'<div class="empty">None</div>';$('impactList').innerHTML=(i.affected||[]).slice(0,160).map(x=>`<div class="row"><span class="badge">hop ${x.distance}</span><span class="row-title">${esc(x.label)}</span><div class="row-sub">${esc(x.qname)} · ${esc(x.kind)}</div></div>`).join('')||'<div class="empty">No affected resources.</div>';status('Semantic diff complete.','good')}catch(e){status('Diff fail · '+e.message,'bad')}}
+async function generateCerpa(){if(!state.baselineText){status('Set a baseline first.','bad');return}state.currentText=$('ttlEditor').value;status('Generating CERPA change packet…');try{const p=await api('/api/cerpa',{baseText:state.baselineText,baseFormat:state.baselineFormat,baseFilename:state.baselineName,currentText:state.currentText,currentFormat:state.currentFormat,currentFilename:state.currentName,changeClaim:$('cerpaClaim').value,reviewer:$('cerpaReviewer').value,reviewNote:$('cerpaNote').value,reviewApproved:$('cerpaApproved').checked});state.cerpaPacket=p;$('cerpaResult').textContent=JSON.stringify(p,null,2);$('downloadCerpaBtn').disabled=false;$('applyBaselineBtn').disabled=!p.apply.authorized;status('CERPA packet · '+p.status,p.apply.authorized?'good':'warn')}catch(e){status('CERPA fail · '+e.message,'bad')}}
+async function doExport(){const f=$('exportFormat').value;status('Serializing '+f+'…');try{const r=await api('/api/export',{...currentPayload(),outputFormat:f});const ext={turtle:'ttl',xml:'rdf',nt:'nt','json-ld':'jsonld',trig:'trig'}[r.format]||'txt';const base=(state.currentName||'ontology').replace(/\.[^.]+$/,'');downloadText(`${base}.${ext}`,r.text);$('exportInfo').innerHTML=`Generated <b>${esc(r.format)}</b> from canonical graph · ${esc(state.analysis?state.analysis.hash:'')}`;status('Export ready.','good')}catch(e){status('Export fail · '+e.message,'bad')}}
+function downloadText(name,text){const blob=new Blob([text],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function copyHash(){const h=state.analysis?.hash||'';if(!h){status('No graph hash available.','bad');return}try{await navigator.clipboard.writeText(h);status('Graph hash copied.','good')}catch(e){status('Clipboard unavailable; hash: '+h,'warn')}}
+function bind(){
+  $('fileInput').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const text=await f.text();state.currentText=text;state.currentName=f.name;state.currentFormat=guessFormatClient(f.name);$('ttlEditor').value=text;datasetLabel();setBaseline(false);await analyze()});
+  $('loadSampleBtn').addEventListener('click',()=>loadSample($('sampleSelect').value,true));
+  $('mergeLensesBtn').addEventListener('click',async()=>{const a=await sampleText('coherence_ops_v2.ttl'),b=await sampleText('coherence_ops_lenses_v2.1.ttl');state.currentText=a+'\n\n# ===== MERGED 6 LENSES EXTENSION =====\n'+b;state.currentName='coherence_ops_v2_PLUS_lenses_v2.1.ttl';state.currentFormat='turtle';$('ttlEditor').value=state.currentText;datasetLabel();setBaseline(false);await analyze()});
+  $('analyzeBtn').addEventListener('click',analyze);$('refreshOverviewBtn').addEventListener('click',analyze);$('baselineBtn').addEventListener('click',()=>setBaseline(true));
+  $('entitySearch').addEventListener('input',renderEntityList);$('kindFilter').addEventListener('change',renderEntityList);$('graphRunBtn').addEventListener('click',runGraph);
+  $('generateFragmentBtn').addEventListener('click',composeFragment);$('appendFragmentBtn').addEventListener('click',appendFragment);$('parseStudioBtn').addEventListener('click',()=>{state.currentText=$('ttlEditor').value;analyze()});$('normalizeBtn').addEventListener('click',normalize);$('inferBtn').addEventListener('click',infer);
+  $('loadShapeBtn').addEventListener('click',loadShapes);$('validateBtn').addEventListener('click',validate);$('loadQueryBtn').addEventListener('click',loadQuery);$('runQueryBtn').addEventListener('click',runQuery);$('loadSkosBtn').addEventListener('click',inspectSkos);$('runDiffBtn').addEventListener('click',runDiff);
+  $('generateCerpaBtn').addEventListener('click',generateCerpa);$('downloadCerpaBtn').addEventListener('click',()=>state.cerpaPacket&&downloadText('CERPA_ONTOLOGY_CHANGE_PACKET.json',JSON.stringify(state.cerpaPacket,null,2)));$('applyBaselineBtn').addEventListener('click',()=>{if(!state.cerpaPacket?.apply?.authorized)return;setBaseline(true);status('Approved candidate is now the in-memory baseline.','good')});$('cerpaApproved').addEventListener('change',()=>{$('applyBaselineBtn').disabled=true});
+  $('exportBtn').addEventListener('click',doExport);$('copyHashBtn').addEventListener('click',copyHash);
+}
+bind();boot();
+</script>
+</body>
+</html>

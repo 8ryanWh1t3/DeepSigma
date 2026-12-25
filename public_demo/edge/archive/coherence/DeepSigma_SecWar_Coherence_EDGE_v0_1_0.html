@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SecWar Command Coherence EDGE v0.1.0</title>
+<style>
+:root{
+  --cream:#F2E8D5; --panel:#E9DDC5; --panel2:#DED0B4;
+  --ink:#1E323C; --slate:#2C4552; --rust:#B5502F;
+  --olive:#777C50; --steel:#5A7D8C; --ochre:#C08A2E;
+  --muted:#6B6255; --line:#B8A88A; --pale:#9FB5BE;
+  --ff:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:"Courier New",Courier,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--ff);font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding:24px}
+header{border:2px solid var(--slate);background:var(--cream);padding:20px 24px;margin-bottom:20px}
+.rules{margin-bottom:14px}
+.rules i{display:block;height:5px;background:var(--slate);width:240px}
+.rules i+i{background:var(--rust);width:160px;margin-top:5px}
+.kick{font-size:13px;font-weight:700;letter-spacing:3px;color:var(--rust);text-transform:uppercase}
+h1{font-size:34px;margin:8px 0 4px;letter-spacing:-.3px}
+.sub{font-size:15px;color:var(--muted);margin:0}
+.meta{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;padding:5px 11px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
+.chip.warn{border-color:var(--rust);color:var(--rust)}
+.chip.ok{border-color:var(--olive);color:var(--olive)}
+nav{display:flex;gap:0;margin-bottom:18px;border-bottom:2px solid var(--slate)}
+nav button{font-family:var(--ff);font-size:13px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;
+  padding:12px 20px;border:none;background:transparent;color:var(--muted);cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-2px}
+nav button:hover{color:var(--ink)}
+nav button.on{color:var(--ink);border-bottom-color:var(--rust)}
+.banner{border:2px solid var(--rust);border-left-width:9px;padding:11px 16px;margin-bottom:18px;
+  font-size:13px;font-weight:700;letter-spacing:1.6px;color:var(--rust);text-transform:uppercase}
+.banner.slate{border-color:var(--slate);color:var(--slate)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{border:1.5px solid var(--slate);background:var(--panel)}
+.card h2{font-size:13px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--cream);
+  background:var(--slate);margin:0;padding:11px 16px}
+.card .bd{padding:16px}
+.f{padding:9px 0;border-bottom:1px solid var(--line)}
+.f:last-child{border-bottom:none}
+.f b{display:block;font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+.f span{font-size:15px;font-weight:500}
+.as{padding:12px 0;border-bottom:1px solid var(--line)}
+.as:last-child{border-bottom:none}
+.as .hd{display:flex;align-items:center;gap:9px}
+.dot{width:15px;height:15px;border-radius:50%;flex:0 0 auto}
+.as .tag{font-weight:700;font-size:15px}
+.as .st{font-size:13px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase}
+.as .tx{font-size:14px;color:var(--muted);margin:4px 0 0 24px}
+.as .rv{font-size:13px;color:var(--muted);margin:4px 0 0 24px;font-family:var(--mono)}
+.as .act{margin:8px 0 0 24px;display:flex;gap:7px;flex-wrap:wrap}
+button.b{font-family:var(--ff);font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
+  padding:7px 13px;border:1.5px solid var(--slate);background:var(--cream);color:var(--slate);cursor:pointer}
+button.b:hover{background:var(--slate);color:var(--cream)}
+button.b.r{border-color:var(--rust);color:var(--rust)}
+button.b.r:hover{background:var(--rust);color:var(--cream)}
+.eplist{display:flex;flex-direction:column;gap:11px;margin-bottom:20px}
+.ep{border:1.5px solid var(--line);background:var(--panel);padding:14px 16px;cursor:pointer;display:flex;
+  align-items:center;gap:15px}
+.ep:hover{border-color:var(--slate)}
+.ep.on{border-color:var(--rust);border-left-width:7px}
+.ep .n{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--muted);flex:0 0 auto}
+.ep .t{font-size:17px;font-weight:700;flex:1}
+.ep .s{font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}
+.deps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.dep{border:1px solid var(--line);background:var(--panel2);padding:13px 15px}
+.dep b{display:block;font-size:27px;color:var(--slate)}
+.dep span{font-size:13px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}
+.blk{background:var(--slate);color:var(--cream);padding:20px 24px;margin-top:22px}
+.blk b{color:var(--ochre);display:block;font-size:13px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;margin-bottom:9px}
+.blk p{margin:0;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:13px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);
+  padding:9px 11px;border-bottom:2px solid var(--slate)}
+td{padding:10px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:nth-child(even) td{background:rgba(233,221,197,.55)}
+.mono{font-family:var(--mono);font-size:13px}
+textarea{width:100%;min-height:210px;font-family:var(--mono);font-size:13px;padding:12px;
+  border:1.5px solid var(--slate);background:var(--panel);color:var(--ink)}
+.why{border:2px solid var(--ochre);background:var(--panel);padding:16px 18px;margin-top:16px}
+.why .t{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--ochre);margin-bottom:9px}
+.why .el{font-family:var(--mono);font-size:14px;font-weight:700}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:15px;border:1px dashed var(--line)}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;font-size:13px;font-weight:500;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="rules"><i></i><i></i></div>
+  <div class="kick">Deep Sigma &mdash; SecWar Command Coherence</div>
+  <h1>Decision episode registry</h1>
+  <p class="sub">Preserve, test, connect and reconsider the reasoning behind consequential decisions.</p>
+  <div class="meta">
+    <span class="chip" id="chipVer">EDGE v0.1.0</span>
+    <span class="chip ok">Offline &middot; single file</span>
+    <span class="chip" id="chipCount">0 episodes</span>
+    <span class="chip warn" id="chipReview">0 need review</span>
+    <span class="chip" id="chipPalette">Palette: interim profile</span>
+  </div>
+</header>
+
+<nav>
+  <button class="b-tab on" data-tab="episodes">Episodes</button>
+  <button class="b-tab" data-tab="review">Review queue</button>
+  <button class="b-tab" data-tab="patch">Patch log</button>
+  <button class="b-tab" data-tab="data">Data</button>
+</nav>
+
+<div class="banner" id="illBanner">Illustrative data &mdash; not an actual decision record</div>
+
+<section id="tab-episodes">
+  <div class="eplist" id="epList"></div>
+  <div id="epDetail"></div>
+</section>
+
+<section id="tab-review" hidden>
+  <div class="banner slate">Proposals only &mdash; nothing is applied without human confirmation</div>
+  <div id="reviewBody"></div>
+</section>
+
+<section id="tab-patch" hidden>
+  <div class="banner slate">Append-only &mdash; entries are never edited or removed</div>
+  <div id="patchBody"></div>
+</section>
+
+<section id="tab-data" hidden>
+  <p style="font-size:15px;color:var(--muted)">Export the full registry as JSON, or paste a registry to replace the current one. Replacement requires confirmation.</p>
+  <textarea id="io" spellcheck="false"></textarea>
+  <div style="margin-top:12px;display:flex;gap:9px;flex-wrap:wrap">
+    <button class="b" id="btnExport">Export to box</button>
+    <button class="b" id="btnDownload">Download JSON</button>
+    <button class="b r" id="btnImport">Replace registry</button>
+    <button class="b r" id="btnReset">Reset to seed</button>
+  </div>
+</section>
+
+<div class="blk">
+  <b>Autonomy wall</b>
+  <p>This tool proposes and detects. It does not determine, authorize or apply. Every status change, revisit trigger and patch is written only after explicit human confirmation, and every write is appended to the patch log.</p>
+</div>
+
+<footer>
+  <span id="footLeft">Deep Sigma &mdash; SecWar Command Coherence EDGE v0.1.0</span>
+  <span id="footRight">Why-retrieval target &le;60 seconds</span>
+</footer>
+
+</div>
+
+<script>
+"use strict";
+var VERSION = "v0.1.0";
+var KEY = "ds.secwar.coherence.v0_1_0";
+
+var STATUS = {
+  healthy:   { label: "Healthy",   color: "var(--olive)", rank: 0 },
+  weakening: { label: "Weakening", color: "var(--ochre)", rank: 1 },
+  expired:   { label: "Expired",   color: "var(--rust)",  rank: 2 }
+};
+
+function offsetDate(days) {
+  var d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function seed() {
+  return {
+    version: VERSION,
+    episodes: [
+      {
+        id: "D-26-0471",
+        illustrative: true,
+        title: "Enhance Pacific deterrence posture",
+        date: "2026-04-23",
+        authority: "SecWar Directive 2026-14",
+        objective: "Deter aggression; strengthen allied posture",
+        evidence: "17 sources \u2014 assessments, war games, analysis",
+        rejected: "Shift investment to homeland defense first",
+        expected: "Increased deterrence within 12\u201324 months",
+        revisit: "If A3 remains expired for more than 60 days",
+        rationale: "Forward posture was judged the lower-risk path to deterrence given allied "
+          + "sustainment commitments and an industrial surge assumed achievable inside 18 months. "
+          + "The homeland-first alternative was rejected because it conceded initiative in theatre "
+          + "without reducing homeland risk on the same timeline.",
+        deps: { Programs: 12, Policies: 6, Allies: 3, Commands: 3 },
+        assumptions: [
+          { tag: "A1", text: "PRC will not escalate in multiple theaters simultaneously",
+            status: "healthy", review: offsetDate(53) },
+          { tag: "A2", text: "Allied sustainment capacity increases as planned",
+            status: "weakening", review: offsetDate(-6) },
+          { tag: "A3", text: "Industrial base can meet surge timelines",
+            status: "expired", review: offsetDate(-69) },
+          { tag: "A4", text: "Congressional funding remains stable",
+            status: "healthy", review: offsetDate(114) }
+        ]
+      },
+      {
+        id: "D-26-0512",
+        illustrative: true,
+        title: "Consolidate allied munitions co-production",
+        date: "2026-05-30",
+        authority: "SecWar Directive 2026-19",
+        objective: "Raise sustained munitions output through partner co-production",
+        evidence: "9 sources \u2014 industrial survey, partner commitments",
+        rejected: "Domestic-only capacity expansion",
+        expected: "Second-source output online within 24 months",
+        revisit: "If any partner commitment lapses for two consecutive quarters",
+        rationale: "Partner co-production was selected over domestic-only expansion because "
+          + "energetics and workforce qualification were the binding constraints, and neither "
+          + "responds to additional domestic capital on the required timeline.",
+        deps: { Programs: 7, Policies: 4, Allies: 5, Commands: 2 },
+        assumptions: [
+          { tag: "B1", text: "Partner export control alignment holds",
+            status: "healthy", review: offsetDate(84) },
+          { tag: "B2", text: "Energetics precursor supply remains available",
+            status: "weakening", review: offsetDate(11) },
+          { tag: "B3", text: "Qualification timelines are achievable in 18 months",
+            status: "healthy", review: offsetDate(159) }
+        ]
+      }
+    ],
+    patches: [],
+    retrievals: []
+  };
+}
+
+var state = null;
+var selected = null;
+var whyClock = null;
+
+function today() { return new Date().toISOString().slice(0, 10); }
+
+function load() {
+  try {
+    var raw = window.localStorage ? window.localStorage.getItem(KEY) : null;
+    if (raw) {
+      var p = JSON.parse(raw);
+      if (p && Array.isArray(p.episodes)) { return p; }
+    }
+  } catch (e) { /* fall through to seed */ }
+  return seed();
+}
+
+function save() {
+  try {
+    if (window.localStorage) { window.localStorage.setItem(KEY, JSON.stringify(state)); }
+  } catch (e) { /* storage unavailable; session-only */ }
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function ep(id) {
+  for (var i = 0; i < state.episodes.length; i++) {
+    if (state.episodes[i].id === id) { return state.episodes[i]; }
+  }
+  return null;
+}
+
+function overdue(a) {
+  return a.status === "expired" || (a.review && a.review <= today());
+}
+
+function proposals() {
+  var out = [];
+  for (var i = 0; i < state.episodes.length; i++) {
+    var e = state.episodes[i];
+    for (var j = 0; j < e.assumptions.length; j++) {
+      var a = e.assumptions[j];
+      if (a.status === "expired") {
+        out.push({ epId: e.id, tag: a.tag, kind: "Revisit condition",
+          text: "Assumption " + a.tag + " is expired. Revisit condition on " + e.id + " is armed.",
+          action: "review" });
+      } else if (a.review && a.review <= today()) {
+        out.push({ epId: e.id, tag: a.tag, kind: "Review overdue",
+          text: "Review date for " + a.tag + " passed on " + a.review + ".",
+          action: "review" });
+      }
+    }
+  }
+  return out;
+}
+
+function patch(epId, target, from, to, note) {
+  state.patches.push({
+    ts: new Date().toISOString(),
+    epId: epId, target: target, from: from, to: to,
+    actor: "human (confirmed in session)", note: note || ""
+  });
+}
+
+function renderChips() {
+  document.getElementById("chipVer").textContent = "EDGE " + VERSION;
+  document.getElementById("chipCount").textContent = state.episodes.length + " episodes";
+  var n = proposals().length;
+  var c = document.getElementById("chipReview");
+  c.textContent = n + " need review";
+  c.className = n > 0 ? "chip warn" : "chip ok";
+  var ill = false;
+  for (var i = 0; i < state.episodes.length; i++) {
+    if (state.episodes[i].illustrative) { ill = true; }
+  }
+  document.getElementById("illBanner").hidden = !ill;
+}
+
+function renderList() {
+  var host = document.getElementById("epList");
+  var h = "";
+  for (var i = 0; i < state.episodes.length; i++) {
+    var e = state.episodes[i];
+    var worst = "healthy";
+    for (var j = 0; j < e.assumptions.length; j++) {
+      if (STATUS[e.assumptions[j].status].rank > STATUS[worst].rank) {
+        worst = e.assumptions[j].status;
+      }
+    }
+    h += '<div class="ep' + (selected === e.id ? " on" : "") + '" data-ep="' + esc(e.id) + '">'
+      + '<span class="n">' + esc(e.id) + '</span>'
+      + '<span class="t">' + esc(e.title) + '</span>'
+      + '<span class="s" style="color:' + STATUS[worst].color + '">' + STATUS[worst].label + '</span>'
+      + '</div>';
+  }
+  host.innerHTML = h;
+}
+
+function renderDetail() {
+  var host = document.getElementById("epDetail");
+  var e = selected ? ep(selected) : null;
+  if (!e) { host.innerHTML = '<div class="empty">Select a decision episode above.</div>'; return; }
+
+  var fields = [
+    ["Decision", e.title], ["Decision ID", e.id], ["Date", e.date],
+    ["Authority", e.authority], ["Objective", e.objective], ["Evidence", e.evidence],
+    ["Rejected alternative", e.rejected], ["Expected outcome", e.expected],
+    ["Revisit condition", e.revisit]
+  ];
+  var left = "";
+  for (var i = 0; i < fields.length; i++) {
+    left += '<div class="f"><b>' + esc(fields[i][0]) + '</b><span>' + esc(fields[i][1]) + '</span></div>';
+  }
+
+  var right = "";
+  for (var j = 0; j < e.assumptions.length; j++) {
+    var a = e.assumptions[j];
+    var st = STATUS[a.status];
+    right += '<div class="as">'
+      + '<div class="hd"><span class="dot" style="background:' + st.color + '"></span>'
+      + '<span class="tag">' + esc(a.tag) + '</span>'
+      + '<span class="st" style="color:' + st.color + '">' + st.label + '</span></div>'
+      + '<div class="tx">' + esc(a.text) + '</div>'
+      + '<div class="rv">review ' + esc(a.review || "none")
+      + (overdue(a) ? "  \u2014 OVERDUE" : "") + '</div>'
+      + '<div class="act">'
+      + '<button class="b" data-set="healthy" data-ep="' + esc(e.id) + '" data-tag="' + esc(a.tag) + '">Healthy</button>'
+      + '<button class="b" data-set="weakening" data-ep="' + esc(e.id) + '" data-tag="' + esc(a.tag) + '">Weakening</button>'
+      + '<button class="b r" data-set="expired" data-ep="' + esc(e.id) + '" data-tag="' + esc(a.tag) + '">Expired</button>'
+      + '</div></div>';
+  }
+
+  var deps = "";
+  var keys = Object.keys(e.deps);
+  for (var k = 0; k < keys.length; k++) {
+    deps += '<div class="dep"><b>' + esc(e.deps[keys[k]]) + '</b><span>' + esc(keys[k]) + '</span></div>';
+  }
+
+  host.innerHTML =
+    '<div class="grid">'
+    + '<div class="card"><h2>Decision record</h2><div class="bd">' + left + '</div></div>'
+    + '<div class="card"><h2>Load-bearing assumptions</h2><div class="bd">' + right + '</div></div>'
+    + '</div>'
+    + '<div class="deps">' + deps + '</div>'
+    + '<div style="margin-top:18px"><button class="b" id="btnWhy">Why was this decided?</button></div>'
+    + '<div id="whyBox"></div>';
+}
+
+function renderReview() {
+  var ps = proposals();
+  var host = document.getElementById("reviewBody");
+  if (!ps.length) {
+    host.innerHTML = '<div class="empty">No open proposals. Every assumption is inside its review window.</div>';
+    return;
+  }
+  var h = '<table><tr><th>Episode</th><th>Kind</th><th>Proposal</th><th>Action</th></tr>';
+  for (var i = 0; i < ps.length; i++) {
+    h += '<tr><td class="mono">' + esc(ps[i].epId) + '</td><td>' + esc(ps[i].kind) + '</td>'
+      + '<td>' + esc(ps[i].text) + '</td>'
+      + '<td><button class="b" data-ack="' + esc(ps[i].epId) + '" data-tag="' + esc(ps[i].tag)
+      + '">Acknowledge</button></td></tr>';
+  }
+  host.innerHTML = h + "</table>";
+}
+
+function renderPatch() {
+  var host = document.getElementById("patchBody");
+  if (!state.patches.length) {
+    host.innerHTML = '<div class="empty">No patches applied in this registry.</div>';
+    return;
+  }
+  var h = '<table><tr><th>Time</th><th>Episode</th><th>Target</th><th>From</th><th>To</th><th>Actor</th></tr>';
+  for (var i = state.patches.length - 1; i >= 0; i--) {
+    var p = state.patches[i];
+    h += '<tr><td class="mono">' + esc(p.ts.slice(0, 19).replace("T", " ")) + '</td>'
+      + '<td class="mono">' + esc(p.epId) + '</td><td>' + esc(p.target) + '</td>'
+      + '<td>' + esc(p.from) + '</td><td>' + esc(p.to) + '</td><td>' + esc(p.actor) + '</td></tr>';
+  }
+  host.innerHTML = h + "</table>";
+}
+
+function render() {
+  renderChips(); renderList(); renderDetail(); renderReview(); renderPatch();
+}
+
+function setStatus(epId, tag, next) {
+  var e = ep(epId);
+  if (!e) { return false; }
+  for (var i = 0; i < e.assumptions.length; i++) {
+    var a = e.assumptions[i];
+    if (a.tag !== tag) { continue; }
+    if (a.status === next) { return false; }
+    var msg = "Apply patch to " + epId + " / " + tag + "?\n\n"
+      + STATUS[a.status].label + "  \u2192  " + STATUS[next].label
+      + "\n\nThis is a human-authorized change and will be appended to the patch log.";
+    if (typeof window.confirm === "function" && !window.confirm(msg)) { return false; }
+    patch(epId, tag + " status", STATUS[a.status].label, STATUS[next].label, "");
+    a.status = next;
+    save(); render();
+    return true;
+  }
+  return false;
+}
+
+function showWhy() {
+  var e = ep(selected);
+  if (!e) { return; }
+  var elapsed = whyClock ? (Date.now() - whyClock) / 1000 : 0;
+  whyClock = null;
+  state.retrievals.push({ ts: new Date().toISOString(), epId: e.id, seconds: elapsed });
+  var pass = elapsed <= 60;
+  document.getElementById("whyBox").innerHTML =
+    '<div class="why"><div class="t">Why-retrieval &mdash; ' + esc(e.id) + '</div>'
+    + '<p style="margin:0 0 10px">' + esc(e.rationale) + '</p>'
+    + '<p style="margin:0 0 10px;font-size:14px;color:var(--muted)">Rejected: ' + esc(e.rejected)
+    + ' &nbsp;&middot;&nbsp; Evidence: ' + esc(e.evidence) + '</p>'
+    + '<div class="el" style="color:' + (pass ? "var(--olive)" : "var(--rust)") + '">'
+    + 'Retrieved in ' + elapsed.toFixed(2) + 's \u2014 target \u226460s: '
+    + (pass ? "PASS" : "FAIL") + '</div></div>';
+  save();
+}
+
+function tab(name) {
+  var names = ["episodes", "review", "patch", "data"];
+  for (var i = 0; i < names.length; i++) {
+    document.getElementById("tab-" + names[i]).hidden = (names[i] !== name);
+  }
+  var btns = document.querySelectorAll(".b-tab");
+  for (var j = 0; j < btns.length; j++) {
+    btns[j].className = "b-tab" + (btns[j].getAttribute("data-tab") === name ? " on" : "");
+  }
+}
+
+function boot() {
+  state = load();
+  if (state.episodes.length) { selected = state.episodes[0].id; }
+  render();
+
+  document.addEventListener("click", function (evt) {
+    var t = evt.target;
+    if (!t || !t.getAttribute) { return; }
+
+    if (t.getAttribute("data-tab")) { tab(t.getAttribute("data-tab")); return; }
+
+    var epNode = t.getAttribute("data-ep") ? t : (t.parentNode && t.parentNode.getAttribute
+      && t.parentNode.getAttribute("data-ep") && !t.getAttribute("data-set") ? t.parentNode : null);
+    if (epNode && !t.getAttribute("data-set") && !t.getAttribute("data-ack")) {
+      selected = epNode.getAttribute("data-ep");
+      whyClock = Date.now();
+      render();
+      return;
+    }
+    if (t.getAttribute("data-set")) {
+      setStatus(t.getAttribute("data-ep"), t.getAttribute("data-tag"), t.getAttribute("data-set"));
+      return;
+    }
+    if (t.getAttribute("data-ack")) {
+      var id = t.getAttribute("data-ack"), tg = t.getAttribute("data-tag");
+      if (typeof window.confirm !== "function"
+        || window.confirm("Acknowledge proposal on " + id + " / " + tg
+          + "?\n\nThis records that a human reviewed it. It does not change any status.")) {
+        patch(id, tg + " proposal", "open", "acknowledged", "reviewed, no status change");
+        save(); render();
+      }
+      return;
+    }
+    if (t.id === "btnWhy") { showWhy(); return; }
+    if (t.id === "btnExport") {
+      document.getElementById("io").value = JSON.stringify(state, null, 2); return;
+    }
+    if (t.id === "btnDownload") { download(); return; }
+    if (t.id === "btnImport") { importJson(); return; }
+    if (t.id === "btnReset") {
+      if (typeof window.confirm !== "function"
+        || window.confirm("Reset the registry to the illustrative seed? All local changes are lost.")) {
+        state = seed(); selected = state.episodes[0].id; save(); render();
+      }
+      return;
+    }
+  });
+
+  var el = document.getElementById("btnWhy");
+  if (el) { whyClock = Date.now(); }
+}
+
+function download() {
+  try {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "secwar_coherence_registry_" + today() + ".json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    document.getElementById("io").value = JSON.stringify(state, null, 2);
+  }
+}
+
+function importJson() {
+  var raw = document.getElementById("io").value;
+  var p;
+  try { p = JSON.parse(raw); } catch (e) { p = null; }
+  if (!p || !Array.isArray(p.episodes)) {
+    window.alert("Not a valid registry. Expected an object with an episodes array.");
+    return;
+  }
+  if (typeof window.confirm === "function"
+    && !window.confirm("Replace the current registry with " + p.episodes.length + " episodes?")) {
+    return;
+  }
+  state = p;
+  if (!Array.isArray(state.patches)) { state.patches = []; }
+  if (!Array.isArray(state.retrievals)) { state.retrievals = []; }
+  selected = state.episodes.length ? state.episodes[0].id : null;
+  save(); render();
+}
+
+if (typeof window !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+  window.__SECWAR = { seed: seed, setStatus: setStatus, proposals: proposals,
+    get state() { return state; }, set state(v) { state = v; },
+    get selected() { return selected; }, set selected(v) { selected = v; },
+    render: render, showWhy: showWhy, tab: tab, VERSION: VERSION };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Sigma · AltCogOps EDGE v1.1.4 · Alternative Cognition Discovery</title>
+<style>
+/* ============================================================
+   DEEP SIGMA — ALTCOGOPS EDGE v1.1.4
+   Alternative Cognition Discovery & Challenge Console. Single file.
+   Offline. localStorage persistence. No backend, no deps.
+
+   v1.1.4 — handoff lineage matches the live validator:
+   * buildCoherenceBundle now links only CURRENT supporting results via the
+     active supported-by / uses relationships; stale (challenge-invalidated)
+     supporting results are still emitted as historical Evidence records but
+     carry no active link — the handoff cannot overstate the active basis.
+
+   v1.1.3 — re-challenge is authority-controlled:
+   * challenge is a COVERAGE_ACTION — invalidating a promoted alternative's
+     basis now requires an active ALS (AltCog Authority / Governance Board)
+     and a reason; an operator cannot nullify an institutional promotion;
+   * reject / preserve metadata (reactivation trigger, monitoring date) is
+     STAGED via opts.fields and committed only after evidence + authority
+     pass — the same staged-commit pattern as discriminating results.
+
+   v1.1.2 — re-challenge requires NEW evidence:
+   * challenge sets basisInvalidatedAt; resultCurrent measures against
+     basisInvalidatedAt || revisedAt || created — so re-challenging a
+     promoted alternative stales the old supporting result and forces a
+     new discriminating test before it can be re-validated/re-promoted;
+   * reject / preserve requirements (reason + reactivation trigger +
+     monitoring date) are now enforced in evidenceGate, not only the UI;
+   * discriminating results commit atomically with the transition via
+     a single staged save (no two-phase commit).
+
+   v1.1.1 — validator symmetry closed:
+   * falsify now requires a CURRENT opposing result (resultCurrent),
+     matching the currency rule already applied to supporting results;
+   * the reason requirement is enforced in evidenceGate (validator),
+     not just the modal — every governed evidence disposition needs one;
+   * the sample ALT-002 rejection now carries a monitoring date and
+     records it in the rejection event (the demo obeys its own rule);
+   * import BLOCKS by default — unsupported types, dangling targets and
+     a broken ledger each require an explicit, issue-specific affirmation;
+   * Suggest Patterns groups by program + domain (no cross-program clusters);
+   * discriminating results commit only after the transition succeeds.
+
+   v1.1 — the validator now enforces what the lifecycle claims:
+   * EVIDENCE GATE — validate / falsify / promote require a current
+     discriminating test result of the right direction; authority can
+     authorize judgment but cannot substitute for evidence.
+   * REVISION DISCIPLINE — editing a governed alternative past 'candidate'
+     invalidates its disposition basis (results go stale; validated →
+     testing) and is recorded as a revise event; promoted alternatives
+     must be re-challenged before edit.
+   * DISPOSITION — reject / preserve require a reactivation trigger,
+     a reason, and a monitoring/review date; preserved evidence lineage
+     is carried into the handoff memory.
+   * HANDOFF — IDs allocated first then relationships written (no dangling
+     targets); requests target the emitted model; "Patch + review lineage
+     + authority" (Coherence Ops models Review as events, not a record).
+   * SAFE IMPORT — schema/type check, duplicate-ID rejection, relationship
+     integrity, ledger verification, preview before replace.
+   * SUGGEST PATTERNS — heuristic cluster proposals over un-clustered
+     signals; humans govern acceptance.
+   * UI — advanced tools (Find, Graph, Suggest, Import, Export, Handoff)
+     moved behind the Waffle; five stages + Capture + Waffle + Gear.
+
+   Job: find, preserve, test, and promote alternative models BEFORE
+   the dominant model causes damage. One pipeline:
+     Friction → Anomaly → Weak Signal → Cluster → Alternative
+              → Discriminating Test → Operational Alternative
+              → Promote / Preserve / Reject / Reactivate / Merge
+
+   Five visible stages: Signal · Pattern · Alternative · Test · Decision.
+   Authority + Disposition are governed underneath (ALS authorization).
+
+   SCHEMA: byte-compatible with Coherence Ops EDGE v1.4.5 — identical
+   record shape {id,type,label,fields,links[],authority,state,...},
+   identical FNV-1a hash-chained event ledger, identical JSON / JSON-LD
+   export shapes. Separate localStorage key so both tools coexist.
+
+   HANDOFF: "Emit to Coherence Ops" produces a Coherence-Ops-schema
+   dataset (CERPA records + valid hash-chain) that imports cleanly:
+     Validated AltCog     → Claim / Model
+     Discriminating Test  → Evidence Request
+     Promoted Alternative → Patch + Review + Authority
+     Rejected Alternative → Preserved Memory + Reactivation Trigger
+   This is a specialized lens over the same governed objects —
+   schema compatibility, not code reuse.
+   ============================================================ */
+:root{
+  --bg:#0B1220; --panel:#0f1726; --panel2:#111a2b; --line:#1f2a40; --line2:#27344f;
+  --ink:#e6edf7; --ink-mid:#b8c6df; --ink-faint:#8aa0c0; --accent:#4ADE80; --accent-dim:#2f9e5c;
+  --signal:#fb923c; --pattern:#facc15; --alt:#22d3ee; --test:#60a5fa; --als:#a78bfa;
+  --bad:#f87171; --warn:#facc15; --info:#60a5fa;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:var(--sans);cursor:pointer}
+a{color:var(--accent)}
+::selection{background:rgba(74,222,128,.25)}
+.mono{font-family:var(--mono)}
+.faint{color:var(--ink-faint)}
+.tiny{font-size:13px}
+
+/* top bar */
+header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,#0c1424,#0b1120);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand .b1{font-family:var(--mono);font-size:13px;letter-spacing:2px;color:var(--ink-faint)}
+.brand .b2{font-weight:600;font-size:16px;letter-spacing:.3px}
+.brand .b2 b{color:var(--accent)}
+.brand .b3{font-size:13px;color:var(--ink-faint)}
+.spacer{flex:1}
+.pill{font-family:var(--mono);font-size:13px;border:1px solid var(--line2);border-radius:999px;padding:5px 12px;color:var(--ink-mid);background:var(--panel);cursor:pointer;white-space:nowrap}
+.pill b{color:var(--accent)}
+.savetag{font-family:var(--mono);font-size:13px;color:var(--ink-faint)}
+.savetag b{color:var(--accent)}
+
+/* nav */
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.tab{font-family:var(--mono);font-size:13px;letter-spacing:1px;padding:7px 14px;border:1px solid var(--line2);border-radius:8px;background:transparent;color:var(--ink-mid)}
+.tab .d{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;vertical-align:middle}
+.tab.on{border-color:var(--accent);color:var(--ink);background:rgba(74,222,128,.07)}
+.tabsep{width:1px;background:var(--line2);margin:2px 4px}
+.util{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;position:relative}
+.btn{font-family:var(--mono);font-size:13px;padding:7px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);color:var(--ink-mid)}
+.btn:hover{border-color:var(--accent);color:var(--ink)}
+.btn.primary{background:rgba(74,222,128,.12);border-color:var(--accent);color:var(--accent)}
+.menu{position:absolute;top:42px;right:0;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:6px;min-width:280px;display:none;z-index:50;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.menu.show{display:block}
+.menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--ink-mid);padding:9px 11px;border-radius:7px;font-size:13px}
+.menu button:hover{background:var(--panel);color:var(--ink)}
+.menu .sep{height:1px;background:var(--line);margin:5px 4px}
+.menu .lbl{font-family:var(--mono);font-size:13px;letter-spacing:1px;color:var(--ink-faint);padding:6px 11px 2px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.wtile{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:13px 14px;color:var(--ink-mid)}
+.wtile:hover{border-color:var(--accent);color:var(--ink)}
+.wtile.accent{border-color:rgba(74,222,128,.5);background:rgba(74,222,128,.07)}
+.wtile .wi{font-family:var(--mono);font-size:18px;color:var(--accent)}
+.wtile .wn{font-weight:600;font-size:14px}
+.wtile .wd{font-size:13px;color:var(--ink-faint)}
+.prop{border:1px solid var(--line2);border-radius:11px;padding:12px;background:var(--panel2);margin-bottom:10px}
+.prop .pr{font-size:13px;color:var(--ink-faint);margin:4px 0 8px}
+
+main{padding:18px 16px 80px;max-width:1180px;margin:0 auto}
+
+/* cards / panels */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.panel h3{margin:0 0 4px;font-size:15px;letter-spacing:.3px}
+.panel .sub{color:var(--ink-faint);font-size:13px;margin-bottom:12px}
+.h-pipe{font-family:var(--mono);font-size:13px;color:var(--ink-faint);letter-spacing:1px}
+.h-pipe b{color:var(--accent)}
+
+/* funnel */
+.funnel{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 2px}
+.fstage{flex:1;min-width:120px;border:1px solid var(--line2);border-radius:12px;padding:12px;background:var(--panel2);position:relative}
+.fstage .n{font-size:26px;font-weight:600;font-family:var(--mono)}
+.fstage .l{font-family:var(--mono);font-size:13px;letter-spacing:1px;color:var(--ink-faint);text-transform:uppercase}
+.fstage .arrow{position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:var(--line2);font-size:18px;z-index:2}
+.fstage.s .n{color:var(--signal)} .fstage.p .n{color:var(--pattern)} .fstage.a .n{color:var(--alt)} .fstage.t .n{color:var(--test)} .fstage.d .n{color:var(--accent)}
+
+/* metric strip */
+.strip{display:flex;gap:10px;flex-wrap:wrap}
+.metric{flex:1;min-width:130px;border:1px solid var(--line2);border-radius:12px;padding:12px 14px;background:var(--panel2)}
+.metric .v{font-family:var(--mono);font-size:22px;font-weight:600}
+.metric .k{font-size:13px;color:var(--ink-faint)}
+.metric.alarm{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.06)}
+.metric.alarm .v{color:var(--bad)}
+.metric.ok .v{color:var(--accent)}
+
+/* record rows */
+.rowlist{display:flex;flex-direction:column;gap:8px}
+.row{border:1px solid var(--line);border-radius:11px;padding:11px 13px;background:var(--panel2);display:flex;gap:12px;align-items:flex-start}
+.row:hover{border-color:var(--line2)}
+.row .dot{width:9px;height:9px;border-radius:2px;margin-top:5px;flex:none}
+.row .body{flex:1;min-width:0}
+.row .id{font-family:var(--mono);font-size:13px;color:var(--ink-faint)}
+.row .lab{font-weight:600;margin:1px 0 3px}
+.row .meta{font-size:13px;color:var(--ink-faint);display:flex;gap:10px;flex-wrap:wrap}
+.row .act{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end;max-width:340px}
+.state-badge{font-family:var(--mono);font-size:13px;border:1px solid;border-radius:6px;padding:1px 7px;text-transform:capitalize;white-space:nowrap}
+.chip{display:inline-block;font-family:var(--mono);font-size:13px;border:1px solid var(--line2);border-radius:6px;padding:1px 7px;color:var(--ink-faint)}
+.chip .d{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.emptynote{color:var(--ink-faint);font-size:13px;padding:18px;text-align:center;border:1px dashed var(--line2);border-radius:11px}
+
+/* overlay/modal */
+.overlay{position:fixed;inset:0;background:rgba(4,8,16,.74);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:60;overflow:auto}
+.overlay.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:16px;width:100%;max-width:680px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.mhead{display:flex;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line)}
+.mhead .mt{display:flex;flex-direction:column}
+.mhead .sm{font-family:var(--mono);font-size:13px;letter-spacing:1px;color:var(--ink-faint)}
+.mhead .mt span:last-child{font-weight:600;font-size:16px}
+.mhead .x{margin-left:auto;background:transparent;border:1px solid var(--line2);color:var(--ink-faint);border-radius:8px;padding:5px 11px;font-size:13px}
+.mbody{padding:18px}
+.field{margin-bottom:12px}
+.field label{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.5px;color:var(--ink-faint);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;background:var(--bg);border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:8px 10px;font-family:var(--sans);font-size:14px}
+.field textarea{min-height:64px;resize:vertical}
+.field .hint{font-size:13px;color:var(--ink-faint);margin-top:3px}
+.actbar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+
+/* focused command page */
+.cmd-sentence{font-size:16px;line-height:1.55;margin-bottom:14px}
+.cmd-sentence b{color:var(--accent)}
+.cmd-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.more-wrap{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.more-wrap summary{cursor:pointer;font-family:var(--mono);font-size:13px;color:var(--ink-faint);letter-spacing:1px}
+.kv{display:grid;grid-template-columns:160px 1fr;gap:4px 12px;font-size:13px;margin-top:10px}
+.kv .k{color:var(--ink-faint);font-family:var(--mono)}
+.evlog{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.evlog .e{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:7px 11px;border-bottom:1px solid var(--line);font-size:13px}
+.evlog .e:last-child{border-bottom:0}
+.evlog .e .t{font-family:var(--mono);color:var(--ink-faint)}
+
+/* why */
+.why-step{display:flex;gap:11px;align-items:flex-start;opacity:0;transform:translateX(-6px);transition:.25s;padding:6px 0}
+.why-step.in{opacity:1;transform:none}
+.why-step .wn{font-family:var(--mono);font-size:13px;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:0 6px;flex:none;margin-top:2px}
+.why-step .wt b{color:var(--ink)}
+.why-step .wt{font-size:13px;color:var(--ink-mid)}
+.why-gate{font-family:var(--mono);font-size:13px;border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:3px 10px;background:rgba(74,222,128,.08)}
+
+/* graph */
+.g-wrap{width:100%;height:480px;border:1px solid var(--line);border-radius:12px;background:radial-gradient(1200px 500px at 50% -10%,#0e1726,#0a1019);overflow:hidden}
+.g-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-family:var(--mono);font-size:13px;color:var(--ink-faint)}
+.g-legend span b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:middle}
+
+/* toast */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0d1626;border:1px solid var(--accent);color:var(--ink);padding:10px 18px;border-radius:10px;font-family:var(--mono);font-size:13px;display:none;z-index:90;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.bridge{display:grid;grid-template-columns:1fr auto 1fr;gap:8px 14px;align-items:center;font-size:13px;margin-top:6px}
+.bridge .from{font-family:var(--mono);color:var(--alt)}
+.bridge .to{font-family:var(--mono);color:var(--accent)}
+.bridge .ar{color:var(--ink-faint);text-align:center}
+@media(max-width:720px){ .row{flex-direction:column} .row .act{max-width:none;justify-content:flex-start} .kv{grid-template-columns:1fr} .bridge{grid-template-columns:1fr} .bridge .ar{text-align:left} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="b1">DEEP SIGMA · COHERENCE OPS</span>
+    <span class="b2">AltCogOps <b>EDGE</b> <span style="font-size:13px;color:var(--ink-faint)">v1.1.4</span></span>
+    <span class="b3">Alternative Cognition Discovery &amp; Challenge Console</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="pill" id="riskPill" title="Critical / strong signals the dominant model has not explained">dominant-model risk <b id="riskN">0</b></div>
+  <span class="savetag" id="saveTag">&nbsp;</span>
+</header>
+
+<nav>
+  <button class="tab" data-mode="home" id="tabHome">◆ BOARD</button>
+  <div class="tabsep"></div>
+  <button class="tab" data-mode="signal"><span class="d" style="background:var(--signal)"></span>SIGNAL</button>
+  <button class="tab" data-mode="pattern"><span class="d" style="background:var(--pattern)"></span>PATTERN</button>
+  <button class="tab" data-mode="alternative"><span class="d" style="background:var(--alt)"></span>ALTERNATIVE</button>
+  <button class="tab" data-mode="test"><span class="d" style="background:var(--test)"></span>TEST</button>
+  <button class="tab" data-mode="decision"><span class="d" style="background:var(--accent)"></span>DECISION</button>
+  <div class="util">
+    <button class="btn primary" id="btnNew">+ Capture</button>
+    <button class="btn" id="btnWaffle">▦ Tools</button>
+    <button class="btn" id="btnGear">⚙</button>
+  </div>
+</nav>
+
+<!-- waffle launcher -->
+<div class="overlay" id="ovWaffle"><div class="modal" style="max-width:640px"><div class="mhead"><div class="mt"><span class="sm">CONSOLE TOOLS</span><span>Discovery, analysis &amp; handoff</span></div><button class="x" data-close="ovWaffle">Close</button></div><div class="mbody">
+  <div class="wgrid">
+    <button class="wtile" data-w="find"><span class="wi">🔎</span><span class="wn">Find</span><span class="wd">Reconstruct an alternative's origin</span></button>
+    <button class="wtile" data-w="graph"><span class="wi">◉</span><span class="wn">Graph</span><span class="wd">Signal → Pattern → Alternative → Test</span></button>
+    <button class="wtile" data-w="suggest"><span class="wi">⚘</span><span class="wn">Suggest patterns</span><span class="wd">Heuristic clusters you govern</span></button>
+    <button class="wtile accent" data-w="handoff"><span class="wi">⇲</span><span class="wn">Emit to Coherence Ops</span><span class="wd">Governed CERPA dataset (JSON)</span></button>
+    <button class="wtile" data-w="json"><span class="wi">{ }</span><span class="wn">Export JSON</span><span class="wd">Dataset + events</span></button>
+    <button class="wtile" data-w="jsonld"><span class="wi">◇</span><span class="wn">Export JSON-LD</span><span class="wd">Relationships</span></button>
+    <button class="wtile" data-w="csv"><span class="wi">▤</span><span class="wn">Export CSV</span><span class="wd">Records</span></button>
+    <button class="wtile" data-w="events"><span class="wi">⛓</span><span class="wn">Export ledger</span><span class="wd">Hash-chained events</span></button>
+    <button class="wtile" data-w="import"><span class="wi">⇱</span><span class="wn">Import dataset</span><span class="wd">Validated before replace</span></button>
+    <button class="wtile" data-w="sample"><span class="wi">❖</span><span class="wn">Load sample</span><span class="wd">Worked Sentinel scenario</span></button>
+  </div>
+</div></div></div>
+
+<main id="app"></main>
+
+<!-- overlays -->
+<div class="overlay" id="ovEdit"><div class="modal"><div class="mhead"><div class="mt"><span class="sm" id="edKind">CAPTURE</span><span id="edTitle">New record</span></div><button class="x" data-close="ovEdit">Close</button></div><div class="mbody" id="edBody"></div></div></div>
+<div class="overlay" id="ovCmd"><div class="modal"><div class="mhead"><div class="mt"><span class="sm" id="cmdKind">RECORD</span><span id="cmdTitle">—</span></div><button class="x" data-close="ovCmd">Close</button></div><div class="mbody" id="cmdBody"></div></div></div>
+<div class="overlay" id="ovAct"><div class="modal" style="max-width:560px"><div class="mhead"><div class="mt"><span class="sm">GOVERNED ACTION</span><span id="actTitle">—</span></div><button class="x" data-close="ovAct">Close</button></div><div class="mbody" id="actBody"></div></div></div>
+<div class="overlay" id="ovWhy"><div class="modal" style="max-width:760px"><div class="mhead"><div class="mt"><span class="sm">DISCOVERY RECONSTRUCTION</span><span>Where did this alternative come from?</span></div><button class="x" data-close="ovWhy">Close</button></div><div class="mbody">
+  <div id="whyPickWrap" style="margin-bottom:12px"></div>
+  <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+    <span class="faint tiny mono">reconstructed in <b id="whyTimer" style="color:var(--accent)">—</b></span>
+    <span class="faint tiny mono">operator located in <b id="whyHuman" style="color:var(--info)">0.0s</b></span>
+    <button class="btn primary" id="whyLocated">I found it</button>
+    <span id="whyGateWrap"></span>
+  </div>
+  <div id="whyChain"></div>
+</div></div></div>
+<div class="overlay" id="ovGraph"><div class="modal" style="max-width:980px"><div class="mhead"><div class="mt"><span class="sm">DISCOVERY GRAPH</span><span>Signal → Pattern → Alternative → Test</span></div><button class="x" data-close="ovGraph">Close</button></div><div class="mbody">
+  <div class="g-wrap"><div id="graphSvgWrap" style="width:100%;height:100%"></div></div>
+  <div class="g-legend" id="graphLegend"></div>
+  <div class="faint tiny" style="margin-top:8px">Click a node to open it. Selecting a node highlights its full lineage.</div>
+</div></div></div>
+<div class="overlay" id="ovGear"><div class="modal" style="max-width:560px"><div class="mhead"><div class="mt"><span class="sm">CONFIGURATION</span><span>Settings &amp; integrity</span></div><button class="x" data-close="ovGear">Close</button></div><div class="mbody" id="gearBody"></div></div></div>
+<div class="overlay" id="ovSuggest"><div class="modal" style="max-width:680px"><div class="mhead"><div class="mt"><span class="sm">SUGGEST PATTERNS</span><span>Proposed clusters — you govern acceptance</span></div><button class="x" data-close="ovSuggest">Close</button></div><div class="mbody" id="suggestBody"></div></div></div>
+<div class="overlay" id="ovDisc"><div class="modal" style="max-width:560px"><div class="mhead"><div class="mt"><span class="sm">DISCRIMINATING RESULT</span><span id="discTitle">—</span></div><button class="x" data-close="ovDisc">Close</button></div><div class="mbody" id="discBody"></div></div></div>
+
+<input type="file" id="importFile" accept=".json,.jsonld,application/json" style="display:none">
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ===================== helpers (identical to Coherence Ops v1.4.5 for cross-tool chain parity) ===================== */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const pad=n=>String(n).padStart(3,"0");
+const nowISO=()=>new Date().toISOString();
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function fnv1a(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193);} return ("0000000"+(h>>>0).toString(16)).slice(-8); }
+function toast(m){ const t=$("#toast"); if(!t)return; t.textContent=m; t.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.display="none",2100); }
+function download(name,content,mime){ try{ const b=new Blob([content],{type:mime||"text/plain"}); const u=URL.createObjectURL(b); const a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),1500);}catch(e){console.error(e);} }
+const cap=s=>String(s||"").replace(/_/g," ").replace(/(^|\s)\S/g,c=>c.toUpperCase());
+
+/* ===================== type registry (native AltCog primitives, Coherence-Ops record shape) ===================== */
+const TYPES={
+  signal:{name:"Signal",prefix:"SIG",color:"#fb923c",fields:[
+    ["statement","What the dominant model can't explain","textarea"],
+    ["kind","Kind","select:unexplained-outcome,anomaly,contradiction,residual,expired-assumption,weak-signal"],
+    ["magnitude","Magnitude","select:weak,notable,strong,critical"],
+    ["domain","Domain","select:IntelOps,ReOps,FranOps,OrgOps"],
+    ["observed","Observed","date"]]},
+  pattern:{name:"Pattern",prefix:"PAT",color:"#facc15",fields:[
+    ["statement","Recurring friction across signals","textarea"],
+    ["span","Span (time / program / source)","text"],
+    ["strength","Cluster strength","select:loose,coherent,tight"]]},
+  alternative:{name:"Alternative",prefix:"ALT",color:"#22d3ee",governed:true,fields:[
+    ["statement","Alternative explanation","textarea"],
+    ["competesWith","Competes with (dominant model / claim)","text"],
+    ["confidence","Confidence (0–1)","number"],
+    ["owner","Owner","text"],
+    ["predictions","Distinct testable predictions","textarea"],
+    ["reactivationTrigger","Reactivation trigger (if shelved)","textarea"],
+    ["domain","Domain","select:IntelOps,ReOps,FranOps,OrgOps"]]},
+  test:{name:"Discriminating Test",prefix:"TST",color:"#60a5fa",fields:[
+    ["method","Method","select:experiment,simulation,collection,review"],
+    ["discriminator","What result distinguishes the alternatives","textarea"],
+    ["falsifiesIf","Falsifies the alternative if","textarea"],
+    ["owner","Owner","text"],
+    ["due","Due","date"],
+    ["nextBest","Next-best collection","text"]]},
+  als:{name:"Authority Ledger Slice",prefix:"ALS",color:"#a78bfa",fields:[
+    ["authorityName","Authority role","text"],["heldBy","Held by (actor)","text"],
+    ["program","Program scope","select:*,Sentinel,Vanguard,Keystone"],
+    ["actions","Permitted actions","text"],["scope","Scope note","text"],
+    ["effectiveAt","Effective at","date"],["expiresAt","Expires at","date"],
+    ["constraints","Constraints","text"],["revocationCondition","Revocation condition","text"]]}
+};
+const TYPE_ORDER=["signal","pattern","alternative","test","als"];
+const STAGE_ORDER=["signal","pattern","alternative","test"];
+const PREDICATES=["clusters","explains","competes-with","discriminates","derived-from","predicts",
+  "authorized-by","governs","reactivated-by","preserves","promotes-to","requests","supersedes","merged-into","belongs-to"];
+
+/* ===================== lifecycle state machines ===================== */
+const LIFECYCLE={
+  signal:{initial:"captured",states:["captured","triaged","clustered","dismissed"],
+    t:{captured:[["triage","triaged"],["dismiss","dismissed"]],triaged:[["cluster","clustered"],["dismiss","dismissed"]],clustered:[["release","triaged"]],dismissed:[["reopen","captured"]]}},
+  pattern:{initial:"forming",states:["forming","confirmed","hypothesized","dissolved"],
+    t:{forming:[["confirm","confirmed"],["dissolve","dissolved"]],confirmed:[["hypothesize","hypothesized"],["dissolve","dissolved"]],hypothesized:[["reconfirm","confirmed"]],dissolved:[["revive","forming"]]}},
+  alternative:{initial:"candidate",states:["candidate","testing","validated","promoted","preserved","rejected","merged"],
+    t:{candidate:[["plan-test","testing"],["reject","rejected"],["merge","merged"]],
+       testing:[["validate","validated"],["falsify","rejected"]],
+       validated:[["promote","promoted"],["preserve","preserved"],["merge","merged"]],
+       promoted:[["challenge","testing"]],
+       preserved:[["reactivate","candidate"]],
+       rejected:[["reactivate","candidate"]],
+       merged:[]}},
+  test:{initial:"planned",states:["planned","running","discriminating","inconclusive","cancelled"],
+    t:{planned:[["run","running"],["cancel","cancelled"]],running:[["discriminate","discriminating"],["inconclusive","inconclusive"]],discriminating:[],inconclusive:[["replan","planned"]],cancelled:[]}},
+  als:{initial:"active",states:["scheduled","active","revoked","expired"],
+    t:{scheduled:[["activate","active"],["revoke","revoked"]],active:[["revoke","revoked"]],revoked:[],expired:[]}}
+};
+/* actions requiring ALS authority (validation + disposition) */
+const COVERAGE_ACTIONS=["validate","falsify","promote","preserve","reject","merge","challenge","reactivate","delegate-authority"];
+const ALABEL={triage:"Triage",dismiss:"Dismiss",cluster:"Add to cluster",release:"Release from cluster",reopen:"Reopen",
+  confirm:"Confirm pattern",dissolve:"Dissolve",hypothesize:"Form alternative",reconfirm:"Reconfirm",revive:"Revive",
+  "plan-test":"Plan discriminating test",validate:"Validate",falsify:"Falsify",promote:"Promote",preserve:"Preserve",
+  reject:"Reject",merge:"Merge into dominant",challenge:"Re-challenge",reactivate:"Reactivate",
+  run:"Run test",discriminate:"Record discriminating result",inconclusive:"Mark inconclusive",replan:"Re-plan",cancel:"Cancel",activate:"Activate",revoke:"Revoke"};
+const STATE_COLOR=s=>({captured:"#fb923c",triaged:"#facc15",clustered:"#60a5fa",dismissed:"#6b7689",
+  forming:"#facc15",confirmed:"#60a5fa",hypothesized:"#22d3ee",dissolved:"#6b7689",
+  candidate:"#8aa0c0",testing:"#facc15",validated:"#60a5fa",promoted:"#4ade80",preserved:"#a78bfa",rejected:"#f87171",merged:"#4ade80",
+  planned:"#8aa0c0",running:"#facc15",discriminating:"#4ade80",inconclusive:"#fb923c",cancelled:"#6b7689",
+  scheduled:"#facc15",active:"#22d3ee",revoked:"#f87171",expired:"#f87171"}[s]||"#8aa0c0");
+
+/* date-boundary helpers (a date-only value spans the whole calendar day) */
+function dayStart(v){ if(!v)return null; const s=String(v); return (s.indexOf("T")>=0?new Date(s):new Date(s+"T00:00:00")).getTime(); }
+function dayEnd(v){ if(!v)return null; const s=String(v); return (s.indexOf("T")>=0?new Date(s):new Date(s+"T23:59:59.999")).getTime(); }
+
+/* ===================== store ===================== */
+const LS_KEY="dsedge.altcog.v1";  /* distinct from Coherence Ops 'dsedge.v1' — both tools coexist */
+let DB={records:[],events:[],meta:{created:nowISO(),indexBaseline:0,waivers:[]}};
+let VIEW={mode:"home",q:""};
+let SETTINGS={actor:"Discovery Lead"};
+const byId=id=>DB.records.find(r=>r.id===id);
+function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const o=JSON.parse(raw); if(o&&Array.isArray(o.records)){ DB=o; migrate(); } } const s=localStorage.getItem(LS_KEY+".set"); if(s)SETTINGS=Object.assign(SETTINGS,JSON.parse(s)); return Array.isArray(DB.records)&&DB.records.length>0; }catch(e){} return false; }
+function save(){ try{ DB.meta=DB.meta||{}; DB.meta.saved=nowISO(); localStorage.setItem(LS_KEY,JSON.stringify(DB)); localStorage.setItem(LS_KEY+".set",JSON.stringify(SETTINGS)); }catch(e){} markSaved(); }
+function markSaved(){ const t=$("#saveTag"); if(t)t.innerHTML="saved <b>&#10003;</b> &middot; "+DB.records.length+" rec &middot; "+(DB.events?DB.events.length:0)+" events"; }
+function nextId(type){ const pre=TYPES[type].prefix; let m=0; DB.records.forEach(r=>{ if(r.type===type){ const x=String(r.id).match(/(\d+)$/); if(x)m=Math.max(m,+x[1]); } }); return pre+"-"+pad(m+1); }
+function migrate(){ if(!Array.isArray(DB.events))DB.events=[]; DB.meta=DB.meta||{}; if(!Array.isArray(DB.meta.waivers))DB.meta.waivers=[]; DB.records.forEach(r=>{ if(!r.state)r.state=(LIFECYCLE[r.type]?LIFECYCLE[r.type].initial:"active"); if(!r.created)r.created=nowISO(); if(!r.updated)r.updated=r.created; if(!Array.isArray(r.links))r.links=[]; if(!r.fields)r.fields={}; }); }
+
+/* ===================== event ledger (append-only, FNV-1a hash-chained — Coherence Ops format) ===================== */
+function logEvent(o){
+  const prev=DB.events.length?DB.events[DB.events.length-1]:null; const prevHash=prev?prev.hash:"GENESIS";
+  const id="EVT-"+pad(DB.events.length+1); const ts=nowISO();
+  const base={id,ts,actor:o.actor||"operator",action:o.action,object:o.object||"",prev:o.prev||"",next:o.next||"",authority:o.authority||"",reason:o.reason||"",prevHash};
+  base.hash=fnv1a(JSON.stringify(base));
+  if(o.x)base.x=o.x;
+  DB.events.push(base); return base;
+}
+function eventsFor(id){ return DB.events.filter(e=>e.object===id); }
+function verifyChain(events){ const arr=events||DB.events; let prevHash="GENESIS"; for(const e of arr){ const base={id:e.id,ts:e.ts,actor:e.actor,action:e.action,object:e.object,prev:e.prev,next:e.next,authority:e.authority,reason:e.reason,prevHash}; if(fnv1a(JSON.stringify(base))!==e.hash||e.prevHash!==prevHash)return false; prevHash=e.hash; } return true; }
+
+/* ===================== authority ===================== */
+function programOf(rec){ if(!rec)return "*"; if(rec.program&&rec.program!=="")return rec.program; const P=["Sentinel","Vanguard","Keystone"]; const m=String(rec.label||"").split(" — ")[0]; if(P.includes(m))return m; const l=(rec.links||[])[0]; if(l){ const t=byId(l.target); if(t){ if(t.program)return t.program; const m2=String(t.label||"").split(" — ")[0]; if(P.includes(m2))return m2; } } return "*"; }
+function alsCovering(objId,action,actor){
+  const obj=byId(objId); if(!obj)return []; const prog=programOf(obj); const now=Date.now();
+  return DB.records.filter(r=>r.type==="als"&&r.state==="active").filter(a=>{
+    const f=a.fields||{};
+    const eff=dayStart(f.effectiveAt); if(eff!=null&&eff>now)return false;          // future-effective cannot authorize
+    const exp=dayEnd(f.expiresAt); if(exp!=null&&exp<now)return false;               // expired cannot authorize
+    const ap=f.program||"*"; if(ap!=="*"&&ap!==prog)return false;                    // scope must cover the object
+    const acts=String(f.actions||"").split(",").map(x=>x.trim());
+    if(!(acts.includes(action)||acts.includes("*")))return false;                    // action must be permitted
+    const holder=f.heldBy||a.authority||""; if(actor&&holder&&actor!==holder)return false; // holder must be the actor
+    return true;
+  });
+}
+function authorize(objId,action,actor){ if(!COVERAGE_ACTIONS.includes(action))return {ok:true,als:null}; const cov=alsCovering(objId,action,actor); return cov.length?{ok:true,als:cov[0]}:{ok:false,als:null}; }
+
+/* ===================== evidence gate (validator enforces what the lifecycle claims) ===================== */
+function discTestsFor(altId){ return DB.records.filter(r=>r.type==="test"&&(r.links||[]).some(l=>l.predicate==="discriminates"&&l.target===altId)); }
+function resultCurrent(t,a){ const ra=(t.fields||{}).resultAt; if(!ra)return false; const base=Date.parse(a.basisInvalidatedAt||a.revisedAt||a.created||0)||0; return (Date.parse(ra)||0)>=base; }
+function currentSupport(altId){ const a=byId(altId); return discTestsFor(altId).find(t=>t.state==="discriminating"&&(t.fields||{}).result==="supports"&&resultCurrent(t,a)); }
+function currentOpposition(altId){ const a=byId(altId); return discTestsFor(altId).find(t=>t.state==="discriminating"&&(t.fields||{}).result==="opposes"&&resultCurrent(t,a)); }
+function evidenceGate(id,action,reason,opts){
+  const a=byId(id);
+  if(["reject","preserve"].includes(action)){
+    if(!reason||!String(reason).trim())return {ok:false,msg:"A reason is required."};
+    const f=Object.assign({},a&&a.fields||{},(opts&&opts.fields)||{});   // consider staged fields, not yet committed
+    if(!f.reactivationTrigger||!String(f.reactivationTrigger).trim())return {ok:false,msg:"A reactivation trigger is required — rejected does not mean forgotten."};
+    if(!f.monitorDate)return {ok:false,msg:"A monitoring / review date is required."};
+    return {ok:true};
+  }
+  if(action==="challenge"){
+    if(!reason||!String(reason).trim())return {ok:false,msg:"Re-challenging a promoted alternative requires a reason (new contradictory signal, failed prediction, expired assumption, model drift, or authorized scheduled review)."};
+    return {ok:true};
+  }
+  if(!["validate","falsify","promote"].includes(action))return {ok:true};
+  const disc=discTestsFor(id).filter(t=>t.state==="discriminating");
+  if(!reason||!String(reason).trim())return {ok:false,msg:"A governed evidence disposition requires a reason."};   // validator-level, not UI-level
+  if(action==="validate"){
+    if(!disc.length)return {ok:false,msg:"Validation needs a discriminating test result — none of this alternative's tests has reached a discriminating result yet."};
+    if(!currentSupport(id))return {ok:false,msg:"No CURRENT discriminating result supports this alternative (a supporting result must post-date the last content revision). Re-test before validating."};
+  }
+  if(action==="falsify"){
+    if(!currentOpposition(id))return {ok:false,msg:"Falsification requires a CURRENT discriminating result that opposes the alternative (it must post-date the last content revision)."};
+  }
+  if(action==="promote"){
+    if(a.state!=="validated")return {ok:false,msg:"Promote only a validated alternative."};
+    if(!currentSupport(id))return {ok:false,msg:"The supporting discriminating result is missing or stale — re-test before promotion."};
+    if(!opts||!opts.blastReviewed)return {ok:false,msg:"Institutional impact / blast radius must be reviewed before promotion."};
+  }
+  return {ok:true};
+}
+
+/* ===================== transitions ===================== */
+function actionsFor(rec){ const lc=LIFECYCLE[rec.type]; if(!lc)return []; return (lc.t[rec.state]||[]); }
+function performAction(id,action,actor,authority,reason,opts){
+  const r=byId(id); if(!r)return {ok:false,msg:"No record"};
+  const lc=LIFECYCLE[r.type]; const trans=(lc&&lc.t[r.state]||[]).find(x=>x[0]===action);
+  if(!trans)return {ok:false,msg:"Action not valid from state "+r.state};
+  const eg=evidenceGate(id,action,reason,opts); if(!eg.ok)return {ok:false,msg:eg.msg};   // evidence before authority
+  if(COVERAGE_ACTIONS.includes(action)){ const au=authorize(id,action,actor); if(!au.ok)return {ok:false,msg:"No active authority covers "+action+" for "+actor+" on "+id}; authority=authority||(au.als?au.als.authority:""); }
+  const prev=r.state, next=trans[1]; r.state=next; r.updated=nowISO();
+  if(opts&&opts.fields)Object.assign(r.fields=r.fields||{},opts.fields);   // staged result fields commit atomically with the transition (single save)
+  let extra=reason||"";
+  if(action==="promote"&&opts&&opts.blastReviewed)extra=(extra?extra+" · ":"")+"blast radius reviewed";
+  if(action==="challenge"){ r.basisInvalidatedAt=nowISO(); extra=(extra?extra+" · ":"")+"prior validation/promotion basis invalidated — new discriminating evidence required"; }
+  logEvent({actor:actor||SETTINGS.actor,action,object:id,prev,next,authority:authority||"",reason:extra});
+  save(); return {ok:true,prev,next};
+}
+
+/* spawn an Alternative from a Pattern (discovery: cluster → hypothesis) */
+function spawnAlternative(patternId,stmt,owner,actor){
+  const p=byId(patternId); const id=nextId("alternative");
+  const rec={id,type:"alternative",label:(programOf(p)!=="*"?programOf(p)+" — ":"")+"Alternative — "+(stmt||"").slice(0,40),
+    fields:{statement:stmt||"",competesWith:"",confidence:0.4,owner:owner||SETTINGS.actor,predictions:"",reactivationTrigger:"",domain:(p&&p.fields&&p.fields.domain)||"IntelOps"},
+    links:p?[{predicate:"explains",target:patternId}]:[],authority:"",state:"candidate",created:nowISO(),updated:nowISO(),program:p?programOf(p):""};
+  DB.records.push(rec);
+  logEvent({actor:actor||SETTINGS.actor,action:"create",object:id,prev:"",next:"candidate",reason:"alternative hypothesized from pattern "+patternId});
+  if(p&&p.state!=="hypothesized"){ const pr=p.state; p.state="hypothesized"; p.updated=nowISO(); logEvent({actor:actor||SETTINGS.actor,action:"hypothesize",object:patternId,prev:pr,next:"hypothesized",reason:"spawned "+id}); }
+  save(); return rec;
+}
+/* plan a discriminating test for an Alternative */
+function planTest(altId,method,disc,fals,owner,actor){
+  const a=byId(altId); const id=nextId("test");
+  const rec={id,type:"test",label:(programOf(a)!=="*"?programOf(a)+" — ":"")+"Test — "+(disc||"discriminator").slice(0,36),
+    fields:{method:method||"experiment",discriminator:disc||"",falsifiesIf:fals||"",owner:owner||SETTINGS.actor,due:"",nextBest:""},
+    links:a?[{predicate:"discriminates",target:altId}]:[],authority:"",state:"planned",created:nowISO(),updated:nowISO(),program:a?programOf(a):""};
+  DB.records.push(rec);
+  logEvent({actor:actor||SETTINGS.actor,action:"create",object:id,prev:"",next:"planned",reason:"discriminating test for "+altId});
+  if(a&&a.state==="candidate"){ a.state="testing"; a.updated=nowISO(); logEvent({actor:actor||SETTINGS.actor,action:"plan-test",object:altId,prev:"candidate",next:"testing",reason:"test "+id+" planned"}); }
+  save(); return rec;
+}
+
+/* ===================== discovery metrics ===================== */
+function funnel(){
+  const sig=DB.records.filter(r=>r.type==="signal"&&r.state!=="dismissed").length;
+  const pat=DB.records.filter(r=>r.type==="pattern"&&r.state!=="dissolved").length;
+  const alt=DB.records.filter(r=>r.type==="alternative").length;
+  const tst=DB.records.filter(r=>r.type==="test"&&r.state!=="cancelled").length;
+  const dec=DB.records.filter(r=>r.type==="alternative"&&["promoted","preserved","rejected","merged"].includes(r.state)).length;
+  return {sig,pat,alt,tst,dec};
+}
+function dominantRisk(){ return DB.records.filter(r=>r.type==="signal"&&["strong","critical"].includes((r.fields||{}).magnitude)&&["captured","triaged"].includes(r.state)).length; }
+function awaitingDisposition(){ return DB.records.filter(r=>r.type==="alternative"&&["validated","testing"].includes(r.state)); }
+
+/* ===================== suggest patterns (heuristic proposals; humans govern acceptance) ===================== */
+const STOP=new Set("the a an and or of to in on for with under over after before is are was were be been being that this these those it its as at by from into than then them they we our your not no model dominant predicts predict early earlier than across show shows".split(" "));
+function tokenize(s){ return [...new Set(String(s||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(w=>w.length>4&&!STOP.has(w)))]; }
+function suggestPatterns(){
+  const open=DB.records.filter(r=>r.type==="signal"&&["captured","triaged"].includes(r.state));
+  const groups={}; open.forEach(s=>{ const prog=programOf(s)||"*"; const dom=(s.fields||{}).domain||"—"; const key=prog+"\u0001"+dom; (groups[key]=groups[key]||[]).push(s); });
+  const props=[];
+  Object.entries(groups).forEach(([key,sigs])=>{
+    if(sigs.length<2)return;
+    const [prog,dom]=key.split("\u0001");
+    const toks=sigs.map(s=>({s,t:tokenize((s.fields||{}).statement+" "+s.label)}));
+    const used=new Set();
+    toks.forEach((a,i)=>{
+      if(used.has(a.s.id))return;
+      const group=[a.s]; const shared={};
+      toks.forEach((b,j)=>{ if(i===j||used.has(b.s.id))return; const common=a.t.filter(w=>b.t.includes(w)); if(common.length>=1){ group.push(b.s); common.forEach(w=>shared[w]=1); } });
+      if(group.length>=2){ group.forEach(g=>used.add(g.id)); const tag=(prog!=="*"?prog+" / ":"")+dom; props.push({signals:group.map(g=>g.id),program:prog,domain:dom,keywords:Object.keys(shared).slice(0,5),rationale:group.length+" "+tag+" signals share: "+(Object.keys(shared).slice(0,5).join(", ")||"program + domain + timing")}); }
+    });
+  });
+  return props;
+}
+function acceptPattern(signalIds,domain,rationale,actor){
+  const id=nextId("pattern"); const prog=programOf(byId(signalIds[0]));
+  const rec={id,type:"pattern",label:(prog!=="*"?prog+" — ":"")+"Pattern — "+rationale.slice(0,40),
+    fields:{statement:"Clustered from "+signalIds.length+" signals. "+rationale,span:signalIds.length+" signals · "+domain,strength:"loose"},
+    links:signalIds.map(s=>({predicate:"clusters",target:s})),authority:"",state:"forming",created:nowISO(),updated:nowISO(),program:prog==="*"?"":prog};
+  DB.records.push(rec);
+  logEvent({actor:actor||SETTINGS.actor,action:"create",object:id,prev:"",next:"forming",reason:"pattern accepted from suggestion ("+signalIds.join(", ")+")"});
+  signalIds.forEach(s=>{ const sg=byId(s); if(sg){ const pr=sg.state; sg.state="clustered"; sg.updated=nowISO(); (sg.links=sg.links||[]).push({predicate:"clusters",target:id}); logEvent({actor:actor||SETTINGS.actor,action:"cluster",object:s,prev:pr,next:"clustered",reason:"clustered into "+id}); } });
+  save(); return rec;
+}
+
+/* ===================== Find / reconstruct (≤60s proof) ===================== */
+function reconstructAlt(id){
+  const t0=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now();
+  const steps=[]; const a=byId(id);
+  if(a){
+    steps.push(["Alternative "+a.id,esc((a.fields||{}).statement||a.label),0,"state: "+a.state]);
+    // patterns this alternative explains
+    (a.links||[]).filter(l=>l.predicate==="explains").forEach(l=>{ const p=byId(l.target); if(p){ steps.push(["Pattern "+p.id,esc((p.fields||{}).statement||p.label),1,"strength: "+((p.fields||{}).strength||"—")]);
+      // signals in that pattern
+      DB.records.filter(r=>r.type==="signal"&&(r.links||[]).some(x=>x.predicate==="clusters"&&x.target===p.id)).forEach(s=>steps.push(["Signal "+s.id,esc((s.fields||{}).statement||s.label),2,(s.fields||{}).kind+" · "+(s.fields||{}).magnitude]));
+    }});
+    // tests discriminating this alternative
+    DB.records.filter(r=>r.type==="test"&&(r.links||[]).some(x=>x.predicate==="discriminates"&&x.target===id)).forEach(tt=>steps.push(["Test "+tt.id,esc((tt.fields||{}).discriminator||tt.label),1,"result: "+tt.state]));
+    // disposition events from the ledger
+    eventsFor(id).filter(e=>["validate","falsify","promote","preserve","reject","merge","reactivate"].includes(e.action)).forEach(e=>steps.push(["Disposition",esc(ALABEL[e.action]||e.action)+" — "+esc(e.authority||e.actor),1,e.ts.slice(0,10)]));
+  }
+  const t1=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now();
+  return {steps,ms:Math.max(0,t1-t0)};
+}
+
+/* ===================== build graph ===================== */
+function buildGraph(){ const nodes=DB.records.filter(r=>r.type!=="als"); const edges=[]; nodes.forEach(r=>(r.links||[]).forEach(l=>{ if(byId(l.target)&&byId(l.target).type!=="als")edges.push({from:r.id,to:l.target,p:l.predicate}); })); return {nodes,edges}; }
+function lineageSet(id){ const g=buildGraph(),adj={}; g.edges.forEach(e=>{ (adj[e.from]=adj[e.from]||[]).push(e.to); (adj[e.to]=adj[e.to]||[]).push(e.from); }); const seen={[id]:1},q=[id]; while(q.length){ const c=q.shift(); (adj[c]||[]).forEach(n=>{ if(!seen[n]){seen[n]=1;q.push(n);} }); } return seen; }
+
+/* ===================== export ===================== */
+function exportJSON(){ download("altcogops_edge.json",JSON.stringify(DB,null,2),"application/json"); toast("Exported JSON ("+DB.records.length+" records)"); }
+function exportJSONLD(){
+  const ctx={"@vocab":"https://deepsigma.dev/coherence#","id":"@id","type":"@type","label":"http://www.w3.org/2000/01/rdf-schema#label"};
+  const graph=DB.records.map(r=>{ const o={"@id":"ds:"+r.id,"@type":"ds:"+r.type,"label":r.label,"state":r.state}; Object.entries(r.fields||{}).forEach(([k,v])=>o[k]=v); if(r.authority)o.authority=r.authority; (r.links||[]).forEach(l=>{ const k=l.predicate||"derived-from",v={"@id":"ds:"+l.target}; o[k]=o[k]?[].concat(o[k],v):v; }); return o; });
+  download("altcogops_edge.jsonld",JSON.stringify({"@context":ctx,"@graph":graph},null,2),"application/ld+json"); toast("Exported JSON-LD ("+graph.length+" nodes)");
+}
+function csvCell(v){ v=v==null?"":String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function exportCSV(){ const head=["id","type","label","state","authority","fields_json","links_json","created","updated"]; const lines=[head.join(",")].concat(DB.records.map(r=>[r.id,r.type,r.label,r.state||"",r.authority||"",JSON.stringify(r.fields||{}),JSON.stringify(r.links||[]),r.created||"",r.updated||""].map(csvCell).join(","))); download("altcogops_records.csv",lines.join("\n"),"text/csv"); toast("Exported records CSV"); }
+function exportEventsCSV(){ const head=["id","ts","actor","action","object","prev","next","authority","reason","hash","prevHash"]; const lines=[head.join(",")].concat(DB.events.map(e=>[e.id,e.ts,e.actor,e.action,e.object,e.prev,e.next,e.authority,e.reason,e.hash,e.prevHash].map(csvCell).join(","))); download("altcogops_events.csv",lines.join("\n"),"text/csv"); toast("Exported event ledger CSV ("+DB.events.length+")"); }
+
+/* ---- HANDOFF: emit a Coherence-Ops-schema CERPA dataset with a valid hash-chain ---- */
+function revOf(rec){ return rec?fnv1a(JSON.stringify({l:rec.label,f:rec.fields,k:(rec.links||[]).map(x=>x.predicate+">"+x.target).slice().sort()})):""; }
+function buildCoherenceBundle(){
+  const recs=[],evs=[]; let cC=0,cM=0,cE=0,cREQ=0,cP=0,cMEM=0;
+  const carriedALS={}; const patchGov=[];
+  const pushALS=(a)=>{ if(!a||carriedALS[a.id])return; carriedALS[a.id]=1; recs.push({id:a.id,type:"als",label:a.label,fields:Object.assign({},a.fields),links:[],authority:a.authority||"",state:"active",created:a.created,updated:a.updated,program:(a.fields||{}).program||""}); };
+  const alts=DB.records.filter(r=>r.type==="alternative");
+  alts.forEach(a=>{
+    const prog=programOf(a), f=a.fields||{}, dom=f.domain||"IntelOps", pfx=(prog!=="*"?prog+" — ":""), P=prog==="*"?"":prog;
+    const disc=discTestsFor(a.id);
+    // discriminating results become Evidence (lineage), keyed by direction
+    const evFor={};
+    disc.filter(t=>t.state==="discriminating").forEach(t=>{ cE++; const eid="E-"+pad(cE); evFor[t.id]=eid;
+      recs.push({id:eid,type:"evidence",label:pfx+"Discriminating result — "+t.id,fields:{statement:(t.fields||{}).discriminator||"Discriminating result for "+a.id,strength:"strong",domain:dom},links:[],authority:"",state:"",created:nowISO(),updated:nowISO(),program:P}); });
+    const supportEv=disc.filter(t=>t.state==="discriminating"&&(t.fields||{}).result==="supports"&&resultCurrent(t,a)).map(t=>evFor[t.id]);
+    const allEv=Object.values(evFor);  // every discriminating result is emitted as Evidence (incl. stale, as historical) — but only CURRENT support is linked active below
+    if(["promoted","validated"].includes(a.state)){
+      // allocate IDs FIRST, then write relationships (no dangling targets)
+      cM++; const mid="M-"+pad(cM); cC++; const cid="C-"+pad(cC); let pid=null; if(a.state==="promoted"){ cP++; pid="P-"+pad(cP); }
+      // Validated AltCog → Model + Claim
+      recs.push({id:mid,type:"model",label:pfx+"Alternative model — "+(f.statement||a.id).slice(0,34),fields:{validity:a.state==="promoted"?"promoted":"candidate",retention:"active",confidence:f.confidence||0.5,domain:dom},links:supportEv.map(e=>({predicate:"supported-by",target:e})),authority:a.authority||"",state:a.state==="promoted"?"promoted":"candidate",created:nowISO(),updated:nowISO(),program:P});
+      recs.push({id:cid,type:"claim",label:pfx+"Asserted alternative — "+(f.statement||a.id).slice(0,30),fields:{statement:f.statement||"",confidence:f.confidence||0.5,domain:dom},links:[{predicate:"favored",target:mid}].concat(supportEv.map(e=>({predicate:"uses",target:e}))),authority:a.authority||"",state:"active",created:nowISO(),updated:nowISO(),program:P});
+      // Open discriminating test → Evidence Request, targeting the emitted model
+      disc.filter(t=>["planned","running","inconclusive"].includes(t.state)).forEach(t=>{ cREQ++; const rid="REQ-"+pad(cREQ);
+        recs.push({id:rid,type:"request",label:pfx+"Evidence request — "+t.id,fields:{requestType:((t.fields||{}).method==="collection")?"collection":"evidence",owner:(t.fields||{}).owner||f.owner||"",due:(t.fields||{}).due||"",completion:(t.fields||{}).falsifiesIf||"Discriminating result obtained"},links:[{predicate:"requested-for",target:mid}],authority:"",state:"open",created:nowISO(),updated:nowISO(),program:P}); });
+      // Promoted Alternative → Patch + review lineage + authority
+      if(a.state==="promoted"){
+        recs.push({id:pid,type:"patch",label:pfx+"Adopt alternative — "+a.id,fields:{primary:"Adopt "+mid+"; supersede/bound dominant model"+(f.competesWith?" ("+f.competesWith+")":"")+".",supporting:f.predictions||"Promoted from AltCogOps discovery after a discriminating test."},links:[{predicate:"acts-on",target:mid}],authority:a.authority||"",state:"authorized",created:nowISO(),updated:nowISO(),program:P});
+        const au=alsCovering(a.id,"promote",null)[0]; pushALS(au);
+        patchGov.push({pid,authority:a.authority||(au?au.authority:"AltCog Authority")});
+      }
+    } else if(["rejected","preserved"].includes(a.state)){
+      // Rejected/Preserved Alternative → Preserved Memory + Reactivation Trigger (+ preserved evidence lineage)
+      cMEM++; const memid="MEM-"+pad(cMEM);
+      recs.push({id:memid,type:"memory",label:pfx+"Preserved alternative — "+a.id,fields:{statement:(f.statement||a.label)+" — preserved ("+a.state+"). Reactivation trigger: "+(f.reactivationTrigger||"none recorded")+(f.monitorDate?(" · monitor by "+f.monitorDate):""),kind:"preserved"},links:allEv.map(e=>({predicate:"preserves",target:e})),authority:a.authority||"",state:"",created:nowISO(),updated:nowISO(),program:P});
+    }
+  });
+  // fresh valid hash-chain: create per record, then review→authorize lineage on promoted patches
+  let prevHash="GENESIS"; let et=Date.now()-recs.length*1000; const ets=()=>new Date(et+=1000).toISOString();
+  const log=(actor,action,object,prev,next,authority,reason,x)=>{ const id="EVT-"+pad(evs.length+1); const base={id,ts:ets(),actor:actor||"operator",action,object:object||"",prev:prev||"",next:next||"",authority:authority||"",reason:reason||"",prevHash}; base.hash=fnv1a(JSON.stringify(base)); if(x)base.x=x; evs.push(base); prevHash=base.hash; };
+  recs.forEach(r=>log("AltCogOps","create",r.id,"",r.state||"",r.authority,"emitted from AltCogOps EDGE handoff"));
+  patchGov.forEach(g=>{ const auth=g.authority||"AltCog Authority"; log("Discovery Lead","review",g.pid,"proposed","reviewed",auth,"substantive review lineage on handoff"); log(auth,"authorize",g.pid,"reviewed","authorized",auth,"authorized under carried ALS"); });
+  return {records:recs,events:evs,meta:{created:nowISO(),origin:"altcogops-edge-v1.1.4",emitted:nowISO(),indexBaseline:60,waivers:[]}};
+}
+function exportHandoff(){ const b=buildCoherenceBundle(); if(!b.records.length){ toast("Nothing to emit — no alternatives yet"); return; } const okChain=verifyChain(b.events); download("altcog_to_coherence_ops.json",JSON.stringify(b,null,2),"application/json"); toast("Emitted "+b.records.length+" CERPA records · chain "+(okChain?"VALID ✓":"INVALID ✗")); }
+
+/* ===================== import ===================== */
+function jsonldToRecord(n){ const id=String(n["@id"]||n.id||"").replace(/^ds:/,""); const type=String(n["@type"]||n.type||"signal").replace(/^ds:/,""); const fields={},links=[]; Object.entries(n).forEach(([k,v])=>{ if(["@id","@type","id","type","label","state","authority"].includes(k))return; const arr=[].concat(v); if(arr.every(x=>x&&typeof x==="object"&&x["@id"]))arr.forEach(x=>links.push({predicate:k,target:String(x["@id"]).replace(/^ds:/,"")})); else fields[k]=v; }); return {id,type,label:n.label||id,fields,links,authority:n.authority||"",state:n.state||"",created:nowISO(),updated:nowISO()}; }
+function importJSON(file){
+  const rd=new FileReader();
+  rd.onload=()=>{ try{ const o=JSON.parse(rd.result); let recs=null,events=null,meta=null,fmt="records[]";
+    if(o&&Array.isArray(o.records)){ recs=o.records; events=o.events; meta=o.meta; }
+    else if(Array.isArray(o)){ recs=o; }
+    else if(o&&Array.isArray(o["@graph"])){ recs=o["@graph"].map(jsonldToRecord); fmt="JSON-LD"; }
+    if(!recs||!recs.length)throw new Error("No records found in file.");
+    // --- validation: each problematic condition BLOCKS unless explicitly affirmed ---
+    const ids={}, dups=[]; recs.forEach(r=>{ if(ids[r.id])dups.push(r.id); else ids[r.id]=1; });
+    if(dups.length)throw new Error("Duplicate record IDs — refusing import: "+[...new Set(dups)].slice(0,6).join(", "));
+    const supported=new Set(TYPE_ORDER);
+    const unsupported=[...new Set(recs.map(r=>r.type).filter(t=>!supported.has(t)))];
+    const idset=new Set(recs.map(r=>r.id));
+    let dangling=0; recs.forEach(r=>(r.links||[]).forEach(l=>{ if(!l.target||!idset.has(l.target))dangling++; }));
+    const byType={}; recs.forEach(r=>byType[r.type]=(byType[r.type]||0)+1);
+    if(unsupported.length){ if(!confirm("⚠ Unsupported types for AltCogOps: "+unsupported.join(", ")+".\nAltCogOps renders only: "+TYPE_ORDER.join(", ")+".\nThis looks like a Coherence Ops dataset and will NOT render safely here.\n\nOK = import in compatibility mode (stored, not fully shown)  ·  Cancel = abort"))return; }
+    if(dangling){ if(!confirm("⚠ "+dangling+" relationship target(s) point outside the import (dangling).\n\nOK = import with dangling links  ·  Cancel = abort"))return; }
+    let keepEvents=Array.isArray(events)&&events.length>0;
+    if(keepEvents&&!verifyChain(events)){ if(!confirm("⚠ Imported ledger FAILS hash-chain verification.\n\nOK = discard ledger, import records only  ·  Cancel = abort"))return; keepEvents=false; }
+    if(!confirm("Replace the current console dataset?\n\nRecords: "+recs.length+" ("+Object.entries(byType).map(([t,n])=>t+":"+n).join(", ")+")\nEvents: "+(keepEvents?events.length:0)+(keepEvents?"":" (ledger discarded)")+"\n\nThis cannot be undone."))return;
+    DB={records:recs,events:keepEvents?events:[],meta:meta||{created:nowISO(),indexBaseline:0,waivers:[]}}; migrate(); save(); VIEW.mode="home"; renderApp();
+    toast("Imported "+recs.length+" records"+(unsupported.length?(" · "+unsupported.length+" unsupported type(s)"):"")+(keepEvents?"":" · ledger discarded"));
+  }catch(e){ alert("Import failed: "+e.message); } };
+  rd.readAsText(file);
+}
+
+/* ===================== sample scenario ===================== */
+function generateSeed(){
+  const R=[],EV=[]; let t=Date.now()-300*60000; const stamp=()=>new Date(t+=60000).toISOString();
+  const add=(id,type,label,fields,links,authority,state,program)=>R.push({id,type,label,fields:fields||{},links:links||[],authority:authority||"",state:state||(LIFECYCLE[type]?LIFECYCLE[type].initial:"active"),created:stamp(),updated:stamp(),program:program||""});
+
+  // authority slices (reuse Coherence Ops ALS shape; portable on handoff)
+  add("ALS-001","als","Sentinel — AltCog Authority",{authorityName:"AltCog Authority",heldBy:"AltCog Authority",program:"Sentinel",actions:"validate,falsify,promote,preserve,reject,merge,challenge,reactivate,delegate-authority,approve",scope:"Sentinel alternative-cognition disposition",effectiveAt:new Date(Date.now()-30*864e5).toISOString().slice(0,10),expiresAt:new Date(Date.now()+365*864e5).toISOString().slice(0,10),constraints:"",revocationCondition:"Revoked on reassignment"},[],"AltCog Authority","active","Sentinel");
+  add("ALS-002","als","Sentinel — Discovery Lead",{authorityName:"Discovery Lead",heldBy:"Discovery Lead",program:"Sentinel",actions:"validate,falsify,reject,merge,approve",scope:"Sentinel discovery review",effectiveAt:new Date(Date.now()-30*864e5).toISOString().slice(0,10),expiresAt:new Date(Date.now()+365*864e5).toISOString().slice(0,10),constraints:"",revocationCondition:"Revoked on reassignment"},[],"Discovery Lead","active","Sentinel");
+  add("ALS-003","als","Enterprise — Governance Board",{authorityName:"Governance Board",heldBy:"Governance Board",program:"*",actions:"promote,preserve,challenge,reactivate,delegate-authority,approve",scope:"enterprise alternative promotion",effectiveAt:new Date(Date.now()-30*864e5).toISOString().slice(0,10),expiresAt:new Date(Date.now()+365*864e5).toISOString().slice(0,10),constraints:"Enterprise scope only",revocationCondition:"Board action"},[],"Governance Board","active","*");
+
+  // --- worked Sentinel discovery: thermal-load envelope alternative ---
+  add("SIG-001","signal","Sentinel — sustained-load anomaly",{statement:"Three field units degraded ~9% earlier than the envelope model predicts under sustained thermal load.",kind:"unexplained-outcome",magnitude:"strong",domain:"IntelOps",observed:new Date(Date.now()-26*864e5).toISOString().slice(0,10)},[],"","clustered","Sentinel");
+  add("SIG-002","signal","Sentinel — residual after fit",{statement:"Systematic positive residual remains after the dominant model is fit to the latest run.",kind:"residual",magnitude:"notable",domain:"IntelOps",observed:new Date(Date.now()-22*864e5).toISOString().slice(0,10)},[],"","clustered","Sentinel");
+  add("SIG-003","signal","Sentinel — datasheet contradiction",{statement:"Vendor datasheet and lab measurement disagree on degradation onset by ~40 cycles.",kind:"contradiction",magnitude:"notable",domain:"IntelOps",observed:new Date(Date.now()-18*864e5).toISOString().slice(0,10)},[],"","clustered","Sentinel");
+  add("SIG-004","signal","Sentinel — expired thermal assumption",{statement:"The 'steady-state thermal only' assumption passed its review date and was never renewed.",kind:"expired-assumption",magnitude:"weak",domain:"ReOps",observed:new Date(Date.now()-14*864e5).toISOString().slice(0,10)},[],"","triaged","Sentinel");
+  add("SIG-005","signal","Vanguard — weak telemetry drift",{statement:"Telemetry shows a faint drift the dominant model treats as noise.",kind:"weak-signal",magnitude:"weak",domain:"IntelOps",observed:new Date(Date.now()-9*864e5).toISOString().slice(0,10)},[],"","captured","Vanguard");
+
+  add("PAT-001","pattern","Sentinel — early degradation under sustained load",{statement:"Across units, sources and time, degradation arrives earlier than the steady-state envelope predicts whenever thermal load is sustained rather than cyclic.",span:"3 units · 2 sources · 26 days · Sentinel",strength:"coherent"},[{predicate:"clusters",target:"SIG-001"},{predicate:"clusters",target:"SIG-002"},{predicate:"clusters",target:"SIG-003"}],"","hypothesized","Sentinel");
+  // bind clustered signals back to the pattern
+  ["SIG-001","SIG-002","SIG-003"].forEach(s=>{ const r=R.find(x=>x.id===s); r.links.push({predicate:"clusters",target:"PAT-001"}); });
+
+  add("ALT-001","alternative","Sentinel — sustained-load degradation model",{statement:"Degradation is driven by sustained (not cyclic) thermal load; the dominant envelope underestimates wear in continuous-duty profiles.",competesWith:"Sentinel — Model A (steady-state envelope)",confidence:0.62,owner:"Lead Scientist",predictions:"Continuous-duty units fail 8–12% earlier; cyclic-duty units match the dominant model.",reactivationTrigger:"",domain:"IntelOps"},[{predicate:"explains",target:"PAT-001"},{predicate:"competes-with",target:"Sentinel — Model A"}],"AltCog Authority","promoted","Sentinel");
+  add("ALT-002","alternative","Sentinel — sensor-bias explanation",{statement:"The residual is a calibration bias in the new telemetry batch, not a real degradation effect.",competesWith:"Sentinel — Model A (steady-state envelope)",confidence:0.28,owner:"Test Engineer",predictions:"Residual disappears after recalibration; cross-sensor variance explains the spread.",reactivationTrigger:"Reopen if recalibrated units still show the early-degradation residual.",monitorDate:new Date(Date.now()+90*864e5).toISOString().slice(0,10),domain:"IntelOps"},[{predicate:"explains",target:"PAT-001"}],"AltCog Authority","rejected","Sentinel");
+
+  add("TST-001","test","Sentinel — duty-cycle discriminator",{method:"experiment",discriminator:"Run matched units under continuous vs cyclic duty; compare degradation onset against both models' predictions.",falsifiesIf:"Continuous-duty units match the dominant envelope within tolerance.",owner:"Test Engineer",due:new Date(Date.now()-2*864e5).toISOString().slice(0,10),nextBest:"Accelerated continuous-duty bench run",result:"supports",resultAt:new Date().toISOString()},[{predicate:"discriminates",target:"ALT-001"}],"","discriminating","Sentinel");
+  add("TST-002","test","Sentinel — recalibration check",{method:"collection",discriminator:"Recalibrate the telemetry batch and re-measure the residual.",falsifiesIf:"Residual vanishes after recalibration (would support the sensor-bias alternative).",owner:"Test Engineer",due:new Date(Date.now()+5*864e5).toISOString().slice(0,10),nextBest:"Cross-sensor variance study",result:"opposes",resultAt:new Date().toISOString()},[{predicate:"discriminates",target:"ALT-002"}],"","discriminating","Sentinel");
+
+  // events: create per record + the worked governance trail for ALT-001 / ALT-002
+  let prevHash="GENESIS"; let et=Date.now()-300*60000; const ets=()=>new Date(et+=30000).toISOString();
+  const log=(actor,action,object,prev,next,authority,reason)=>{ const id="EVT-"+pad(EV.length+1); const base={id,ts:ets(),actor:actor||"operator",action,object:object||"",prev:prev||"",next:next||"",authority:authority||"",reason:reason||"",prevHash}; base.hash=fnv1a(JSON.stringify(base)); EV.push(base); prevHash=base.hash; };
+  R.forEach(r=>log(r.type==="als"?"Governance Board":"operator","create",r.id,"",r.state,r.authority,"record created (sample)"));
+  // ALT-001 discovery + disposition trail
+  log("operator","triage","SIG-001","captured","triaged","","field anomaly triaged");
+  log("operator","cluster","SIG-001","triaged","clustered","","clustered into PAT-001");
+  log("Lead Scientist","confirm","PAT-001","forming","confirmed","","pattern confirmed across 3 signals");
+  log("Lead Scientist","hypothesize","PAT-001","confirmed","hypothesized","","ALT-001 hypothesized");
+  log("Lead Scientist","plan-test","ALT-001","candidate","testing","","TST-001 planned");
+  log("Test Engineer","run","TST-001","planned","running","","continuous vs cyclic bench run");
+  log("Test Engineer","discriminate","TST-001","running","discriminating","","continuous-duty units failed 10% early — discriminates FOR ALT-001");
+  log("AltCog Authority","validate","ALT-001","testing","validated","AltCog Authority","validated on discriminating result");
+  log("AltCog Authority","promote","ALT-001","validated","promoted","AltCog Authority","promoted under Sentinel AltCog Authority");
+  // ALT-002 rejection trail
+  log("Test Engineer","discriminate","TST-002","running","discriminating","","residual persisted after recalibration — fails the sensor-bias alternative");
+  log("AltCog Authority","reject","ALT-002","candidate","rejected","AltCog Authority","rejected on opposing discriminating result; reactivation trigger set; monitor by "+new Date(Date.now()+90*864e5).toISOString().slice(0,10));
+  return {records:R,events:EV};
+}
+function loadSeed(force){ if(!force&&DB.records.length&&!confirm("Replace the current dataset with the sample scenario?"))return; const s=generateSeed(); DB={records:s.records,events:s.events,meta:{created:nowISO(),sample:true,indexBaseline:0,waivers:[]}}; save(); renderApp(); toast("Sample loaded ("+DB.records.length+" records, "+DB.events.length+" events)"); }
+
+/* ===================== RENDER ===================== */
+function stateBadge(r){ const c=STATE_COLOR(r.state); return `<span class="state-badge" style="color:${c};border-color:${c}66">${esc(cap(r.state))}</span>`; }
+function typeDot(t){ return `<span class="dot" style="background:${TYPES[t].color}"></span>`; }
+function fieldChip(label,val){ return val?`<span class="chip">${esc(label)}: ${esc(val)}</span>`:""; }
+
+function renderApp(){
+  $$(".tab").forEach(b=>b.classList.toggle("on",b.dataset.mode===VIEW.mode));
+  $("#riskN").textContent=dominantRisk();
+  $("#riskPill").style.borderColor=dominantRisk()>0?"rgba(248,113,113,.6)":"var(--line2)";
+  markSaved();
+  const app=$("#app");
+  if(VIEW.mode==="home")app.innerHTML=renderHome();
+  else if(VIEW.mode==="decision")app.innerHTML=renderDecision();
+  else app.innerHTML=renderStage(VIEW.mode);
+  wireApp();
+}
+function renderHome(){
+  const f=funnel(); const risk=dominantRisk();
+  const promoted=DB.records.filter(r=>r.type==="alternative"&&r.state==="promoted").length;
+  const preserved=DB.records.filter(r=>r.type==="alternative"&&["preserved","rejected"].includes(r.state)).length;
+  const openTests=DB.records.filter(r=>r.type==="test"&&["planned","running"].includes(r.state)).length;
+  const awaiting=awaitingDisposition();
+  const arrow=`<span class="arrow">→</span>`;
+  return `
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
+      <div><h3>Anomaly board</h3><div class="sub">Where is reality behaving in a way the dominant model can't explain?</div></div>
+      <div class="h-pipe">Signal → Pattern → Alternative → Test → <b>Decision</b></div>
+    </div>
+    <div class="funnel">
+      <div class="fstage s"><div class="n">${f.sig}</div><div class="l">Signal</div>${arrow}</div>
+      <div class="fstage p"><div class="n">${f.pat}</div><div class="l">Pattern</div>${arrow}</div>
+      <div class="fstage a"><div class="n">${f.alt}</div><div class="l">Alternative</div>${arrow}</div>
+      <div class="fstage t"><div class="n">${f.tst}</div><div class="l">Test</div>${arrow}</div>
+      <div class="fstage d"><div class="n">${f.dec}</div><div class="l">Decision</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="strip">
+      <div class="metric ${risk>0?'alarm':'ok'}"><div class="v">${risk}</div><div class="k">Dominant-model risk (strong/critical, un-clustered)</div></div>
+      <div class="metric"><div class="v">${openTests}</div><div class="k">Discriminating tests in flight</div></div>
+      <div class="metric"><div class="v">${awaiting.length}</div><div class="k">Alternatives awaiting disposition</div></div>
+      <div class="metric ok"><div class="v">${promoted}</div><div class="k">Promoted alternatives</div></div>
+      <div class="metric"><div class="v">${preserved}</div><div class="k">Preserved / rejected (recoverable)</div></div>
+    </div>
+  </div>
+
+  ${attentionPanel("Signals needing triage",DB.records.filter(r=>r.type==="signal"&&["captured","triaged"].includes(r.state)).sort(magSort))}
+  ${attentionPanel("Alternatives awaiting disposition",awaiting)}
+  ${attentionPanel("Tests awaiting a result",DB.records.filter(r=>r.type==="test"&&["planned","running"].includes(r.state)))}
+  `;
+}
+function magSort(a,b){ const o={critical:0,strong:1,notable:2,weak:3}; return (o[(a.fields||{}).magnitude]??9)-(o[(b.fields||{}).magnitude]??9); }
+function attentionPanel(title,rows){
+  if(!rows.length)return "";
+  return `<div class="panel"><h3>${esc(title)}</h3><div class="sub">${rows.length} item${rows.length>1?"s":""}</div><div class="rowlist">${rows.slice(0,8).map(recRow).join("")}</div></div>`;
+}
+function primaryAction(r){
+  const acts=actionsFor(r); if(!acts.length)return null;
+  // surface the most operationally meaningful next step first
+  const pref=["validate","promote","discriminate","run","plan-test","cluster","confirm","hypothesize","triage","preserve"];
+  for(const p of pref){ const m=acts.find(a=>a[0]===p); if(m)return m; }
+  return acts[0];
+}
+function recRow(r){
+  const f=r.fields||{}; let metas=[];
+  if(r.type==="signal")metas=[f.kind,f.magnitude,f.domain];
+  else if(r.type==="pattern")metas=[f.strength,f.span];
+  else if(r.type==="alternative")metas=["conf "+(f.confidence!=null?f.confidence:"—"),f.owner,f.domain];
+  else if(r.type==="test")metas=[f.method,f.owner,f.due?("due "+f.due):""];
+  const metaH=metas.filter(Boolean).map(m=>`<span>${esc(m)}</span>`).join("");
+  const pa=primaryAction(r);
+  const gov=pa&&COVERAGE_ACTIONS.includes(pa[0]);
+  const paBtn=pa?`<button class="btn ${gov?'':'primary'}" data-do="${pa[0]}" data-id="${r.id}">${gov?'🔒 ':''}${esc(ALABEL[pa[0]]||pa[0])}</button>`:"";
+  return `<div class="row">
+    ${typeDot(r.type)}
+    <div class="body">
+      <div class="id">${r.id} · ${esc(TYPES[r.type].name)}</div>
+      <div class="lab">${esc(f.statement||r.label)}</div>
+      <div class="meta">${metaH}</div>
+    </div>
+    <div class="act">${stateBadge(r)}${paBtn}<button class="btn" data-open="${r.id}">Open</button></div>
+  </div>`;
+}
+function renderStage(type){
+  const all=DB.records.filter(r=>r.type===type);
+  const rows=all.filter(r=>!VIEW.q||JSON.stringify(r).toLowerCase().includes(VIEW.q.toLowerCase()));
+  const desc={signal:"Unexplained outcomes, anomalies, contradictions, residuals, expired assumptions — captured before they're rationalized away.",
+    pattern:"Clusters of related friction across experiments, programs, sources and time.",
+    alternative:"Candidate explanations that compete with the dominant model. Disposition is governed.",
+    test:"Discriminating evidence plans — designed to tell the alternatives apart, not to confirm a favorite."}[type];
+  return `<div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div><h3>${esc(TYPES[type].name)}</h3><div class="sub">${esc(desc||"")}</div></div>
+      <div style="display:flex;gap:6px">${type==="pattern"?`<button class="btn" data-suggest="1">⚘ Suggest</button>`:""}<button class="btn primary" data-new="${type}">+ New ${esc(TYPES[type].name)}</button></div>
+    </div>
+    ${rows.length?`<div class="rowlist">${rows.map(recRow).join("")}</div>`:`<div class="emptynote">No ${esc(TYPES[type].name.toLowerCase())} records yet.</div>`}
+  </div>`;
+}
+function renderDecision(){
+  const awaiting=awaitingDisposition();
+  const dispo=DB.records.filter(r=>r.type==="alternative"&&["promoted","preserved","rejected","merged"].includes(r.state));
+  const log=DB.events.filter(e=>["validate","falsify","promote","preserve","reject","merge","reactivate"].includes(e.action)).slice().reverse();
+  return `
+  <div class="panel">
+    <h3>Disposition queue</h3>
+    <div class="sub">Promote / preserve / reject / reactivate / merge. Every disposition requires active authority (ALS) — the lock means it is governed underneath.</div>
+    ${awaiting.length?`<div class="rowlist">${awaiting.map(recRow).join("")}</div>`:`<div class="emptynote">Nothing awaiting disposition. Validate an alternative under test to bring it here.</div>`}
+  </div>
+  <div class="panel">
+    <h3>Handoff to Coherence Ops</h3>
+    <div class="sub">Dispositions are the boundary between discovery and the institutional control plane. Emit a governed CERPA dataset that imports into Coherence Ops EDGE.</div>
+    <div class="bridge">
+      <span class="from">Validated alternative</span><span class="ar">→</span><span class="to">Claim / Model</span>
+      <span class="from">Discriminating test (open)</span><span class="ar">→</span><span class="to">Evidence Request</span>
+      <span class="from">Promoted alternative</span><span class="ar">→</span><span class="to">Patch + review lineage + authority</span>
+      <span class="from">Rejected / preserved</span><span class="ar">→</span><span class="to">Preserved Memory + Reactivation Trigger</span>
+    </div>
+    <div class="actbar" style="margin-top:14px"><button class="btn primary" id="btnEmit">Emit governed CERPA dataset →</button></div>
+  </div>
+  ${dispo.length?`<div class="panel"><h3>Disposed alternatives</h3><div class="rowlist">${dispo.map(recRow).join("")}</div></div>`:""}
+  <div class="panel">
+    <h3>Disposition ledger</h3>
+    <div class="sub">${log.length} governed event${log.length===1?"":"s"} · hash-chained</div>
+    ${log.length?`<div class="evlog">${log.slice(0,16).map(e=>`<div class="e"><span class="t">${e.ts.slice(0,16).replace("T"," ")}</span><div><b>${esc(ALABEL[e.action]||e.action)}</b> · ${esc(e.object)} · <span class="faint">${esc(e.authority||e.actor)}</span><br><span class="faint tiny">${esc(e.reason||"")}</span></div></div>`).join("")}</div>`:`<div class="emptynote">No dispositions recorded yet.</div>`}
+  </div>`;
+}
+
+/* ----- focused command page ----- */
+function openCommand(id){
+  const r=byId(id); if(!r)return; const f=r.fields||{};
+  $("#cmdKind").textContent=TYPES[r.type].name.toUpperCase();
+  $("#cmdTitle").textContent=r.id;
+  const acts=actionsFor(r);
+  const sentence={signal:"This signal is <b>"+esc(r.state)+"</b> — a "+esc(f.magnitude||"")+" "+esc(f.kind||"signal")+" the dominant model has not explained.",
+    pattern:"This pattern is <b>"+esc(r.state)+"</b> — "+esc(f.strength||"")+" friction clustered across "+esc(f.span||"multiple signals")+".",
+    alternative:"This alternative is <b>"+esc(r.state)+"</b>, competing with "+esc(f.competesWith||"the dominant model")+" at confidence "+esc(f.confidence)+".",
+    test:"This discriminating test is <b>"+esc(r.state)+"</b> via "+esc(f.method||"")+" — designed to tell the alternatives apart.",
+    als:"Authority slice held by <b>"+esc(f.heldBy||r.authority)+"</b>, scope "+esc(f.program||"*")+"."}[r.type]||("State: <b>"+esc(r.state)+"</b>");
+  const govNote=r.type==="alternative"?`<div class="faint tiny" style="margin-bottom:10px">🔒 Validation and disposition require active authority (ALS).</div>`:"";
+  const actBtns=acts.map(a=>{ const gov=COVERAGE_ACTIONS.includes(a[0]); return `<button class="btn ${gov?'':'primary'}" data-do="${a[0]}" data-id="${r.id}">${gov?'🔒 ':''}${esc(ALABEL[a[0]]||a[0])}</button>`; }).join("");
+  const spawn=r.type==="pattern"&&["confirmed","forming"].includes(r.state)?`<button class="btn primary" data-spawn="${r.id}">Form alternative from this pattern</button>`:"";
+  const plan=r.type==="alternative"&&["candidate","testing"].includes(r.state)?`<button class="btn" data-plantest="${r.id}">Plan discriminating test</button>`:"";
+  const kv=Object.entries(f).filter(([k,v])=>v!=="").map(([k,v])=>`<div class="k">${esc(k)}</div><div>${esc(v)}</div>`).join("");
+  const links=(r.links||[]).map(l=>`<span class="chip">${esc(l.predicate)} → ${esc(l.target)}</span>`).join(" ");
+  const evs=eventsFor(id);
+  $("#cmdBody").innerHTML=`
+    <div class="cmd-sentence">${sentence}</div>
+    ${govNote}
+    <div class="cmd-meta">${stateBadge(r)}${links}</div>
+    <div class="actbar" style="justify-content:flex-start;margin-bottom:6px">${actBtns}${spawn}${plan}<button class="btn" data-edit="${r.id}">Edit</button></div>
+    <details class="more-wrap"><summary>MORE — fields, relationships, event history</summary>
+      <div class="kv">${kv||"<span class='faint'>no fields</span>"}</div>
+      ${evs.length?`<div class="evlog" style="margin-top:12px">${evs.map(e=>`<div class="e"><span class="t">${e.ts.slice(0,16).replace("T"," ")}</span><div><b>${esc(ALABEL[e.action]||e.action)}</b> · <span class="faint">${esc(e.actor)}${e.authority?(" / "+esc(e.authority)):""}</span><br><span class="faint tiny">${esc(e.reason||"")}</span></div></div>`).join("")}</div>`:""}
+    </details>`;
+  show("ovCmd");
+  $$("#cmdBody [data-do]").forEach(b=>b.onclick=()=>doAction(b.dataset.id,b.dataset.do));
+  $$("#cmdBody [data-edit]").forEach(b=>b.onclick=()=>{ hide("ovCmd"); openEditor(null,byId(b.dataset.edit)); });
+  $$("#cmdBody [data-spawn]").forEach(b=>b.onclick=()=>openSpawn(b.dataset.spawn));
+  $$("#cmdBody [data-plantest]").forEach(b=>b.onclick=()=>openPlanTest(b.dataset.plantest));
+}
+
+/* ----- governed action / plain transition ----- */
+function doAction(id,action){
+  if(action==="discriminate"){ openDiscriminate(id); return; }
+  if(COVERAGE_ACTIONS.includes(action)){ openActionModal(id,action); return; }
+  const res=performAction(id,action,SETTINGS.actor,"",""); if(!res.ok){ toast(res.msg); return; }
+  toast(esc(ALABEL[action]||action)+" → "+res.next); hide("ovCmd"); renderApp();
+}
+function openDiscriminate(testId){
+  const t=byId(testId); const link=(t.links||[]).find(l=>l.predicate==="discriminates"); const a=link?byId(link.target):null;
+  $("#discTitle").textContent=t.id+(a?(" · "+a.id):"");
+  $("#discBody").innerHTML=`
+    <div class="cmd-sentence">Record the discriminating result for <b>${esc(testId)}</b>${a?(" against <b>"+esc(a.id)+"</b>"):""}. The result direction is what gates validation and falsification.</div>
+    <div class="field"><label>Result direction</label><select id="discDir"><option value="supports">Supports the alternative</option><option value="opposes">Opposes the alternative</option></select></div>
+    <div class="field"><label>Result note</label><textarea id="discNote" placeholder="What the result showed"></textarea></div>
+    <div class="actbar"><button class="btn" data-close="ovDisc">Cancel</button><button class="btn primary" id="discGo">Record result</button></div>`;
+  $$("#discBody [data-close]").forEach(b=>b.onclick=()=>hide("ovDisc"));
+  $("#discGo").onclick=()=>{ const dir=$("#discDir").value; const n=$("#discNote").value;
+    const fields={result:dir,resultAt:nowISO()}; if(n)fields.resultNote=n;
+    const res=performAction(testId,"discriminate",SETTINGS.actor,"","discriminating result: "+dir+(n?(" — "+n):""),{fields}); if(!res.ok){ toast(res.msg); return; }
+    hide("ovDisc"); hide("ovCmd"); toast("Result recorded: "+dir); renderApp(); };
+  show("ovDisc");
+}
+function openActionModal(id,action){
+  const r=byId(id); $("#actTitle").textContent=(ALABEL[action]||action)+" — "+id;
+  const cov=alsCovering(id,action,null);
+  const actors=[...new Set(cov.map(a=>(a.fields||{}).heldBy||a.authority))];
+  const aopts=actors.length?actors.map(a=>`<option>${esc(a)}</option>`).join(""):`<option value="">(no authority covers this action)</option>`;
+  const needsEvidence=["validate","falsify","promote"].includes(action);
+  const reasonReq=["validate","falsify","promote","challenge"].includes(action);
+  let gateLine="";
+  if(needsEvidence){ const eg=evidenceGate(id,action,"placeholder-reason",{blastReviewed:true}); gateLine=`<div class="field"><div class="hint" style="color:${eg.ok?'var(--accent)':'var(--bad)'}">${eg.ok?"✓ evidence precondition met":"✗ "+esc(eg.msg)}</div></div>`; }
+  const dispo=action==="reject"||action==="preserve";
+  $("#actBody").innerHTML=`
+    <div class="cmd-sentence">${esc(ALABEL[action]||action)} requires an active authority slice (ALS) covering <b>${esc(action)}</b> on ${id} (program ${esc(programOf(r))}).</div>
+    ${needsEvidence?`<div class="faint tiny" style="margin-bottom:8px">Authority can authorize judgment — it cannot substitute for a discriminating result.</div>`:""}
+    ${action==="challenge"?`<div class="faint tiny" style="margin-bottom:8px">Re-challenging invalidates the prior validation/promotion basis — a new discriminating result will be required.</div>`:""}
+    ${gateLine}
+    <div class="field"><label>Acting authority</label><select id="actActor">${aopts}</select><div class="hint">Only holders of a covering, active, in-window ALS are listed.</div></div>
+    <div class="field"><label>Reason${reasonReq?" (required)":""}</label><textarea id="actReason" placeholder="Why is this justified?"></textarea></div>
+    ${dispo?`<div class="field"><label>Reactivation trigger (required)</label><input id="actReact" placeholder="What would bring this alternative back?" value="${esc((r.fields||{}).reactivationTrigger||"")}"></div>
+      <div class="field"><label>Monitoring / review date (required)</label><input type="date" id="actMonitor" value="${esc((r.fields||{}).monitorDate||"")}"></div>`:""}
+    ${action==="promote"?`<div class="field"><label><input type="checkbox" id="actBlast" style="width:auto;margin-right:7px">Institutional impact / blast radius reviewed (required)</label></div>`:""}
+    <div class="actbar"><button class="btn" data-close="ovAct">Cancel</button><button class="btn primary" id="actGo" ${actors.length?"":"disabled"}>Confirm ${esc(ALABEL[action]||action)}</button></div>`;
+  $$("#actBody [data-close]").forEach(b=>b.onclick=()=>hide("ovAct"));
+  $("#actGo")&&($("#actGo").onclick=()=>{
+    const actor=$("#actActor").value; const reason=$("#actReason").value;
+    if(reasonReq&&!reason.trim()){ toast("A reason is required for "+action+"."); return; }
+    const opts={};
+    if(dispo){ const rt=($("#actReact").value||"").trim(), md=$("#actMonitor").value;
+      if(!rt){ toast("A reactivation trigger is required — rejected does not mean forgotten."); return; }
+      if(!md){ toast("A monitoring / review date is required."); return; }
+      opts.fields={reactivationTrigger:rt,monitorDate:md}; }   // staged — applied only after authority passes
+    if(action==="promote"){ if(!($("#actBlast")&&$("#actBlast").checked)){ toast("Confirm blast-radius review before promotion."); return; } opts.blastReviewed=true; }
+    const res=performAction(id,action,actor,"",reason,opts); if(!res.ok){ toast(res.msg); return; }
+    hide("ovAct"); hide("ovCmd"); toast(esc(ALABEL[action]||action)+" → "+res.next+" (authority: "+actor+")"); renderApp();
+  });
+  show("ovAct");
+}
+
+/* ----- editor ----- */
+function openEditor(type,rec){
+  const isNew=!rec; const t=rec?rec.type:(type||"signal");
+  $("#edKind").textContent=isNew?"CAPTURE":"EDIT";
+  $("#edTitle").textContent=isNew?("New "+TYPES[t].name):(rec.id);
+  const f=(rec&&rec.fields)||{};
+  const typeSel=isNew?`<div class="field"><label>Type</label><select id="edType">${TYPE_ORDER.map(x=>`<option value="${x}" ${x===t?"selected":""}>${TYPES[x].name}</option>`).join("")}</select></div>`:"";
+  const fieldsHtml=ty=>TYPES[ty].fields.map(fl=>{ const[key,label,kind]=fl; const v=f[key]!=null?f[key]:""; if((kind||"").startsWith("select:")){ const opts=kind.slice(7).split(",").map(o=>`<option ${String(v)===o?"selected":""}>${o}</option>`).join(""); return `<div class="field"><label>${esc(label)}</label><select data-f="${key}">${opts}</select></div>`; } if(kind==="textarea")return `<div class="field"><label>${esc(label)}</label><textarea data-f="${key}">${esc(v)}</textarea></div>`; const inp=kind==="number"?"number":(kind==="date"?"date":"text"); return `<div class="field"><label>${esc(label)}</label><input type="${inp}" ${inp==="number"?'step="0.01"':''} data-f="${key}" value="${esc(v)}"></div>`; }).join("");
+  $("#edBody").innerHTML=`${typeSel}<div class="field"><label>Label</label><input id="edLabel" value="${esc(rec?rec.label:"")}" placeholder="Short title"></div><div id="edFields">${fieldsHtml(t)}</div><div class="actbar"><button class="btn" data-close="ovEdit">Cancel</button><button class="btn primary" id="edSave">${isNew?"Capture":"Save"}</button></div>`;
+  $$("#edBody [data-close]").forEach(b=>b.onclick=()=>hide("ovEdit"));
+  if(isNew)$("#edType").onchange=()=>{ $("#edFields").innerHTML=fieldsHtml($("#edType").value); };
+  $("#edSave").onclick=()=>saveEditor(isNew,rec);
+  show("ovEdit");
+}
+function saveEditor(isNew,rec){
+  const t=isNew?$("#edType").value:rec.type; const fields={};
+  $$("#edFields [data-f]").forEach(el=>{ let v=el.value; if(el.type==="number"&&v!=="")v=parseFloat(v); fields[el.dataset.f]=v; });
+  const label=$("#edLabel").value||(fields.statement||"").slice(0,40)||TYPES[t].name;
+  if(isNew){ const id=nextId(t); const prog=programOf({label,links:[],fields}); DB.records.push({id,type:t,label,fields,links:[],authority:fields.heldBy||"",state:LIFECYCLE[t]?LIFECYCLE[t].initial:"active",created:nowISO(),updated:nowISO(),program:prog==="*"?"":prog}); logEvent({actor:SETTINGS.actor,action:"create",object:id,prev:"",next:LIFECYCLE[t]?LIFECYCLE[t].initial:"active",reason:"record created"}); toast("Captured "+id); }
+  else {
+    if(rec.type==="alternative"&&rec.state!=="candidate"){
+      if(rec.state==="promoted"){ alert("This alternative is promoted and in effect. Re-challenge it first (that returns it to testing and invalidates the promotion basis), then edit."); return; }
+      if(!confirm("This alternative has a disposition basis. Editing records a revision and invalidates that basis — discriminating results become stale, and a validated alternative returns to testing. Continue?"))return;
+      const wasValidated=rec.state==="validated";
+      rec.fields=fields; rec.label=label; rec.revisedAt=nowISO(); rec.updated=nowISO();
+      logEvent({actor:SETTINGS.actor,action:"revise",object:rec.id,reason:"governed content revised; disposition basis invalidated (results post-dating this edit required)"});
+      if(wasValidated){ rec.state="testing"; logEvent({actor:SETTINGS.actor,action:"rescind-validation",object:rec.id,prev:"validated",next:"testing",reason:"returned to testing after revision"}); }
+      toast("Revised "+rec.id+" — basis invalidated");
+    } else {
+      rec.fields=fields; rec.label=label; rec.updated=nowISO(); if(t==="als")rec.authority=fields.heldBy||rec.authority;
+      logEvent({actor:SETTINGS.actor,action:"edit",object:rec.id,reason:"fields updated"}); toast("Saved "+rec.id);
+    }
+  }
+  save(); hide("ovEdit"); renderApp();
+}
+function openSpawn(patternId){
+  const p=byId(patternId);
+  $("#edKind").textContent="HYPOTHESIZE"; $("#edTitle").textContent="Alternative from "+patternId;
+  $("#edBody").innerHTML=`<div class="cmd-sentence">Form a candidate alternative that explains <b>${esc(patternId)}</b>.</div>
+    <div class="field"><label>Alternative explanation</label><textarea id="spStmt" placeholder="What does this alternative claim that the dominant model doesn't?"></textarea></div>
+    <div class="field"><label>Owner</label><input id="spOwner" value="${esc(SETTINGS.actor)}"></div>
+    <div class="actbar"><button class="btn" data-close="ovEdit">Cancel</button><button class="btn primary" id="spGo">Form alternative</button></div>`;
+  $$("#edBody [data-close]").forEach(b=>b.onclick=()=>hide("ovEdit"));
+  $("#spGo").onclick=()=>{ const a=spawnAlternative(patternId,$("#spStmt").value,$("#spOwner").value,SETTINGS.actor); hide("ovEdit"); hide("ovCmd"); toast("Formed "+a.id); VIEW.mode="alternative"; renderApp(); openCommand(a.id); };
+  show("ovEdit");
+}
+function openPlanTest(altId){
+  $("#edKind").textContent="PLAN TEST"; $("#edTitle").textContent="Discriminating test for "+altId;
+  $("#edBody").innerHTML=`<div class="cmd-sentence">Design a test that <b>discriminates</b> — a result that tells this alternative apart from the dominant model.</div>
+    <div class="field"><label>Method</label><select id="ptMethod"><option>experiment</option><option>simulation</option><option>collection</option><option>review</option></select></div>
+    <div class="field"><label>What result discriminates</label><textarea id="ptDisc"></textarea></div>
+    <div class="field"><label>Falsifies the alternative if</label><textarea id="ptFals"></textarea></div>
+    <div class="actbar"><button class="btn" data-close="ovEdit">Cancel</button><button class="btn primary" id="ptGo">Plan test</button></div>`;
+  $$("#edBody [data-close]").forEach(b=>b.onclick=()=>hide("ovEdit"));
+  $("#ptGo").onclick=()=>{ const t=planTest(altId,$("#ptMethod").value,$("#ptDisc").value,$("#ptFals").value,SETTINGS.actor,SETTINGS.actor); hide("ovEdit"); hide("ovCmd"); toast("Planned "+t.id); VIEW.mode="test"; renderApp(); openCommand(t.id); };
+  show("ovEdit");
+}
+
+/* ----- Find / reconstruction ----- */
+let _whyTick=null,_whyStart=0,_whyId=null;
+function stopWhyTimer(){ if(_whyTick){clearInterval(_whyTick);_whyTick=null;} }
+function fmtHuman(s){ if(s<60)return s.toFixed(1)+"s"; return Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0"); }
+function openWhy(id){ const alts=DB.records.filter(r=>r.type==="alternative"); _whyId=id||(alts.find(r=>r.state==="promoted")||alts[0]||{}).id; renderWhyPicker(); renderWhy(); show("ovWhy"); }
+function renderWhyPicker(){ const alts=DB.records.filter(r=>r.type==="alternative"); $("#whyPickWrap").innerHTML=`<label class="mono tiny faint" style="letter-spacing:1px">RECONSTRUCT ALTERNATIVE</label> <select id="whySel" style="background:var(--bg);border:1px solid var(--line2);color:var(--ink);border-radius:6px;padding:5px 8px;font-family:var(--mono);font-size:13px;margin-left:8px">${alts.map(r=>`<option value="${r.id}" ${r.id===_whyId?"selected":""}>${r.id} — ${esc(r.label).slice(0,42)}</option>`).join("")}</select>`; const sel=$("#whySel"); if(sel)sel.onchange=()=>{ _whyId=sel.value; renderWhy(); }; }
+function renderWhy(){
+  if(!_whyId){ $("#whyChain").innerHTML="<div class='emptynote'>No alternative to reconstruct.</div>"; return; }
+  const res=reconstructAlt(_whyId);
+  $("#whyTimer").textContent=res.ms<1?Math.max(1,Math.round(res.ms*1000))+" µs":(res.ms<1000?res.ms.toFixed(1)+" ms":(res.ms/1000).toFixed(2)+" s");
+  $("#whyGateWrap").innerHTML=""; $("#whyHuman").textContent="0.0s"; $("#whyHuman").style.color="var(--info)"; $("#whyLocated").disabled=false;
+  _whyStart=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now(); stopWhyTimer();
+  _whyTick=setInterval(()=>{ const n=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now(); $("#whyHuman").textContent=fmtHuman((n-_whyStart)/1000); },100);
+  const chain=$("#whyChain");
+  if(!res.steps.length){ chain.innerHTML="<div class='emptynote'>Nothing to reconstruct.</div>"; stopWhyTimer(); $("#whyLocated").disabled=true; return; }
+  chain.innerHTML=res.steps.map((s,i)=>`<div class="why-step" style="padding-left:${Math.min(s[2],3)*16}px"><span class="wn">${i+1}</span><div class="wt"><b>${s[0]}</b> <span class="faint tiny">${esc(s[3]||"")}</span><br>${s[1]}</div></div>`).join("");
+  $$(".why-step",chain).forEach((e,i)=>setTimeout(()=>e.classList.add("in"),30*i));
+}
+function markWhyLocated(){ if(!_whyTick)return; const n=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now(),sec=(n-_whyStart)/1000; stopWhyTimer(); $("#whyHuman").textContent=fmtHuman(sec); $("#whyHuman").style.color="var(--accent)"; $("#whyLocated").disabled=true; const passp=sec<=60; $("#whyGateWrap").innerHTML=`<span class="why-gate" style="${passp?'':'color:var(--bad);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08)'}">${passp?"✓":"✗"} ≤ 60s ${passp?"MET":"MISSED"}</span>`; }
+
+/* ----- graph (SVG, lineage highlight) ----- */
+let _gSel=null;
+function openGraph(){ _gSel=null; renderGraph(); $("#graphLegend").innerHTML=STAGE_ORDER.filter(t=>DB.records.some(r=>r.type===t)).map(t=>`<span><b style="background:${TYPES[t].color}"></b>${TYPES[t].name}</span>`).join(""); show("ovGraph"); }
+function renderGraph(){
+  const g=buildGraph(); const W=900,H=460,colX={signal:120,pattern:330,alternative:560,test:790};
+  const byType={}; STAGE_ORDER.forEach(t=>byType[t]=g.nodes.filter(n=>n.type===t));
+  const pos={};
+  STAGE_ORDER.forEach(t=>{ const arr=byType[t]; const n=arr.length; arr.forEach((nd,i)=>{ pos[nd.id]={x:colX[t],y:H*(i+1)/(n+1)}; }); });
+  const hl=_gSel?lineageSet(_gSel):null;
+  const on=id=>!hl||hl[id];
+  let svg=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">`;
+  // column labels
+  STAGE_ORDER.forEach(t=>{ svg+=`<text x="${colX[t]}" y="20" fill="#8aa0c0" font-family="monospace" font-size="13" text-anchor="middle" letter-spacing="1">${TYPES[t].name.toUpperCase()}</text>`; });
+  // edges
+  g.edges.forEach(e=>{ const a=pos[e.from],b=pos[e.to]; if(!a||!b)return; const both=on(e.from)&&on(e.to); svg+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${both&&hl?'#4ade80':'#3a4762'}" stroke-width="${both&&hl?1.8:1}" opacity="${hl?(both?0.85:0.12):0.5}"/>`; });
+  // nodes
+  g.nodes.forEach(nd=>{ const p=pos[nd.id]; if(!p)return; const c=TYPES[nd.type].color; const sc=STATE_COLOR(nd.state); const o=hl?(on(nd.id)?1:0.18):1; const sel=_gSel===nd.id;
+    svg+=`<g class="gnode" data-id="${nd.id}" style="cursor:pointer" opacity="${o}"><circle cx="${p.x}" cy="${p.y}" r="${sel?11:8}" fill="${c}" stroke="${sel?'#fff':sc}" stroke-width="${sel?2.5:2}"/><text x="${p.x+13}" y="${p.y+4}" fill="${sel?'#e6edf7':'#9fb2cf'}" font-family="monospace" font-size="13">${nd.id}</text></g>`; });
+  svg+=`</svg>`;
+  $("#graphSvgWrap").innerHTML=svg;
+  $$("#graphSvgWrap .gnode").forEach(el=>el.onclick=()=>{ const id=el.dataset.id; _gSel=(_gSel===id)?null:id; renderGraph(); });
+}
+
+/* ----- gear ----- */
+function openGear(){
+  const chainOk=verifyChain();
+  $("#gearBody").innerHTML=`
+    <div class="field"><label>Operator identity (default actor)</label><input id="gActor" value="${esc(SETTINGS.actor)}"><div class="hint">Used to prefill governed-action authority selection.</div></div>
+    <div class="panel" style="background:var(--panel2);margin:8px 0"><h3 style="font-size:14px">Ledger integrity</h3>
+      <div class="kv"><div class="k">events</div><div>${DB.events.length}</div><div class="k">chain</div><div style="color:${chainOk?'var(--accent)':'var(--bad)'}">${chainOk?"VALID ✓ (FNV-1a, Coherence Ops format)":"BROKEN ✗"}</div><div class="k">records</div><div>${DB.records.length}</div><div class="k">storage key</div><div class="mono">${LS_KEY}</div></div>
+    </div>
+    <div class="actbar">
+      <button class="btn" id="gClear">Clear all</button>
+      <button class="btn primary" id="gSave">Save settings</button>
+    </div>`;
+  $("#gSave").onclick=()=>{ SETTINGS.actor=$("#gActor").value||"Discovery Lead"; save(); hide("ovGear"); toast("Settings saved"); };
+  $("#gClear").onclick=()=>{ if(confirm("Clear ALL records and events from this console?")){ DB={records:[],events:[],meta:{created:nowISO(),indexBaseline:0,waivers:[]}}; save(); hide("ovGear"); VIEW.mode="home"; renderApp(); toast("Cleared"); } };
+  show("ovGear");
+}
+
+/* ===================== overlay plumbing + wiring ===================== */
+function show(id){ const e=$("#"+id); if(e)e.classList.add("show"); }
+function hide(id){ if(id==="ovWhy")stopWhyTimer(); const e=$("#"+id); if(e)e.classList.remove("show"); }
+function closeAll(){ stopWhyTimer(); $$(".overlay").forEach(o=>o.classList.remove("show")); }
+function wireApp(){
+  $$("#app [data-open]").forEach(b=>b.onclick=()=>openCommand(b.dataset.open));
+  $$("#app [data-do]").forEach(b=>b.onclick=()=>doAction(b.dataset.id,b.dataset.do));
+  $$("#app [data-new]").forEach(b=>b.onclick=()=>openEditor(b.dataset.new));
+  $$("#app [data-suggest]").forEach(b=>b.onclick=openSuggest);
+  const emit=$("#btnEmit"); if(emit)emit.onclick=exportHandoff;
+}
+function wire(){
+  $$(".tab").forEach(b=>b.onclick=()=>{ VIEW.mode=b.dataset.mode; renderApp(); });
+  $("#btnNew").onclick=()=>openEditor(STAGE_ORDER.includes(VIEW.mode)?VIEW.mode:"signal");
+  $("#btnGear").onclick=openGear;
+  $("#btnWaffle").onclick=()=>show("ovWaffle");
+  $("#riskPill").onclick=()=>{ VIEW.mode="signal"; renderApp(); };
+  $$("#ovWaffle [data-w]").forEach(b=>b.onclick=()=>{ hide("ovWaffle"); const m={find:()=>openWhy(null),graph:openGraph,suggest:openSuggest,handoff:exportHandoff,json:exportJSON,jsonld:exportJSONLD,csv:exportCSV,events:exportEventsCSV,import:()=>$("#importFile").click(),sample:()=>loadSeed(false)}[b.dataset.w]; if(m)m(); });
+  $("#importFile").onchange=e=>{ const f=e.target.files[0]; if(f)importJSON(f); e.target.value=""; };
+  $("#whyLocated").onclick=markWhyLocated;
+  $$("[data-close]").forEach(b=>{ if(b.closest("nav")||b.closest("header"))return; b.onclick=()=>hide(b.dataset.close); });
+  $$(".overlay").forEach(o=>o.onclick=e=>{ if(e.target===o){ if(o.id==="ovWhy")stopWhyTimer(); o.classList.remove("show"); } });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape")closeAll(); });
+}
+function openSuggest(){ renderSuggest(); show("ovSuggest"); }
+function renderSuggest(){
+  const props=suggestPatterns();
+  $("#suggestBody").innerHTML=props.length?(`<div class="faint tiny" style="margin-bottom:10px">Heuristic proposals over un-clustered signals — acceptance is governed by you.</div>`+props.map((p,i)=>`
+    <div class="prop"><div><b>Proposed cluster ${i+1}</b> · ${esc(p.domain)} · ${p.signals.length} signals</div>
+      <div class="pr">${esc(p.rationale)}</div>
+      <div class="cmd-meta">${p.signals.map(s=>`<span class="chip">${esc(s)}</span>`).join("")}</div>
+      <div class="actbar" style="justify-content:flex-start"><button class="btn primary" data-accept="${i}">Accept as pattern</button></div>
+    </div>`).join("")):`<div class="emptynote">No clusterable signals right now.</div><div class="faint tiny" style="margin-top:8px">Signals cluster by domain + shared keywords once at least two un-clustered signals overlap.</div>`;
+  $$("#suggestBody [data-accept]").forEach(b=>b.onclick=()=>{ const p=props[+b.dataset.accept]; const rec=acceptPattern(p.signals,p.domain,p.rationale,SETTINGS.actor); hide("ovSuggest"); VIEW.mode="pattern"; renderApp(); openCommand(rec.id); });
+}
+function boot(){ wire(); if(!load()){ const s=generateSeed(); DB={records:s.records,events:s.events,meta:{created:nowISO(),sample:true,indexBaseline:0,waivers:[]}}; save(); } VIEW.mode="home"; renderApp(); }
+
+/* test surface */
+const EDGE={ get DB(){return DB;}, get SETTINGS(){return SETTINGS;}, generateSeed, buildGraph, lineageSet, reconstructAlt, funnel, dominantRisk, awaitingDisposition,
+  logEvent, verifyChain, performAction, authorize, alsCovering, programOf, spawnAlternative, planTest, actionsFor,
+  evidenceGate, currentSupport, discTestsFor, resultCurrent, suggestPatterns, acceptPattern,
+  buildCoherenceBundle, revOf, jsonldToRecord, nextId, byId, fnv1a, loadSeed:()=>loadSeed(true),
+  renderApp, openCommand, openWhy, openGraph, openSuggest, setMode:m=>{VIEW.mode=m;renderApp();} };
+if(typeof window!=="undefined"){ window.EDGE=EDGE; if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot); else boot(); }
+if(typeof module!=="undefined"&&module.exports){ module.exports=EDGE; }
+</script>
+</body>
+</html>

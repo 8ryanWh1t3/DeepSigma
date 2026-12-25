@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Deep Sigma EDGE — Award Staffing Estimator v1.1.0</title>
+<style>
+:root{--bg:#0b0f14;--card:#111824;--line:#1b2a3a;--txt:#e7eef7;--muted:#8aa0b5;--ok:#5dff93;--warn:#ffcc66;--bad:#ff6b6b;--accent:#7df9ff;}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;background:var(--bg);color:var(--txt);}
+header{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand b{letter-spacing:.4px}
+.brand small{display:block;color:var(--muted);margin-top:4px}
+button{background:#182235;color:var(--txt);border:1px solid #243449;border-radius:10px;padding:10px 12px;cursor:pointer}
+button:hover{border-color:#2f4765}
+button.primary{border-color:rgba(125,249,255,.45);box-shadow:0 0 0 1px rgba(125,249,255,.12) inset}
+button.danger{border-color:rgba(255,107,107,.45)}
+main{padding:14px 16px;max-width:1200px;margin:0 auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+h2{margin:0 0 10px 0;font-size:14px;color:#cfe2f7;letter-spacing:.25px}
+h3{margin:0 0 8px 0;font-size:13px;color:#cfe2f7;letter-spacing:.2px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+input,select{width:100%;box-sizing:border-box;background:#0d1520;color:var(--txt);border:1px solid #243449;border-radius:10px;padding:10px;font-size:13px}
+.small{font-size:12px}
+.muted{color:var(--muted)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi .card{padding:10px}
+.kpi .v{font-size:20px;font-weight:800;margin-top:6px}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;border:1px solid #243449;color:var(--muted);font-size:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:#b9d3ea;text-align:left;font-weight:600}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.alert{border:1px solid rgba(255,204,102,.35);background:rgba(255,204,102,.06);border-radius:12px;padding:10px}
+.hidden{display:none}
+.toggle{display:flex;gap:10px;align-items:center;margin-top:8px}
+.toggle input{width:auto}
+pre{white-space:pre-wrap;margin:0}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <b>Deep Sigma EDGE — Award Staffing Estimator</b>
+    <small>v1.1.0 • Clearance mix + % funnels • With vs Without Deep Sigma • Local-only</small>
+  </div>
+  <div class="row">
+    <button id="btnRun" class="primary">Run Estimate</button>
+    <button id="btnTest">Load TS-50-in-60 Test</button>
+    <button id="btnExport">Export JSON</button>
+    <button id="btnReset" class="danger">Reset</button>
+  </div>
+</header>
+
+<main>
+  <div class="kpi">
+    <div class="card"><div class="muted">Positions</div><div class="v" id="kPos">—</div></div>
+    <div class="card"><div class="muted">Target Days</div><div class="v" id="kDays">—</div><div class="muted small" id="kClearNote"></div></div>
+    <div class="card"><div class="muted">With DS: Est. Benefit</div><div class="v" id="kBenefit">—</div><div class="muted small" id="kBenefitSub"></div></div>
+    <div class="card"><div class="muted">Schedule Hit Prob.</div><div class="v" id="kProb">—</div><div class="muted small">Without vs With DS</div></div>
+  </div>
+
+  <div class="grid" style="margin-top:12px">
+    <div class="card">
+      <h2>Inputs</h2>
+
+      <div class="grid">
+        <div>
+          <label>Positions to staff</label>
+          <input id="positions" type="number" min="1" value="50"/>
+        </div>
+        <div>
+          <label>Target timeline (days)</label>
+          <input id="target_days" type="number" min="1" value="60"/>
+        </div>
+      </div>
+
+      <hr/>
+      <h3>Clearance Mix (must sum to 100%)</h3>
+      <div class="grid">
+        <div>
+          <label>pct_TS</label>
+          <input id="pct_TS" type="number" min="0" max="100" step="1" value="100"/>
+        </div>
+        <div>
+          <label>pct_S</label>
+          <input id="pct_S" type="number" min="0" max="100" step="1" value="0"/>
+        </div>
+      </div>
+      <div class="grid">
+        <div>
+          <label>pct_U (uncleared)</label>
+          <input id="pct_U" type="number" min="0" max="100" step="1" value="0"/>
+        </div>
+        <div>
+          <label>Mix status</label>
+          <div id="mixStatus" class="alert muted">—</div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:12px">Lead Days by Clearance</h3>
+      <div class="grid">
+        <div>
+          <label>lead_days_TS</label>
+          <input id="lead_TS" type="number" min="0" step="1" value="10"/>
+          <div class="muted small">Transfer/read-in/provisioning lag</div>
+        </div>
+        <div>
+          <label>lead_days_S</label>
+          <input id="lead_S" type="number" min="0" step="1" value="7"/>
+        </div>
+      </div>
+      <div class="grid">
+        <div>
+          <label>lead_days_U</label>
+          <input id="lead_U" type="number" min="0" step="1" value="90"/>
+          <div class="muted small">Clear + seat</div>
+        </div>
+        <div class="muted small" style="margin-top:28px">
+          Schedule feasibility flags if lead_days &gt; target_days.
+        </div>
+      </div>
+
+      <hr/>
+      <h3>Default Funnel (percent)</h3>
+      <div class="grid">
+        <div>
+          <label>pct_accept_default</label>
+          <input id="pct_accept_default" type="number" min="1" max="99" step="1" value="62"/>
+        </div>
+        <div>
+          <label>pct_screen_to_interview_default</label>
+          <input id="pct_scr2int_default" type="number" min="1" max="99" step="1" value="50"/>
+        </div>
+      </div>
+      <div class="grid">
+        <div>
+          <label>pct_interview_to_offer_default</label>
+          <input id="pct_int2off_default" type="number" min="1" max="99" step="1" value="53"/>
+        </div>
+        <div class="toggle">
+          <input id="toggleFunnel" type="checkbox"/>
+          <label for="toggleFunnel" style="margin:0;color:var(--txt)">Override funnel by clearance</label>
+        </div>
+      </div>
+
+      <div id="funnelOverrides" class="hidden">
+        <hr/>
+        <h3>Funnel Overrides (percent)</h3>
+        <div class="grid">
+          <div class="card">
+            <h3>TS Funnel</h3>
+            <label>pct_accept_TS</label><input id="pct_accept_TS" type="number" min="1" max="99" step="1" value="62"/>
+            <label>pct_screen_to_interview_TS</label><input id="pct_scr2int_TS" type="number" min="1" max="99" step="1" value="50"/>
+            <label>pct_interview_to_offer_TS</label><input id="pct_int2off_TS" type="number" min="1" max="99" step="1" value="53"/>
+          </div>
+          <div class="card">
+            <h3>S Funnel</h3>
+            <label>pct_accept_S</label><input id="pct_accept_S" type="number" min="1" max="99" step="1" value="65"/>
+            <label>pct_screen_to_interview_S</label><input id="pct_scr2int_S" type="number" min="1" max="99" step="1" value="55"/>
+            <label>pct_interview_to_offer_S</label><input id="pct_int2off_S" type="number" min="1" max="99" step="1" value="55"/>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:12px">
+          <div class="card">
+            <h3>U Funnel</h3>
+            <label>pct_accept_U</label><input id="pct_accept_U" type="number" min="1" max="99" step="1" value="55"/>
+            <label>pct_screen_to_interview_U</label><input id="pct_scr2int_U" type="number" min="1" max="99" step="1" value="45"/>
+            <label>pct_interview_to_offer_U</label><input id="pct_int2off_U" type="number" min="1" max="99" step="1" value="45"/>
+          </div>
+          <div class="muted small" style="margin-top:18px">
+            If overrides are on, each clearance group uses its own funnel rates.
+          </div>
+        </div>
+      </div>
+
+      <hr/>
+      <h3>Effort Model</h3>
+      <div class="grid">
+        <div>
+          <label>interview_rounds_avg</label>
+          <input id="rounds" type="number" min="1" step="1" value="2"/>
+        </div>
+        <div>
+          <label>interviewers_per_round</label>
+          <input id="panel" type="number" min="1" step="1" value="3"/>
+        </div>
+      </div>
+      <div class="grid">
+        <div>
+          <label>hrs_per_interview_incl_debrief</label>
+          <input id="hrsInt" type="number" min="0.25" step="0.25" value="1.5"/>
+        </div>
+        <div>
+          <label>ops_hrs_per_interview</label>
+          <input id="hrsOpsInt" type="number" min="0" step="0.25" value="1.0"/>
+        </div>
+      </div>
+      <div class="grid">
+        <div>
+          <label>ops_hrs_per_offer</label>
+          <input id="hrsOpsOff" type="number" min="0" step="0.25" value="2.0"/>
+        </div>
+        <div>
+          <label>labor_rate_per_hr ($)</label>
+          <input id="rate" type="number" min="1" step="1" value="175"/>
+        </div>
+      </div>
+
+      <hr/>
+      <h3>Deep Sigma vs Baseline</h3>
+      <div class="grid">
+        <div>
+          <label>pct_rework_no_ds</label>
+          <input id="pct_rework_no" type="number" min="0" max="100" step="1" value="22"/>
+        </div>
+        <div>
+          <label>pct_rework_with_ds</label>
+          <input id="pct_rework_yes" type="number" min="0" max="100" step="1" value="8"/>
+        </div>
+      </div>
+      <div class="grid">
+        <div>
+          <label>pct_ds_eff_interview</label>
+          <input id="pct_eff_int" type="number" min="0" max="60" step="1" value="18"/>
+        </div>
+        <div>
+          <label>pct_ds_eff_ops</label>
+          <input id="pct_eff_ops" type="number" min="0" max="60" step="1" value="20"/>
+        </div>
+      </div>
+
+      <hr/>
+      <h3>Vacancy Economics</h3>
+      <div class="grid">
+        <div>
+          <label>vacancy_cost_per_seat_day ($)</label>
+          <input id="vac" type="number" min="0" step="50" value="1000"/>
+        </div>
+        <div>
+          <label>avg_days_saved_with_ds</label>
+          <input id="daysSaved" type="number" min="0" step="1" value="5"/>
+        </div>
+      </div>
+
+      <div class="muted small" style="margin-top:10px">
+        Output is a throughput/effort estimate. Use feasibility flags (lead days) to sanity-check deadline realism.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Results</h2>
+      <div id="resultSummary" class="muted">Run estimate to see results.</div>
+
+      <div style="margin-top:12px" class="card">
+        <h2>By Clearance (Funnel + Feasibility)</h2>
+        <div id="byClear"></div>
+      </div>
+
+      <div style="margin-top:12px" class="card">
+        <h2>Hours & Cost Breakdown</h2>
+        <div id="breakdown"></div>
+      </div>
+
+      <div style="margin-top:12px" class="card">
+        <h2>Notes</h2>
+        <div id="notes" class="muted"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const KEY="ds_edge_award_staffing_estimator_v1_1";
+
+function pctToRate(p){ return Math.max(0.01, Math.min(0.99, Number(p)/100)); }
+function clamp(n,a,b){ return Math.max(a, Math.min(b,n)); }
+function money(x){ return "$" + Math.round(x).toLocaleString(); }
+function pct(x){ return Math.round(x*100) + "%"; }
+
+function saveState(){
+  const ids = [
+    "positions","target_days","pct_TS","pct_S","pct_U","lead_TS","lead_S","lead_U",
+    "pct_accept_default","pct_scr2int_default","pct_int2off_default","toggleFunnel",
+    "pct_accept_TS","pct_scr2int_TS","pct_int2off_TS",
+    "pct_accept_S","pct_scr2int_S","pct_int2off_S",
+    "pct_accept_U","pct_scr2int_U","pct_int2off_U",
+    "rounds","panel","hrsInt","hrsOpsInt","hrsOpsOff","rate",
+    "pct_rework_no","pct_rework_yes","pct_eff_int","pct_eff_ops","vac","daysSaved"
+  ];
+  const o = {};
+  ids.forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el) return;
+    if(el.type==="checkbox") o[id]=el.checked;
+    else o[id]=el.value;
+  });
+  localStorage.setItem(KEY, JSON.stringify(o));
+}
+function restoreState(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(!raw) return;
+    const s=JSON.parse(raw);
+    Object.keys(s).forEach(k=>{
+      const el=document.getElementById(k);
+      if(!el) return;
+      if(el.type==="checkbox") el.checked=!!s[k];
+      else el.value=s[k];
+    });
+  }catch(e){}
+}
+
+function mixCheck(){
+  const ts=Number(document.getElementById("pct_TS").value||0);
+  const s=Number(document.getElementById("pct_S").value||0);
+  const u=Number(document.getElementById("pct_U").value||0);
+  const sum=ts+s+u;
+  const el=document.getElementById("mixStatus");
+  if(sum===100){
+    el.className="alert muted";
+    el.innerHTML=`<span class="ok"><b>OK</b></span> • Sum = 100% (TS ${ts} / S ${s} / U ${u})`;
+    return {ok:true, ts,s,u,sum};
+  }
+  el.className="alert muted";
+  el.innerHTML=`<span class="warn"><b>FIX</b></span> • Sum = ${sum}%. Must equal 100%.`;
+  return {ok:false, ts,s,u,sum};
+}
+
+function getFunnelRates(){
+  const overrides = document.getElementById("toggleFunnel").checked;
+  const def = {
+    accept: pctToRate(document.getElementById("pct_accept_default").value),
+    scr2int: pctToRate(document.getElementById("pct_scr2int_default").value),
+    int2off: pctToRate(document.getElementById("pct_int2off_default").value),
+  };
+  function rr(prefix){
+    return {
+      accept: pctToRate(document.getElementById(`pct_accept_${prefix}`).value),
+      scr2int: pctToRate(document.getElementById(`pct_scr2int_${prefix}`).value),
+      int2off: pctToRate(document.getElementById(`pct_int2off_${prefix}`).value),
+    };
+  }
+  return {
+    overrides,
+    TS: overrides ? rr("TS") : def,
+    S: overrides ? rr("S") : def,
+    U: overrides ? rr("U") : def,
+    default: def
+  };
+}
+
+function estimate(){
+  const mix = mixCheck();
+  const positions = Math.max(1, Number(document.getElementById("positions").value||1));
+  const targetDays = Math.max(1, Number(document.getElementById("target_days").value||1));
+
+  const lead = {
+    TS: Math.max(0, Number(document.getElementById("lead_TS").value||0)),
+    S:  Math.max(0, Number(document.getElementById("lead_S").value||0)),
+    U:  Math.max(0, Number(document.getElementById("lead_U").value||0)),
+  };
+
+  const rates = getFunnelRates();
+
+  const rounds = Math.max(1, Math.round(Number(document.getElementById("rounds").value||2)));
+  const panel = Math.max(1, Math.round(Number(document.getElementById("panel").value||3)));
+  const hrsInt = Math.max(0.25, Number(document.getElementById("hrsInt").value||1.5));
+  const hrsOpsInt = Math.max(0, Number(document.getElementById("hrsOpsInt").value||1.0));
+  const hrsOpsOff = Math.max(0, Number(document.getElementById("hrsOpsOff").value||2.0));
+  const rate = Math.max(1, Number(document.getElementById("rate").value||175));
+
+  const reworkNo = clamp(Number(document.getElementById("pct_rework_no").value||0)/100, 0, 2);
+  const reworkYes = clamp(Number(document.getElementById("pct_rework_yes").value||0)/100, 0, 2);
+  const effInt = clamp(Number(document.getElementById("pct_eff_int").value||0)/100, 0, 0.9);
+  const effOps = clamp(Number(document.getElementById("pct_eff_ops").value||0)/100, 0, 0.9);
+
+  const vac = Math.max(0, Number(document.getElementById("vac").value||0));
+  const daysSaved = Math.max(0, Number(document.getElementById("daysSaved").value||0));
+
+  const groups = [
+    {k:"TS", pct: mix.ts, lead: lead.TS, r: rates.TS},
+    {k:"S",  pct: mix.s,  lead: lead.S,  r: rates.S},
+    {k:"U",  pct: mix.u,  lead: lead.U,  r: rates.U},
+  ];
+
+  let totals = {positions:0, offers:0, interviews:0, screens:0, feasiblePos:0, infeasiblePos:0};
+  let by = [];
+
+  groups.forEach(g=>{
+    const pos = positions * (g.pct/100);
+    const accept = g.r.accept, scr2int = g.r.scr2int, int2off = g.r.int2off;
+
+    const offers = pos / accept;
+    const interviews = offers / int2off;
+    const screens = interviews / scr2int;
+
+    const feasible = (g.lead <= targetDays) ? pos : 0;
+    const infeasible = (g.lead > targetDays) ? pos : 0;
+
+    totals.positions += pos;
+    totals.offers += offers;
+    totals.interviews += interviews;
+    totals.screens += screens;
+    totals.feasiblePos += feasible;
+    totals.infeasiblePos += infeasible;
+
+    by.push({
+      clearance:g.k, pct:g.pct, pos, offers, interviews, screens,
+      accept, scr2int, int2off, lead:g.lead,
+      feasible:(g.lead<=targetDays)
+    });
+  });
+
+  const interviewHours = totals.interviews * rounds * panel * hrsInt;
+  const opsInterviewHours = totals.interviews * rounds * hrsOpsInt;
+  const opsOfferHours = totals.offers * hrsOpsOff;
+
+  const hoursNo = (interviewHours + opsInterviewHours + opsOfferHours) * (1 + reworkNo);
+  const costNo = hoursNo * rate;
+
+  const interviewHoursYes = interviewHours * (1 - effInt);
+  const opsInterviewHoursYes = opsInterviewHours * (1 - effOps);
+  const opsOfferHoursYes = opsOfferHours * (1 - effOps*0.5);
+
+  const hoursYes = (interviewHoursYes + opsInterviewHoursYes + opsOfferHoursYes) * (1 + reworkYes);
+  const costYes = hoursYes * rate;
+
+  const laborSavings = costNo - costYes;
+  const vacancyValue = positions * daysSaved * vac;
+
+  const infeasibleShare = totals.positions ? (totals.infeasiblePos / totals.positions) : 0;
+  const baseNo = clamp(0.62 - 0.55*infeasibleShare, 0.05, 0.90);
+  const baseYes = clamp(0.82 - 0.45*infeasibleShare, 0.05, 0.95);
+
+  document.getElementById("kPos").textContent = Math.round(positions).toLocaleString();
+  document.getElementById("kDays").textContent = targetDays;
+  document.getElementById("kClearNote").textContent = totals.infeasiblePos>0 ? `⚠ ${Math.round(totals.infeasiblePos)} positions infeasible by lead-days` : `Feasible by lead-days`;
+  const benefit = Math.max(0, laborSavings + vacancyValue);
+  document.getElementById("kBenefit").textContent = money(benefit);
+  document.getElementById("kBenefitSub").textContent = `${money(Math.max(0,laborSavings))} labor + ${money(Math.max(0,vacancyValue))} vacancy`;
+  document.getElementById("kProb").textContent = `${pct(baseNo)} → ${pct(baseYes)}`;
+
+  const screensNeeded = Math.ceil(totals.screens);
+  const interviewsNeeded = Math.ceil(totals.interviews);
+  const offersNeeded = Math.ceil(totals.offers);
+
+  document.getElementById("resultSummary").innerHTML = `
+    <div class="row"><span class="badge">Funnel</span>
+      <span class="muted">~${screensNeeded.toLocaleString()} screened → ${interviewsNeeded.toLocaleString()} interviewed → ${offersNeeded.toLocaleString()} offers → ${Math.round(positions).toLocaleString()} starts</span>
+    </div>
+    <div class="row" style="margin-top:10px"><span class="badge">Without DS</span>
+      <b class="bad">${money(costNo)}</b><span class="muted">(${Math.round(hoursNo).toLocaleString()} hrs)</span>
+    </div>
+    <div class="row" style="margin-top:6px"><span class="badge">With DS</span>
+      <b class="ok">${money(costYes)}</b><span class="muted">(${Math.round(hoursYes).toLocaleString()} hrs)</span>
+    </div>
+    <div class="row" style="margin-top:8px"><span class="badge">Delta</span>
+      <b>${money(Math.max(0,laborSavings))}</b><span class="muted">labor saved</span>
+    </div>
+    <div class="row" style="margin-top:6px"><span class="badge">Schedule Value</span>
+      <b>${money(Math.max(0,vacancyValue))}</b><span class="muted">(${Math.round(positions)} seats × ${daysSaved} days × ${money(vac)}/day)</span>
+    </div>
+  `;
+
+  const byHtml = `
+    <table>
+      <thead>
+        <tr><th>Clearance</th><th>Mix %</th><th>Positions</th><th>Lead Days</th><th>Feasible?</th><th>Screened</th><th>Interviewed</th><th>Offers</th><th>Funnel (A / S→I / I→O)</th></tr>
+      </thead>
+      <tbody>
+        ${by.map(x=>{
+          const feas = x.feasible ? `<span class="ok"><b>YES</b></span>` : `<span class="bad"><b>NO</b></span>`;
+          const feasNote = x.feasible ? "" : `<span class="muted small"> (>${targetDays})</span>`;
+          return `<tr>
+            <td class="mono">${x.clearance}</td>
+            <td>${x.pct}%</td>
+            <td>${Math.round(x.pos)}</td>
+            <td>${x.lead}${feasNote}</td>
+            <td>${feas}</td>
+            <td>${Math.ceil(x.screens).toLocaleString()}</td>
+            <td>${Math.ceil(x.interviews).toLocaleString()}</td>
+            <td>${Math.ceil(x.offers).toLocaleString()}</td>
+            <td class="muted">${pct(x.accept)} / ${pct(x.scr2int)} / ${pct(x.int2off)}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+  `;
+  document.getElementById("byClear").innerHTML = byHtml;
+
+  function row(label, noH, yesH){
+    return `<tr><td>${label}</td><td>${Math.round(noH).toLocaleString()}</td><td>${Math.round(yesH).toLocaleString()}</td><td>${Math.round(noH-yesH).toLocaleString()}</td></tr>`;
+  }
+  const noInt = interviewHours*(1+reworkNo);
+  const yesInt = interviewHoursYes*(1+reworkYes);
+  const noOpsInt = opsInterviewHours*(1+reworkNo);
+  const yesOpsInt = opsInterviewHoursYes*(1+reworkYes);
+  const noOpsOff = opsOfferHours*(1+reworkNo);
+  const yesOpsOff = opsOfferHoursYes*(1+reworkYes);
+
+  document.getElementById("breakdown").innerHTML = `
+    <table>
+      <thead><tr><th>Component</th><th>Hours (No DS)</th><th>Hours (With DS)</th><th>Hours Saved</th></tr></thead>
+      <tbody>
+        ${row("Interview hours", noInt, yesInt)}
+        ${row("Ops (interviews)", noOpsInt, yesOpsInt)}
+        ${row("Ops (offers)", noOpsOff, yesOpsOff)}
+        <tr><td><b>Total</b></td><td><b>${Math.round(hoursNo).toLocaleString()}</b></td><td><b>${Math.round(hoursYes).toLocaleString()}</b></td><td><b>${Math.round(hoursNo-hoursYes).toLocaleString()}</b></td></tr>
+      </tbody>
+    </table>
+  `;
+
+  const mixWarn = mix.ok ? "" : "Mix does not sum to 100%—fix inputs for meaningful results.";
+  const infeasWarn = totals.infeasiblePos>0 ? `Some positions are infeasible by lead-days within ${targetDays} days. Source already-cleared/transferable talent or renegotiate timeline.` : "Lead-days are within target timeline for all groups.";
+  const overrideNote = rates.overrides ? "Clearance-specific funnel overrides are ON." : "Clearance-specific funnel overrides are OFF (default funnel applied).";
+  document.getElementById("notes").innerHTML = `
+    <div><b>Interpretation</b></div>
+    <div class="muted" style="margin-top:6px">
+      • ${overrideNote}<br/>
+      • ${infeasWarn}<br/>
+      • Deep Sigma value modeled as: reduced rework + efficiency on interview/ops hours + days saved (vacancy value).<br/>
+      • ${mixWarn}
+    </div>
+  `;
+
+  return {
+    version:"1.1.0",
+    inputs:{
+      positions, target_days:targetDays,
+      clearance_mix:{pct_TS:mix.ts, pct_S:mix.s, pct_U:mix.u},
+      lead_days:{TS:lead.TS, S:lead.S, U:lead.U},
+      funnel:{overrides:rates.overrides, default:rates.default, TS:rates.TS, S:rates.S, U:rates.U},
+      effort:{rounds, panel, hrs_per_interview_incl_debrief:hrsInt, ops_hrs_per_interview:hrsOpsInt, ops_hrs_per_offer:hrsOpsOff},
+      economics:{labor_rate_per_hr:rate, vacancy_cost_per_seat_day:vac, avg_days_saved_with_ds:daysSaved},
+      ds:{pct_rework_no_ds:reworkNo*100, pct_rework_with_ds:reworkYes*100, pct_ds_eff_interview:effInt*100, pct_ds_eff_ops:effOps*100}
+    },
+    by_clearance:by,
+    totals:{screens:screensNeeded, interviews:interviewsNeeded, offers:offersNeeded, infeasible_positions:Math.round(totals.infeasiblePos)},
+    without_ds:{hours:hoursNo, cost:costNo},
+    with_ds:{hours:hoursYes, cost:costYes},
+    delta:{labor_savings:laborSavings, vacancy_value:vacancyValue, total_benefit:(laborSavings+vacancyValue)},
+    schedule:{hit_prob_without:baseNo, hit_prob_with:baseYes}
+  };
+}
+
+function loadTest(){
+  document.getElementById("positions").value = 50;
+  document.getElementById("target_days").value = 60;
+  document.getElementById("pct_TS").value = 100;
+  document.getElementById("pct_S").value = 0;
+  document.getElementById("pct_U").value = 0;
+  document.getElementById("lead_TS").value = 10;
+  document.getElementById("lead_S").value = 7;
+  document.getElementById("lead_U").value = 90;
+
+  document.getElementById("pct_accept_default").value = 62;
+  document.getElementById("pct_scr2int_default").value = 50;
+  document.getElementById("pct_int2off_default").value = 53;
+  document.getElementById("toggleFunnel").checked = false;
+
+  document.getElementById("rounds").value = 2;
+  document.getElementById("panel").value = 3;
+  document.getElementById("hrsInt").value = 1.5;
+  document.getElementById("hrsOpsInt").value = 1.0;
+  document.getElementById("hrsOpsOff").value = 2.0;
+  document.getElementById("rate").value = 175;
+
+  document.getElementById("pct_rework_no").value = 22;
+  document.getElementById("pct_rework_yes").value = 8;
+  document.getElementById("pct_eff_int").value = 18;
+  document.getElementById("pct_eff_ops").value = 20;
+
+  document.getElementById("vac").value = 1000;
+  document.getElementById("daysSaved").value = 5;
+}
+
+function syncToggle(){
+  document.getElementById("funnelOverrides").classList.toggle("hidden", !document.getElementById("toggleFunnel").checked);
+}
+
+document.getElementById("toggleFunnel").addEventListener("change", ()=>{ syncToggle(); saveState(); estimate(); });
+
+["pct_TS","pct_S","pct_U"].forEach(id=>{
+  document.getElementById(id).addEventListener("input", ()=>{ mixCheck(); saveState(); });
+});
+
+document.getElementById("btnRun").addEventListener("click", ()=>{ saveState(); syncToggle(); estimate(); });
+document.getElementById("btnTest").addEventListener("click", ()=>{ loadTest(); saveState(); syncToggle(); estimate(); });
+
+document.getElementById("btnExport").addEventListener("click", ()=>{
+  const res = estimate();
+  const blob = new Blob([JSON.stringify(res,null,2)], {type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`EDGE_AwardStaffing_Estimate_v1.1.0_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+});
+
+document.getElementById("btnReset").addEventListener("click", ()=>{
+  if(!confirm("Reset saved inputs?")) return;
+  localStorage.removeItem(KEY);
+  location.reload();
+});
+
+(function init(){
+  restoreState();
+  syncToggle();
+  mixCheck();
+  estimate();
+})();
+</script>
+</body>
+</html>

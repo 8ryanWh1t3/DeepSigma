@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RDF Navigator — EDGE v0.5.2</title>
+<style>
+/* ============================================================
+   RDF Navigator — EDGE v0.5.2
+   Coherence Ops / Deep Sigma dark tactical interface
+   Single file. No backend. No dependencies. localStorage.
+   Users manage sentences + profiles. System manages triples.
+   ============================================================ */
+:root{
+  --bg:#0a0e1a; --bg2:#0d1322; --panel:#111827; --panel2:#161f33;
+  --line:#1f2b45; --line2:#2a3a5c; --ink:#e6edf7; --ink-dim:#8aa0c0; --ink-faint:#5d7193;
+  --intel:#22d3ee;   /* cyan   */
+  --fran:#a78bfa;    /* purple */
+  --reops:#facc15;   /* yellow */
+  --patch:#4ade80;   /* green  */
+  --drift:#f87171;   /* red    */
+  --auth:#60a5fa;    /* blue   */
+  --orphan:#6b7689;  /* gray   */
+  --accent:#4ade80;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+  --radius:10px; --radius-sm:6px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(1200px 600px at 82% -10%, rgba(34,211,238,.06), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(167,139,250,.06), transparent 60%),
+    var(--bg);
+  color:var(--ink); font-family:var(--sans); font-size:13px; line-height:1.45;
+}
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:9999;
+  background:repeating-linear-gradient(180deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px);
+  mix-blend-mode:overlay; opacity:.5;
+}
+button,input,select,textarea{font-family:var(--mono); font-size:12px; color:var(--ink)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:#3a517d}
+
+/* ---------- Shell ---------- */
+#app{display:grid;grid-template-columns:230px 1fr;height:100vh;min-height:0}
+aside.nav{
+  background:linear-gradient(180deg,var(--bg2),rgba(13,19,34,.4));
+  border-right:1px solid var(--line2); display:flex; flex-direction:column; min-height:0;
+}
+.brand{padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.brand .ring{
+  width:30px;height:30px;border-radius:50%;border:2px solid var(--intel);
+  box-shadow:0 0 14px rgba(34,211,238,.5), inset 0 0 8px rgba(34,211,238,.25);
+  display:inline-block;vertical-align:middle;position:relative;
+}
+.brand .ring::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--drift);box-shadow:0 0 8px var(--drift)}
+.brand .txt{display:inline-block;vertical-align:middle;margin-left:10px;font-family:var(--mono)}
+.brand .txt b{display:block;font-size:14px;letter-spacing:.5px;color:var(--ink)}
+.brand .txt span{font-size:10px;letter-spacing:1.5px;color:var(--ink-faint);text-transform:uppercase}
+.verbadge{display:inline-block;margin-top:4px;font-size:8.5px;letter-spacing:1px;color:var(--accent);border:1px solid rgba(74,222,128,.35);background:rgba(74,222,128,.08);border-radius:10px;padding:1px 7px}
+nav.menu{flex:1;overflow:auto;padding:8px 8px}
+nav.menu a{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:8px;cursor:pointer;
+  color:var(--ink-dim);font-size:12.5px;border-left:2px solid transparent;margin-bottom:1px;transition:.12s;
+}
+nav.menu a:hover{background:rgba(255,255,255,.03);color:var(--ink)}
+nav.menu a.active{background:rgba(74,222,128,.08);color:var(--accent);border-left-color:var(--accent)}
+nav.menu a .ic{width:18px;text-align:center;opacity:.9}
+nav.menu a .badge{margin-left:auto;font-family:var(--mono);font-size:9px;background:rgba(248,113,113,.18);color:var(--drift);border-radius:10px;padding:1px 6px}
+.navfoot{padding:10px 14px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+.navfoot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);margin-right:6px}
+
+main{overflow:auto;min-height:0;padding:18px 22px}
+.screenhead{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+.screenhead h1{font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:.5px;margin:0}
+.screenhead .crumb{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--ink-faint);text-transform:uppercase}
+.screenhead .sub{margin-left:auto;font-size:11px;color:var(--ink-dim)}
+
+/* ---------- Cards / primitives ---------- */
+.card{background:linear-gradient(180deg,var(--panel),rgba(17,24,39,.6));border:1px solid var(--line2);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px}
+.card h2{font-family:var(--mono);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-faint);margin:0 0 12px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(4,1fr)}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.kpi .v{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--ink);line-height:1}
+.kpi .l{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin-top:6px}
+.kpi.accent .v{color:var(--accent);text-shadow:0 0 16px rgba(74,222,128,.35)}
+.kpi.intel .v{color:var(--intel)}
+.kpi.warn .v{color:var(--reops)}
+.kpi.bad .v{color:var(--drift)}
+
+.btn{background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:var(--radius-sm);padding:8px 14px;cursor:pointer;font-size:12px;letter-spacing:.3px;transition:.12s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:rgba(74,222,128,.12);border-color:rgba(74,222,128,.4);color:var(--accent)}
+.btn.primary:hover{background:rgba(74,222,128,.22)}
+.btn.danger{color:var(--drift);border-color:rgba(248,113,113,.3)}
+.btn.danger:hover{background:rgba(248,113,113,.14)}
+.btn.sm{padding:4px 9px;font-size:10px}
+.btn.ghost{background:none}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lbl{display:block;font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:0 0 5px}
+input.txt,select.sel,textarea.area{
+  background:var(--bg);border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--ink);padding:9px 11px;width:100%;font-size:13px;
+}
+input.txt:focus,select.sel:focus,textarea.area:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(74,222,128,.12)}
+textarea.area{font-family:var(--mono);font-size:11px;line-height:1.5;resize:vertical}
+.field{margin-bottom:14px}
+.muted{color:var(--ink-faint)}
+.pill{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:.5px;text-transform:uppercase;padding:2px 8px;border-radius:20px;border:1px solid var(--line2)}
+.pill.green{color:var(--patch);border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.08)}
+.pill.yellow{color:var(--reops);border-color:rgba(250,204,21,.35);background:rgba(250,204,21,.08)}
+.pill.red{color:var(--drift);border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08)}
+.pill.blue{color:var(--auth);border-color:rgba(96,165,250,.35);background:rgba(96,165,250,.08)}
+
+/* tabs */
+.tabbar{display:flex;gap:2px;border-bottom:1px solid var(--line2);margin-bottom:14px}
+.tabbar button{background:none;border:none;border-bottom:2px solid transparent;color:var(--ink-dim);padding:9px 16px;cursor:pointer;font-size:12px;letter-spacing:.3px}
+.tabbar button:hover{color:var(--ink)}
+.tabbar button.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* tables */
+table.tbl{width:100%;border-collapse:collapse;font-size:12px}
+table.tbl th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);padding:8px 10px;border-bottom:1px solid var(--line2)}
+table.tbl td{padding:8px 10px;border-bottom:1px solid var(--line)}
+table.tbl tr:hover td{background:rgba(255,255,255,.02)}
+table.tbl tr.sel td{background:rgba(74,222,128,.07)}
+.predtag{font-family:var(--mono);color:var(--intel)}
+.ent{font-family:var(--mono)}
+
+/* advanced disclosure */
+details.adv{border:1px solid var(--line);border-radius:var(--radius-sm);margin-top:6px;background:var(--bg2)}
+details.adv summary{cursor:pointer;padding:9px 12px;font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-faint);list-style:none}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary::before{content:"▸ ";color:var(--accent)}
+details.adv[open] summary::before{content:"▾ "}
+details.adv .advbody{padding:0 12px 12px}
+code.cb{display:block;background:#070b14;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-family:var(--mono);font-size:11px;color:var(--patch);white-space:pre-wrap;margin-top:6px}
+
+/* QA issue cards */
+.issue{border:1px solid var(--line2);border-left-width:3px;border-radius:var(--radius-sm);padding:11px 13px;margin-bottom:10px;background:var(--panel2)}
+.issue.red{border-left-color:var(--drift)}
+.issue.yellow{border-left-color:var(--reops)}
+.issue.blue{border-left-color:var(--auth)}
+.issue.green{border-left-color:var(--patch)}
+.issue .ih{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.issue .ih .ty{font-family:var(--mono);font-size:11px;letter-spacing:.5px;color:var(--ink)}
+.issue .trip{font-family:var(--mono);font-size:12px;color:var(--intel);margin:4px 0}
+.issue .det{font-size:11.5px;color:var(--ink-dim);margin-bottom:8px}
+.issue .fix{font-size:11px;color:var(--patch);margin-bottom:8px}
+.issue .acts{display:flex;gap:8px}
+
+/* profiles */
+.proflist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.profcard{background:var(--panel2);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:12px 13px;cursor:pointer;transition:.12s}
+.profcard:hover{border-color:var(--accent)}
+.profcard .pn{font-family:var(--mono);font-size:14px;color:var(--ink)}
+.profcard .pt{font-size:10px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+.profcard .pc{font-family:var(--mono);font-size:10px;color:var(--ink-faint);margin-top:8px}
+.profdetail .seg{margin-bottom:14px}
+.profdetail .seg h3{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin:0 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.kv{display:flex;gap:8px;font-size:12px;padding:3px 0}
+.kv .k{font-family:var(--mono);color:var(--ink-faint);min-width:120px}
+
+/* graph */
+.graphwrap{position:relative;background:#070b14;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
+.graphwrap svg{display:block;width:100%;height:460px}
+.legend{position:absolute;top:10px;right:12px;background:rgba(7,11,20,.8);border:1px solid var(--line2);border-radius:6px;padding:8px 10px;font-family:var(--mono);font-size:10px}
+.legend .li{display:flex;align-items:center;gap:7px;margin:3px 0;color:var(--ink-dim)}
+.legend .sw{width:9px;height:9px;border-radius:50%}
+.ghint{position:absolute;left:12px;bottom:10px;font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+
+/* matrix */
+.mtxwrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius-sm)}
+table.mtx{border-collapse:collapse;font-size:10px}
+table.mtx th,table.mtx td{border:1px solid var(--line);padding:5px 7px;text-align:center;white-space:nowrap}
+table.mtx th{font-family:var(--mono);background:var(--panel2);color:var(--ink-dim);position:sticky;top:0}
+table.mtx th.rowh{position:sticky;left:0;text-align:right;z-index:2}
+table.mtx td.cell{color:var(--intel);font-family:var(--mono)}
+table.mtx td.diag{background:rgba(255,255,255,.03)}
+
+/* path results */
+.path{display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px}
+.pnode{font-family:var(--mono);font-size:12px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.3);color:var(--intel);border-radius:20px;padding:3px 11px}
+.parrow{color:var(--ink-faint);font-family:var(--mono)}
+.parrow small{color:var(--ink-faint);font-size:9px}
+
+/* toast */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);color:var(--ink);padding:10px 18px;border-radius:8px;font-family:var(--mono);font-size:12px;z-index:10000;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#toast.show{opacity:1}
+
+/* mode toggle */
+.modeswitch{display:flex;gap:0;border:1px solid var(--line2);border-radius:20px;overflow:hidden;margin-bottom:8px}
+.modeswitch button{flex:1;background:none;border:none;color:var(--ink-dim);padding:6px 8px;cursor:pointer;font-size:10px;letter-spacing:.5px;transition:.12s}
+.modeswitch button.on{background:rgba(74,222,128,.15);color:var(--accent)}
+/* segmented filters */
+.seg-filter{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--panel2);border:1px solid var(--line2);color:var(--ink-dim);border-radius:20px;padding:5px 12px;cursor:pointer;font-family:var(--mono);font-size:10px;letter-spacing:.5px;transition:.12s}
+.chip:hover{color:var(--ink)}
+.chip.on{background:rgba(74,222,128,.14);border-color:rgba(74,222,128,.4);color:var(--accent)}
+.chip.on.red{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.4);color:var(--drift)}
+.chip.on.yellow{background:rgba(250,204,21,.14);border-color:rgba(250,204,21,.4);color:var(--reops)}
+.chip.on.blue{background:rgba(96,165,250,.14);border-color:rgba(96,165,250,.4);color:var(--auth)}
+/* modal */
+#modal{position:fixed;inset:0;z-index:10001;display:none;align-items:center;justify-content:center;background:rgba(5,8,16,.72);backdrop-filter:blur(2px)}
+#modal.show{display:flex}
+.modalbox{background:linear-gradient(180deg,var(--panel),rgba(17,24,39,.95));border:1px solid var(--line2);border-radius:var(--radius);width:min(560px,92vw);max-height:88vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modalbox h2{font-family:var(--mono);font-size:13px;letter-spacing:1px;margin:0 0 4px;color:var(--ink)}
+.modalbox .msub{font-size:11px;color:var(--ink-dim);margin-bottom:16px}
+.choice{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 13px;margin-bottom:8px;cursor:pointer;transition:.12s}
+.choice:hover{border-color:var(--accent);background:rgba(74,222,128,.05)}
+.choice.pick{border-color:var(--accent);background:rgba(74,222,128,.09)}
+.choice .ck{width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);flex:0 0 auto}
+.choice.pick .ck{border-color:var(--accent);background:radial-gradient(var(--accent) 40%,transparent 45%)}
+.choice .cobj{font-family:var(--mono);font-size:13px;color:var(--ink)}
+.choice .cmeta{font-size:10px;color:var(--ink-faint);margin-left:auto}
+.modalacts{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.helpseg{margin-bottom:14px}
+.helpseg h3{font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin:0 0 5px}
+.helpseg p{font-size:12px;color:var(--ink-dim);line-height:1.55;margin:0}
+.helpseg .hl{font-family:var(--mono);font-size:11px;color:var(--intel);background:rgba(34,211,238,.08);border-radius:3px;padding:1px 5px}
+.demoscript{margin:0;padding:0 0 0 0;list-style:none;counter-reset:ds}
+.demoscript li{counter-increment:ds;display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.demoscript li:last-child{border-bottom:none}
+.demoscript li::before{content:counter(ds);flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:1px solid rgba(74,222,128,.4);color:var(--accent);font-family:var(--mono);font-size:12px;display:flex;align-items:center;justify-content:center;background:rgba(74,222,128,.08)}
+.demoscript .ds-txt{flex:1;font-size:12.5px;color:var(--ink-dim);line-height:1.5}
+.demoscript .ds-txt b{color:var(--ink)}
+.demoscript .hl{font-family:var(--mono);font-size:11px;color:var(--intel);background:rgba(34,211,238,.08);border-radius:3px;padding:1px 5px}
+.demoscript li button{flex:0 0 auto}
+/* rank visualization */
+.rg{font-family:var(--mono);color:var(--ink-faint)}
+.rg.up{color:var(--patch)}      /* superior / ascending */
+.rg.down{color:var(--auth)}     /* subordinate / descending */
+.kv.rankrow{align-items:center}
+.kv.rankrow .rg{min-width:16px;text-align:center}
+.ranksummary{font-size:11px;color:var(--ink-dim);margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-style:italic}
+.prov-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prov-grid .lbl{margin-bottom:4px}
+.tplrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tpl{background:var(--panel2);border:1px solid var(--line2);color:var(--ink-dim);border-radius:var(--radius-sm);padding:8px 12px;cursor:pointer;font-size:11px;transition:.12s}
+.tpl:hover{color:var(--ink);border-color:var(--line2)}
+.tpl.on{background:rgba(34,211,238,.12);border-color:rgba(34,211,238,.4);color:var(--intel)}
+.savewarn{border-radius:var(--radius-sm);padding:11px 13px;margin-top:12px;border:1px solid var(--line2);border-left-width:3px;background:var(--panel2)}
+.savewarn.yellow{border-left-color:var(--reops)}
+.savewarn.red{border-left-color:var(--drift)}
+.savewarn .swh{font-family:var(--mono);font-size:11px;letter-spacing:.5px;margin-bottom:6px}
+.savewarn.yellow .swh{color:var(--reops)}
+.savewarn.red .swh{color:var(--drift)}
+.savewarn .swmsg{font-size:11.5px;color:var(--ink-dim);margin-bottom:6px}
+.savewarn .swacts{display:flex;gap:8px;margin-top:6px}
+.searchbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.searchbar input{max-width:340px}
+.searchbar .count{font-family:var(--mono);font-size:10px;color:var(--ink-faint);margin-left:auto}
+.viewfilter{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:10px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-sm)}
+.viewfilter select.sel{width:auto;min-width:150px}
+.viewfilter .count{font-family:var(--mono);font-size:10px;color:var(--ink-faint);margin-left:auto}
+.flexcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:980px){.flexcols{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}#app{grid-template-columns:60px 1fr}.brand .txt,nav.menu a span.t{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="nav">
+    <div class="brand">
+      <span class="ring"></span>
+      <span class="txt"><b>COHERENCE OPS</b><span>RDF Navigator <span class="verbadge">EDGE v0.5.2</span></span></span>
+    </div>
+    <nav class="menu" id="menu"></nav>
+    <div class="navfoot" id="navfoot"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="toast"></div>
+<div id="modal"><div class="modalbox" id="modalbox"></div></div>
+
+<script>
+/* ============================================================
+   1. PREDICATE REGISTRY — friendly label <-> RDF name + semantics
+   ============================================================ */
+const BASE_PREDS = {
+  reportsTo:      {label:"reports to",        single:true,  inverse:"commands",  cat:"hierarchy", rank:-1},
+  commands:       {label:"commands",          single:false, inverse:"reportsTo", cat:"hierarchy", rank:+1},
+  belongsTo:      {label:"belongs to",        single:false, cat:"org",            rank:-1},
+  contains:       {label:"contains",          single:false, inverse:"partOf",    cat:"org",        rank:+1},
+  locatedAt:      {label:"is located at",     single:true,  cat:"location",       rank:0},
+  supports:       {label:"supports",          single:false, cat:"support",        rank:-1},
+  responsibleFor: {label:"is responsible for",single:false, cat:"responsibility", rank:+1},
+  dependsOn:      {label:"depends on",        single:false, cat:"org",            rank:-1},
+  replaces:       {label:"replaces",          single:false, cat:"temporal",       rank:0},
+  partOf:         {label:"part of",           single:true,  inverse:"contains",  cat:"org",        rank:-1},
+  type:           {label:"is a",              single:false, cat:"meta", system:true, rank:0},
+  hasCommander:   {label:"has commander",     single:true,  cat:"meta", system:true, rank:0}
+};
+const BASE_DROPDOWN = ["reportsTo","commands","belongsTo","contains","locatedAt","supports","responsibleFor","dependsOn","replaces","partOf"];
+// live merged registry (base + user custom); rebuilt after load/changes
+let PREDS = Object.assign({}, BASE_PREDS);
+function rebuildPreds(){
+  PREDS = Object.assign({}, BASE_PREDS);
+  if(STATE && STATE.customPreds) Object.assign(PREDS, STATE.customPreds);
+}
+// dropdown = base 10 + any custom (excludes system meta predicates)
+function dropdownPreds(){
+  const custom = STATE && STATE.customPreds ? Object.keys(STATE.customPreds):[];
+  return [...BASE_DROPDOWN, ...custom];
+}
+const NS = "urn:ds:org:";
+const labelOf = p => (PREDS[p] ? PREDS[p].label : p);
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+// rank: +1 subject is SUPER (above object), -1 subject is SUB (below object), 0 not a rank edge
+function rankOf(p){ return (PREDS[p] && typeof PREDS[p].rank==="number")? PREDS[p].rank : 0; }
+// rank glyphs used in Link/Connect path arrows
+const RANK_GLYPH={ "1":"↓", "-1":"↑", "0":"→" }; // glyph for traversing subject→object
+
+/* ============================================================
+   2. EMBEDDED SAMPLE DATA — ~32 triples, deliberate QA defects
+   ============================================================ */
+const SEED = [
+  // --- clean Army hierarchy (all inverse pairs complete) ---
+  ["Army","partOf","DoD","Manual","2026-05-02"],
+  ["DoD","contains","Army","Manual","2026-05-02"],
+  ["Army","commands","FORSCOM","Manual","2026-05-01"],
+  ["FORSCOM","reportsTo","Army","Manual","2026-05-01"],
+  ["Army","commands","TRADOC","Manual","2026-05-01"],
+  ["TRADOC","reportsTo","Army","Manual","2026-05-01"],
+  ["Army","commands","AMC","Manual","2026-05-02"],
+  ["AMC","reportsTo","Army","Manual","2026-05-02"],
+  ["AMC","supports","Army","Manual","2026-05-02"],
+  ["Army","contains","HQDA","Manual","2026-05-03"],
+  ["HQDA","partOf","Army","Manual","2026-05-03"],
+  ["HQDA","responsibleFor","Army","Manual","2026-05-03"],
+  ["FORSCOM","commands","III Corps","Import","2026-04-28"],
+  ["III Corps","reportsTo","FORSCOM","Import","2026-04-28"],
+  ["FORSCOM","contains","III Corps","Import","2026-04-28"],
+  ["III Corps","partOf","FORSCOM","Import","2026-04-28"],
+  ["FORSCOM","commands","XVIII Airborne Corps","Import","2026-04-28"],
+  ["XVIII Airborne Corps","reportsTo","FORSCOM","Import","2026-04-28"],
+  ["FORSCOM","contains","XVIII Airborne Corps","Import","2026-04-28"],
+  ["XVIII Airborne Corps","partOf","FORSCOM","Import","2026-04-28"],
+  ["III Corps","locatedAt","Fort Liberty","Manual","2026-05-04"],
+  ["XVIII Airborne Corps","locatedAt","Fort Liberty","Manual","2026-05-04"],
+  ["Fort Liberty","locatedAt","North Carolina","Manual","2026-05-04"],
+  ["US Army","partOf","DoD","Manual","2026-05-02"],
+  ["DoD","contains","US Army","Manual","2026-05-02"],
+  ["US Army","belongsTo","DoD","Manual","2026-05-02"],
+
+  // --- DELIBERATE QA DEFECTS ---
+  // collision: Army located in two single-value places
+  ["Army","locatedAt","Pentagon","Manual","2026-05-02"],
+  ["Army","locatedAt","Fort Liberty","Manual","2026-05-05"],
+  // duplicate: exact same triple twice
+  ["Army","commands","TRADOC","Manual","2026-05-06"],
+  // missing inverse: Army commands USACE with no "USACE reportsTo Army"
+  ["Army","commands","USACE","Manual","2026-05-06"],
+  // missing inverse: TRADOC contains CAC with no "CAC partOf TRADOC"
+  ["TRADOC","contains","CAC","Manual","2026-05-06"],
+  // orphan + missing inverse: USARCYBER single dangling relationship
+  ["USARCYBER","reportsTo","Army","Manual","2026-05-06"],
+  // predicate drift: located_at (non-canonical) vs canonical locatedAt
+  ["TRADOC","located_at","Fort Eisenhower","Import","2026-04-30"]
+];
+
+const SEED_META = {
+  "Army":{type:"Service"}, "DoD":{type:"Department"}, "US Army":{type:"Service"},
+  "HQDA":{type:"Headquarters"}, "FORSCOM":{type:"Command"}, "TRADOC":{type:"Command"},
+  "AMC":{type:"Command"}, "III Corps":{type:"Corps"}, "XVIII Airborne Corps":{type:"Corps"},
+  "Fort Liberty":{type:"Installation"}, "Fort Eisenhower":{type:"Installation"},
+  "North Carolina":{type:"Location"}, "Pentagon":{type:"Location"},
+  "USARCYBER":{type:"Command"}, "USACE":{type:"Command"}, "CAC":{type:"Center"}
+};
+
+/* ============================================================
+   3. STATE + PERSISTENCE
+   ============================================================ */
+const LS_KEY = "rdfnav_edge_v0_5_1";
+/* default namespace prefixes (item 3) — must exist before load()/freshState() run */
+const DEFAULT_NS = {
+  ds:     "urn:ds:org:",
+  army:   "urn:army:",
+  dod:    "urn:dod:",
+  schema: "https://schema.org/",
+  foaf:   "http://xmlns.com/foaf/0.1/"
+};
+/* default provenance for a triple */
+function defProv(over){ return Object.assign({author:"", confidence:"", batch:"", status:"Draft"}, over||{}); }
+let STATE = load();
+rebuildPreds();
+
+/* default namespace prefixes (item 3) */
+
+function freshState(){
+  return {
+    triples: SEED.map((t,i)=>{
+      // seed provenance: clean hierarchy Approved/Reviewed, deliberate defects Draft
+      const defect = i >= (SEED.length-7);
+      const status = defect ? "Draft" : (t[3]==="Import" ? "Reviewed" : "Approved");
+      return {id:"t"+(i+1), s:t[0], p:t[1], o:t[2], src:t[3], date:t[4],
+        author:"Seed", confidence:1, batch:"Seed_001", status};
+    }),
+    meta: JSON.parse(JSON.stringify(SEED_META)),
+    ignored: [],          // issue signatures the user chose to ignore
+    customPreds: {},       // user-defined predicates {rdfName:{label,single,inverse,rank,cat,custom}}
+    namespaces: JSON.parse(JSON.stringify(DEFAULT_NS)),
+    mode: "beginner",     // "beginner" | "advanced"
+    lastImport: "2026-05-06",
+    seq: SEED.length
+  };
+}
+function load(){
+  let s;
+  try{const raw=localStorage.getItem(LS_KEY); if(raw) s=JSON.parse(raw);}catch(e){}
+  if(!s) s=freshState();
+  // migrate older saves
+  if(!s.customPreds) s.customPreds={};
+  if(!s.mode) s.mode="beginner";
+  if(!s.ignored) s.ignored=[];
+  if(!s.namespaces) s.namespaces=JSON.parse(JSON.stringify(DEFAULT_NS));
+  (s.triples||[]).forEach(t=>{ if(t.status===undefined){t.author=t.author||""; t.confidence=t.confidence===undefined?"":t.confidence; t.batch=t.batch||""; t.status=t.status||"Draft";} });
+  return s;
+}
+function save(){ try{localStorage.setItem(LS_KEY, JSON.stringify(STATE));}catch(e){} }
+function resetData(){ if(confirm("Reset to embedded sample data? This clears local changes.")){pushUndo("reset to sample data");STATE=freshState();rebuildPreds();save();render();toast("Sample data restored");} }
+function demoReset(){
+  if(!confirm("Demo Reset: reload the sample dataset and clear the undo history. Continue?")) return;
+  STATE=freshState(); rebuildPreds(); UNDO=[]; PENDING=null;
+  UI.profile=null; UI.sel=null; UI.edit=null; UI.qaFilter="all"; UI.tableQ=""; UI.profQ="";
+  save(); CUR="home"; render(); toast("Demo reset — sample data reloaded, undo cleared");
+}
+function showHelp(){
+  openModal(`
+    <h2>About · RDF Navigator <span class="verbadge">EDGE v0.5.2</span></h2>
+    <div class="msub">A no-backend prototype for managing Army-style organizational knowledge. You manage plain sentences and profiles — the system manages the underlying RDF triples.</div>
+    <div class="helpseg"><h3>Subject → Predicate → Object</h3>
+      <p>Every fact is one short sentence: a <b>subject</b>, a <b>relationship</b>, and an <b>object</b> — for example, <span class="hl">III Corps reports to FORSCOM</span>. Each sentence is stored as one RDF triple.</p></div>
+    <div class="helpseg"><h3>Friendly predicates</h3>
+      <p>You pick relationships in plain English ("reports to", "is located at", "part of"). Behind the scenes each maps to a standard RDF name (<span class="hl">:reportsTo</span>, <span class="hl">:locatedAt</span>, <span class="hl">:partOf</span>). Raw RDF, Turtle and JSON-LD only appear when you switch to <b>Advanced</b> mode.</p></div>
+    <div class="helpseg"><h3>Profiles</h3>
+      <p>A profile is just an entity (Army, FORSCOM, a division) seen through all the triples that touch it — its properties, relationships, subordinates and locations. The <b>Profile Builder</b> turns one form into a complete, consistent set of triples.</p></div>
+    <div class="helpseg"><h3>QA / QC</h3>
+      <p>Integrity checks run automatically after every change and flag <b>duplicates</b>, <b>collisions</b> (a single-value relationship pointing two ways), <b>missing inverses</b>, <b>predicate drift</b> and <b>orphans</b> — color-coded by severity, with one-click fixes and a collision-resolution review.</p></div>
+    <div class="helpseg"><h3>Rank — who is super, who is sub</h3>
+      <p>Each relationship carries a rank direction, so the app shows whether a profile sits <span class="hl">▲ above</span> or <span class="hl">▼ below</span> the things it connects to — derived automatically from the predicate (commands/contains = above; reports to/part of/supports = below; locations are neutral). Profiles split into "Sits above / Sits below," and Link/Connect paths read as a climb or descent: <span class="hl">Army ↓ FORSCOM ↓ III Corps</span>.</p></div>
+    <div class="helpseg"><h3>Army Hierarchy Wizard</h3>
+      <p>Pick an echelon (Army → Squad), enter Name, Parent, Location and Commander, and the full pattern — <span class="hl">type</span>, <span class="hl">reportsTo</span>/<span class="hl">commands</span>, <span class="hl">partOf</span>/<span class="hl">contains</span>, <span class="hl">hasCommander</span> — is generated in one step, then QA runs automatically.</p></div>
+    <div class="helpseg"><h3>Entity Manager</h3>
+      <p>Lists every entity with its type and triple count. Merge a duplicate into a canonical name (e.g. <span class="hl">US Army → Army</span>): all references move, merge-created duplicates are removed, notes and metadata are preserved, and you preview the impact before committing. Fully undoable.</p></div>
+    <div class="helpseg"><h3>Namespace Manager</h3>
+      <p>Manages the prefixes (<span class="hl">ds:</span>, <span class="hl">army:</span>, <span class="hl">dod:</span>, <span class="hl">schema:</span>, <span class="hl">foaf:</span>) used in Turtle and JSON-LD export. Add, edit or delete custom namespaces; they're stored locally.</p></div>
+    <div class="helpseg"><h3>Neo4j Package Generator</h3>
+      <p>Builds a complete import bundle: <span class="hl">nodes.csv</span> (id, name, type), <span class="hl">relationships.csv</span> (endpoints by id, with provenance), <span class="hl">import.cypher</span> (LOAD CSV via APOC, matching nodes by id), and <span class="hl">ontology.ttl</span> (predicate definitions). The enhanced Cypher export adds typed node labels and relationship provenance (source, date, author, confidence, batch, status).</p></div>
+    <div class="modalacts"><button class="btn primary" onclick="closeModal()">Got it</button></div>`);
+}
+function setMode(mode){ STATE.mode=mode; save(); if(CUR==="preds"&&mode==="beginner") CUR="home"; render(); toast(mode==="advanced"?"Advanced mode on":"Beginner mode on"); }
+
+function newId(){ STATE.seq++; return "t"+STATE.seq; }
+function entities(){
+  const set=new Set();
+  STATE.triples.forEach(t=>{set.add(t.s); set.add(t.o);});
+  return [...set].sort();
+}
+function metaType(e){ return (STATE.meta[e] && STATE.meta[e].type) || "Entity"; }
+
+/* mutation helpers — every change re-runs QA via render() */
+function addTriple(s,p,o,src,prov){
+  s=s.trim(); o=o.trim(); if(!s||!o||!p){toast("Subject, predicate and object required");return false;}
+  const pv=defProv(prov);
+  STATE.triples.push({id:newId(), s, p, o, src:src||"Manual", date:today(),
+    author:pv.author, confidence:pv.confidence, batch:pv.batch, status:pv.status});
+  if(!STATE.meta[s]) STATE.meta[s]={type:"Entity"};
+  if(!STATE.meta[o]) STATE.meta[o]={type:"Entity"};
+  save(); return true;
+}
+function deleteTriple(id){ STATE.triples=STATE.triples.filter(t=>t.id!==id); save(); }
+function today(){ return new Date().toISOString().slice(0,10); }
+
+/* ---- undo: snapshot the data-bearing slice of STATE before each user action ---- */
+let UNDO=[];           // stack of {label, snap}
+const UNDO_MAX=25;
+function snapData(){ return JSON.stringify({triples:STATE.triples, meta:STATE.meta, customPreds:STATE.customPreds, namespaces:STATE.namespaces, ignored:STATE.ignored, lastImport:STATE.lastImport, seq:STATE.seq}); }
+function pushUndo(label){ UNDO.push({label, snap:snapData()}); if(UNDO.length>UNDO_MAX) UNDO.shift(); }
+function undo(){
+  if(!UNDO.length){ toast("Nothing to undo"); return; }
+  const {label,snap}=UNDO.pop();
+  const d=JSON.parse(snap);
+  STATE.triples=d.triples; STATE.meta=d.meta; STATE.customPreds=d.customPreds;
+  if(d.namespaces) STATE.namespaces=d.namespaces;
+  STATE.ignored=d.ignored; STATE.lastImport=d.lastImport; STATE.seq=d.seq;
+  save(); rebuildPreds();
+  if(CUR==="profiles") UI.profile=null;
+  render(); toast("Undid: "+label);
+}
+
+/* ---- pre-save validation: would this triple create a duplicate or collision? ---- */
+function validateTriple(s,p,o,ignoreId){
+  s=s.trim(); o=o.trim();
+  const warns=[];
+  const exact=STATE.triples.find(t=>t.id!==ignoreId && t.s===s && t.p===p && t.o===o);
+  if(exact) warns.push({kind:"duplicate", msg:`This exact statement already exists: "${s}" ${labelOf(p)} "${o}".`});
+  if(PREDS[p] && PREDS[p].single){
+    const clash=STATE.triples.find(t=>t.id!==ignoreId && t.s===s && t.p===p && t.o!==o);
+    if(clash) warns.push({kind:"collision", msg:`"${s}" can only ${labelOf(p)} one target. It is already set to "${clash.o}" — saving will create a collision.`});
+  }
+  return warns;
+}
+
+/* ============================================================
+   4. QA / QC ENGINE
+   returns array of {sig,type,severity,color,trips,detail,fix,fixable,fn}
+   ============================================================ */
+function runQA(){
+  const T = STATE.triples, issues=[];
+  const push=o=>{ if(!STATE.ignored.includes(o.sig)) issues.push(o); };
+
+  // commanders (objects of hasCommander) — excluded from org inverse checks
+  const commanders = new Set(T.filter(t=>t.p==="hasCommander").map(t=>t.o));
+
+  // --- duplicates: identical s+p+o ---
+  const seen={};
+  T.forEach(t=>{ const k=t.s+"|"+t.p+"|"+t.o; (seen[k]=seen[k]||[]).push(t); });
+  Object.values(seen).filter(g=>g.length>1).forEach(g=>{
+    push({sig:"dup:"+g[0].s+g[0].p+g[0].o, type:"Duplicate", severity:"HIGH", color:"red",
+      trips:[g[0]], detail:`Identical triple stored ${g.length} times (${g.length-1} redundant).`,
+      fix:`Remove ${g.length-1} duplicate row(s), keep one.`, fixable:true,
+      fn:()=>{ g.slice(1).forEach(t=>deleteTriple(t.id)); }});
+  });
+
+  // --- collisions: single-value predicate, >1 distinct object ---
+  const bySP={};
+  T.forEach(t=>{ if(PREDS[t.p]&&PREDS[t.p].single){ const k=t.s+"|"+t.p; (bySP[k]=bySP[k]||new Map()).set(t.o,t); }});
+  Object.entries(bySP).forEach(([k,m])=>{
+    if(m.size>1){ const arr=[...m.values()];
+      push({sig:"col:"+k, type:"Collision", severity:"HIGH", color:"red",
+        trips:arr, detail:`"${arr[0].s}" ${labelOf(arr[0].p)} ${m.size} different objects: ${[...m.keys()].join(", ")}. Single-value predicate must resolve to one.`,
+        fix:`Pick the correct object and remove the rest. Opens Add/Edit for "${arr[0].s}".`, fixable:false,
+        fn:()=>{ go("addedit"); }});
+    }
+  });
+
+  // --- predicate drift: non-canonical predicate normalizing onto a canonical one ---
+  const canon=new Set(Object.keys(PREDS).map(norm));
+  const driftMap={};
+  T.forEach(t=>{ if(!PREDS[t.p]){ const n=norm(t.p); if(canon.has(n)){ (driftMap[n]=driftMap[n]||[]).push(t); }}});
+  Object.entries(driftMap).forEach(([n,arr])=>{
+    const target=Object.keys(PREDS).find(p=>norm(p)===n);
+    arr.forEach(t=>{
+      push({sig:"drift:"+t.id, type:"Predicate Drift", severity:"MEDIUM", color:"yellow",
+        trips:[t], detail:`Predicate "${t.p}" is a non-canonical variant of "${target}" (${labelOf(target)}).`,
+        fix:`Normalize "${t.p}" → "${target}".`, fixable:true,
+        fn:()=>{ const x=STATE.triples.find(z=>z.id===t.id); if(x){x.p=target; save();} }});
+    });
+  });
+
+  // --- missing inverses: inverse pair present one direction only ---
+  const has=(s,p,o)=>T.some(t=>t.s===s&&t.p===p&&t.o===o);
+  T.forEach(t=>{
+    const inv=PREDS[t.p]&&PREDS[t.p].inverse;
+    if(!inv) return;
+    // skip commander-driven commands (person->org), not an org hierarchy edge
+    if(t.p==="commands" && commanders.has(t.s)) return;
+    if(!has(t.o, inv, t.s)){
+      push({sig:"inv:"+t.s+t.p+t.o, type:"Missing Inverse", severity:"MEDIUM", color:"yellow",
+        trips:[t], detail:`"${t.s}" ${labelOf(t.p)} "${t.o}" has no reciprocal "${t.o}" ${labelOf(inv)} "${t.s}".`,
+        fix:`Add inverse: ${t.o} ${labelOf(inv)} ${t.s}.`, fixable:true,
+        fn:()=>{ addTriple(t.o, inv, t.s, "QA-Fix"); }});
+    }
+  });
+
+  // --- orphans: weakly connected entity that asserts a link but nothing connects back ---
+  const deg={}, isSubj={};
+  T.forEach(t=>{ if(t.p==="type") return; deg[t.s]=(deg[t.s]||0)+1; deg[t.o]=(deg[t.o]||0)+1; isSubj[t.s]=true; });
+  Object.entries(deg).forEach(([e,d])=>{
+    // only flag nodes that point outward (are a subject) — terminal locations/objects are expected leaves
+    if(d<=1 && isSubj[e]){
+      const tr=T.find(t=>t.s===e||t.o===e);
+      push({sig:"orph:"+e, type:"Orphan", severity:"LOW", color:"blue",
+        trips:tr?[tr]:[], detail:`"${e}" participates in only ${d} relationship — weakly connected to the graph with no reciprocal link.`,
+        fix:`Add a reciprocal or contextual link for "${e}".`, fixable:false,
+        fn:()=>{ go("addedit"); }});
+    }
+  });
+
+  // --- entity alias detection: names that likely refer to the same entity ---
+  const ents=entities();
+  const groups={};
+  ents.forEach(e=>{ const k=aliasKey(e); if(k) (groups[k]=groups[k]||[]).push(e); });
+  Object.values(groups).forEach(g=>{
+    if(g.length>1){
+      const tcount=e=>STATE.triples.filter(t=>t.s===e||t.o===e).length;
+      const target=g.slice().sort((a,b)=>tcount(b)-tcount(a))[0]; // most-connected is the likely canonical
+      push({sig:"alias:"+g.join("|"), type:"Possible Duplicate Entity", severity:"MEDIUM", color:"yellow",
+        trips:[], detail:`These names may refer to the same entity: ${g.join(", ")}.`,
+        fix:`Merge into one canonical entity (suggest "${target}").`, fixable:false,
+        fn:()=>{ UI.mergeSource=g.find(x=>x!==target)||g[1]; UI.mergeTarget=target; go("entity"); }});
+    }
+  });
+
+  return issues;
+}
+// alias key: drop nationality/filler tokens so "Army" / "US Army" / "United States Army" collapse
+function aliasKey(name){
+  const toks=String(name).toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean)
+    .filter(w=>!["us","usa","united","states","the","of"].includes(w));
+  return toks.join("");
+}
+function qaBuckets(){
+  const issues=runQA();
+  const total=STATE.triples.length;
+  const flagged=new Set();
+  issues.forEach(i=>i.trips.forEach(t=>flagged.add(t.id)));
+  const clean=total-flagged.size;
+  const by=ty=>issues.filter(i=>i.type===ty).length;
+  const dup=by("Duplicate"), col=by("Collision"), orph=by("Orphan"), drift=by("Predicate Drift"), alias=by("Possible Duplicate Entity");
+  const ontology=Math.max(0, 100 - dup - col - orph - drift - alias);
+  const approved=STATE.triples.filter(t=>t.status==="Approved").length;
+  const draft=STATE.triples.filter(t=>t.status==="Draft").length;
+  const reviewed=STATE.triples.filter(t=>t.status==="Reviewed").length;
+  return {
+    issues, total, clean,
+    red:issues.filter(i=>i.color==="red").length,
+    yellow:issues.filter(i=>i.color==="yellow").length,
+    blue:issues.filter(i=>i.color==="blue").length,
+    dup, col, orph, drift, alias,
+    approved, draft, reviewed,
+    namespaces:Object.keys(STATE.namespaces||{}).length,
+    customPreds:Object.keys(STATE.customPreds||{}).length,
+    health: total? Math.round(clean/total*100):100,
+    ontology
+  };
+}
+
+/* ============================================================
+   5. EXPORTERS
+   ============================================================ */
+function expCSV(){
+  const rows=[["subject","predicate","object","source","date","author","confidence","batch","status"]];
+  STATE.triples.forEach(t=>rows.push([t.s,t.p,t.o,t.src,t.date,t.author||"",t.confidence===""||t.confidence==null?"":t.confidence,t.batch||"",t.status||""]));
+  return rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':String(c)).join(",")).join("\n");
+}
+function expJSON(){ return JSON.stringify(STATE.triples.map(t=>({subject:t.s,predicate:t.p,object:t.o,source:t.src,date:t.date,author:t.author,confidence:t.confidence,batch:t.batch,status:t.status})),null,2); }
+function slug(e){ return e.replace(/\s+/g,"_").replace(/[^A-Za-z0-9_]/g,""); }
+function uri(e){ return (STATE.namespaces.ds||NS)+encodeURIComponent(e.replace(/\s+/g,"_")); }
+function nsPrefixBlock(){
+  // declared namespaces (from Namespace Manager) + standard rdf/rdfs/owl
+  const ns=STATE.namespaces||DEFAULT_NS;
+  let s=Object.keys(ns).map(p=>`@prefix ${p}: <${ns[p]}> .`).join("\n")+"\n";
+  s+='@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n';
+  s+='@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n';
+  s+='@prefix owl: <http://www.w3.org/2002/07/owl#> .\n';
+  return s;
+}
+function expTTL(){
+  let s=nsPrefixBlock()+"\n";
+  const byS={}; STATE.triples.forEach(t=>{(byS[t.s]=byS[t.s]||[]).push(t);});
+  Object.entries(byS).forEach(([subj,arr])=>{
+    s+='ds:'+slug(subj)+'\n';
+    s+=arr.map(t=>'    ds:'+t.p+' ds:'+slug(t.o)).join(' ;\n')+' .\n\n';
+  });
+  return s;
+}
+function expJSONLD(){
+  const ctx={}; const ns=STATE.namespaces||DEFAULT_NS;
+  Object.keys(ns).forEach(p=>ctx[p]=ns[p]);
+  Object.keys(PREDS).forEach(p=>ctx[p]={"@id":"ds:"+p});
+  const nodes={};
+  STATE.triples.forEach(t=>{
+    const id="ds:"+slug(t.s);
+    nodes[id]=nodes[id]||{"@id":id};
+    (nodes[id][t.p]=nodes[id][t.p]||[]).push({"@id":"ds:"+slug(t.o)});
+  });
+  return JSON.stringify({"@context":ctx,"@graph":Object.values(nodes)},null,2);
+}
+// Neo4j label from entity type (valid label: no spaces)
+function labelFor(e){ return (metaType(e)||"Entity").replace(/\s+/g,""); }
+function relType(p){ return p.replace(/[^A-Za-z0-9]/g,"_").toUpperCase(); }
+function cyStr(v){ return String(v==null?"":v).replace(/\\/g,"\\\\").replace(/"/g,'\\"'); }
+function expCypher(){
+  const ents=entities();
+  let s="// Nodes (typed labels)\n";
+  s+=ents.map(e=>`MERGE (\`${cyStr(e)}\`:${labelFor(e)} {name:"${cyStr(e)}"}) SET \`${cyStr(e)}\`.type="${cyStr(metaType(e))}";`).join("\n")+"\n\n";
+  s+="// Relationships (typed, with provenance metadata)\n";
+  s+=STATE.triples.map(t=>{
+    const props=[`source:"${cyStr(t.src)}"`,`date:"${cyStr(t.date)}"`,`author:"${cyStr(t.author)}"`,`confidence:${t.confidence===""||t.confidence==null?'null':Number(t.confidence)}`,`batch:"${cyStr(t.batch)}"`,`status:"${cyStr(t.status)}"`].join(", ");
+    return `MATCH (a {name:"${cyStr(t.s)}"}),(b {name:"${cyStr(t.o)}"}) MERGE (a)-[r:${relType(t.p)}]->(b) SET r += {${props}};`;
+  }).join("\n");
+  return s;
+}
+
+/* ---- Neo4j import package (item 6): nodes.csv, relationships.csv, import.cypher, ontology.ttl ---- */
+function pkgNodesCSV(){
+  const rows=[["id","name","type"]];
+  entities().forEach(e=>rows.push([slug(e), e, metaType(e)]));
+  return rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':String(c)).join(",")).join("\n");
+}
+function pkgRelsCSV(){
+  const rows=[["source_id","target_id","predicate","source","date","author","confidence","batch","status"]];
+  STATE.triples.forEach(t=>rows.push([slug(t.s), slug(t.o), t.p, t.src||"", t.date||"", t.author||"",
+    (t.confidence===""||t.confidence==null?"":t.confidence), t.batch||"", t.status||""]));
+  return rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':String(c)).join(",")).join("\n");
+}
+let PKGNEO4JMODE="apoc"; // "apoc" | "noapoc"
+function pkgImportCypher(){
+  if(PKGNEO4JMODE==="noapoc"){
+    return [
+"// RDF Navigator — Neo4j import package (No-APOC, plain Cypher)",
+"// No plugins required. Uses generic :Entity nodes and :RELATED_TO relationships,",
+"// with the predicate kept as a relationship property.",
+"// Place nodes.csv and relationships.csv in the Neo4j import/ directory.",
+"",
+"// Optional: speed up lookups",
+"CREATE INDEX entity_id IF NOT EXISTS FOR (n:Entity) ON (n.id);",
+"",
+"// Nodes — generic :Entity, type kept as a property",
+"LOAD CSV WITH HEADERS FROM 'file:///nodes.csv' AS row",
+"MERGE (n:Entity {id: row.id})",
+"SET n.name = row.name, n.type = row.type;",
+"",
+"// Relationships — single :RELATED_TO type, predicate stored as a property",
+"LOAD CSV WITH HEADERS FROM 'file:///relationships.csv' AS row",
+"MATCH (a:Entity {id: row.source_id}), (b:Entity {id: row.target_id})",
+"MERGE (a)-[r:RELATED_TO {predicate: row.predicate}]->(b)",
+"SET r.source = row.source, r.date = row.date, r.author = row.author,",
+"    r.confidence = toFloat(row.confidence), r.batch = row.batch, r.status = row.status;"
+    ].join("\n");
+  }
+  return [
+"// RDF Navigator — Neo4j import package (APOC, dynamic labels / types)",
+"// Requires the APOC plugin for dynamic labels / relationship types.",
+"// Place nodes.csv and relationships.csv in the Neo4j import/ directory.",
+"",
+"// Nodes — merged on id (matches relationships.csv source_id / target_id)",
+"LOAD CSV WITH HEADERS FROM 'file:///nodes.csv' AS row",
+"CALL apoc.merge.node([row.type], {id: row.id}, {name: row.name}) YIELD node",
+"RETURN count(node);",
+"",
+"// Relationships — MATCH endpoints by id, carry provenance metadata",
+"LOAD CSV WITH HEADERS FROM 'file:///relationships.csv' AS row",
+"MATCH (a {id: row.source_id}), (b {id: row.target_id})",
+"CALL apoc.merge.relationship(a, row.predicate, {},",
+"  {source: row.source, date: row.date, author: row.author,",
+"   confidence: toFloatOrNull(row.confidence), batch: row.batch, status: row.status}, b, {}) YIELD rel",
+"RETURN count(rel);"
+  ].join("\n");
+}
+function pkgOntologyTTL(){
+  let s=nsPrefixBlock()+"\n# Predicate definitions\n";
+  Object.keys(PREDS).forEach(p=>{
+    const d=PREDS[p];
+    let line=`ds:${p} a rdf:Property ;\n    rdfs:label "${d.label}"`;
+    if(d.inverse) line+=` ;\n    owl:inverseOf ds:${d.inverse}`;
+    if(d.single) line+=` ;\n    a owl:FunctionalProperty`;
+    const r=rankOf(p); if(r) line+=` ;\n    ds:rank ${r}`;
+    s+=line+" .\n\n";
+  });
+  return s;
+}
+
+/* ============================================================
+   6. IMPORT PARSERS — parse to candidate rows (no side effects)
+   ============================================================ */
+// accept either an RDF name or a friendly label for the predicate
+function predFromAny(p){
+  if(!p) return p;
+  if(PREDS[p]) return p;
+  const hit=Object.keys(PREDS).find(k=>PREDS[k].label.toLowerCase()===String(p).trim().toLowerCase());
+  return hit||p;
+}
+function parseCSV(text){
+  const lines=text.trim().split(/\r?\n/).filter(l=>l.trim()); const rows=[]; let start=0;
+  // header-aware column mapping (so column order can vary); else positional
+  let idx={s:0,p:1,o:2,src:3,date:4,author:5,confidence:6,batch:7,status:8};
+  if(lines.length && /subject/i.test(lines[0]) && /predicate/i.test(lines[0])){
+    start=1;
+    const hdr=splitCSV(lines[0]).map(h=>h.toLowerCase().replace(/[^a-z_]/g,""));
+    const find=(...names)=>{ for(const n of names){ const k=hdr.indexOf(n); if(k>=0) return k; } return -1; };
+    idx={ s:find("subject","s"), p:find("predicate","p"), o:find("object","o"),
+          src:find("source","src"), date:find("date"), author:find("author"),
+          confidence:find("confidence"), batch:find("batch"), status:find("status") };
+  }
+  const at=(c,k)=> idx[k]>=0 && idx[k]<c.length ? c[idx[k]] : "";
+  for(let i=start;i<lines.length;i++){
+    const c=splitCSV(lines[i]); if(c.length<3) continue;
+    const s=at(c,"s"), p=at(c,"p"), o=at(c,"o"); if(!s||!o||!p) continue;
+    rows.push({s, p:predFromAny(p), o, src:at(c,"src")||"Import",
+      date:at(c,"date")||"", author:at(c,"author")||"", confidence:at(c,"confidence")||"",
+      batch:at(c,"batch")||"", status:at(c,"status")||""});
+  }
+  return rows;
+}
+function splitCSV(line){
+  const out=[];let cur="",q=false;
+  for(let i=0;i<line.length;i++){const ch=line[i];
+    if(q){ if(ch==='"'){ if(line[i+1]==='"'){cur+='"';i++;}else q=false;} else cur+=ch; }
+    else{ if(ch===','){out.push(cur);cur="";} else if(ch==='"')q=true; else cur+=ch; }
+  }
+  out.push(cur); return out.map(x=>x.trim());
+}
+function parseJSON(text){
+  let data; try{data=JSON.parse(text);}catch(e){toast("Invalid JSON");return null;}
+  const arr = Array.isArray(data)?data:(data.triples||data["@graph"]||[]);
+  const rows=[];
+  arr.forEach(r=>{
+    const s=r.subject||r.s, p=r.predicate||r.p, o=r.object||r.o;
+    if(s&&p&&o) rows.push({s:String(s), p:predFromAny(String(p)), o:String(o), src:r.source||"Import",
+      date:r.date||"", author:r.author||"", confidence:(r.confidence===undefined?"":r.confidence), batch:r.batch||"", status:r.status||""});
+  });
+  return rows;
+}
+
+/* ============================================================
+   7. ROUTER / NAV
+   ============================================================ */
+const SCREENS=[
+  {id:"home",     ic:"⌂", t:"Home"},
+  {id:"addedit",  ic:"✎", t:"Add / Edit / Delete"},
+  {id:"view",     ic:"◉", t:"View"},
+  {id:"qa",       ic:"⛨", t:"QA / QC"},
+  {id:"profiles", ic:"⛗", t:"Profiles"},
+  {id:"link",     ic:"⤳", t:"Link / Connect"},
+  {id:"wizard",   ic:"★", t:"Army Hierarchy Wizard"},
+  {id:"builder",  ic:"✦", t:"Profile Builder"},
+  {id:"io",       ic:"⇅", t:"Import / Export"},
+  {id:"entity",   ic:"⛃", t:"Entity Manager"},
+  {id:"preds",    ic:"⚙", t:"Predicate Manager", adv:true},
+  {id:"ns",       ic:"#", t:"Namespace Manager", adv:true}
+];
+let CUR="home";
+let UI={ viewTab:"graph", graphCenter:"Army", profile:null, sel:null, edit:null, qaFilter:"all", template:"command", tableQ:"", profQ:"", filterS:"", filterP:"", filterO:"", entityQ:"", mergeSource:"", mergeTarget:"", wizEchelon:"Division" };
+
+function go(id){ CUR=id; render(); document.getElementById("main").scrollTop=0; }
+
+function renderNav(){
+  const q=qaBuckets();
+  const visible=SCREENS.filter(s=>!s.adv || STATE.mode==="advanced");
+  document.getElementById("menu").innerHTML=visible.map(s=>{
+    const badge=(s.id==="qa"&&q.issues.length)?`<span class="badge">${q.issues.length}</span>`:"";
+    return `<a class="${s.id===CUR?'active':''}" onclick="go('${s.id}')"><span class="ic">${s.ic}</span><span class="t">${s.t}</span>${badge}</a>`;
+  }).join("");
+  document.getElementById("navfoot").innerHTML=`
+    <div class="modeswitch">
+      <button class="${STATE.mode==='beginner'?'on':''}" onclick="setMode('beginner')">Beginner</button>
+      <button class="${STATE.mode==='advanced'?'on':''}" onclick="setMode('advanced')">Advanced</button>
+    </div>
+    <button class="btn sm" style="width:100%;margin-bottom:8px" onclick="undo()" ${UNDO.length?'':'disabled'}>↶ Undo${UNDO.length?` · ${esc(UNDO[UNDO.length-1].label)}`:''}</button>
+    <div class="row" style="gap:6px;margin-bottom:8px">
+      <button class="btn sm" style="flex:1" onclick="showHelp()">? Help</button>
+      <button class="btn sm danger" style="flex:1" onclick="demoReset()">↺ Demo Reset</button>
+    </div>
+    <span class="dot"></span>OPERATIONAL · EDGE v0.5.2`;
+}
+
+/* ============================================================
+   8. SCREEN RENDERERS
+   ============================================================ */
+function render(){
+  renderNav();
+  const m=document.getElementById("main");
+  ({home:scHome,addedit:scAddEdit,view:scView,qa:scQA,profiles:scProfiles,link:scLink,io:scIO,builder:scBuilder,preds:scPreds,wizard:scWizard,entity:scEntity,ns:scNamespaces}[CUR])(m);
+}
+
+/* ---- HOME ---- */
+function scHome(m){
+  const q=qaBuckets();
+  const subs=new Set(STATE.triples.map(t=>t.s)).size;
+  const preds=new Set(STATE.triples.map(t=>t.p)).size;
+  const objs=new Set(STATE.triples.map(t=>t.o)).size;
+  const profiles=entities().filter(e=>STATE.meta[e]).length;
+  const hcolor=q.health>=95?"accent":q.health>=80?"warn":"bad";
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">01 · Dashboard</span><h1>RDF Navigator Overview</h1>
+    <span class="sub">You manage sentences &amp; profiles — the system manages the triples.</span></div>
+  <div class="grid kpis">
+    ${kpi("accent",fmt(q.total),"Total Triples")}
+    ${kpi("intel",fmt(subs),"Subjects")}
+    ${kpi("",fmt(preds),"Predicates")}
+    ${kpi("",fmt(objs),"Objects")}
+  </div>
+  <div class="grid kpis" style="margin-top:12px">
+    ${kpi("",fmt(profiles),"Profiles")}
+    ${kpi(q.issues.length?"bad":"accent",fmt(q.issues.length),"QA Issues")}
+    ${kpi("",STATE.lastImport,"Last Import")}
+    ${kpi(hcolor,q.health+"%","Health Score")}
+  </div>
+  <div class="screenhead" style="margin:18px 0 8px"><span class="crumb">Ontology Health</span></div>
+  <div class="grid kpis">
+    ${kpi("intel",fmt(q.namespaces),"Namespaces")}
+    ${kpi("",fmt(q.customPreds),"Custom Predicates")}
+    ${kpi(q.alias?"warn":"",fmt(q.alias),"Entity Aliases")}
+    ${kpi("accent",fmt(q.approved),"Approved Triples")}
+  </div>
+  <div class="grid kpis" style="margin-top:12px">
+    ${kpi("warn",fmt(q.draft),"Draft Triples")}
+    ${kpi("",fmt(q.reviewed),"Reviewed Triples")}
+    ${kpi("bad",fmt(q.dup+q.col),"Dup + Collision")}
+    ${kpi(q.ontology>=90?"accent":q.ontology>=70?"warn":"bad",q.ontology,"Ontology Score")}
+  </div>
+  <div class="flexcols" style="margin-top:14px">
+    <div class="card">
+      <h2>Ontology Score · 100 − defects</h2>
+      <div class="row" style="gap:16px;flex-wrap:wrap">
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Duplicates</div><div style="font-family:var(--mono);font-size:20px;color:var(--drift)">${q.dup}</div></div>
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Collisions</div><div style="font-family:var(--mono);font-size:20px;color:var(--drift)">${q.col}</div></div>
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Orphans</div><div style="font-family:var(--mono);font-size:20px;color:var(--auth)">${q.orph}</div></div>
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Pred. Drift</div><div style="font-family:var(--mono);font-size:20px;color:var(--reops)">${q.drift}</div></div>
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Alias Conflicts</div><div style="font-family:var(--mono);font-size:20px;color:var(--reops)">${q.alias}</div></div>
+      </div>
+      <div style="height:8px;border-radius:6px;background:var(--bg);margin-top:14px;overflow:hidden;border:1px solid var(--line)">
+        <div style="height:100%;width:${q.ontology}%;background:linear-gradient(90deg,var(--patch),var(--intel))"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>System Health</h2>
+      <div class="row" style="gap:18px">
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Clean</div><div style="font-family:var(--mono);font-size:22px;color:var(--patch)">${fmt(q.clean)}</div></div>
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Issues</div><div style="font-family:var(--mono);font-size:22px;color:var(--drift)">${q.red}</div></div>
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Review</div><div style="font-family:var(--mono);font-size:22px;color:var(--reops)">${q.yellow}</div></div>
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Info</div><div style="font-family:var(--mono);font-size:22px;color:var(--auth)">${q.blue}</div></div>
+      </div>
+      <div style="height:8px;border-radius:6px;background:var(--bg);margin-top:14px;overflow:hidden;border:1px solid var(--line)">
+        <div style="height:100%;width:${q.health}%;background:linear-gradient(90deg,var(--patch),var(--intel))"></div>
+      </div>
+    </div>
+  </div>
+  <div class="flexcols" style="margin-top:14px">
+    <div class="card">
+      <h2>Quick Actions</h2>
+      <div class="row">
+        <button class="btn primary" onclick="go('wizard')">★ Hierarchy Wizard</button>
+        <button class="btn" onclick="go('addedit')">+ Add Triple</button>
+        <button class="btn" onclick="go('entity')">⛃ Entity Manager</button>
+        <button class="btn" onclick="go('qa')">⛨ Review QA (${q.issues.length})</button>
+        <button class="btn" onclick="go('io')">⇅ Import / Export</button>
+        <button class="btn ghost" onclick="resetData()">↺ Reset Sample Data</button>
+        <button class="btn ghost" onclick="showHelp()">? Help / About</button>
+      </div>
+      <p class="muted" style="font-size:11px;margin-top:14px">Embedded sample: U.S. Army org graph with deliberate QA test cases (duplicate, collision, missing inverses, orphan, predicate drift, alias entities).</p>
+    </div>
+    <div class="card">
+      <h2>▶ Demo Script · build an Army graph</h2>
+      <ol class="demoscript">
+        <li><div class="ds-txt"><b>Run the Hierarchy Wizard.</b> Pick "Division", name it, set parent + commander — a full echelon pattern is generated.</div><button class="btn sm" onclick="go('wizard')">Go →</button></li>
+        <li><div class="ds-txt"><b>Resolve a collision.</b> QA/QC flags <span class="hl">Army is located at</span> two places — pick one.</div><button class="btn sm" onclick="UI.qaFilter='red';go('qa')">Go →</button></li>
+        <li><div class="ds-txt"><b>Merge alias entities.</b> QA flags <span class="hl">US Army</span> / <span class="hl">Army</span> — merge them in Entity Manager.</div><button class="btn sm" onclick="go('entity')">Go →</button></li>
+        <li><div class="ds-txt"><b>Build the Neo4j package.</b> Generate nodes.csv, relationships.csv, import.cypher, ontology.ttl.</div><button class="btn sm" onclick="go('io')">Go →</button></li>
+        <li><div class="ds-txt"><b>Export enhanced Cypher.</b> Typed labels and relationship provenance, ready for cypher-shell.</div><button class="btn sm" onclick="go('io')">Go →</button></li>
+      </ol>
+    </div>
+  </div>`;
+}
+function kpi(c,v,l){ return `<div class="kpi ${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`; }
+function fmt(n){ return typeof n==="number"? n.toLocaleString():n; }
+
+/* ---- ADD / EDIT / DELETE ---- */
+function scAddEdit(m){
+  const ed=UI.edit;
+  const s = ed? ed.s:"", o=ed? ed.o:"", p=ed? ed.p:"reportsTo";
+  const opts=dropdownPreds().map(k=>`<option value="${k}" ${k===p?'selected':''}>${esc(labelOf(k))}</option>`).join("");
+  const pv = ed ? {author:ed.author||"",confidence:(ed.confidence??""),batch:ed.batch||"",status:ed.status||"Draft"} : defProv();
+  const provBlock = STATE.mode==="advanced" ? `
+      <details class="adv" open><summary>Provenance</summary>
+        <div class="advbody">
+          <div class="prov-grid">
+            <div><label class="lbl">Author</label><input class="txt" id="f_author" value="${esc(pv.author)}" placeholder="e.g. Bryan White"></div>
+            <div><label class="lbl">Confidence (0–1)</label><input class="txt" id="f_conf" value="${esc(pv.confidence)}" placeholder="0.95"></div>
+            <div><label class="lbl">Batch</label><input class="txt" id="f_batch" value="${esc(pv.batch)}" placeholder="ArmyImport_001"></div>
+            <div><label class="lbl">Status</label><select class="sel" id="f_status">
+              ${["Draft","Reviewed","Approved"].map(x=>`<option ${x===pv.status?'selected':''}>${x}</option>`).join("")}</select></div>
+          </div>
+        </div>
+      </details>` : "";
+  const advSection = STATE.mode==="advanced" ? `
+      <details class="adv"><summary>Advanced — RDF / Turtle / JSON-LD</summary>
+        <div class="advbody" id="advbody"></div>
+      </details>` : "";
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">02 · Triple Editor</span><h1>${ed?"Edit Triple":"Add Triple"}</h1>
+    <span class="sub">${STATE.mode==="advanced"?"Write a sentence. The RDF is generated for you.":"Write a simple sentence: subject → relationship → object."}</span></div>
+  <div class="flexcols">
+    <div class="card">
+      <h2>${ed?"Edit Selected":"New Sentence"}</h2>
+      <div class="field"><label class="lbl">Subject — who or what?</label>
+        <input class="txt" id="f_s" list="entlist" placeholder="e.g. FORSCOM" value="${esc(s)}" oninput="previewAdv()"></div>
+      <div class="field"><label class="lbl">Predicate — how are they related?</label>
+        <select class="sel" id="f_p" onchange="previewAdv()">${opts}</select></div>
+      <div class="field"><label class="lbl">Object — who or what is the target?</label>
+        <input class="txt" id="f_o" list="entlist" placeholder="e.g. III Corps" value="${esc(o)}" oninput="previewAdv()"></div>
+      <datalist id="entlist">${entities().map(e=>`<option value="${esc(e)}">`).join("")}</datalist>
+      <div class="row" style="margin-top:6px">
+        <button class="btn primary" onclick="saveTripleUI()">${ed?"💾 Update Triple":"💾 Save Triple"}</button>
+        <button class="btn" onclick="clearForm()">Clear</button>
+        ${UI.sel?`<button class="btn danger" onclick="deleteSelUI()">🗑 Delete Selected</button>`:``}
+        ${ed?`<button class="btn ghost" onclick="UI.edit=null;render()">Cancel Edit</button>`:``}
+      </div>
+      <div class="savewarn" id="savewarn" style="display:none"></div>
+      ${provBlock}
+      ${advSection}
+    </div>
+    <div class="card">
+      <h2>All Triples (${STATE.triples.length})</h2>
+      <div style="max-height:520px;overflow:auto">
+        <table class="tbl"><thead><tr><th>Subject</th><th>Predicate</th><th>Object</th><th></th></tr></thead>
+        <tbody>${STATE.triples.map(t=>`
+          <tr class="${UI.sel===t.id?'sel':''}" onclick="selectTriple('${t.id}')">
+            <td class="ent">${esc(t.s)}</td><td class="predtag">${esc(labelOf(t.p))}</td><td class="ent">${esc(t.o)}</td>
+            <td style="text-align:right"><button class="btn sm" onclick="event.stopPropagation();editTriple('${t.id}')">edit</button></td>
+          </tr>`).join("")}</tbody></table>
+      </div>
+    </div>
+  </div>`;
+  previewAdv();
+}
+function previewAdv(){
+  const s=val("f_s")||"?", p=val("f_p"), o=val("f_o")||"?";
+  const b=document.getElementById("advbody"); if(!b) return;
+  b.innerHTML=`
+    <div class="kv"><span class="k">RDF predicate</span><span class="predtag">:${p}</span></div>
+    <div class="kv"><span class="k">Subject URI</span><span class="muted">${uri(s)}</span></div>
+    <div class="kv"><span class="k">Object URI</span><span class="muted">${uri(o)}</span></div>
+    <label class="lbl" style="margin-top:8px">Turtle</label>
+    <code class="cb">ds:${s.replace(/\s+/g,"_")} ds:${p} ds:${o.replace(/\s+/g,"_")} .</code>
+    <label class="lbl" style="margin-top:8px">JSON-LD</label>
+    <code class="cb">{ "@id": "ds:${s.replace(/\s+/g,"_")}",\n  "${p}": { "@id": "ds:${o.replace(/\s+/g,"_")}" } }</code>`;
+}
+function gatherProv(){
+  if(STATE.mode!=="advanced") return null;
+  const c=val("f_conf").trim();
+  return {author:val("f_author").trim(), confidence:c===""?"":Number(c), batch:val("f_batch").trim(), status:val("f_status")||"Draft"};
+}
+function saveTripleUI(force){
+  const s=val("f_s"),p=val("f_p"),o=val("f_o");
+  if(!s.trim()||!o.trim()){ toast("Subject, predicate and object required"); return; }
+  // validate-before-save: warn on duplicate/collision unless user forces
+  const warns=validateTriple(s,p,o, UI.edit?UI.edit.id:null);
+  if(warns.length && !force){ showSaveWarning(warns); return; }
+  const prov=gatherProv();
+  pushUndo(UI.edit?"edit triple":"add triple");
+  if(UI.edit){ const t=STATE.triples.find(z=>z.id===UI.edit.id);
+    if(t){t.s=s.trim();t.p=p;t.o=o.trim(); if(prov){t.author=prov.author;t.confidence=prov.confidence;t.batch=prov.batch;t.status=prov.status;} save();}
+    UI.edit=null; toast("Triple updated"); }
+  else{ if(!addTriple(s,p,o,"Manual",prov||undefined)){ UNDO.pop(); return; } toast("Triple saved"); }
+  render();
+}
+function showSaveWarning(warns){
+  const w=document.getElementById("savewarn"); if(!w) return;
+  const worst=warns.some(x=>x.kind==="collision")?"collision":"duplicate";
+  w.className="savewarn "+(worst==="collision"?"red":"yellow");
+  w.innerHTML=`
+    <div class="swh">${worst==="collision"?"⚠ Collision warning":"⚠ Duplicate warning"}</div>
+    ${warns.map(x=>`<div class="swmsg">${esc(x.msg)}</div>`).join("")}
+    <div class="swacts">
+      <button class="btn ${worst==="collision"?"danger":""} sm" onclick="saveTripleUI(true)">Save anyway</button>
+      <button class="btn sm ghost" onclick="hideSaveWarning()">Cancel</button>
+    </div>`;
+  w.style.display="block";
+}
+function hideSaveWarning(){ const w=document.getElementById("savewarn"); if(w){w.style.display="none";w.innerHTML="";} }
+function clearForm(){ setVal("f_s","");setVal("f_o","");UI.edit=null;hideSaveWarning();previewAdv(); }
+function selectTriple(id){ UI.sel=(UI.sel===id?null:id); render(); }
+function editTriple(id){ UI.edit=STATE.triples.find(t=>t.id===id); UI.sel=id; render(); }
+function deleteSelUI(){ if(UI.sel){pushUndo("delete triple");deleteTriple(UI.sel);UI.sel=null;toast("Triple deleted");render();} }
+
+/* ---- VIEW ---- */
+function scView(m){
+  const subjects=[...new Set(STATE.triples.map(t=>t.s))].sort();
+  const objects=[...new Set(STATE.triples.map(t=>t.o))].sort();
+  const preds=[...new Set(STATE.triples.map(t=>t.p))]
+    .filter(p=>!(STATE.mode==="beginner" && PREDS[p] && PREDS[p].system))
+    .sort((a,b)=>labelOf(a).localeCompare(labelOf(b)));
+  const opt=(v,sel)=>`<option value="${esc(v)}" ${v===sel?'selected':''}>`;
+  const fcount=filteredTriples().length;
+  const active=(UI.filterS||UI.filterP||UI.filterO);
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">03 · View</span><h1>Graph · Table · Matrix</h1></div>
+  <div class="viewfilter">
+    <span class="lbl" style="margin:0">Filter triples</span>
+    <select class="sel" onchange="setViewFilter('s',this.value)">
+      <option value="" ${UI.filterS===""?'selected':''}>Subject: Any</option>
+      ${subjects.map(s=>opt(s,UI.filterS)+esc(s)+"</option>").join("")}
+    </select>
+    <select class="sel" onchange="setViewFilter('p',this.value)">
+      <option value="" ${UI.filterP===""?'selected':''}>Predicate: Any</option>
+      ${preds.map(p=>opt(p,UI.filterP)+esc(labelOf(p))+"</option>").join("")}
+    </select>
+    <select class="sel" onchange="setViewFilter('o',this.value)">
+      <option value="" ${UI.filterO===""?'selected':''}>Object: Any</option>
+      ${objects.map(o=>opt(o,UI.filterO)+esc(o)+"</option>").join("")}
+    </select>
+    <button class="btn sm ghost" onclick="clearViewFilter()" ${active?'':'disabled'}>Clear</button>
+    <span class="count">${fcount} / ${STATE.triples.length} triples</span>
+  </div>
+  <div class="tabbar">
+    <button class="${UI.viewTab==='graph'?'active':''}" onclick="UI.viewTab='graph';render()">Graph</button>
+    <button class="${UI.viewTab==='table'?'active':''}" onclick="UI.viewTab='table';render()">Table</button>
+    <button class="${UI.viewTab==='matrix'?'active':''}" onclick="UI.viewTab='matrix';render()">Matrix</button>
+  </div>
+  <div class="card" id="viewbody"></div>`;
+  const b=document.getElementById("viewbody");
+  if(UI.viewTab==="graph") b.innerHTML=graphHTML();
+  else if(UI.viewTab==="table"){ b.innerHTML=tableHTML(); tableRows(); }
+  else b.innerHTML=matrixHTML();
+}
+// shared S/P/O filter — drives Graph, Table and Matrix (Any = no constraint)
+function filteredTriples(){
+  return STATE.triples.filter(t=>
+    (!UI.filterS||t.s===UI.filterS) &&
+    (!UI.filterP||t.p===UI.filterP) &&
+    (!UI.filterO||t.o===UI.filterO));
+}
+function setViewFilter(k,v){ if(k==="s")UI.filterS=v; else if(k==="p")UI.filterP=v; else UI.filterO=v; render(); }
+function clearViewFilter(){ UI.filterS=UI.filterP=UI.filterO=""; render(); }
+const ENTCOLOR={Service:"#60a5fa",Department:"#60a5fa",Headquarters:"#a78bfa",Command:"#a78bfa",Corps:"#f59e0b",Installation:"#4ade80",Location:"#4ade80",Center:"#22d3ee",Entity:"#6b7689"};
+function colorFor(e){ return ENTCOLOR[metaType(e)]||"#6b7689"; }
+function graphHTML(){
+  // Subject filter overrides the center node; otherwise use the picker's center
+  const centerLocked = !!UI.filterS;
+  const center = centerLocked ? UI.filterS : UI.graphCenter;
+  const base = filteredTriples();
+  const showType = UI.filterP==="type";
+  const nbrs=[];
+  base.forEach(t=>{
+    if(t.p==="type" && !showType) return;
+    if(t.s===center) nbrs.push({n:t.o,label:labelOf(t.p),dir:"out"});
+    else if(t.o===center) nbrs.push({n:t.s,label:labelOf(t.p),dir:"in"});
+  });
+  // dedupe neighbors keeping first label
+  const seen={}; const list=[];
+  nbrs.forEach(x=>{ if(!seen[x.n]){seen[x.n]=1;list.push(x);} });
+  const W=820,H=460,cx=W/2,cy=H/2,R=165;
+  let svg=`<svg viewBox="0 0 ${W} ${H}">`;
+  svg+=`<defs><marker id="arr" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#5d7193"/></marker></defs>`;
+  const pts=list.map((x,i)=>{const a=(i/Math.max(1,list.length))*2*Math.PI-Math.PI/2;return{...x,x:cx+R*Math.cos(a),y:cy+R*Math.sin(a)};});
+  // edges
+  pts.forEach(p=>{
+    const x1=cx,y1=cy,x2=p.x,y2=p.y;
+    const mx=(x1+x2)/2,my=(y1+y2)/2;
+    svg+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2a3a5c" stroke-width="1.5" marker-end="url(#arr)"/>`;
+    svg+=`<rect x="${mx-p.label.length*3.1-4}" y="${my-8}" width="${p.label.length*6.2+8}" height="15" rx="3" fill="#0d1322" stroke="#1f2b45"/>`;
+    svg+=`<text x="${mx}" y="${my+3}" fill="#8aa0c0" font-size="9" font-family="monospace" text-anchor="middle">${esc(p.label)}</text>`;
+  });
+  // neighbor nodes (clickable to recenter)
+  pts.forEach(p=>{
+    svg+=`<g style="cursor:pointer" onclick="UI.graphCenter='${jsesc(p.n)}';render()">
+      <circle cx="${p.x}" cy="${p.y}" r="30" fill="${colorFor(p.n)}" fill-opacity="0.18" stroke="${colorFor(p.n)}" stroke-width="1.5"/>
+      <text x="${p.x}" y="${p.y+3}" fill="#e6edf7" font-size="9.5" font-family="monospace" text-anchor="middle">${esc(short(p.n))}</text></g>`;
+  });
+  // center
+  svg+=`<circle cx="${cx}" cy="${cy}" r="40" fill="${colorFor(center)}" fill-opacity="0.25" stroke="${colorFor(center)}" stroke-width="2"/>`;
+  svg+=`<text x="${cx}" y="${cy+4}" fill="#fff" font-size="13" font-weight="700" font-family="monospace" text-anchor="middle">${esc(short(center))}</text>`;
+  svg+=`</svg>`;
+  const legend=`<div class="legend">
+    <div class="li"><span class="sw" style="background:#60a5fa"></span>Organization</div>
+    <div class="li"><span class="sw" style="background:#a78bfa"></span>Command</div>
+    <div class="li"><span class="sw" style="background:#f59e0b"></span>Corps / Unit</div>
+    <div class="li"><span class="sw" style="background:#4ade80"></span>Location</div>
+  </div>`;
+  const picker=entities().map(e=>`<option value="${esc(e)}" ${e===center?'selected':''}>${esc(e)}</option>`).join("");
+  const hint = centerLocked
+    ? `Center locked to Subject filter · ${esc(center)}`
+    : (UI.filterP||UI.filterO) ? `${list.length} relationships match the filter · ${esc(center)}`
+    : `${list.length} direct relationships · ${esc(center)}`;
+  return `<div class="row" style="margin-bottom:10px"><span class="lbl" style="margin:0">Center node</span>
+    <select class="sel" style="width:auto" onchange="UI.graphCenter=this.value;render()" ${centerLocked?'disabled title="Set by the Subject filter"':''}>${picker}</select>
+    <span class="muted" style="font-size:11px">${centerLocked?'Clear the Subject filter to change the center.':'Click any node to re-center.'}</span></div>
+    <div class="graphwrap">${svg}${legend}<span class="ghint">${hint}</span></div>`;
+}
+function short(s){ return s.length>14? s.slice(0,12)+"…":s; }
+
+function tableHTML(){
+  return `<div class="searchbar">
+      <input class="txt" id="tbl_q" placeholder="Search subject, relationship, object, source…" value="${esc(UI.tableQ)}" oninput="filterTable()">
+      <button class="btn sm ghost" onclick="UI.tableQ='';filterTable(true)">Clear</button>
+      <span class="count" id="tbl_count"></span>
+    </div>
+    <table class="tbl"><thead><tr><th>Subject</th><th>Predicate</th><th>Object</th><th>Source</th><th>Date</th></tr></thead>
+    <tbody id="tbl_body"></tbody></table>`;
+}
+function tableMatch(t,q){
+  if(!q) return true;
+  return (t.s+" "+labelOf(t.p)+" "+t.p+" "+t.o+" "+t.src).toLowerCase().includes(q);
+}
+function tableRows(){
+  const q=UI.tableQ.trim().toLowerCase();
+  const rows=filteredTriples().filter(t=>tableMatch(t,q));
+  const body=document.getElementById("tbl_body");
+  const cnt=document.getElementById("tbl_count");
+  if(body) body.innerHTML=rows.length? rows.map(t=>`<tr>
+    <td class="ent">${esc(t.s)}</td><td class="predtag">${esc(labelOf(t.p))}</td>
+    <td class="ent">${esc(t.o)}</td><td class="muted">${esc(t.src)}</td><td class="muted">${esc(t.date)}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="muted" style="text-align:center;padding:18px">No triples match the current filter${UI.tableQ?` and search "${esc(UI.tableQ)}"`:""}.</td></tr>`;
+  if(cnt) cnt.textContent=`${rows.length} / ${STATE.triples.length}`;
+}
+function filterTable(clear){
+  if(!clear){ const i=document.getElementById("tbl_q"); UI.tableQ=i?i.value:""; }
+  else { const i=document.getElementById("tbl_q"); if(i)i.value=""; }
+  tableRows();
+}
+function matrixHTML(){
+  const base=filteredTriples();
+  const showType = UI.filterP==="type";
+  const rels=base.filter(t=>showType || t.p!=="type");
+  if(!rels.length) return `<p class="muted" style="font-size:12px">No relationships match the current filter.</p>`;
+  const entSet=new Set(); rels.forEach(t=>{entSet.add(t.s);entSet.add(t.o);});
+  const list=[...entSet].sort().slice(0,20); // cap width for readability
+  const cell={};
+  rels.forEach(t=>{ (cell[t.s+"|"+t.o]=cell[t.s+"|"+t.o]||[]).push(labelOf(t.p)); });
+  let h=`<p class="muted" style="font-size:11px;margin:0 0 10px">Rows = subject, columns = object. Cells show the predicate label. Showing ${list.length} entit${list.length===1?'y':'ies'} from the filtered set.</p><div class="mtxwrap"><table class="mtx"><thead><tr><th class="rowh">subj \\ obj</th>${list.map(e=>`<th>${esc(short(e))}</th>`).join("")}</tr></thead><tbody>`;
+  list.forEach(r=>{
+    h+=`<tr><th class="rowh">${esc(short(r))}</th>`;
+    list.forEach(c=>{
+      if(r===c){h+=`<td class="diag"></td>`;return;}
+      const v=cell[r+"|"+c];
+      h+= v? `<td class="cell">${v.map(esc).join(", ")}</td>`:`<td></td>`;
+    });
+    h+=`</tr>`;
+  });
+  h+=`</tbody></table></div>`;
+  return h;
+}
+
+/* ---- QA / QC ---- */
+function scQA(m){
+  const q=qaBuckets();
+  const f=UI.qaFilter;
+  const shown = f==="all"? q.issues : q.issues.filter(i=>i.color===f);
+  const fixableShown = shown.filter(i=>i.fixable).length;
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">04 · Integrity</span><h1>QA / QC Results</h1>
+    <span class="sub">Auto-run on every change.</span></div>
+  <div class="grid kpis">
+    ${kpi("accent",fmt(q.clean),"Clean")}
+    ${kpi("warn",fmt(q.yellow),"Review")}
+    ${kpi("bad",fmt(q.red),"Issues")}
+    ${kpi("intel",fmt(q.blue),"Info")}
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="row" style="margin-bottom:10px">
+      <div class="seg-filter">
+        <button class="chip ${f==='all'?'on':''}" onclick="setQAFilter('all')">All · ${q.issues.length}</button>
+        <button class="chip red ${f==='red'?'on':''}" onclick="setQAFilter('red')">Issues · ${q.red}</button>
+        <button class="chip yellow ${f==='yellow'?'on':''}" onclick="setQAFilter('yellow')">Review · ${q.yellow}</button>
+        <button class="chip blue ${f==='blue'?'on':''}" onclick="setQAFilter('blue')">Info · ${q.blue}</button>
+      </div>
+      <span style="margin-left:auto"></span>
+      ${fixableShown?`<button class="btn primary" onclick="fixAll()">⚡ Fix all auto-fixable (${fixableShown})</button>`:``}
+      ${STATE.ignored.length?`<button class="btn ghost" onclick="pushUndo('restore ignored');STATE.ignored=[];save();render()">Restore ${STATE.ignored.length} ignored</button>`:``}
+    </div>
+    ${shown.length? shown.map(issueCard).join("") : `<div class="issue green"><div class="ih"><span class="pill green">Clean</span><span class="ty">${q.issues.length?"No issues match this filter.":"No outstanding integrity issues."}</span></div></div>`}
+  </div>`;
+}
+function setQAFilter(f){ UI.qaFilter=f; render(); }
+function issueCard(i){
+  const tline=i.trips.map(t=>`${t.s} <span style="color:var(--ink-faint)">${labelOf(t.p)}</span> ${t.o}`).join("  ·  ");
+  const isCol=i.type==="Collision";
+  const fixBtn = isCol
+    ? `<button class="btn primary sm" onclick="openCollision('${jsesc(i.sig)}')">⚖ Review &amp; resolve</button>`
+    : `<button class="btn ${i.fixable?'primary':''} sm" onclick="fixIssue('${jsesc(i.sig)}')">${i.fixable?'⚡ Fix':'↗ Open'}</button>`;
+  return `<div class="issue ${i.color}">
+    <div class="ih"><span class="pill ${i.color}">${i.severity}</span><span class="ty">${i.type}</span></div>
+    <div class="trip">${esc2(tline)}</div>
+    <div class="det">${esc(i.detail)}</div>
+    <div class="fix">↳ Suggested fix: ${esc(i.fix)}</div>
+    <div class="acts">
+      ${fixBtn}
+      <button class="btn sm ghost" onclick="ignoreIssue('${jsesc(i.sig)}')">Ignore</button>
+    </div></div>`;
+}
+function fixIssue(sig){ const i=runQA().find(x=>x.sig===sig); if(i){ if(i.fixable)pushUndo("fix: "+i.type.toLowerCase()); i.fn(); toast(i.fixable?"Issue fixed":"Opened for review"); render();} }
+function ignoreIssue(sig){ pushUndo("ignore issue"); if(!STATE.ignored.includes(sig))STATE.ignored.push(sig); save(); toast("Issue ignored"); render(); }
+function fixAll(){ pushUndo("fix all auto-fixable"); runQA().filter(i=>i.fixable).forEach(i=>i.fn()); save(); toast("Auto-fixes applied"); render(); }
+
+/* ---- modal infra ---- */
+function openModal(html){ document.getElementById("modalbox").innerHTML=html; document.getElementById("modal").classList.add("show"); }
+function closeModal(){ document.getElementById("modal").classList.remove("show"); }
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
+
+/* ---- collision review modal (keep-object choice) ---- */
+let COLLISION=null; // {subject, predicate, options:[triples], keep:id}
+function openCollision(sig){
+  const i=runQA().find(x=>x.sig===sig); if(!i) return;
+  const subj=i.trips[0].s, pred=i.trips[0].p;
+  // gather every triple for this subject+predicate (the conflicting set)
+  const set=STATE.triples.filter(t=>t.s===subj && t.p===pred);
+  COLLISION={subject:subj, predicate:pred, options:set, keep:set[0].id};
+  renderCollision();
+}
+function renderCollision(){
+  const c=COLLISION;
+  openModal(`
+    <h2>⚖ Resolve Collision</h2>
+    <div class="msub">"${esc(c.subject)}" ${esc(labelOf(c.predicate))} must point to a single object. Choose the one to keep — the rest will be removed.</div>
+    ${c.options.map(t=>`
+      <div class="choice ${t.id===c.keep?'pick':''}" onclick="pickCollision('${t.id}')">
+        <span class="ck"></span>
+        <span class="cobj">${esc(t.o)}</span>
+        <span class="cmeta">${esc(t.src)} · ${esc(t.date)}</span>
+      </div>`).join("")}
+    <div class="modalacts">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="resolveCollision()">Keep selected · remove ${c.options.length-1}</button>
+    </div>`);
+}
+function pickCollision(id){ COLLISION.keep=id; renderCollision(); }
+function resolveCollision(){
+  const c=COLLISION; if(!c) return;
+  pushUndo("resolve collision");
+  c.options.filter(t=>t.id!==c.keep).forEach(t=>deleteTriple(t.id));
+  const kept=c.options.find(t=>t.id===c.keep);
+  closeModal(); COLLISION=null;
+  toast(`Kept ${kept.s} ${labelOf(kept.p)} ${kept.o}`);
+  render();
+}
+
+/* ---- GROUP PROFILES ---- */
+function scProfiles(m){
+  if(UI.profile){ return profileDetail(m, UI.profile); }
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">05 · Profiles</span><h1>Profiles</h1>
+    <span class="sub">Think in profiles, not triples.</span></div>
+  <div class="card">
+    <div class="searchbar">
+      <input class="txt" id="prof_q" placeholder="Search profiles by name or type…" value="${esc(UI.profQ)}" oninput="filterProfiles()">
+      <button class="btn sm ghost" onclick="UI.profQ='';filterProfiles(true)">Clear</button>
+      <span class="count" id="prof_count"></span>
+    </div>
+    <div class="proflist" id="prof_grid"></div>
+  </div>`;
+  profileCards();
+}
+function profileCards(){
+  const q=UI.profQ.trim().toLowerCase();
+  const list=entities().filter(e=>!q || (e+" "+metaType(e)).toLowerCase().includes(q));
+  const grid=document.getElementById("prof_grid");
+  const cnt=document.getElementById("prof_count");
+  if(grid) grid.innerHTML=list.length? list.map(e=>{const n=STATE.triples.filter(t=>t.s===e||t.o===e).length;
+      return `<div class="profcard" onclick="UI.profile='${jsesc(e)}';render()">
+        <div class="pn">${esc(e)}</div><div class="pt">${esc(metaType(e))}</div>
+        <div class="pc">${n} triple${n!==1?'s':''}</div></div>`;}).join("")
+    : `<p class="muted" style="font-size:12px">No profiles match "${esc(UI.profQ)}".</p>`;
+  if(cnt) cnt.textContent=`${list.length} / ${entities().length}`;
+}
+function filterProfiles(clear){
+  if(!clear){ const i=document.getElementById("prof_q"); UI.profQ=i?i.value:""; }
+  else { const i=document.getElementById("prof_q"); if(i)i.value=""; }
+  profileCards();
+}
+function profileDetail(m,e){
+  const T=STATE.triples;
+  const asSubj=T.filter(t=>t.s===e);
+  const asObj=T.filter(t=>t.o===e);
+  const props=asSubj.filter(t=>["type"].includes(t.p));
+  const locs=asSubj.filter(t=>t.p==="locatedAt").map(t=>t.o);
+
+  // rank-aware relationship buckets (from THIS profile's perspective)
+  const above=[], below=[], other=[];  // {who, label, glyph}
+  asSubj.forEach(t=>{
+    if(t.p==="type") return;
+    const r=rankOf(t.p);
+    if(t.p==="locatedAt") return;                  // handled in Locations
+    if(r>0) above.push({who:t.o, label:labelOf(t.p)});       // E commands/contains O → E above O
+    else if(r<0) below.push({who:t.o, label:labelOf(t.p)});  // E reportsTo/partOf O → E below O
+    else other.push({who:t.o, label:labelOf(t.p)});
+  });
+  asObj.forEach(t=>{
+    if(t.p==="type"||t.p==="locatedAt") return;
+    const r=rankOf(t.p);
+    if(r>0) below.push({who:t.s, label:"← "+labelOf(t.p)});   // S commands E → E below S
+    else if(r<0) above.push({who:t.s, label:"← "+labelOf(t.p)});// S reportsTo E → E above S
+    else other.push({who:t.s, label:"← "+labelOf(t.p)});
+  });
+  const dedupe=arr=>{const seen={},out=[];arr.forEach(x=>{const k=x.who+"|"+x.label;if(!seen[k]){seen[k]=1;out.push(x);}});return out;};
+  const A=dedupe(above), B=dedupe(below), O=dedupe(other);
+  const upNames=[...new Set(B.map(x=>x.who))], downNames=[...new Set(A.map(x=>x.who))];
+  const summary = (upNames.length||downNames.length)
+    ? `${upNames.length?`Sits below ${esc(upNames.slice(0,3).join(", "))}${upNames.length>3?"…":""}`:""}${upNames.length&&downNames.length?" · ":""}${downNames.length?`sits above ${esc(downNames.slice(0,3).join(", "))}${downNames.length>3?"…":""}`:""}`
+    : "No rank relationships.";
+  const rrow=(x,glyph)=>`<div class="kv rankrow"><span class="rg">${glyph}</span><span class="k">${esc(x.label)}</span><span class="ent">${esc(x.who)}</span></div>`;
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">05 · Profile</span><h1>${esc(e)}</h1>
+    <span class="sub"><button class="btn sm" onclick="UI.profile=null;render()">← All Profiles</button></span></div>
+  <div class="flexcols">
+    <div class="card profdetail">
+      <div class="seg"><h3>Properties</h3>
+        <div class="kv"><span class="k">Type</span><span>${esc(metaType(e))}</span></div>
+        ${props.map(t=>`<div class="kv"><span class="k">is a</span><span>${esc(t.o)}</span></div>`).join("")}
+        <div class="ranksummary">${summary}</div>
+      </div>
+      <div class="seg"><h3><span class="rg up">▲</span> Sits above — subordinates (${A.length})</h3>
+        ${A.length?A.map(x=>rrow(x,'<span class="rg up">▲</span>')).join(""):'<span class="muted">none</span>'}
+      </div>
+      <div class="seg"><h3><span class="rg down">▼</span> Sits below — superiors (${B.length})</h3>
+        ${B.length?B.map(x=>rrow(x,'<span class="rg down">▼</span>')).join(""):'<span class="muted">none</span>'}
+      </div>
+      <div class="seg"><h3>Locations &amp; Other</h3>
+        ${locs.map(l=>`<div class="kv rankrow"><span class="rg">→</span><span class="k">located at</span><span class="ent">${esc(l)}</span></div>`).join("")}
+        ${O.map(x=>rrow(x,'<span class="rg">→</span>')).join("")}
+        ${(!locs.length&&!O.length)?'<span class="muted">none</span>':''}
+      </div>
+      <div class="seg"><h3>Notes</h3>
+        <span class="muted">${esc((STATE.meta[e]&&STATE.meta[e].notes)||"—")}</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>All Triples touching "${esc(e)}" (${asSubj.length+asObj.length})</h2>
+      <div style="max-height:520px;overflow:auto"><table class="tbl"><thead><tr><th>Subject</th><th>Predicate</th><th>Object</th></tr></thead><tbody>
+      ${[...asSubj,...asObj].map(t=>`<tr><td class="ent">${esc(t.s)}</td><td class="predtag">${esc(labelOf(t.p))}</td><td class="ent">${esc(t.o)}</td></tr>`).join("")}
+      </tbody></table></div>
+    </div>
+  </div>`;
+}
+
+/* ---- LINK / CONNECT ---- */
+function scLink(m){
+  const ents=entities();
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">06 · Link</span><h1>Link / Connect</h1>
+    <span class="sub">Find relationship paths between entities.</span></div>
+  <div class="card">
+    <div class="row" style="align-items:flex-end">
+      <div style="min-width:200px"><label class="lbl">Start node</label>
+        <select class="sel" id="l_start">${ents.map(e=>`<option ${e==='Army'?'selected':''}>${esc(e)}</option>`).join("")}</select></div>
+      <div style="min-width:200px"><label class="lbl">End node (optional)</label>
+        <select class="sel" id="l_end"><option value="">— any —</option>${ents.map(e=>`<option ${e==='Fort Liberty'?'selected':''}>${esc(e)}</option>`).join("")}</select></div>
+      <div><label class="lbl">Max hops</label>
+        <select class="sel" id="l_hops"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+      <button class="btn primary" onclick="runLink()">⤳ Analyze</button>
+    </div>
+    <div id="linkout" style="margin-top:16px"></div>
+  </div>`;
+  runLink();
+}
+function adj(){
+  const a={}; STATE.triples.forEach(t=>{ if(t.p==="type")return; (a[t.s]=a[t.s]||[]).push({n:t.o,p:t.p}); });
+  return a;
+}
+function runLink(){
+  const start=val("l_start"), end=val("l_end"), hops=+val("l_hops");
+  const A=adj(); const paths=[];
+  const dfs=(node,trail,edges,depth)=>{
+    if(depth>hops) return;
+    if(node!==start && (!end || node===end)) paths.push({trail:[...trail],edges:[...edges]});
+    if(depth===hops) return;
+    (A[node]||[]).forEach(nx=>{ if(!trail.includes(nx.n)){ dfs(nx.n,[...trail,nx.n],[...edges,nx.p],depth+1);} });
+  };
+  dfs(start,[start],[],0);
+  // if end specified keep only those reaching end
+  let res = end? paths.filter(p=>p.trail[p.trail.length-1]===end):paths;
+  res.sort((a,b)=>a.trail.length-b.trail.length);
+  res=res.slice(0,25);
+  const out=document.getElementById("linkout"); if(!out)return;
+  out.innerHTML = res.length?
+    `<div class="muted" style="font-size:11px;margin-bottom:8px">${res.length} path${res.length!==1?'s':''} found${end?` to ${esc(end)}`:""} within ${hops} hop(s). &nbsp; <span class="rg down">↓</span> descends rank · <span class="rg up">↑</span> ascends rank · → lateral</div>`+
+    res.map(p=>`<div class="path">${p.trail.map((n,i)=>{
+      if(!i) return `<span class="pnode">${esc(n)}</span>`;
+      const r=rankOf(p.edges[i-1]); const g=RANK_GLYPH[String(r)];
+      const cls=r>0?"down":r<0?"up":"";
+      return `<span class="parrow"><span class="rg ${cls}">${g}</span> <small>${esc(labelOf(p.edges[i-1]))}</small> <span class="rg ${cls}">${g}</span></span><span class="pnode">${esc(n)}</span>`;
+    }).join("")}</div>`).join("")
+    : `<div class="muted">No paths found within ${hops} hop(s).</div>`;
+}
+
+/* ---- IMPORT / EXPORT ---- */
+function scIO(m){
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">07 · Data</span><h1>Import / Export</h1></div>
+  <div class="flexcols">
+    <div class="card">
+      <h2>Import</h2>
+      <label class="lbl">Preset pack</label>
+      <div class="row" style="margin-bottom:14px">
+        <button class="btn" onclick="loadArmyPack()">★ Load Army Org Pack</button>
+        <button class="btn sm ghost" onclick="downloadArmyPack()">⤓ Download pack (.json)</button>
+      </div>
+      <label class="lbl">Paste CSV  <span class="muted">(subject,predicate,object,source)</span></label>
+      <textarea class="area" id="imp_csv" rows="4" placeholder="Army,reports to,DoD,Manual"></textarea>
+      <div class="row" style="margin:6px 0 14px"><button class="btn primary" onclick="previewImport('csv')">Preview CSV →</button></div>
+      <label class="lbl">Paste JSON  <span class="muted">([{subject,predicate,object}])</span></label>
+      <textarea class="area" id="imp_json" rows="4" placeholder='[{"subject":"AMC","predicate":"supports","object":"Army"}]'></textarea>
+      <div class="row" style="margin:6px 0 14px"><button class="btn primary" onclick="previewImport('json')">Preview JSON →</button></div>
+      <label class="lbl">Or upload a file (.csv / .json)</label>
+      <input class="txt" type="file" id="imp_file" accept=".csv,.json" onchange="previewFile(event)">
+      <div id="imp_preview" style="margin-top:14px"></div>
+    </div>
+    <div class="card">
+      <h2>Export</h2>
+      <div class="tabbar" id="exptabs">
+        ${["CSV","JSON","Turtle","JSON-LD","Cypher"].map((x,i)=>`<button class="${i===0?'active':''}" onclick="setExp('${x}',this)">${x}</button>`).join("")}
+      </div>
+      <textarea class="area" id="exp_out" rows="16" readonly></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" onclick="copyExp()">⧉ Copy current</button>
+        <button class="btn primary" onclick="downloadExp(EXPFMT)">⤓ Download current</button></div>
+      <label class="lbl" style="margin-top:14px">Download as file</label>
+      <div class="row">
+        <button class="btn sm" onclick="downloadExp('CSV')">⤓ CSV</button>
+        <button class="btn sm" onclick="downloadExp('JSON')">⤓ JSON</button>
+        <button class="btn sm" onclick="downloadExp('Turtle')">⤓ TTL</button>
+        <button class="btn sm" onclick="downloadExp('JSON-LD')">⤓ JSON-LD</button>
+        <button class="btn sm" onclick="downloadExp('Cypher')">⤓ Cypher</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>⬢ Neo4j Import Package</h2>
+    <p class="muted" style="font-size:11px;margin:0 0 10px">Generates the four files a Neo4j load expects: <b>nodes.csv</b>, <b>relationships.csv</b>, <b>import.cypher</b> (LOAD CSV), and <b>ontology.ttl</b> (predicate definitions). Preview each, then download.</p>
+    <div class="row" style="margin-bottom:10px">
+      <label class="lbl" style="margin:0">Mode</label>
+      <select class="sel" style="width:auto" onchange="setPkgMode(this.value)">
+        <option value="apoc" ${PKGNEO4JMODE==="apoc"?"selected":""}>APOC Dynamic Import</option>
+        <option value="noapoc" ${PKGNEO4JMODE==="noapoc"?"selected":""}>No-APOC Static Import</option>
+      </select>
+      <span class="muted" style="font-size:11px">${PKGNEO4JMODE==="apoc"?"Dynamic labels &amp; relationship types (requires APOC).":"Plain Cypher · generic :Entity nodes, :RELATED_TO with predicate as a property."}</span>
+    </div>
+    <div class="tabbar" id="pkgtabs">
+      ${["nodes.csv","relationships.csv","import.cypher","ontology.ttl"].map((x,i)=>`<button class="${i===0?'active':''}" onclick="setPkg('${x}',this)">${x}</button>`).join("")}
+    </div>
+    <textarea class="area" id="pkg_out" rows="12" readonly></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" onclick="copyPkg()">⧉ Copy current</button>
+      <button class="btn primary" onclick="downloadPkg(PKGFMT)">⤓ Download current</button>
+      <span style="margin-left:auto"></span>
+      <button class="btn sm" onclick="downloadPkg('nodes.csv')">⤓ nodes.csv</button>
+      <button class="btn sm" onclick="downloadPkg('relationships.csv')">⤓ relationships.csv</button>
+      <button class="btn sm" onclick="downloadPkg('import.cypher')">⤓ import.cypher</button>
+      <button class="btn sm" onclick="downloadPkg('ontology.ttl')">⤓ ontology.ttl</button>
+    </div>
+  </div>`;
+  setExp("CSV", document.querySelector("#exptabs button"));
+  setPkg("nodes.csv", document.querySelector("#pkgtabs button"));
+}
+const PKG_META={
+  "nodes.csv":{fn:()=>pkgNodesCSV(), mime:"text/csv"},
+  "relationships.csv":{fn:()=>pkgRelsCSV(), mime:"text/csv"},
+  "import.cypher":{fn:()=>pkgImportCypher(), mime:"text/plain"},
+  "ontology.ttl":{fn:()=>pkgOntologyTTL(), mime:"text/turtle"}
+};
+let PKGFMT="nodes.csv";
+function setPkg(fmt,btn){
+  PKGFMT=fmt;
+  document.querySelectorAll("#pkgtabs button").forEach(b=>b.classList.remove("active"));
+  if(btn)btn.classList.add("active");
+  else { document.querySelectorAll("#pkgtabs button").forEach(b=>{ if(b.textContent===fmt)b.classList.add("active"); }); }
+  const o=document.getElementById("pkg_out"); if(o)o.value=PKG_META[fmt].fn();
+}
+function setPkgMode(mode){
+  PKGNEO4JMODE = (mode==="noapoc") ? "noapoc" : "apoc";
+  render();                 // refresh the card (selector hint + preview)
+  setPkg("import.cypher");  // jump to the file that changed so the difference is visible
+  toast(PKGNEO4JMODE==="noapoc" ? "No-APOC static import" : "APOC dynamic import");
+}
+function copyPkg(){ const t=document.getElementById("pkg_out"); t.select(); try{document.execCommand("copy");toast("Copied "+PKGFMT);}catch(e){navigator.clipboard&&navigator.clipboard.writeText(t.value);toast("Copied");} }
+function downloadPkg(fmt){
+  const meta=PKG_META[fmt];
+  const blob=new Blob([meta.fn()],{type:meta.mime});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=fmt; document.body.appendChild(a); a.click();
+  document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast("Downloaded "+fmt);
+}
+const EXP_META={
+  CSV:{fn:()=>expCSV(), file:"rdf_triples.csv", mime:"text/csv"},
+  JSON:{fn:()=>expJSON(), file:"rdf_triples.json", mime:"application/json"},
+  Turtle:{fn:()=>expTTL(), file:"rdf_triples.ttl", mime:"text/turtle"},
+  "JSON-LD":{fn:()=>expJSONLD(), file:"rdf_triples.jsonld", mime:"application/ld+json"},
+  Cypher:{fn:()=>expCypher(), file:"rdf_triples.cypher", mime:"text/plain"}
+};
+let EXPFMT="CSV";
+function setExp(fmt,btn){
+  EXPFMT=fmt;
+  document.querySelectorAll("#exptabs button").forEach(b=>b.classList.remove("active"));
+  if(btn)btn.classList.add("active");
+  else { document.querySelectorAll("#exptabs button").forEach(b=>{ if(b.textContent===fmt)b.classList.add("active"); }); }
+  document.getElementById("exp_out").value=EXP_META[fmt].fn();
+}
+function copyExp(){ const t=document.getElementById("exp_out"); t.select(); try{document.execCommand("copy");toast("Copied "+EXPFMT);}catch(e){navigator.clipboard&&navigator.clipboard.writeText(t.value);toast("Copied");} }
+function downloadExp(fmt){
+  const meta=EXP_META[fmt];
+  const blob=new Blob([meta.fn()],{type:meta.mime});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=meta.file; document.body.appendChild(a); a.click();
+  document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast("Downloaded "+meta.file);
+}
+/* ---- import preview + commit ---- */
+let PENDING=null; // {src, rows:[{s,p,o,src,date,author,confidence,batch,status, cls}]}
+function classifyRows(rows){
+  const existing=new Set(STATE.triples.map(t=>t.s+"|"+t.p+"|"+t.o));
+  const singleExisting={};
+  STATE.triples.forEach(t=>{ if(PREDS[t.p]&&PREDS[t.p].single) singleExisting[t.s+"|"+t.p]=t.o; });
+  const batchExact=new Set(), batchSingle={};
+  return rows.map(r=>{
+    const key=r.s+"|"+r.p+"|"+r.o, sp=r.s+"|"+r.p;
+    let cls="new";
+    if(existing.has(key)||batchExact.has(key)) cls="duplicate";
+    else if(PREDS[r.p]&&PREDS[r.p].single){
+      const prev = singleExisting[sp]!==undefined?singleExisting[sp]:batchSingle[sp];
+      if(prev!==undefined && prev!==r.o) cls="collision";
+    }
+    if(cls!=="duplicate"){ batchExact.add(key); if(PREDS[r.p]&&PREDS[r.p].single) batchSingle[sp]=r.o; }
+    return {...r, cls};
+  });
+}
+function previewImport(kind){
+  const txt=val(kind==="csv"?"imp_csv":"imp_json"); if(!txt.trim()){toast("Nothing to preview");return;}
+  const rows = kind==="csv"? parseCSV(txt) : parseJSON(txt);
+  if(rows===null) return;
+  if(!rows.length){toast("No valid rows found");return;}
+  PENDING={src:kind.toUpperCase()+" paste", rows:classifyRows(rows)};
+  renderImportPreview();
+}
+function previewFile(ev){
+  const f=ev.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{ const txt=r.result; const rows=/\.json$/i.test(f.name)?parseJSON(txt):parseCSV(txt);
+    if(!rows||!rows.length){toast("No valid rows found");return;}
+    PENDING={src:f.name, rows:classifyRows(rows)}; renderImportPreview(); };
+  r.readAsText(f);
+}
+function loadArmyPack(){
+  const rows=ARMY_ORG_PACK.map(t=>({s:t[0], p:t[1], o:t[2], src:"Army Org Pack"}));
+  PENDING={src:"Army Org Pack", rows:classifyRows(rows)};
+  renderImportPreview();
+  toast("Army Org Pack ready — review before commit");
+}
+function renderImportPreview(){
+  const box=document.getElementById("imp_preview"); if(!box||!PENDING) return;
+  const rows=PENDING.rows;
+  const nNew=rows.filter(r=>r.cls==="new").length;
+  const nDup=rows.filter(r=>r.cls==="duplicate").length;
+  const nCol=rows.filter(r=>r.cls==="collision").length;
+  const pill={new:'<span class="pill green">new</span>', duplicate:'<span class="pill yellow">duplicate · skip</span>', collision:'<span class="pill red">collision</span>'};
+  box.innerHTML=`
+    <div class="card" style="margin:0;background:var(--bg2)">
+      <h2 style="margin-bottom:8px">Import Preview · ${esc(PENDING.src)}</h2>
+      <div class="row" style="margin-bottom:10px;font-size:11px">
+        <span class="pill green">${nNew} new</span>
+        <span class="pill yellow">${nDup} duplicate</span>
+        <span class="pill red">${nCol} collision</span>
+        <span class="muted" style="margin-left:auto">${rows.length} rows parsed</span>
+      </div>
+      <div style="max-height:280px;overflow:auto">
+        <table class="tbl"><thead><tr><th>Status</th><th>Subject</th><th>Predicate</th><th>Object</th></tr></thead><tbody>
+        ${rows.map(r=>`<tr>
+          <td>${pill[r.cls]}</td>
+          <td class="ent">${esc(r.s)}</td>
+          <td class="predtag">${esc(labelOf(r.p))}</td>
+          <td class="ent">${esc(r.o)}</td></tr>`).join("")}
+        </tbody></table>
+      </div>
+      <p class="muted" style="font-size:11px;margin:10px 0">Duplicates are skipped automatically. Collisions are imported but will be flagged in QA for review.</p>
+      ${STATE.mode==="advanced"?`
+      <div class="prov-grid" style="margin-bottom:10px">
+        <div><label class="lbl">Author</label><input class="txt" id="imp_author" placeholder="Bryan White"></div>
+        <div><label class="lbl">Batch</label><input class="txt" id="imp_batch" value="${esc(PENDING.src.replace(/\s+/g,'_'))}"></div>
+        <div><label class="lbl">Status</label><select class="sel" id="imp_status">${["Draft","Reviewed","Approved"].map(x=>`<option ${x==="Draft"?'selected':''}>${x}</option>`).join("")}</select></div>
+        <div><label class="lbl">Confidence</label><input class="txt" id="imp_conf" placeholder="0.9"></div>
+      </div>`:""}
+      <div class="row">
+        <button class="btn primary" onclick="commitImport()" ${(nNew+nCol)?'':'disabled'}>✓ Commit ${nNew+nCol} row(s)</button>
+        <button class="btn ghost" onclick="cancelImport()">Cancel</button>
+      </div>
+    </div>`;
+}
+function commitImport(){
+  if(!PENDING) return;
+  const toAdd=PENDING.rows.filter(r=>r.cls!=="duplicate");
+  if(!toAdd.length){ toast("Nothing to commit"); return; }
+  // batch-level provenance (form in advanced, else defaults) — per-row CSV columns override
+  let base;
+  if(STATE.mode==="advanced"){ const c=val("imp_conf").trim(); base={author:val("imp_author").trim(),confidence:c===""?"":Number(c),batch:val("imp_batch").trim()||PENDING.src,status:val("imp_status")||"Draft"}; }
+  else { base={author:"",confidence:"",batch:PENDING.src,status:"Draft"}; }
+  pushUndo("import "+toAdd.length+" rows ("+PENDING.src+")");
+  let n=0;
+  toAdd.forEach(r=>{
+    const prov={
+      author: (r.author!==undefined&&r.author!=="")? r.author : base.author,
+      confidence: (r.confidence!==undefined&&r.confidence!=="")? Number(r.confidence) : base.confidence,
+      batch: (r.batch!==undefined&&r.batch!=="")? r.batch : base.batch,
+      status: (r.status!==undefined&&r.status!=="")? r.status : base.status
+    };
+    if(addTriple(r.s,r.p,r.o,r.src,prov)){ n++; if(r.date){ STATE.triples[STATE.triples.length-1].date=r.date; } }
+  });
+  STATE.lastImport=today(); save(); rebuildPreds();
+  PENDING=null; render();
+  toast(`Imported ${n} triple(s)`);
+}
+function cancelImport(){ PENDING=null; const box=document.getElementById("imp_preview"); if(box)box.innerHTML=""; toast("Import cancelled"); }
+
+/* ---- Army Org Pack preset (well-formed; complete inverse pairs) ---- */
+const ARMY_ORG_PACK=[
+  // two rows that already exist in seed → demonstrate duplicate detection
+  ["Army","commands","FORSCOM"],
+  ["FORSCOM","reportsTo","Army"],
+  // FORSCOM divisions under III Corps
+  ["1st Cavalry Division","type","Division"],
+  ["1st Cavalry Division","reportsTo","III Corps"], ["III Corps","commands","1st Cavalry Division"],
+  ["1st Cavalry Division","partOf","III Corps"],    ["III Corps","contains","1st Cavalry Division"],
+  ["1st Cavalry Division","locatedAt","Fort Cavazos"],
+  ["1st Armored Division","type","Division"],
+  ["1st Armored Division","reportsTo","III Corps"], ["III Corps","commands","1st Armored Division"],
+  ["1st Armored Division","partOf","III Corps"],    ["III Corps","contains","1st Armored Division"],
+  ["1st Armored Division","locatedAt","Fort Bliss"],
+  // XVIII Airborne Corps divisions
+  ["101st Airborne Division","type","Division"],
+  ["101st Airborne Division","reportsTo","XVIII Airborne Corps"], ["XVIII Airborne Corps","commands","101st Airborne Division"],
+  ["101st Airborne Division","partOf","XVIII Airborne Corps"],    ["XVIII Airborne Corps","contains","101st Airborne Division"],
+  ["101st Airborne Division","locatedAt","Fort Campbell"],
+  ["82nd Airborne Division","type","Division"],
+  ["82nd Airborne Division","reportsTo","XVIII Airborne Corps"], ["XVIII Airborne Corps","commands","82nd Airborne Division"],
+  ["82nd Airborne Division","partOf","XVIII Airborne Corps"],    ["XVIII Airborne Corps","contains","82nd Airborne Division"],
+  ["82nd Airborne Division","locatedAt","Fort Liberty"],
+  ["10th Mountain Division","type","Division"],
+  ["10th Mountain Division","reportsTo","XVIII Airborne Corps"], ["XVIII Airborne Corps","commands","10th Mountain Division"],
+  ["10th Mountain Division","partOf","XVIII Airborne Corps"],    ["XVIII Airborne Corps","contains","10th Mountain Division"],
+  ["10th Mountain Division","locatedAt","Fort Drum"],
+  // installation → state
+  ["Fort Cavazos","locatedAt","Texas"],
+  ["Fort Bliss","locatedAt","Texas"],
+  ["Fort Campbell","locatedAt","Kentucky"],
+  ["Fort Drum","locatedAt","New York"]
+];
+function downloadArmyPack(){
+  const json=JSON.stringify(ARMY_ORG_PACK.map(t=>({subject:t[0],predicate:t[1],object:t[2],source:"Army Org Pack"})),null,2);
+  const blob=new Blob([json],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download="army_org_pack.json"; document.body.appendChild(a); a.click();
+  document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast("Downloaded army_org_pack.json");
+}
+
+/* ---- PROFILE BUILDER (templates) ---- */
+const TEMPLATES={
+  command:     {label:"Command",     type:"Command",     fields:["parent","loc","cmd"], parentLabel:"Higher Headquarters", parentPh:"Army",    locPh:"Fort Liberty", desc:"Major command reporting to a higher HQ."},
+  corps:       {label:"Corps",       type:"Corps",       fields:["parent","loc","cmd"], parentLabel:"Parent Command",      parentPh:"FORSCOM", locPh:"Fort Hood",    desc:"Corps under a command, at an installation."},
+  installation:{label:"Installation",type:"Installation",fields:["parent","loc","cmd"], parentLabel:"Operated By",         parentPh:"FORSCOM", locLabel:"In (State / Region)", locPh:"North Carolina", cmdLabel:"Garrison Commander", desc:"Post/base operated by a command, sited in a region."},
+  location:    {label:"Location",    type:"Location",    fields:["parent"],             parentLabel:"Within (Region / Parent)", parentPh:"United States", desc:"A place. No commander; nothing is 'located at' a location."},
+  person:      {label:"Person",      type:"Person",      fields:["org"],                orgLabel:"Commands (Unit / Org)", orgPh:"III Corps", desc:"A commander. Links a person to the unit they command."}
+};
+function scBuilder(m){
+  const tk=UI.template, T=TEMPLATES[tk];
+  const ents=entities().map(e=>`<option value="${esc(e)}">`).join("");
+  const fld=(id,label,ph)=>`<div class="field"><label class="lbl">${esc(label)}</label><input class="txt" id="${id}" list="entlist2" placeholder="${esc(ph||"")}"></div>`;
+  let fields="";
+  if(T.fields.includes("parent")) fields+=fld("b_parent", T.parentLabel, T.parentPh);
+  if(T.fields.includes("loc"))    fields+=fld("b_loc",    T.locLabel||"Location", T.locPh||"Fort Hood");
+  if(T.fields.includes("cmd"))    fields+=fld("b_cmd",    T.cmdLabel||"Commander", "MG Example");
+  if(T.fields.includes("org"))    fields+=fld("b_org",    T.orgLabel, T.orgPh);
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">08 · Builder</span><h1>Profile Builder</h1>
+    <span class="sub">Pick a template → one form → multiple triples, auto-validated.</span></div>
+  <div class="flexcols">
+    <div class="card">
+      <h2>Template</h2>
+      <div class="tplrow">
+        ${Object.keys(TEMPLATES).map(k=>`<button class="tpl ${k===tk?'on':''}" onclick="setTemplate('${k}')">${TEMPLATES[k].label}</button>`).join("")}
+      </div>
+      <p class="muted" style="font-size:11px;margin:-4px 0 14px">${esc(T.desc)}</p>
+      <div class="field"><label class="lbl">Name *</label><input class="txt" id="b_name" placeholder="e.g. 1st Cavalry Division"></div>
+      <div class="field"><label class="lbl">Type</label><input class="txt" id="b_type" value="${esc(T.type)}"></div>
+      ${fields}
+      <div class="field"><label class="lbl">Notes</label><textarea class="area" id="b_notes" rows="2"></textarea></div>
+      ${STATE.mode==="advanced"?`<div class="prov-grid" style="margin-bottom:12px">
+        <div><label class="lbl">Author</label><input class="txt" id="b_author" placeholder="Bryan White"></div>
+        <div><label class="lbl">Batch</label><input class="txt" id="b_batch" placeholder="ArmyImport_001"></div>
+        <div><label class="lbl">Status</label><select class="sel" id="b_status">${["Draft","Reviewed","Approved"].map(x=>`<option ${x==="Draft"?'selected':''}>${x}</option>`).join("")}</select></div>
+        <div><label class="lbl">Confidence</label><input class="txt" id="b_conf" placeholder="0.95"></div>
+      </div>`:""}
+      <datalist id="entlist2">${ents}</datalist>
+      <button class="btn primary" onclick="buildProfile()">✦ Generate Profile Triples</button>
+    </div>
+    <div class="card">
+      <h2>Generated Triples</h2>
+      <div id="b_out"><p class="muted" style="font-size:11px">Choose a template, fill the form, and generate. The system creates the RDF triples and re-runs QA automatically.</p></div>
+    </div>
+  </div>`;
+}
+function setTemplate(k){ UI.template=k; render(); }
+function buildProfile(){
+  const name=val("b_name").trim(); if(!name){toast("Name is required");return;}
+  pushUndo("build profile: "+name);
+  const tk=UI.template, T=TEMPLATES[tk];
+  const type=(val("b_type")||T.type).trim(), notes=val("b_notes").trim();
+  let prov; if(STATE.mode==="advanced"){ const c=val("b_conf").trim(); prov={author:val("b_author").trim(),confidence:c===""?"":Number(c),batch:val("b_batch").trim(),status:val("b_status")||"Draft"}; }
+  const made=[];
+  const A=(s,p,o)=>{ if(s&&o){ if(addTriple(s,p,o,"Builder",prov)) made.push([s,p,o]); } };
+  STATE.meta[name]={type:type||"Entity", notes};
+  if(type) A(name,"type",type);
+
+  if(tk==="person"){
+    const org=val("b_org").trim();
+    if(org){ if(!STATE.meta[org]) STATE.meta[org]={type:"Entity"}; A(name,"commands",org); A(org,"hasCommander",name); }
+  } else if(tk==="location"){
+    const parent=val("b_parent").trim();
+    if(parent){ A(name,"partOf",parent); A(parent,"contains",name); }
+  } else {
+    const parent=val("b_parent").trim(), loc=val("b_loc").trim(), cmd=val("b_cmd").trim();
+    if(parent){ A(name,"partOf",parent); A(parent,"contains",name); }
+    if(loc) A(name,"locatedAt",loc);
+    if(cmd){ STATE.meta[cmd]={type:"Person"}; A(name,"hasCommander",cmd); A(cmd,"commands",name); }
+  }
+  save();
+  rebuildPreds();
+  const q=qaBuckets();
+  document.getElementById("b_out").innerHTML=`
+    <p class="pill green" style="margin-bottom:10px">${esc(T.label)} profile created · ${made.length} triples generated</p>
+    <table class="tbl"><thead><tr><th>Subject</th><th>Predicate</th><th>Object</th></tr></thead><tbody>
+    ${made.map(t=>`<tr><td class="ent">${esc(t[0])}</td><td class="predtag">${esc(labelOf(t[1]))}</td><td class="ent">${esc(t[2])}</td></tr>`).join("")}
+    </tbody></table>
+    <p style="margin-top:12px;font-size:11px">QA re-run automatically → <b style="color:var(--patch)">${q.health}%</b> health · ${q.issues.length} open issue(s).
+    <button class="btn sm" onclick="go('qa')">Review QA</button> <button class="btn sm" onclick="UI.profile='${jsesc(name)}';go('profiles')">View Profile</button></p>`;
+  renderNav();
+  toast(`Generated ${made.length} triples for ${name}`);
+}
+
+/* ---- PREDICATE MANAGER (advanced) ---- */
+function scPreds(m){
+  const all=Object.keys(PREDS);
+  const allEntsOpts=`<option value=""></option>`+Object.keys(PREDS).map(p=>`<option value="${p}">${esc(labelOf(p))} (:${p})</option>`).join("");
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">09 · Vocabulary</span><h1>Predicate Manager</h1>
+    <span class="sub">The shared relationship vocabulary. Friendly labels for people, RDF names for the system.</span></div>
+  <div class="flexcols">
+    <div class="card">
+      <h2>Registered Predicates (${all.length})</h2>
+      <div style="max-height:520px;overflow:auto">
+      <table class="tbl"><thead><tr><th>Friendly label</th><th>RDF name</th><th>Rank</th><th>Single?</th><th>Inverse</th><th>Source</th></tr></thead><tbody>
+      ${all.map(p=>{const d=PREDS[p];const custom=STATE.customPreds[p];const used=STATE.triples.some(t=>t.p===p);
+        const r=rankOf(p); const rtxt=r>0?'<span class="rg up">▲ super</span>':r<0?'<span class="rg down">▼ sub</span>':'<span class="muted">→ none</span>';
+        return `<tr>
+          <td>${esc(d.label)}</td>
+          <td class="predtag">:${esc(p)}</td>
+          <td>${rtxt}</td>
+          <td>${d.single?'<span class="pill yellow">yes</span>':'<span class="muted">no</span>'}</td>
+          <td class="muted">${d.inverse?esc(d.inverse):'—'}</td>
+          <td>${d.system?'<span class="muted">system</span>':custom?'<span class="pill blue">custom</span>':'<span class="muted">built-in</span>'}
+            ${custom?`<button class="btn sm danger" style="margin-left:6px" onclick="removePred('${jsesc(p)}')" ${used?'disabled title="In use by triples"':''}>del</button>`:''}</td>
+        </tr>`;}).join("")}
+      </tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Add Custom Predicate</h2>
+      <div class="field"><label class="lbl">Friendly label <span class="muted">(what people read)</span></label><input class="txt" id="np_label" placeholder="is supported by"></div>
+      <div class="field"><label class="lbl">RDF name <span class="muted">(auto from label; camelCase)</span></label><input class="txt" id="np_rdf" placeholder="isSupportedBy"></div>
+      <div class="row">
+        <label class="lbl" style="margin:0"><input type="checkbox" id="np_single" style="width:auto;vertical-align:middle"> single-value (one object only → enables collision checks)</label>
+      </div>
+      <div class="field" style="margin-top:14px"><label class="lbl">Rank direction <span class="muted">(does the subject sit above or below the object?)</span></label>
+        <select class="sel" id="np_rank">
+          <option value="0">→ none (not a rank relationship)</option>
+          <option value="1">▲ super — subject is above the object</option>
+          <option value="-1">▼ sub — subject is below the object</option>
+        </select></div>
+      <div class="field"><label class="lbl">Inverse predicate <span class="muted">(optional — enables missing-inverse checks)</span></label>
+        <select class="sel" id="np_inv">${allEntsOpts}</select></div>
+      <button class="btn primary" onclick="addPred()">+ Add Predicate</button>
+      <p class="muted" style="font-size:11px;margin-top:12px">Custom predicates appear in the Add Triple dropdown for everyone using this dataset. Existing single-value &amp; inverse rules drive the QA engine automatically.</p>
+    </div>
+  </div>`;
+  const lbl=document.getElementById("np_label");
+  if(lbl) lbl.addEventListener("input",()=>{ const r=document.getElementById("np_rdf"); if(r && !r.dataset.touched) r.value=camel(lbl.value); });
+  const rdf=document.getElementById("np_rdf"); if(rdf) rdf.addEventListener("input",()=>rdf.dataset.touched="1");
+}
+function camel(s){ const w=String(s).trim().split(/\s+/); return w.map((x,i)=>i===0?x.toLowerCase():x.charAt(0).toUpperCase()+x.slice(1).toLowerCase()).join("").replace(/[^a-zA-Z0-9]/g,""); }
+function addPred(){
+  const label=val("np_label").trim(); let rdf=val("np_rdf").trim()||camel(label);
+  const single=document.getElementById("np_single").checked;
+  const inv=val("np_inv");
+  const rank=parseInt(val("np_rank")||"0",10);
+  if(!label||!rdf){toast("Label and RDF name required");return;}
+  if(PREDS[rdf]){toast("That RDF name already exists");return;}
+  pushUndo("add predicate");
+  STATE.customPreds[rdf]={label, single, inverse:inv||undefined, rank, cat:"custom", custom:true};
+  // if inverse chosen and it's a custom predicate without back-link, mirror it
+  save(); rebuildPreds(); render(); toast(`Added predicate "${label}"`);
+}
+function removePred(p){
+  if(STATE.triples.some(t=>t.p===p)){toast("Predicate is in use — cannot delete");return;}
+  pushUndo("remove predicate");
+  delete STATE.customPreds[p]; save(); rebuildPreds(); render(); toast("Predicate removed");
+}
+
+/* ---- ENTITY MANAGER (merge tool) ---- */
+function scEntity(m){
+  const q=(UI.entityQ||"").trim().toLowerCase();
+  const ents=entities().map(e=>({e, n:STATE.triples.filter(t=>t.s===e||t.o===e).length}))
+    .filter(x=>!q || (x.e+" "+metaType(x.e)).toLowerCase().includes(q));
+  const allOpts=sel=>`<option value=""></option>`+entities().map(e=>`<option value="${esc(e)}" ${e===sel?'selected':''}>${esc(e)} (${metaType(e)})</option>`).join("");
+  const src=UI.mergeSource, tgt=UI.mergeTarget;
+  let preview="";
+  if(src&&tgt&&src!==tgt){
+    const imp=mergeImpact(src,tgt);
+    preview=`<div class="card" style="margin:0;background:var(--bg2)">
+      <h2>Merge Preview</h2>
+      <div class="row" style="margin-bottom:8px;font-size:11px">
+        <span class="pill blue">${imp.affected} triples affected</span>
+        <span class="pill yellow">${imp.dupes} duplicates removed</span>
+        <span class="pill green">Final: ${esc(tgt)}</span>
+      </div>
+      <p class="muted" style="font-size:11px;margin:0 0 8px">All references to <b>${esc(src)}</b> (as subject or object) become <b>${esc(tgt)}</b>. Notes and metadata are preserved; duplicate triples created by the merge are removed.</p>
+      <div class="row"><button class="btn primary" onclick="commitMerge()">⛃ Merge Entities</button>
+        <button class="btn ghost" onclick="UI.mergeSource='';UI.mergeTarget='';render()">Clear</button></div>
+    </div>`;
+  } else if(src&&tgt&&src===tgt){
+    preview=`<p class="muted" style="font-size:12px">Source and target are the same entity.</p>`;
+  }
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">Entities</span><h1>Entity Manager</h1>
+    <span class="sub">Merge duplicate entities (e.g. US Army → Army). References move, duplicates are removed, metadata preserved.</span></div>
+  <div class="flexcols">
+    <div class="card">
+      <div class="searchbar">
+        <input class="txt" id="ent_q" placeholder="Search entities by name or type…" value="${esc(UI.entityQ)}" oninput="UI.entityQ=this.value;entityRows()">
+        <button class="btn sm ghost" onclick="UI.entityQ='';render()">Clear</button>
+        <span class="count" id="ent_count"></span>
+      </div>
+      <div style="max-height:520px;overflow:auto">
+        <table class="tbl"><thead><tr><th>Entity Name</th><th>Type</th><th>Triple Count</th></tr></thead>
+        <tbody id="ent_body"></tbody></table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Merge Entities</h2>
+      <div class="field"><label class="lbl">Source Entity <span class="muted">(will be replaced)</span></label>
+        <select class="sel" id="m_src" onchange="UI.mergeSource=this.value;render()">${allOpts(src)}</select></div>
+      <div class="field"><label class="lbl">Target Entity <span class="muted">(the canonical name to keep)</span></label>
+        <select class="sel" id="m_tgt" onchange="UI.mergeTarget=this.value;render()">${allOpts(tgt)}</select></div>
+      <div id="merge_preview">${preview}</div>
+    </div>
+  </div>`;
+  entityRows();
+}
+function entityRows(){
+  const q=(UI.entityQ||"").trim().toLowerCase();
+  const ents=entities().filter(e=>!q || (e+" "+metaType(e)).toLowerCase().includes(q));
+  const body=document.getElementById("ent_body"), cnt=document.getElementById("ent_count");
+  if(body) body.innerHTML=ents.map(e=>{const n=STATE.triples.filter(t=>t.s===e||t.o===e).length;
+    return `<tr><td class="ent">${esc(e)}</td><td class="muted">${esc(metaType(e))}</td><td>${n}</td></tr>`;}).join("")||`<tr><td colspan="3" class="muted" style="text-align:center;padding:14px">No entities match.</td></tr>`;
+  if(cnt) cnt.textContent=`${ents.length} / ${entities().length}`;
+}
+function mergeImpact(src,tgt){
+  const S=STATE.triples.filter(t=>t.s===src||t.o===src);
+  const R=STATE.triples.filter(t=>!(t.s===src||t.o===src));
+  const rkeys=new Set(R.map(t=>t.s+"|"+t.p+"|"+t.o));
+  const sseen=new Set(); let dupes=0;
+  S.forEach(t=>{ const k=(t.s===src?tgt:t.s)+"|"+t.p+"|"+(t.o===src?tgt:t.o);
+    if(rkeys.has(k)||sseen.has(k)) dupes++; else sseen.add(k); });
+  return {affected:S.length, dupes};
+}
+function commitMerge(){
+  const src=UI.mergeSource, tgt=UI.mergeTarget;
+  if(!src||!tgt||src===tgt){ toast("Pick two different entities"); return; }
+  pushUndo(`merge ${src} → ${tgt}`);
+  // partition: only triples touching the source are affected by the merge
+  const R=STATE.triples.filter(t=>!(t.s===src||t.o===src));   // untouched (keep as-is, incl. any pre-existing dups)
+  const S=STATE.triples.filter(t=>t.s===src||t.o===src);      // to be renamed
+  const rkeys=new Set(R.map(t=>t.s+"|"+t.p+"|"+t.o));
+  const sseen=new Set(); const kept=[];
+  S.forEach(t=>{ t.s=t.s===src?tgt:t.s; t.o=t.o===src?tgt:t.o;
+    const k=t.s+"|"+t.p+"|"+t.o;
+    if(rkeys.has(k)||sseen.has(k)) return; // duplicate created by the merge → drop
+    sseen.add(k); kept.push(t); });
+  STATE.triples=R.concat(kept);
+  // preserve metadata + notes: target wins, source fills gaps
+  const sm=STATE.meta[src]||{}, tm=STATE.meta[tgt]||{};
+  STATE.meta[tgt]=Object.assign({}, sm, tm);
+  if(sm.notes && tm.notes && sm.notes!==tm.notes) STATE.meta[tgt].notes=tm.notes+" | "+sm.notes;
+  else if(sm.notes && !tm.notes) STATE.meta[tgt].notes=sm.notes;
+  delete STATE.meta[src];
+  save();
+  UI.mergeSource=""; UI.mergeTarget="";
+  render(); toast(`Merged "${src}" into "${tgt}"`);
+}
+
+/* ---- NAMESPACE MANAGER ---- */
+function scNamespaces(m){
+  const ns=STATE.namespaces||DEFAULT_NS;
+  const isDefault=p=>Object.prototype.hasOwnProperty.call(DEFAULT_NS,p);
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">Vocabulary</span><h1>Namespace Manager</h1>
+    <span class="sub">Prefixes used in Turtle &amp; JSON-LD export. Stored locally.</span></div>
+  <div class="flexcols">
+    <div class="card">
+      <h2>Namespaces (${Object.keys(ns).length})</h2>
+      <table class="tbl"><thead><tr><th>Prefix</th><th>URI</th><th>Source</th><th></th></tr></thead><tbody>
+      ${Object.keys(ns).map(p=>`<tr>
+        <td class="predtag">${esc(p)}:</td>
+        <td><input class="txt" style="font-size:11px;padding:4px 7px" value="${esc(ns[p])}" onchange="editNamespace('${jsesc(p)}',this.value)"></td>
+        <td>${isDefault(p)?'<span class="muted">default</span>':'<span class="pill blue">custom</span>'}</td>
+        <td style="text-align:right">${isDefault(p)?'':`<button class="btn sm danger" onclick="deleteNamespace('${jsesc(p)}')">del</button>`}</td>
+      </tr>`).join("")}
+      </tbody></table>
+    </div>
+    <div class="card">
+      <h2>Add Namespace</h2>
+      <div class="field"><label class="lbl">Prefix</label><input class="txt" id="ns_prefix" placeholder="mil"></div>
+      <div class="field"><label class="lbl">URI</label><input class="txt" id="ns_uri" placeholder="urn:mil:"></div>
+      <button class="btn primary" onclick="addNamespace()">+ Add Namespace</button>
+      <details class="adv" style="margin-top:14px"><summary>Turtle prefix preview</summary>
+        <div class="advbody"><code class="cb">${esc(nsPrefixBlock())}</code></div></details>
+    </div>
+  </div>`;
+}
+function addNamespace(){
+  const p=val("ns_prefix").trim().replace(/[^A-Za-z0-9_]/g,""), u=val("ns_uri").trim();
+  if(!p||!u){toast("Prefix and URI required");return;}
+  if(STATE.namespaces[p]){toast("Prefix already exists");return;}
+  pushUndo("add namespace"); STATE.namespaces[p]=u; save(); render(); toast(`Added ${p}:`);
+}
+function editNamespace(p,u){ pushUndo("edit namespace"); STATE.namespaces[p]=u.trim(); save(); toast(`Updated ${p}:`); }
+function deleteNamespace(p){
+  if(Object.prototype.hasOwnProperty.call(DEFAULT_NS,p)){toast("Cannot delete a default namespace");return;}
+  pushUndo("delete namespace"); delete STATE.namespaces[p]; save(); render(); toast(`Removed ${p}:`);
+}
+
+/* ---- ARMY HIERARCHY WIZARD ---- */
+const ECHELONS=["Army","ACOM","ASCC","DRU","Corps","Division","Brigade","Battalion","Company","Platoon","Squad"];
+function scWizard(m){
+  const ech=UI.wizEchelon||"Division";
+  const ents=entities().map(e=>`<option value="${esc(e)}">`).join("");
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">Wizard</span><h1>Army Hierarchy Wizard</h1>
+    <span class="sub">Pick an echelon, enter the basics — the full hierarchy pattern is generated for you.</span></div>
+  <div class="flexcols">
+    <div class="card">
+      <h2>Echelon</h2>
+      <div class="tplrow">${ECHELONS.map(e=>`<button class="tpl ${e===ech?'on':''}" onclick="UI.wizEchelon='${e}';render()">${e}</button>`).join("")}</div>
+      <div class="field"><label class="lbl">Name *</label><input class="txt" id="w_name" placeholder="e.g. 82nd Airborne Division"></div>
+      <div class="field"><label class="lbl">Parent (higher echelon)</label><input class="txt" id="w_parent" list="wentlist" placeholder="XVIII Airborne Corps"></div>
+      <div class="field"><label class="lbl">Location</label><input class="txt" id="w_loc" placeholder="Fort Liberty"></div>
+      <div class="field"><label class="lbl">Commander</label><input class="txt" id="w_cmd" placeholder="MG Example"></div>
+      <datalist id="wentlist">${ents}</datalist>
+      ${STATE.mode==="advanced"?`<div class="prov-grid" style="margin-bottom:12px">
+        <div><label class="lbl">Author</label><input class="txt" id="w_author" placeholder="Bryan White"></div>
+        <div><label class="lbl">Batch</label><input class="txt" id="w_batch" placeholder="ArmyImport_001"></div>
+        <div><label class="lbl">Status</label><select class="sel" id="w_status">${["Draft","Reviewed","Approved"].map(x=>`<option ${x==="Draft"?'selected':''}>${x}</option>`).join("")}</select></div>
+        <div><label class="lbl">Confidence</label><input class="txt" id="w_conf" placeholder="0.95"></div>
+      </div>`:""}
+      <button class="btn primary" onclick="runWizard()">★ Generate Hierarchy</button>
+    </div>
+    <div class="card">
+      <h2>Generated Pattern</h2>
+      <div id="w_out"><p class="muted" style="font-size:11px">Generates <b>type</b>, <b>reportsTo</b>/<b>commands</b>, <b>partOf</b>/<b>contains</b>, and <b>hasCommander</b>/<b>commands</b> — a complete echelon pattern. QA re-runs automatically.</p></div>
+    </div>
+  </div>`;
+}
+function runWizard(){
+  const name=val("w_name").trim(); if(!name){toast("Name is required");return;}
+  const ech=UI.wizEchelon||"Division";
+  const parent=val("w_parent").trim(), loc=val("w_loc").trim(), cmd=val("w_cmd").trim();
+  let prov; if(STATE.mode==="advanced"){ const c=val("w_conf").trim(); prov={author:val("w_author").trim(),confidence:c===""?"":Number(c),batch:val("w_batch").trim(),status:val("w_status")||"Draft"}; }
+  pushUndo("hierarchy: "+name);
+  const made=[];
+  const A=(s,p,o)=>{ if(s&&o){ if(addTriple(s,p,o,"Wizard",prov)) made.push([s,p,o]); } };
+  STATE.meta[name]={type:ech, notes:(STATE.meta[name]&&STATE.meta[name].notes)||""};
+  A(name,"type",ech);
+  if(parent){ A(name,"reportsTo",parent); A(parent,"commands",name); A(name,"partOf",parent); A(parent,"contains",name); }
+  if(loc) A(name,"locatedAt",loc);
+  if(cmd){ STATE.meta[cmd]={type:"Person"}; A(name,"hasCommander",cmd); A(cmd,"commands",name); }
+  save(); rebuildPreds();
+  const q=qaBuckets();
+  document.getElementById("w_out").innerHTML=`
+    <p class="pill green" style="margin-bottom:10px">${esc(ech)} "${esc(name)}" created · ${made.length} triples</p>
+    <table class="tbl"><thead><tr><th>Subject</th><th>Predicate</th><th>Object</th></tr></thead><tbody>
+    ${made.map(t=>`<tr><td class="ent">${esc(t[0])}</td><td class="predtag">${esc(labelOf(t[1]))}</td><td class="ent">${esc(t[2])}</td></tr>`).join("")}
+    </tbody></table>
+    <p style="margin-top:12px;font-size:11px">QA re-run → <b style="color:var(--patch)">${q.health}%</b> health · ${q.issues.length} issue(s) · ontology ${q.ontology}.
+      <button class="btn sm" onclick="go('qa')">Review QA</button>
+      <button class="btn sm" onclick="UI.profile='${jsesc(name)}';go('profiles')">View Profile</button></p>`;
+  renderNav(); toast(`Generated ${made.length} triples for ${name}`);
+}
+
+/* ============================================================
+   9. UTIL
+   ============================================================ */
+function val(id){ const e=document.getElementById(id); return e? e.value:""; }
+function setVal(id,v){ const e=document.getElementById(id); if(e)e.value=v; }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function esc2(s){ return s.replace(/&(?!amp;|lt;|gt;|quot;)/g,"&amp;"); } // for pre-built spans
+function jsesc(s){ return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
+let toastT;
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2200); }
+
+/* boot */
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG vs Coherence Ops Comparison</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 100%);
+            min-height: 100vh;
+            padding: 40px;
+            color: #fff;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 40px;
+            font-size: 1rem;
+        }
+        
+        /* Quote Banner */
+        .quote-banner {
+            text-align: center;
+            padding: 25px;
+            background: linear-gradient(90deg, rgba(231,76,60,0.1), rgba(46,204,113,0.1));
+            border-radius: 12px;
+            margin-bottom: 40px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .quote-banner p {
+            font-size: 1.2rem;
+            font-style: italic;
+            color: #ecf0f1;
+        }
+        .quote-banner .highlight-red { color: #e74c3c; font-weight: 600; }
+        .quote-banner .highlight-green { color: #2ecc71; font-weight: 600; }
+        
+        /* Comparison Grid */
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .side {
+            border-radius: 16px;
+            padding: 30px;
+        }
+        
+        .side.rag {
+            background: linear-gradient(135deg, rgba(231,76,60,0.15), rgba(231,76,60,0.05));
+            border: 2px solid rgba(231,76,60,0.4);
+        }
+        .side.coherence {
+            background: linear-gradient(135deg, rgba(46,204,113,0.15), rgba(46,204,113,0.05));
+            border: 2px solid rgba(46,204,113,0.4);
+        }
+        
+        .side-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .side-icon {
+            font-size: 2.5rem;
+        }
+        .side-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        .rag .side-title { color: #e74c3c; }
+        .coherence .side-title { color: #2ecc71; }
+        
+        .side-subtitle {
+            font-size: 0.9rem;
+            color: #95a5a6;
+        }
+        
+        .feature-list {
+            list-style: none;
+        }
+        .feature-list li {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-size: 0.95rem;
+        }
+        .feature-list li .icon {
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .rag .feature-list li .icon { color: #e74c3c; }
+        .coherence .feature-list li .icon { color: #2ecc71; }
+        
+        /* Questions Section */
+        .questions-section {
+            background: rgba(255,255,255,0.03);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 40px;
+        }
+        .questions-section h3 {
+            text-align: center;
+            color: #f39c12;
+            margin-bottom: 25px;
+            font-size: 1.2rem;
+        }
+        .questions-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .question-card {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .question-card .q {
+            font-size: 1rem;
+            font-style: italic;
+            color: #ecf0f1;
+            margin-bottom: 15px;
+        }
+        .question-card .answer {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+        .answer-item {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .answer-item.rag {
+            background: rgba(231,76,60,0.2);
+            color: #e74c3c;
+            border: 1px solid rgba(231,76,60,0.4);
+        }
+        .answer-item.coherence {
+            background: rgba(46,204,113,0.2);
+            color: #2ecc71;
+            border: 1px solid rgba(46,204,113,0.4);
+        }
+        .question-card .bucket {
+            margin-top: 10px;
+            font-size: 1.2rem;
+        }
+        
+        /* Metaphor Section */
+        .metaphor {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        .metaphor-card {
+            text-align: center;
+            padding: 25px;
+            border-radius: 12px;
+        }
+        .metaphor-card.rag {
+            background: rgba(231,76,60,0.1);
+            border: 1px solid rgba(231,76,60,0.3);
+        }
+        .metaphor-card.coherence {
+            background: rgba(46,204,113,0.1);
+            border: 1px solid rgba(46,204,113,0.3);
+        }
+        .metaphor-card .label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+        .metaphor-card .value {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+        .metaphor-card.rag .value { color: #e74c3c; }
+        .metaphor-card.coherence .value { color: #2ecc71; }
+        
+        /* Bottom Line */
+        .bottom-line {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, rgba(46,204,113,0.1), rgba(52,152,219,0.1));
+            border-radius: 12px;
+            border: 1px solid rgba(46,204,113,0.3);
+        }
+        .bottom-line .main {
+            font-size: 1.3rem;
+            color: #ecf0f1;
+            margin-bottom: 15px;
+        }
+        .bottom-line .emphasis {
+            font-size: 1rem;
+            color: #2ecc71;
+            font-weight: 600;
+        }
+        
+        @media (max-width: 800px) {
+            .comparison, .metaphor { grid-template-columns: 1fr; }
+            .questions-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Beyond RAG: Why Coherence Ops Goes Deeper</h1>
+        <p class="subtitle">Understanding the fundamental difference in approach</p>
+        
+        <div class="quote-banner">
+            <p><span class="highlight-red">RAG tries to fix answers.</span><br>
+            <span class="highlight-green">Coherence Ops fixes the system that decides what answers are allowed to exist.</span></p>
+        </div>
+        
+        <div class="comparison">
+            <!-- RAG Side -->
+            <div class="side rag">
+                <div class="side-header">
+                    <div class="side-icon">📄</div>
+                    <div>
+                        <div class="side-title">RAG</div>
+                        <div class="side-subtitle">Retrieval-Augmented Generation</div>
+                    </div>
+                </div>
+                <ul class="feature-list">
+                    <li><span class="icon">✗</span> Injects documents at prompt time</li>
+                    <li><span class="icon">✗</span> Reduces factual hallucinations per response</li>
+                    <li><span class="icon">✗</span> No memory between sessions</li>
+                    <li><span class="icon">✗</span> No reasoning record preserved</li>
+                    <li><span class="icon">✗</span> No governance layer</li>
+                    <li><span class="icon">✗</span> Cannot answer: "Why did we decide this?"</li>
+                </ul>
+                <div style="margin-top: 20px; padding: 15px; background: rgba(231,76,60,0.2); border-radius: 8px; text-align: center;">
+                    <strong>Improves accuracy in the moment</strong><br>
+                    <span style="font-size: 0.85rem; color: #bdc3c7;">Does not create organizational coherence</span>
+                </div>
+            </div>
+            
+            <!-- Coherence Ops Side -->
+            <div class="side coherence">
+                <div class="side-header">
+                    <div class="side-icon">🧠</div>
+                    <div>
+                        <div class="side-title">Coherence Ops</div>
+                        <div class="side-subtitle">LLM Native Stack</div>
+                    </div>
+                </div>
+                <ul class="feature-list">
+                    <li><span class="icon">✓</span> Captures User–LLM I/O exhaust</li>
+                    <li><span class="icon">✓</span> Refines through IDRM pipeline</li>
+                    <li><span class="icon">✓</span> Persists claims with confidence</li>
+                    <li><span class="icon">✓</span> Maintains decision logic (DLRs)</li>
+                    <li><span class="icon">✓</span> Versioned canonical memory</li>
+                    <li><span class="icon">✓</span> Detects drift, contradiction, assumption expiry</li>
+                </ul>
+                <div style="margin-top: 20px; padding: 15px; background: rgba(46,204,113,0.2); border-radius: 8px; text-align: center;">
+                    <strong>Prevents hallucinations from becoming institutional facts</strong><br>
+                    <span style="font-size: 0.85rem; color: #bdc3c7;">Creates organizational coherence at scale</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Questions Section -->
+        <div class="questions-section">
+            <h3>The Questions Each System Can Answer</h3>
+            <div class="questions-grid">
+                <div class="question-card">
+                    <div class="q">"What do we believe?"</div>
+                    <div class="answer">
+                        <span class="answer-item rag">✗ RAG</span>
+                        <span class="answer-item coherence">✓ Truth</span>
+                    </div>
+                    <div class="bucket">🔍</div>
+                </div>
+                <div class="question-card">
+                    <div class="q">"Why did we decide?"</div>
+                    <div class="answer">
+                        <span class="answer-item rag">✗ RAG</span>
+                        <span class="answer-item coherence">✓ Reasoning</span>
+                    </div>
+                    <div class="bucket">🧠</div>
+                </div>
+                <div class="question-card">
+                    <div class="q">"What do we stand by now?"</div>
+                    <div class="answer">
+                        <span class="answer-item rag">✗ RAG</span>
+                        <span class="answer-item coherence">✓ Memory</span>
+                    </div>
+                    <div class="bucket">📖</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Metaphor -->
+        <div class="metaphor">
+            <div class="metaphor-card rag">
+                <div class="label">The Stark / Jobs Reframing</div>
+                <div class="value">RAG = Better Spellcheck</div>
+            </div>
+            <div class="metaphor-card coherence">
+                <div class="label">The Stark / Jobs Reframing</div>
+                <div class="value">Coherence Ops = Version Control for Reality</div>
+            </div>
+        </div>
+        
+        <!-- Bottom Line -->
+        <div class="bottom-line">
+            <div class="main">Hallucinations don't kill organizations.<br>
+            <strong>Unexamined decisions, frozen assumptions, and undocumented "why" do.</strong></div>
+            <div class="emphasis">This approach goes beyond RAG by governing how truth is asserted, how reasoning is preserved, and how memory evolves—so AI augments institutional judgment, not just factual recall.</div>
+        </div>
+    </div>
+</body>
+</html>

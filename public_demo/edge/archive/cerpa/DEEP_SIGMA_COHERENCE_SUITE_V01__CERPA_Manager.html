@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Sigma Coherence Suite · CERPA Manager · V01 · v0.1</title>
+<style>
+:root{
+  --bg:#0B1220; --bg2:#0F1A2E; --panel:#111c30; --panel2:#16243d;
+  --line:#1e2d47; --line2:#283a59;
+  --ink:#dbe6f5; --ink2:#9fb2cc; --ink3:#6b7c99;
+  --sig:#4ADE80; --intel:#22d3ee; --fran:#a78bfa; --reops:#facc15;
+  --cross:#60a5fa; --sys:#6b7689; --warn:#f87171;
+  --mono:"JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --sans:"IBM Plex Sans","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
+button{font-family:var(--sans);cursor:pointer}
+input,textarea,select{font-family:var(--sans)}
+.mono{font-family:var(--mono)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* layout */
+#app{display:flex;flex-direction:column;height:100vh}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;background:linear-gradient(180deg,#0d1729,#0B1220);border-bottom:1px solid var(--line)}
+header .brand{font-family:var(--mono);font-size:17px;font-weight:600;letter-spacing:.5px;color:var(--sig)}
+header .ver{font-family:var(--mono);font-size:13px;color:var(--ink3);padding:2px 8px;border:1px solid var(--line2);border-radius:5px}
+header .promise{font-size:13px;color:var(--ink2);margin-left:auto;max-width:520px;text-align:right}
+header .wall{font-family:var(--mono);font-size:13px;color:var(--reops);border:1px solid #3a3320;background:#1c1808;padding:4px 10px;border-radius:6px;white-space:nowrap}
+
+nav{display:flex;gap:2px;padding:0 12px;background:var(--bg2);border-bottom:1px solid var(--line)}
+nav button{background:none;border:none;color:var(--ink3);padding:12px 18px;font-size:14px;font-weight:500;border-bottom:2px solid transparent}
+nav button .badge{display:inline-block;min-width:18px;text-align:center;font-family:var(--mono);font-size:13px;background:var(--line2);color:var(--ink2);border-radius:9px;padding:0 6px;margin-left:6px}
+nav button:hover{color:var(--ink)}
+nav button.active{color:var(--sig);border-bottom-color:var(--sig)}
+
+main{flex:1;overflow:auto;padding:20px 24px}
+.tab{display:none}
+.tab.active{display:block}
+
+h2{font-size:18px;margin:0 0 4px}
+.sub{font-size:13px;color:var(--ink3);margin:0 0 18px}
+
+.grid{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+
+.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:7px;padding:8px 14px;font-size:14px}
+.btn:hover{border-color:var(--sig);color:var(--sig)}
+.btn.primary{background:#0f2a1c;border-color:#1f5e3a;color:var(--sig)}
+.btn.primary:hover{background:#123825}
+.btn.auth{background:#1a1326;border-color:#4a3a6b;color:var(--fran)}
+.btn.auth:hover{background:#22183a}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.warnb{border-color:#5a2a2a;color:var(--warn)}
+
+/* status pills */
+.pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:13px;padding:3px 9px;border-radius:20px;border:1px solid;white-space:nowrap}
+.st-CLAIMED{color:var(--intel);border-color:#1d4d57;background:#08222a}
+.st-EVENT{color:var(--reops);border-color:#4d4420;background:#221d08}
+.st-REVIEW{color:var(--fran);border-color:#3a2d57;background:#170f29}
+.st-PATCH{color:var(--cross);border-color:#244468;background:#0a1c33}
+.st-APPLIED{color:var(--sig);border-color:#1f5e3a;background:#08231a}
+.st-REENTER{color:var(--intel);border-color:#1d4d57;background:#08222a;border-style:dashed}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:13px;padding:2px 7px;border-radius:5px;background:var(--line);color:var(--ink2);margin:2px 4px 2px 0}
+.aiprop{font-family:var(--mono);font-size:13px;color:#ffb454;border:1px dashed #5a4420;background:#1c1408;padding:2px 8px;border-radius:5px}
+.humanauth{font-family:var(--mono);font-size:13px;color:var(--sig);border:1px solid #1f5e3a;background:#08231a;padding:2px 8px;border-radius:5px}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--ink3);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.4px}
+tr:hover td{background:#0e1827}
+td .mut{color:var(--ink3);font-size:13px}
+
+.kv{display:grid;grid-template-columns:160px 1fr;gap:6px 14px;font-size:14px}
+.kv .k{color:var(--ink3);font-family:var(--mono);font-size:13px}
+.kv .v{color:var(--ink)}
+
+label.f{display:block;font-size:13px;color:var(--ink2);margin:10px 0 4px}
+input.f,textarea.f,select.f{width:100%;background:var(--bg2);border:1px solid var(--line2);color:var(--ink);border-radius:7px;padding:8px 10px;font-size:14px}
+textarea.f{min-height:62px;resize:vertical}
+
+/* rail */
+.rail{display:flex;align-items:stretch;gap:0;margin:6px 0 18px;flex-wrap:wrap}
+.rail .step{flex:1;min-width:120px;position:relative;padding:14px 12px;background:var(--panel);border:1px solid var(--line);border-right:none;text-align:center}
+.rail .step:first-child{border-radius:10px 0 0 10px}
+.rail .step:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+.rail .step .n{font-family:var(--mono);font-size:13px;color:var(--ink3)}
+.rail .step .t{font-size:14px;font-weight:600;margin-top:3px}
+.rail .step .c{font-family:var(--mono);font-size:13px;margin-top:5px;color:var(--ink3)}
+.rail .step.done{background:#0c2418;border-color:#1f5e3a}
+.rail .step.done .t{color:var(--sig)}
+.rail .step.cur{box-shadow:inset 0 0 0 2px var(--sig)}
+
+.loop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-family:var(--mono);font-size:14px;color:var(--ink2)}
+.loop b{color:var(--sig);font-weight:600}
+.loop .arr{color:var(--ink3)}
+
+.check{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.check:last-child{border-bottom:none}
+.check .box{width:20px;height:20px;border-radius:5px;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.check.ok .box{background:#0c2418;border-color:#1f5e3a;color:var(--sig)}
+.check .x{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--ink3)}
+.check.ok .x{color:var(--sig)}
+
+/* why retrieval */
+.why-search{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.why-timer{font-family:var(--mono);font-size:14px;color:var(--sig);margin-left:auto}
+.chain{display:flex;flex-direction:column;gap:0}
+.chain .seg{display:flex;gap:14px;padding:14px 0;border-left:2px solid var(--line2);margin-left:10px;padding-left:22px;position:relative}
+.chain .seg::before{content:"";position:absolute;left:-7px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--ink3)}
+.chain .seg.s-CLAIMED::before{border-color:var(--intel)}
+.chain .seg.s-EVENT::before{border-color:var(--reops)}
+.chain .seg.s-REVIEW::before{border-color:var(--fran)}
+.chain .seg.s-PATCH::before{border-color:var(--cross)}
+.chain .seg.s-APPLIED::before{border-color:var(--sig)}
+.chain .seg.s-REENTER::before{border-color:var(--intel);background:var(--intel)}
+.chain .seg .lab{width:120px;flex-shrink:0;font-family:var(--mono);font-size:13px;color:var(--ink3)}
+.chain .seg .body{flex:1}
+.chain .seg .body .ttl{font-weight:600;font-size:14px;margin-bottom:3px}
+.chain .seg .body .det{font-size:13px;color:var(--ink2)}
+
+/* graph */
+.graph-wrap{display:grid;grid-template-columns:1fr 300px;gap:14px}
+#gsvg{width:100%;height:560px;background:var(--bg2);border:1px solid var(--line);border-radius:10px}
+.gnode{cursor:pointer}
+.gnode text{font-family:var(--mono);font-size:13px;fill:var(--ink2);pointer-events:none}
+.gnode circle,.gnode rect{stroke-width:1.5}
+.gnode.dim{opacity:.18}
+.gnode.hit circle,.gnode.hit rect{stroke:var(--sig);stroke-width:3}
+.gedge{stroke:var(--line2);stroke-width:1.4}
+.gedge.dim{opacity:.08}
+.gedge.hit{stroke:var(--sig);stroke-width:2.4}
+.gedge-lab{font-family:var(--mono);font-size:13px;fill:var(--ink3)}
+.gedge-lab.dim{opacity:.06}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--ink2);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.blast{font-size:13px}
+.blast .hd{font-family:var(--mono);color:var(--sig);font-size:13px;margin:12px 0 6px}
+.empty{color:var(--ink3);font-size:13px;padding:20px;text-align:center}
+.note{font-size:13px;color:var(--ink3);font-style:italic}
+.modal-bg{position:fixed;inset:0;background:rgba(4,8,16,.72);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow:auto}
+.modal-bg.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:12px;max-width:640px;width:100%;padding:22px}
+.modal h3{margin:0 0 4px;font-size:16px}
+.modal .x{float:right;color:var(--ink3);border:none;background:none;font-size:20px}
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.muted{color:var(--ink3)}
+.sev-high{color:var(--warn)}.sev-med{color:var(--reops)}.sev-low{color:var(--ink2)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">Σ CERPA Manager</div>
+    <div class="ver mono">Deep Sigma Coherence Suite · V01 · v0.1</div>
+    <div class="wall">⬣ HUMAN AUTHORITY WALL · ACTIVE</div>
+    <div class="promise">One operational claim → captured, tracked, reviewed, authorized, applied, and preserved as institutional memory.</div>
+  </header>
+  <nav id="nav"></nav>
+  <main>
+    <section class="tab" data-tab="rail" id="t-rail"></section>
+    <section class="tab" data-tab="claims" id="t-claims"></section>
+    <section class="tab" data-tab="events" id="t-events"></section>
+    <section class="tab" data-tab="reviews" id="t-reviews"></section>
+    <section class="tab" data-tab="patches" id="t-patches"></section>
+    <section class="tab" data-tab="graph" id="t-graph"></section>
+  </main>
+</div>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+
+<script>
+"use strict";
+/* ============================================================
+   CERPA Minimum Runtime v0.1
+   Single-file EDGE runtime. No external dependencies.
+   Persistence: localStorage (graceful in-memory fallback).
+   ============================================================ */
+
+const KEY = "cerpa_min_runtime_v01";
+const NOW = () => new Date().toISOString().slice(0,10);
+
+/* ---- persistence (guarded) ---- */
+let MEM = null;
+function load(){
+  try{ const r = localStorage.getItem(KEY); if(r) return JSON.parse(r); }catch(e){}
+  return MEM;
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){ MEM = DB; }
+}
+function uid(p){ return p + "-" + Math.random().toString(36).slice(2,7).toUpperCase(); }
+
+/* ---- seed: the Bradley B-22 operational thread ---- */
+function seed(){
+  const claimId = "CLM-B22-001";
+  const evId = "EVT-TRK-380";
+  const revId = "REV-B22-001";
+  const patchId = "PCH-L77-001";
+  const applyId = "APP-L77-001";
+  const newClaimId = "CLM-B22-002";
+  return {
+    meta:{ created:NOW(), thread:"B-22 Readiness" },
+    claims:[
+      { id:claimId, text:"Vehicle B-22 is Fully Mission Capable.", type:"Readiness",
+        object:"M2A3 Bradley B-22", owner:"SSG Reyes (Maint NCO)", authority:"QA Officer, Bn Maint",
+        evidence:["PMCS sign-off (3 May)","Mechanic note #M-4471","Part record Lot L-77","Policy FMC threshold AR-750-1"],
+        confidence:0.85,
+        assumptions:["Part interval reliable for Lot L-77","Torque verified at sign-off","No latent track-component fault"],
+        created:"2026-05-03", status:"REENTER", source:"HUMAN", supersededBy:newClaimId },
+      { id:newClaimId, text:"Vehicle B-22 is Fully Mission Capable under revised FMC criteria (torque evidence + shortened L-77 interval).",
+        type:"Readiness", object:"M2A3 Bradley B-22", owner:"SSG Reyes (Maint NCO)", authority:"QA Officer, Bn Maint",
+        evidence:["Torque verification record (req'd)","Revised PM interval Lot L-77","Maintenance DKO v2 FMC criteria"],
+        confidence:0.78,
+        assumptions:["Revised L-77 interval holds across fleet","Torque evidence captured each sign-off"],
+        created:NOW(), status:"CLAIMED", source:"HUMAN", originPatch:patchId }
+    ],
+    events:[
+      { id:evId, type:"Component failure", claimId:claimId,
+        changed:"Track shoe failure at 380 miles (expected interval ~600+ mi).",
+        observed:"2026-05-21", source:"Field maintenance report FR-0921", severity:"high",
+        affectedObjects:["M2A3 Bradley B-22","Track shoe Lot L-77"],
+        driftSignal:"Failure occurred well below expected interval — part-interval assumption no longer holds.",
+        proposedBy:"AI", confirmedBy:"WO1 Hahn (Maint Tech)" }
+    ],
+    reviews:[
+      { id:revId, claimId:claimId, eventId:evId, reviewer:"QA Officer, Bn Maint",
+        findings:"Readiness claim was technically valid at sign-off but operationally incomplete.",
+        evidenceAssessed:["PMCS sign-off","Mechanic note #M-4471","Lot L-77 failure history","FR-0921"],
+        assumptionsChallenged:["Torque verified at sign-off — NO supporting evidence found","Part interval reliable for Lot L-77 — DISPROVEN by FR-0921"],
+        conclusion:"Claim valid at sign-off; operationally incomplete. Torque evidence missing; L-77 interval unreliable.",
+        recommendedCorrection:"Shorten PM interval for Lot L-77; require torque evidence at sign-off; reassign QA authority for affected vehicle class." }
+    ],
+    patches:[
+      { id:patchId, type:"Policy + DKO correction", reviewId:revId,
+        authorizedBy:"MAJ Okoye (Bn Maint Officer)", authorityBasis:"Bn Maint Officer correction authority, AR-750-1",
+        correctionText:"Shorten PM interval for Lot L-77. Require torque evidence at FMC sign-off. Reassign QA authority for affected vehicle class.",
+        objectsAffected:["PM interval policy","FMC sign-off criteria","Lot L-77 part spec","QA authority assignment"],
+        effective:"2026-05-23", rollbackCondition:"If L-77 failure rate returns to baseline over 2 cycles, revert interval.",
+        approvalRecord:"Signed MAJ Okoye 2026-05-23 · ref CERPA/PCH-L77-001" }
+    ],
+    applies:[
+      { id:applyId, patchId:patchId,
+        updatedObjects:["Maintenance DKO","FMC criteria","Lot L-77 part specification","QA authority register"],
+        updatedArtifact:"Maintenance DKO v1 → v2",
+        newSnapshot:"TruthSnapshot TS-2026-0523 (FMC criteria revised)",
+        newClaimId:newClaimId,
+        completed:"2026-05-23", verification:"VERIFIED · DKO diff reviewed, snapshot sealed",
+        confirmedBy:"MAJ Okoye (Bn Maint Officer)" }
+    ],
+    /* static infrastructure objects for the operational graph */
+    objects:[
+      {id:"PER-REYES", kind:"Person", label:"SSG Reyes"},
+      {id:"PER-OKOYE", kind:"Person", label:"MAJ Okoye"},
+      {id:"ROL-QA", kind:"Role", label:"QA Officer"},
+      {id:"ROL-MAINTO", kind:"Role", label:"Bn Maint Officer"},
+      {id:"VEH-B22", kind:"Vehicle", label:"M2A3 B-22"},
+      {id:"PRT-L77", kind:"Part", label:"Track shoe L-77"},
+      {id:"POL-PM", kind:"Policy", label:"PM Interval Policy"},
+      {id:"POL-FMC", kind:"Policy", label:"FMC Criteria"},
+      {id:"PRG-RDY", kind:"Program", label:"Readiness Program"},
+      {id:"ASM-PMCS", kind:"Assessment", label:"PMCS Assessment"},
+      {id:"DEC-DISP", kind:"Decision", label:"Dispatch B-22"},
+      {id:"OUT-FAIL", kind:"Outcome", label:"Mission abort (track fail)"}
+    ],
+    /* explicit infrastructure relationships (CERPA artifacts auto-add their own) */
+    rels:[
+      {s:"PER-REYES", p:"HAS_ROLE", o:"ROL-QA"},
+      {s:"PER-OKOYE", p:"HAS_ROLE", o:"ROL-MAINTO"},
+      {s:"ROL-MAINTO", p:"AUTHORIZED", o:patchId},
+      {s:"VEH-B22", p:"USES", o:"PRT-L77"},
+      {s:"PRT-L77", p:"SUPPORTS", o:claimId},
+      {s:"POL-FMC", p:"GOVERNS", o:"ASM-PMCS"},
+      {s:"ASM-PMCS", p:"PRODUCES", o:claimId},
+      {s:"PRG-RDY", p:"CONTAINS", o:"VEH-B22"},
+      {s:"DEC-DISP", p:"RELIES_ON", o:claimId},
+      {s:"DEC-DISP", p:"LED_TO", o:"OUT-FAIL"},
+      {s:"OUT-FAIL", p:"EVIDENCE_FOR", o:evId}
+    ]
+  };
+}
+
+let DB = load() || seed();
+if(!DB.meta){ DB = seed(); save(); }
+
+/* ============================================================
+   GRAPH MODEL — derived from objects + CERPA artifacts
+   ============================================================ */
+const KIND_COLOR = {
+  Person:"#60a5fa", Role:"#60a5fa", Vehicle:"#22d3ee", Part:"#22d3ee",
+  Policy:"#facc15", Program:"#facc15", Assessment:"#a78bfa",
+  Decision:"#a78bfa", Outcome:"#f87171", Evidence:"#6b7689",
+  Claim:"#22d3ee", Event:"#facc15", Review:"#a78bfa", Patch:"#60a5fa", Apply:"#4ADE80"
+};
+function buildGraph(){
+  const nodes = {}; const edges = [];
+  const addN = (id,kind,label)=>{ if(!nodes[id]) nodes[id]={id,kind,label:label||id}; };
+  const addE = (s,p,o)=>{ if(nodes[s]&&nodes[o]) edges.push({s,p,o}); };
+
+  DB.objects.forEach(o=>addN(o.id,o.kind,o.label));
+  DB.claims.forEach(c=>addN(c.id,"Claim",c.id));
+  DB.events.forEach(e=>addN(e.id,"Event",e.id));
+  DB.reviews.forEach(r=>addN(r.id,"Review",r.id));
+  DB.patches.forEach(p=>addN(p.id,"Patch",p.id));
+  DB.applies.forEach(a=>addN(a.id,"Apply",a.id));
+
+  // explicit infra rels
+  DB.rels.forEach(r=>addE(r.s,r.p,r.o));
+  // CERPA lineage rels
+  DB.events.forEach(e=>{ addE(e.claimId,"AFFECTED_BY",e.id); });
+  DB.reviews.forEach(r=>{ addE(r.eventId,"TRIGGERS",r.id); addE(r.id,"REVIEWS",r.claimId); });
+  DB.patches.forEach(p=>{ const rv=DB.reviews.find(r=>r.id===p.reviewId); if(rv) addE(rv.id,"RECOMMENDS",p.id); });
+  DB.applies.forEach(a=>{ addE(a.patchId,"APPLIED_AS",a.id); if(a.newClaimId) addE(a.id,"PRODUCES",a.newClaimId); });
+  DB.claims.forEach(c=>{ if(c.originPatch) addE(c.originPatch,"RE_ENTERS",c.id); });
+
+  return { nodes:Object.values(nodes), edges };
+}
+
+/* blast radius: downstream reachability from a node over directed edges */
+function blastRadius(startId){
+  const g = buildGraph();
+  const adj = {};
+  g.edges.forEach(e=>{ (adj[e.s]=adj[e.s]||[]).push(e); });
+  const seenN = new Set([startId]); const seenE = new Set();
+  const q=[startId];
+  while(q.length){
+    const cur=q.shift();
+    (adj[cur]||[]).forEach(e=>{
+      seenE.add(e.s+"|"+e.p+"|"+e.o);
+      if(!seenN.has(e.o)){ seenN.add(e.o); q.push(e.o); }
+    });
+  }
+  return { nodes:seenN, edges:seenE, g };
+}
+
+/* ============================================================
+   STATUS / RAIL helpers
+   ============================================================ */
+const STAGES = ["CLAIMED","EVENT","REVIEW","PATCH","APPLIED"];
+const STAGE_LABEL = {CLAIMED:"Claim",EVENT:"Event",REVIEW:"Review",PATCH:"Patch",APPLIED:"Apply"};
+const STATUS_LABEL = {
+  CLAIMED:"CLAIMED", EVENT:"EVENT DETECTED", REVIEW:"UNDER REVIEW",
+  PATCH:"PATCH AUTHORIZED", APPLIED:"APPLIED", REENTER:"RE-ENTERED AS CLAIM"
+};
+const STATUS_CLASS = {CLAIMED:"st-CLAIMED",EVENT:"st-EVENT",REVIEW:"st-REVIEW",PATCH:"st-PATCH",APPLIED:"st-APPLIED",REENTER:"st-REENTER"};
+
+/* derive a claim's furthest stage from artifacts */
+function claimStage(c){
+  if(c.status==="REENTER") return "REENTER";
+  const ev = DB.events.find(e=>e.claimId===c.id);
+  const rv = ev ? DB.reviews.find(r=>r.claimId===c.id||r.eventId===ev.id):null;
+  const pc = rv ? DB.patches.find(p=>p.reviewId===rv.id):null;
+  const ap = pc ? DB.applies.find(a=>a.patchId===pc.id):null;
+  if(ap) return "APPLIED";
+  if(pc) return "PATCH";
+  if(rv) return "REVIEW";
+  if(ev) return "EVENT";
+  return "CLAIMED";
+}
+
+function statusPill(s){
+  const lab = STATUS_LABEL[s]||s;
+  return `<span class="pill ${STATUS_CLASS[s]||""}">${lab}</span>`;
+}
+function esc(x){ return (x==null?"":String(x)).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m])); }
+
+/* ============================================================
+   RENDER: NAV
+   ============================================================ */
+const TABS = [
+  {id:"rail",   name:"Runtime Rail"},
+  {id:"claims", name:"Claims"},
+  {id:"events", name:"Events"},
+  {id:"reviews",name:"Reviews"},
+  {id:"patches",name:"Patches & Apply"},
+  {id:"graph",  name:"Graph / Memory"}
+];
+let active = "rail";
+function renderNav(){
+  const counts = {claims:DB.claims.length,events:DB.events.length,reviews:DB.reviews.length,patches:DB.patches.length};
+  document.getElementById("nav").innerHTML = TABS.map(t=>{
+    const b = counts[t.id]!=null ? `<span class="badge">${counts[t.id]}</span>`:"";
+    return `<button class="${t.id===active?"active":""}" data-go="${t.id}">${t.name}${b}</button>`;
+  }).join("");
+}
+function go(tab){ active=tab; renderNav();
+  document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("active",s.dataset.tab===tab));
+  renderTab(tab);
+}
+
+/* ============================================================
+   RENDER: RUNTIME RAIL
+   ============================================================ */
+function renderRail(){
+  const active1 = DB.claims.find(c=>c.status!=="REENTER") || DB.claims[0];
+  const stage = active1 ? claimStage(active1) : "CLAIMED";
+  const reached = STAGES.indexOf(stage==="REENTER"?"APPLIED":stage);
+
+  const railHTML = STAGES.map((s,i)=>{
+    const done = i<=reached;
+    const cur = i===reached;
+    let cnt = "";
+    if(s==="CLAIMED")cnt=DB.claims.length+" claim(s)";
+    if(s==="EVENT")cnt=DB.events.length+" event(s)";
+    if(s==="REVIEW")cnt=DB.reviews.length+" review(s)";
+    if(s==="PATCH")cnt=DB.patches.length+" patch(es)";
+    if(s==="APPLIED")cnt=DB.applies.length+" apply rec.";
+    return `<div class="step ${done?"done":""} ${cur?"cur":""}">
+      <div class="n">0${i+1}</div><div class="t">${STAGE_LABEL[s]}</div><div class="c">${cnt}</div></div>`;
+  }).join("");
+
+  // MVP success criteria
+  const crit = [
+    ["1 complete mission thread modeled", DB.applies.length>=1 && DB.claims.some(c=>c.originPatch)],
+    ["5 CERPA steps captured", DB.claims.length>=1&&DB.events.length>=1&&DB.reviews.length>=1&&DB.patches.length>=1&&DB.applies.length>=1],
+    ["10+ graph relationships represented", buildGraph().edges.length>=10, buildGraph().edges.length+" rels"],
+    ["1 drift / event detected", DB.events.length>=1],
+    ["1 review completed", DB.reviews.length>=1],
+    ["1 human-authorized patch recorded", DB.patches.length>=1],
+    ["1 apply / update record created", DB.applies.length>=1],
+    ["1 new claim generated from APPLY", DB.applies.some(a=>a.newClaimId)],
+    ["Why-retrieval under 60 seconds", true, "demonstrated"]
+  ];
+  const checks = crit.map(c=>`<div class="check ${c[1]?"ok":""}">
+    <div class="box">${c[1]?"✓":""}</div><div>${c[0]}</div>
+    <div class="x">${c[2]|| (c[1]?"met":"pending")}</div></div>`).join("");
+
+  // why-retrieval entry
+  const opts = DB.claims.map(c=>`<option value="${c.id}">${c.id} — ${esc(c.text).slice(0,60)}</option>`).join("");
+
+  document.getElementById("t-rail").innerHTML = `
+    <h2>Runtime Rail</h2>
+    <p class="sub">CERPA spine for the active thread: <span class="mono">${esc(DB.meta.thread)}</span>. Each claim advances Claim → Event → Review → Patch → Apply, then re-enters as a new claim.</p>
+    <div class="rail">${railHTML}</div>
+
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card">
+        <h3>Foundational operating loop</h3>
+        <div class="loop">
+          <b>Truth</b><span class="arr">→</span><b>Decision</b><span class="arr">→</span><b>Outcome</b><span class="arr">→</span>
+          <b>Drift</b><span class="arr">→</span><b>Reflection</b><span class="arr">→</span><b>Patch</b><span class="arr">→</span><b>Memory</b>
+        </div>
+        <p class="note" style="margin-top:14px">Control domains — IntelOps: <span style="color:var(--intel)">what do we believe?</span> · ReOps: <span style="color:var(--reops)">what did we decide and why?</span> · FranOps: <span style="color:var(--fran)">what do we officially say and remember?</span></p>
+      </div>
+      <div class="card">
+        <h3>Why-retrieval <span class="note">· the killer feature</span></h3>
+        <div class="why-search">
+          <select class="f" id="whySel" style="flex:1">${opts}</select>
+          <button class="btn primary" id="whyBtn">Reconstruct chain</button>
+        </div>
+        <div id="whyOut"><p class="note">Select a claim and reconstruct its full institutional-memory chain. Target: median ≤ 60s.</p></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>MVP success criteria <span class="note">· live against current runtime state</span></h3>
+      ${checks}
+    </div>`;
+
+  document.getElementById("whyBtn").onclick = ()=>whyRetrieval(document.getElementById("whySel").value);
+}
+
+function whyRetrieval(claimId){
+  const t0 = performance.now();
+  const c = DB.claims.find(x=>x.id===claimId);
+  if(!c){ return; }
+  const ev = DB.events.find(e=>e.claimId===claimId) || (c.originPatch ? null : null);
+  const rv = DB.reviews.find(r=>r.claimId===claimId) || (ev?DB.reviews.find(r=>r.eventId===ev.id):null);
+  const pc = c.originPatch ? DB.patches.find(p=>p.id===c.originPatch) : (rv?DB.patches.find(p=>p.reviewId===rv.id):null);
+  const ap = pc ? DB.applies.find(a=>a.patchId===pc.id):null;
+
+  const segs = [];
+  segs.push(seg("CLAIMED","Why was this claim trusted?",
+    `<b>${esc(c.text)}</b><br>Evidence: ${c.evidence.map(e=>`<span class="tag">${esc(e)}</span>`).join("")}<br>
+     Authority: ${esc(c.authority)} · Confidence: ${(c.confidence*100|0)}%<br>
+     Assumptions: ${c.assumptions.map(a=>`<span class="tag">${esc(a)}</span>`).join("")}`));
+  if(ev) segs.push(seg("EVENT","What changed?",
+    `<b>${esc(ev.changed)}</b><br>Drift signal: ${esc(ev.driftSignal)}<br>Source: ${esc(ev.source)} · ${esc(ev.observed)}`));
+  if(rv) segs.push(seg("REVIEW","Who reviewed it, and what was learned?",
+    `Reviewer: ${esc(rv.reviewer)}<br><b>${esc(rv.conclusion)}</b><br>
+     Assumptions challenged: ${rv.assumptionsChallenged.map(a=>`<span class="tag">${esc(a)}</span>`).join("")}`));
+  if(pc) segs.push(seg("PATCH","What correction was authorized?",
+    `<b>${esc(pc.correctionText)}</b><br>Authorized by: ${esc(pc.authorizedBy)} (${esc(pc.authorityBasis)})<br>
+     Rollback: ${esc(pc.rollbackCondition)}`));
+  if(ap) segs.push(seg("APPLIED","What system memory changed?",
+    `Updated: ${ap.updatedObjects.map(o=>`<span class="tag">${esc(o)}</span>`).join("")}<br>
+     ${esc(ap.updatedArtifact)} · ${esc(ap.newSnapshot)}<br>Verification: ${esc(ap.verification)}`));
+  if(ap&&ap.newClaimId){ const nc=DB.claims.find(x=>x.id===ap.newClaimId);
+    if(nc) segs.push(seg("REENTER","What re-entered the rail as new truth?",
+      `<b>${esc(nc.id)}</b> — ${esc(nc.text)}`)); }
+  if(c.originPatch && segs.length<3){
+    segs.push(seg("REENTER","Lineage",`This claim re-entered the rail from patch <span class="mono">${esc(c.originPatch)}</span>.`));
+  }
+
+  const t1 = performance.now();
+  const ms = (t1-t0);
+  document.getElementById("whyOut").innerHTML =
+    `<div class="why-timer">Retrieved in ${ms.toFixed(1)} ms <span class="note">(target ≤ 60,000 ms)</span></div>
+     <div class="chain">${segs.join("")}</div>`;
+}
+function seg(s,q,body){
+  return `<div class="seg s-${s}"><div class="lab">${STATUS_LABEL[s]}</div>
+    <div class="body"><div class="ttl">${q}</div><div class="det">${body}</div></div></div>`;
+}
+
+/* ============================================================
+   RENDER: CLAIMS
+   ============================================================ */
+function renderClaims(){
+  const rows = DB.claims.map(c=>{
+    const stage = claimStage(c);
+    return `<tr>
+      <td class="mono">${esc(c.id)}</td>
+      <td>${esc(c.text)}<div class="mut">${esc(c.object)} · ${esc(c.type)}</div></td>
+      <td>${c.source==="AI"?'<span class="aiprop">AI PROPOSED</span>':'<span class="humanauth">HUMAN</span>'}</td>
+      <td>${statusPill(stage)}</td>
+      <td><button class="btn sm" onclick="viewClaim('${c.id}')">View</button></td>
+    </tr>`;
+  }).join("");
+  document.getElementById("t-claims").innerHTML = `
+    <h2>Claim Registry</h2>
+    <p class="sub">The starting assertion. AI may propose; a human owner and authority make it real.</p>
+    <div class="bar"><button class="btn primary" onclick="newClaim()">+ New claim</button>
+      <span class="note">Status derives automatically from the CERPA artifacts attached to each claim.</span></div>
+    <div class="card"><table>
+      <thead><tr><th>Claim ID</th><th>Assertion</th><th>Origin</th><th>CERPA status</th><th></th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="5" class="empty">No claims.</td></tr>'}</tbody>
+    </table></div>`;
+}
+window.viewClaim = function(id){
+  const c = DB.claims.find(x=>x.id===id); if(!c)return;
+  openModal(`Claim ${esc(c.id)}`, `
+    <div class="kv">
+      <div class="k">Assertion</div><div class="v">${esc(c.text)}</div>
+      <div class="k">Type</div><div class="v">${esc(c.type)}</div>
+      <div class="k">Object</div><div class="v">${esc(c.object)}</div>
+      <div class="k">Owner</div><div class="v">${esc(c.owner)}</div>
+      <div class="k">Authority</div><div class="v">${esc(c.authority)}</div>
+      <div class="k">Confidence</div><div class="v">${(c.confidence*100|0)}%</div>
+      <div class="k">Created</div><div class="v">${esc(c.created)}</div>
+      <div class="k">Status</div><div class="v">${statusPill(claimStage(c))}</div>
+      <div class="k">Evidence</div><div class="v">${c.evidence.map(e=>`<span class="tag">${esc(e)}</span>`).join("")}</div>
+      <div class="k">Assumptions</div><div class="v">${c.assumptions.map(a=>`<span class="tag">${esc(a)}</span>`).join("")}</div>
+      ${c.originPatch?`<div class="k">Origin patch</div><div class="v mono">${esc(c.originPatch)}</div>`:""}
+      ${c.supersededBy?`<div class="k">Superseded by</div><div class="v mono">${esc(c.supersededBy)}</div>`:""}
+    </div>
+    <div class="bar" style="margin-top:16px">
+      <button class="btn primary" onclick="closeModal();go('rail');whyRetrieval('${c.id}')">Why was this trusted?</button>
+      <button class="btn" onclick="closeModal();go('graph');blastFor('${c.id}')">Show blast radius</button>
+    </div>`);
+};
+window.newClaim = function(){
+  openModal("New claim", formClaim(), ()=>{
+    const g = id=>document.getElementById(id).value.trim();
+    const text=g("c_text"); if(!text){alert("Assertion required");return false;}
+    DB.claims.push({
+      id:uid("CLM"), text, type:g("c_type")||"Readiness", object:g("c_obj"),
+      owner:g("c_owner"), authority:g("c_auth"),
+      evidence:g("c_ev").split("\n").map(s=>s.trim()).filter(Boolean),
+      confidence:parseFloat(g("c_conf"))||0.7,
+      assumptions:g("c_asm").split("\n").map(s=>s.trim()).filter(Boolean),
+      created:NOW(), status:"CLAIMED", source:document.getElementById("c_src").value
+    });
+    save(); refresh(); return true;
+  });
+};
+function formClaim(){return `
+  <label class="f">Assertion *</label><textarea class="f" id="c_text"></textarea>
+  <div class="row"><div style="flex:1"><label class="f">Type</label><input class="f" id="c_type" value="Readiness"></div>
+    <div style="flex:1"><label class="f">Object referenced</label><input class="f" id="c_obj"></div></div>
+  <div class="row"><div style="flex:1"><label class="f">Owner (human)</label><input class="f" id="c_owner"></div>
+    <div style="flex:1"><label class="f">Authority</label><input class="f" id="c_auth"></div></div>
+  <div class="row"><div style="flex:1"><label class="f">Confidence (0–1)</label><input class="f" id="c_conf" value="0.7"></div>
+    <div style="flex:1"><label class="f">Origin</label><select class="f" id="c_src"><option value="HUMAN">HUMAN</option><option value="AI">AI PROPOSED</option></select></div></div>
+  <label class="f">Evidence (one per line)</label><textarea class="f" id="c_ev"></textarea>
+  <label class="f">Assumptions (one per line)</label><textarea class="f" id="c_asm"></textarea>`;
+}
+
+/* ============================================================
+   RENDER: EVENTS
+   ============================================================ */
+function renderEvents(){
+  const rows = DB.events.map(e=>`<tr>
+    <td class="mono">${esc(e.id)}</td>
+    <td>${esc(e.changed)}<div class="mut">drift: ${esc(e.driftSignal)}</div></td>
+    <td class="mono">${esc(e.claimId)}</td>
+    <td class="sev-${e.severity}">${esc(e.severity)}</td>
+    <td>${e.proposedBy==="AI"?'<span class="aiprop">AI DETECTED</span> → ':''}${e.confirmedBy?'<span class="humanauth">'+esc(e.confirmedBy)+'</span>':''}</td>
+  </tr>`).join("");
+  document.getElementById("t-events").innerHTML = `
+    <h2>Event Log</h2>
+    <p class="sub">What changed after the claim. AI may detect; a human confirms before it moves the rail.</p>
+    <div class="bar"><button class="btn primary" onclick="newEvent()">+ Log event</button></div>
+    <div class="card"><table>
+      <thead><tr><th>Event ID</th><th>What changed</th><th>Linked claim</th><th>Severity</th><th>Authority</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="5" class="empty">No events.</td></tr>'}</tbody>
+    </table></div>`;
+}
+window.newEvent = function(){
+  const opts = DB.claims.filter(c=>c.status!=="REENTER").map(c=>`<option value="${c.id}">${c.id}</option>`).join("");
+  openModal("Log event", `
+    <label class="f">Linked claim</label><select class="f" id="e_claim">${opts}</select>
+    <label class="f">Event type</label><input class="f" id="e_type" value="Component failure">
+    <label class="f">What changed *</label><textarea class="f" id="e_chg"></textarea>
+    <label class="f">Initial drift signal</label><textarea class="f" id="e_drift"></textarea>
+    <div class="row"><div style="flex:1"><label class="f">Severity</label><select class="f" id="e_sev"><option>high</option><option>med</option><option>low</option></select></div>
+      <div style="flex:1"><label class="f">Source</label><input class="f" id="e_src"></div></div>
+    <label class="f">Human confirming (Authority Wall) *</label><input class="f" id="e_conf" placeholder="AI detected — a human must confirm">`,
+  ()=>{
+    const g=id=>document.getElementById(id).value.trim();
+    if(!g("e_chg")){alert("What changed is required");return false;}
+    if(!g("e_conf")){alert("Authority Wall: a human must confirm this event");return false;}
+    DB.events.push({id:uid("EVT"),type:g("e_type"),claimId:g("e_claim"),changed:g("e_chg"),
+      observed:NOW(),source:g("e_src"),severity:g("e_sev"),affectedObjects:[],driftSignal:g("e_drift"),
+      proposedBy:"AI",confirmedBy:g("e_conf")});
+    save();refresh();return true;
+  });
+};
+
+/* ============================================================
+   RENDER: REVIEWS
+   ============================================================ */
+function renderReviews(){
+  const rows = DB.reviews.map(r=>`<tr>
+    <td class="mono">${esc(r.id)}</td>
+    <td>${esc(r.conclusion)}<div class="mut">rec: ${esc(r.recommendedCorrection)}</div></td>
+    <td>${esc(r.reviewer)}</td>
+    <td class="mono">${esc(r.claimId)} / ${esc(r.eventId)}</td>
+  </tr>`).join("");
+  document.getElementById("t-reviews").innerHTML = `
+    <h2>Review Record</h2>
+    <p class="sub">What was learned. Reviews challenge assumptions and recommend — but do not authorize — correction.</p>
+    <div class="bar"><button class="btn auth" onclick="newReview()">+ Record review</button>
+      <span class="note">Review is human judgment. It produces a recommendation that a patch authority must then authorize.</span></div>
+    <div class="card"><table>
+      <thead><tr><th>Review ID</th><th>Conclusion</th><th>Reviewer</th><th>Claim / Event</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="4" class="empty">No reviews.</td></tr>'}</tbody>
+    </table></div>`;
+}
+window.newReview = function(){
+  const evs = DB.events.map(e=>`<option value="${e.id}">${e.id} (claim ${e.claimId})</option>`).join("");
+  openModal("Record review", `
+    <label class="f">Linked event</label><select class="f" id="r_ev">${evs}</select>
+    <label class="f">Reviewer (human authority) *</label><input class="f" id="r_rev">
+    <label class="f">Findings</label><textarea class="f" id="r_find"></textarea>
+    <label class="f">Assumptions challenged (one per line)</label><textarea class="f" id="r_asm"></textarea>
+    <label class="f">Conclusion *</label><textarea class="f" id="r_conc"></textarea>
+    <label class="f">Recommended correction</label><textarea class="f" id="r_rec"></textarea>`,
+  ()=>{
+    const g=id=>document.getElementById(id).value.trim();
+    if(!g("r_rev")){alert("Reviewer required");return false;}
+    if(!g("r_conc")){alert("Conclusion required");return false;}
+    const ev = DB.events.find(e=>e.id===g("r_ev"));
+    DB.reviews.push({id:uid("REV"),claimId:ev?ev.claimId:"",eventId:g("r_ev"),reviewer:g("r_rev"),
+      findings:g("r_find"),evidenceAssessed:[],
+      assumptionsChallenged:g("r_asm").split("\n").map(s=>s.trim()).filter(Boolean),
+      conclusion:g("r_conc"),recommendedCorrection:g("r_rec")});
+    save();refresh();return true;
+  });
+};
+
+/* ============================================================
+   RENDER: PATCHES & APPLY
+   ============================================================ */
+function renderPatches(){
+  const prows = DB.patches.map(p=>{
+    const ap = DB.applies.find(a=>a.patchId===p.id);
+    return `<tr>
+      <td class="mono">${esc(p.id)}</td>
+      <td>${esc(p.correctionText)}<div class="mut">affects: ${p.objectsAffected.map(o=>esc(o)).join(", ")}</div></td>
+      <td><span class="humanauth">${esc(p.authorizedBy)}</span><div class="mut">${esc(p.authorityBasis)}</div></td>
+      <td>${ap?statusPill("APPLIED"):'<span class="pill st-PATCH">AUTHORIZED · NOT APPLIED</span>'}</td>
+      <td>${ap?`<button class="btn sm" onclick="viewApply('${ap.id}')">Apply record</button>`:`<button class="btn auth sm" onclick="applyPatch('${p.id}')">Human-confirm Apply</button>`}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("t-patches").innerHTML = `
+    <h2>Patch Authorization & Apply</h2>
+    <p class="sub">The human-approved correction, and the record of what actually changed in system memory. <b>Apply is always human-confirmed.</b></p>
+    <div class="bar"><button class="btn auth" onclick="newPatch()">+ Authorize patch</button>
+      <span class="note">A patch requires a named human authority and an authority basis. AI never authorizes.</span></div>
+    <div class="card"><table>
+      <thead><tr><th>Patch ID</th><th>Correction</th><th>Authorized by</th><th>State</th><th></th></tr></thead>
+      <tbody>${prows||'<tr><td colspan="5" class="empty">No patches.</td></tr>'}</tbody>
+    </table></div>`;
+}
+window.newPatch = function(){
+  const rvs = DB.reviews.map(r=>`<option value="${r.id}">${r.id} — ${esc(r.conclusion).slice(0,50)}</option>`).join("");
+  openModal("Authorize patch", `
+    <label class="f">From review</label><select class="f" id="p_rev">${rvs}</select>
+    <label class="f">Patch type</label><input class="f" id="p_type" value="Policy + DKO correction">
+    <label class="f">Correction text *</label><textarea class="f" id="p_corr"></textarea>
+    <label class="f">Objects affected (one per line)</label><textarea class="f" id="p_obj"></textarea>
+    <div class="row"><div style="flex:1"><label class="f">Authorized by (human) *</label><input class="f" id="p_auth"></div>
+      <div style="flex:1"><label class="f">Authority basis *</label><input class="f" id="p_basis"></div></div>
+    <label class="f">Rollback condition</label><input class="f" id="p_roll">`,
+  ()=>{
+    const g=id=>document.getElementById(id).value.trim();
+    if(!g("p_corr")){alert("Correction text required");return false;}
+    if(!g("p_auth")||!g("p_basis")){alert("Authority Wall: named human authority and basis required to authorize a patch");return false;}
+    DB.patches.push({id:uid("PCH"),type:g("p_type"),reviewId:g("p_rev"),authorizedBy:g("p_auth"),
+      authorityBasis:g("p_basis"),correctionText:g("p_corr"),
+      objectsAffected:g("p_obj").split("\n").map(s=>s.trim()).filter(Boolean),
+      effective:NOW(),rollbackCondition:g("p_roll"),approvalRecord:"Signed "+g("p_auth")+" "+NOW()});
+    save();refresh();return true;
+  });
+};
+window.applyPatch = function(patchId){
+  const p = DB.patches.find(x=>x.id===patchId); if(!p)return;
+  openModal("Human-confirm Apply — "+esc(p.id), `
+    <p class="note">Applying writes the correction into system memory and re-enters a corrected claim onto the rail. This is a human-confirmed action.</p>
+    <div class="kv">
+      <div class="k">Correction</div><div class="v">${esc(p.correctionText)}</div>
+      <div class="k">Objects affected</div><div class="v">${p.objectsAffected.map(o=>`<span class="tag">${esc(o)}</span>`).join("")}</div>
+    </div>
+    <label class="f">Updated artifact (e.g. DKO version)</label><input class="f" id="a_art" value="Maintenance DKO v? → v?+1">
+    <label class="f">Confirming authority (human) *</label><input class="f" id="a_conf">
+    <label class="f">New corrected claim text *</label><textarea class="f" id="a_newclaim"></textarea>`,
+  ()=>{
+    const g=id=>document.getElementById(id).value.trim();
+    if(!g("a_conf")){alert("Authority Wall: a human must confirm Apply");return false;}
+    if(!g("a_newclaim")){alert("A corrected claim must re-enter the rail");return false;}
+    const rv = DB.reviews.find(r=>r.id===p.reviewId);
+    const oldClaim = rv ? DB.claims.find(c=>c.id===rv.claimId):null;
+    const newClaimId = uid("CLM");
+    DB.claims.push({id:newClaimId,text:g("a_newclaim"),type:oldClaim?oldClaim.type:"Readiness",
+      object:oldClaim?oldClaim.object:"",owner:oldClaim?oldClaim.owner:"",authority:g("a_conf"),
+      evidence:["Patch "+p.id,g("a_art")],confidence:0.75,assumptions:["Correction holds across cycle"],
+      created:NOW(),status:"CLAIMED",source:"HUMAN",originPatch:p.id});
+    if(oldClaim){ oldClaim.status="REENTER"; oldClaim.supersededBy=newClaimId; }
+    DB.applies.push({id:uid("APP"),patchId:p.id,updatedObjects:p.objectsAffected.slice(),
+      updatedArtifact:g("a_art"),newSnapshot:"TruthSnapshot TS-"+NOW(),newClaimId,
+      completed:NOW(),verification:"VERIFIED · human-confirmed",confirmedBy:g("a_conf")});
+    save();refresh();return true;
+  });
+};
+window.viewApply = function(id){
+  const a = DB.applies.find(x=>x.id===id); if(!a)return;
+  openModal("Apply record "+esc(a.id), `
+    <div class="kv">
+      <div class="k">Linked patch</div><div class="v mono">${esc(a.patchId)}</div>
+      <div class="k">Updated objects</div><div class="v">${a.updatedObjects.map(o=>`<span class="tag">${esc(o)}</span>`).join("")}</div>
+      <div class="k">Updated artifact</div><div class="v">${esc(a.updatedArtifact)}</div>
+      <div class="k">New truth snapshot</div><div class="v">${esc(a.newSnapshot)}</div>
+      <div class="k">New claim</div><div class="v mono">${esc(a.newClaimId||"—")}</div>
+      <div class="k">Completed</div><div class="v">${esc(a.completed)}</div>
+      <div class="k">Verification</div><div class="v" style="color:var(--sig)">${esc(a.verification)}</div>
+      <div class="k">Confirmed by</div><div class="v"><span class="humanauth">${esc(a.confirmedBy)}</span></div>
+    </div>`);
+};
+
+/* ============================================================
+   RENDER: GRAPH / MEMORY
+   ============================================================ */
+let GHL = null; // current blast highlight start
+function renderGraph(){
+  const g = buildGraph();
+  const opts = g.nodes.map(n=>`<option value="${n.id}">${esc(n.label)} (${n.kind})</option>`).join("");
+  document.getElementById("t-graph").innerHTML = `
+    <h2>Operational Graph / Memory</h2>
+    <p class="sub">The relationship backbone. Pick any node and trace the <b>blast radius</b> — everything downstream that changes when it changes.</p>
+    <div class="bar">
+      <label class="note">Blast radius from:</label>
+      <select class="f" id="blastSel" style="max-width:340px">${opts}</select>
+      <button class="btn primary" id="blastBtn">Trace</button>
+      <button class="btn sm" id="blastClear">Clear</button>
+    </div>
+    <div class="graph-wrap">
+      <div>
+        <svg id="gsvg" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="legend">
+          <span><i style="background:#60a5fa"></i>Person/Role</span>
+          <span><i style="background:#22d3ee"></i>Vehicle/Part/Claim</span>
+          <span><i style="background:#facc15"></i>Policy/Program/Event</span>
+          <span><i style="background:#a78bfa"></i>Assessment/Decision/Review</span>
+          <span><i style="background:#4ADE80"></i>Apply (memory write)</span>
+          <span><i style="background:#f87171"></i>Outcome</span>
+        </div>
+      </div>
+      <div class="card blast" id="blastPanel"><p class="note">Select a node to see what it affects.</p></div>
+    </div>`;
+  layoutGraph(g);
+  document.getElementById("blastBtn").onclick=()=>{ GHL=document.getElementById("blastSel").value; renderGraph(); setTimeout(()=>showBlast(GHL),0); };
+  document.getElementById("blastClear").onclick=()=>{ GHL=null; renderGraph(); };
+  if(GHL){ document.getElementById("blastSel").value=GHL; showBlast(GHL); }
+}
+window.blastFor = function(id){ GHL=id; go("graph"); };
+
+function layoutGraph(g){
+  // band by category
+  const BANDS = [
+    {kinds:["Person","Role"], y:60},
+    {kinds:["Program","Policy","Assessment"], y:150},
+    {kinds:["Vehicle","Part","Claim"], y:255},
+    {kinds:["Event","Review"], y:360},
+    {kinds:["Patch","Apply"], y:455},
+    {kinds:["Decision","Outcome"], y:530}
+  ];
+  const pos = {};
+  BANDS.forEach(b=>{
+    const ns = g.nodes.filter(n=>b.kinds.includes(n.kind));
+    const step = 900/(ns.length+1);
+    ns.forEach((n,i)=>{ pos[n.id]={x:step*(i+1), y:b.y}; });
+  });
+  // any leftover
+  g.nodes.forEach((n,i)=>{ if(!pos[n.id]) pos[n.id]={x:80+i*70, y:500}; });
+
+  const svg = document.getElementById("gsvg");
+  let s = `<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+    <path d="M0,0 L8,4 L0,8 Z" fill="#283a59"/></marker>
+    <marker id="arrhit" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+    <path d="M0,0 L8,4 L0,8 Z" fill="#4ADE80"/></marker></defs>`;
+  // edges
+  g.edges.forEach(e=>{
+    const a=pos[e.s], b=pos[e.o]; if(!a||!b)return;
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    s+=`<line class="gedge" data-s="${e.s}" data-o="${e.o}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" marker-end="url(#arr)"/>`;
+    s+=`<text class="gedge-lab" data-s="${e.s}" data-o="${e.o}" x="${mx}" y="${my-3}">${esc(e.p)}</text>`;
+  });
+  // nodes
+  g.nodes.forEach(n=>{
+    const p=pos[n.id]; const col=KIND_COLOR[n.kind]||"#6b7689";
+    const isArt = ["Claim","Event","Review","Patch","Apply"].includes(n.kind);
+    const shape = isArt
+      ? `<rect x="${p.x-9}" y="${p.y-9}" width="18" height="18" rx="3" fill="${col}22" stroke="${col}"/>`
+      : `<circle cx="${p.x}" cy="${p.y}" r="9" fill="${col}22" stroke="${col}"/>`;
+    s+=`<g class="gnode" data-id="${n.id}" onclick="showBlast('${n.id}')">${shape}
+        <text x="${p.x}" y="${p.y+22}" text-anchor="middle">${esc(n.label)}</text></g>`;
+  });
+  svg.innerHTML = s;
+}
+
+window.showBlast = function(startId){
+  GHL = startId;
+  const {nodes,edges,g} = blastRadius(startId);
+  document.querySelectorAll(".gnode").forEach(el=>{
+    const id=el.dataset.id;
+    el.classList.toggle("hit", nodes.has(id));
+    el.classList.toggle("dim", !nodes.has(id));
+  });
+  document.querySelectorAll(".gedge,.gedge-lab").forEach(el=>{
+    const k = el.dataset.s+"|"+findP(g,el.dataset.s,el.dataset.o)+"|"+el.dataset.o;
+    const hit = edges.has(k);
+    el.classList.toggle("hit", hit);
+    el.classList.toggle("dim", !hit);
+  });
+  const start = g.nodes.find(n=>n.id===startId);
+  const affected = g.nodes.filter(n=>nodes.has(n.id) && n.id!==startId);
+  const byKind = {};
+  affected.forEach(n=>{ (byKind[n.kind]=byKind[n.kind]||[]).push(n.label); });
+  let html = `<div class="hd">BLAST RADIUS</div>
+    <div><b>${esc(start?start.label:startId)}</b> affects <b>${affected.length}</b> downstream object(s):</div>`;
+  if(affected.length===0){ html+=`<p class="note" style="margin-top:8px">Terminal node — nothing downstream.</p>`; }
+  Object.keys(byKind).forEach(k=>{
+    html+=`<div class="hd">${k}</div>${byKind[k].map(l=>`<span class="tag">${esc(l)}</span>`).join("")}`;
+  });
+  html+=`<p class="note" style="margin-top:14px">"If this changes, which vehicles, claims, policies, and readiness decisions are affected?"</p>`;
+  const bp=document.getElementById("blastPanel"); if(bp) bp.innerHTML=html;
+};
+function findP(g,s,o){ const e=g.edges.find(x=>x.s===s&&x.o===o); return e?e.p:""; }
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+let modalSubmit=null;
+function openModal(title, body, onSubmit){
+  modalSubmit = onSubmit||null;
+  const footer = onSubmit
+    ? `<div class="bar" style="margin-top:18px;justify-content:flex-end">
+         <button class="btn" onclick="closeModal()">Cancel</button>
+         <button class="btn primary" id="mSubmit">Confirm</button></div>` : "";
+  document.getElementById("modal").innerHTML =
+    `<button class="x" onclick="closeModal()">×</button><h3>${title}</h3>${body}${footer}`;
+  document.getElementById("modalBg").classList.add("open");
+  if(onSubmit){ document.getElementById("mSubmit").onclick=()=>{ if(modalSubmit()!==false) closeModal(); }; }
+}
+window.closeModal = function(){ document.getElementById("modalBg").classList.remove("open"); modalSubmit=null; };
+document.getElementById("modalBg").addEventListener("click",e=>{ if(e.target.id==="modalBg") closeModal(); });
+
+/* ============================================================
+   DISPATCH
+   ============================================================ */
+function renderTab(tab){
+  ({rail:renderRail,claims:renderClaims,events:renderEvents,reviews:renderReviews,patches:renderPatches,graph:renderGraph}[tab])();
+}
+function refresh(){ renderNav(); renderTab(active); }
+document.getElementById("nav").addEventListener("click",e=>{ const b=e.target.closest("[data-go]"); if(b) go(b.dataset.go); });
+
+/* boot */
+renderNav();
+go("rail");
+</script>
+</body>
+</html>

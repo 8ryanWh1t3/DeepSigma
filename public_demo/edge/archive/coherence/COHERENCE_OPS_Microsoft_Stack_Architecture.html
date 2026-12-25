@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>COHERENCE OPS — Microsoft Stack Architecture</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;500;600;700&family=Orbitron:wght@400;700&display=swap');
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: 'Segoe UI', -apple-system, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      min-height: 100vh;
+      color: white;
+      padding: 40px;
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    
+    header h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2rem;
+      background: linear-gradient(90deg, #0078d4, #00bcf2, #00b294);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+    }
+    
+    header p {
+      color: #94a3b8;
+      font-size: 1rem;
+    }
+    
+    /* Microsoft Colors */
+    :root {
+      --ms-blue: #0078d4;
+      --ms-light-blue: #00bcf2;
+      --ms-green: #00b294;
+      --ms-orange: #ff8c00;
+      --ms-purple: #8764b8;
+      --ms-red: #e81123;
+      --sharepoint: #036c70;
+      --power-automate: #0066ff;
+      --power-bi: #f2c811;
+      --dataverse: #742774;
+      --teams: #6264a7;
+      --copilot: #10a37f;
+    }
+    
+    /* Main Architecture Grid */
+    .architecture {
+      display: grid;
+      grid-template-columns: 1fr 2fr 1fr;
+      gap: 30px;
+      margin-bottom: 40px;
+    }
+    
+    /* Domain Panels */
+    .domain-panel {
+      background: rgba(255,255,255,0.03);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .domain-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .domain-icon {
+      font-size: 2rem;
+    }
+    
+    .domain-title h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+    
+    .domain-title p {
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+    
+    .domain-panel.intel { border-color: var(--ms-light-blue); }
+    .domain-panel.intel .domain-title h2 { color: var(--ms-light-blue); }
+    
+    .domain-panel.reops { border-color: var(--ms-orange); }
+    .domain-panel.reops .domain-title h2 { color: var(--ms-orange); }
+    
+    .domain-panel.fran { border-color: var(--ms-purple); }
+    .domain-panel.fran .domain-title h2 { color: var(--ms-purple); }
+    
+    .component-list {
+      list-style: none;
+    }
+    
+    .component-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    
+    .component-item:last-child {
+      border-bottom: none;
+    }
+    
+    .component-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      min-width: 90px;
+    }
+    
+    .component-badge.dataverse { background: rgba(116,39,116,0.3); border: 1px solid var(--dataverse); color: #b19cd9; }
+    .component-badge.sharepoint { background: rgba(3,108,112,0.3); border: 1px solid var(--sharepoint); color: #00bcf2; }
+    .component-badge.automate { background: rgba(0,102,255,0.3); border: 1px solid var(--power-automate); color: #66b3ff; }
+    .component-badge.powerbi { background: rgba(242,200,17,0.2); border: 1px solid var(--power-bi); color: #f2c811; }
+    .component-badge.teams { background: rgba(98,100,167,0.3); border: 1px solid var(--teams); color: #8b8dbd; }
+    .component-badge.copilot { background: rgba(16,163,127,0.3); border: 1px solid var(--copilot); color: #34d399; }
+    
+    .component-desc {
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+    
+    /* Center Stack */
+    .center-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    
+    .stack-layer {
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.1);
+      position: relative;
+    }
+    
+    .stack-layer h3 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #64748b;
+      margin-bottom: 12px;
+    }
+    
+    .stack-items {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    
+    .stack-item {
+      flex: 1;
+      min-width: 140px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: all 0.3s ease;
+    }
+    
+    .stack-item:hover {
+      transform: translateY(-4px);
+      border-color: var(--ms-blue);
+    }
+    
+    .stack-item .icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+    
+    .stack-item .name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+    
+    .stack-item .desc {
+      font-size: 0.7rem;
+      color: #64748b;
+    }
+    
+    .stack-item.dataverse .name { color: var(--dataverse); }
+    .stack-item.sharepoint .name { color: var(--sharepoint); }
+    .stack-item.automate .name { color: var(--power-automate); }
+    .stack-item.powerbi .name { color: var(--power-bi); }
+    .stack-item.teams .name { color: var(--teams); }
+    .stack-item.copilot .name { color: var(--copilot); }
+    
+    /* Connection arrows */
+    .stack-layer::after {
+      content: '↓';
+      position: absolute;
+      bottom: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.5rem;
+      color: #334155;
+    }
+    
+    .stack-layer:last-child::after {
+      display: none;
+    }
+    
+    /* CI Dashboard Preview */
+    .ci-preview {
+      background: rgba(0,0,0,0.4);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid var(--ms-orange);
+    }
+    
+    .ci-preview h4 {
+      font-size: 0.8rem;
+      color: var(--ms-orange);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .ci-gauge {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    
+    .ci-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 3rem;
+      font-weight: 700;
+      color: #22c55e;
+    }
+    
+    .ci-status {
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(34,197,94,0.2);
+      color: #22c55e;
+    }
+    
+    .ci-components {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    
+    .ci-comp {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    
+    .ci-comp .label { color: #94a3b8; }
+    .ci-comp .value { font-weight: 600; }
+    .ci-comp .value.good { color: #22c55e; }
+    .ci-comp .value.warn { color: #eab308; }
+    .ci-comp .value.crit { color: #ef4444; }
+    
+    /* Data Flow Section */
+    .data-flow {
+      margin-top: 40px;
+    }
+    
+    .data-flow h2 {
+      text-align: center;
+      font-size: 1.2rem;
+      color: var(--ms-light-blue);
+      margin-bottom: 24px;
+    }
+    
+    .flow-diagram {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .flow-node {
+      text-align: center;
+      padding: 16px;
+      min-width: 120px;
+    }
+    
+    .flow-node .icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+    
+    .flow-node .name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+    
+    .flow-node .desc {
+      font-size: 0.7rem;
+      color: #64748b;
+    }
+    
+    .flow-arrow {
+      font-size: 1.5rem;
+      color: #334155;
+    }
+    
+    /* Tables Section */
+    .tables-section {
+      margin-top: 40px;
+    }
+    
+    .tables-section h2 {
+      text-align: center;
+      font-size: 1.2rem;
+      color: var(--dataverse);
+      margin-bottom: 24px;
+    }
+    
+    .tables-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    
+    .table-card {
+      background: rgba(116,39,116,0.1);
+      border: 1px solid var(--dataverse);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    
+    .table-card h4 {
+      font-size: 0.9rem;
+      color: #b19cd9;
+      margin-bottom: 8px;
+      font-family: monospace;
+    }
+    
+    .table-card ul {
+      list-style: none;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+    
+    .table-card li {
+      padding: 2px 0;
+    }
+    
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      color: #64748b;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>COHERENCE OPS — MICROSOFT STACK</h1>
+      <p>Enterprise Architecture on Power Platform + SharePoint + Copilot</p>
+    </header>
+    
+    <div class="architecture">
+      <!-- IntelOps Panel -->
+      <div class="domain-panel intel">
+        <div class="domain-header">
+          <span class="domain-icon">🔮</span>
+          <div class="domain-title">
+            <h2>IntelOps</h2>
+            <p>Truth Management</p>
+          </div>
+        </div>
+        <ul class="component-list">
+          <li class="component-item">
+            <span class="component-badge dataverse">Dataverse</span>
+            <span class="component-desc">co_claim, co_assumption</span>
+          </li>
+          <li class="component-item">
+            <span class="component-badge dataverse">Dataverse</span>
+            <span class="component-desc">co_evidence, co_contradiction</span>
+          </li>
+          <li class="component-item">
+            <span class="component-badge automate">Automate</span>
+            <span class="component-desc">Expiry Scanner (daily)</span>
+          </li>
+          <li class="component-item">
+            <span class="component-badge automate">Automate</span>
+            <span class="component-desc">Contradiction Detector</span>
+          </li>
+          <li class="component-item">
+            <span class="component-badge copilot">Copilot</span>
+            <span class="component-desc">"Why" retrieval &lt;60s</span>
+          </li>
+        </ul>
+      </div>
+      
+      <!-- Center Stack -->
+      <div class="center-stack">
+        <div class="stack-layer">
+          <h3>Intelligence Layer</h3>
+          <div class="stack-items">
+            <div class="stack-item copilot">
+              <div class="icon">🤖</div>
+              <div class="name">Copilot</div>
+              <div class="desc">Natural language retrieval</div>
+            </div>
+            <div class="stack-item powerbi">
+              <div class="icon">📊</div>
+              <div class="name">Power BI</div>
+              <div class="desc">CI Dashboard</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="stack-layer">
+          <h3>Logic Layer</h3>
+          <div class="stack-items">
+            <div class="stack-item automate">
+              <div class="icon">⚡</div>
+              <div class="name">Power Automate</div>
+              <div class="desc">Drift detection, alerts, workflows</div>
+            </div>
+            <div class="stack-item teams">
+              <div class="icon">💬</div>
+              <div class="name">Teams</div>
+              <div class="desc">Escalation, collaboration</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="stack-layer">
+          <h3>Data Layer</h3>
+          <div class="stack-items">
+            <div class="stack-item dataverse">
+              <div class="icon">🗄️</div>
+              <div class="name">Dataverse</div>
+              <div class="desc">Claims, Decisions, Drift Signals</div>
+            </div>
+            <div class="stack-item sharepoint">
+              <div class="icon">📚</div>
+              <div class="name">SharePoint</div>
+              <div class="desc">Canon, DLRs, Artifacts</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- CI Preview -->
+        <div class="ci-preview">
+          <h4>📊 Coherence Index Dashboard</h4>
+          <div class="ci-gauge">
+            <span class="ci-value">78</span>
+            <span class="ci-status">GOOD</span>
+          </div>
+          <div class="ci-components">
+            <div class="ci-comp">
+              <span class="label">Decision Coverage</span>
+              <span class="value good">82%</span>
+            </div>
+            <div class="ci-comp">
+              <span class="label">Assumption Health</span>
+              <span class="value warn">68%</span>
+            </div>
+            <div class="ci-comp">
+              <span class="label">Drift Velocity</span>
+              <span class="value good">Low</span>
+            </div>
+            <div class="ci-comp">
+              <span class="label">Contradiction Rate</span>
+              <span class="value good">2</span>
+            </div>
+            <div class="ci-comp">
+              <span class="label">Patch Latency</span>
+              <span class="value warn">4.2 hrs</span>
+            </div>
+            <div class="ci-comp">
+              <span class="label">Loop Closure</span>
+              <span class="value good">91%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- ReOps + FranOps Panel -->
+      <div>
+        <div class="domain-panel reops" style="margin-bottom: 20px;">
+          <div class="domain-header">
+            <span class="domain-icon">☀️</span>
+            <div class="domain-title">
+              <h2>ReOps</h2>
+              <p>Decision Management</p>
+            </div>
+          </div>
+          <ul class="component-list">
+            <li class="component-item">
+              <span class="component-badge dataverse">Dataverse</span>
+              <span class="component-desc">co_decision, co_driftsignal</span>
+            </li>
+            <li class="component-item">
+              <span class="component-badge automate">Automate</span>
+              <span class="component-desc">Seal Workflow</span>
+            </li>
+            <li class="component-item">
+              <span class="component-badge automate">Automate</span>
+              <span class="component-desc">Drift Signal Triage</span>
+            </li>
+            <li class="component-item">
+              <span class="component-badge powerbi">Power BI</span>
+              <span class="component-desc">CI Dashboard</span>
+            </li>
+          </ul>
+        </div>
+        
+        <div class="domain-panel fran">
+          <div class="domain-header">
+            <span class="domain-icon">💡</span>
+            <div class="domain-title">
+              <h2>FranOps</h2>
+              <p>Story Management</p>
+            </div>
+          </div>
+          <ul class="component-list">
+            <li class="component-item">
+              <span class="component-badge sharepoint">SharePoint</span>
+              <span class="component-desc">Canon Library</span>
+            </li>
+            <li class="component-item">
+              <span class="component-badge dataverse">Dataverse</span>
+              <span class="component-desc">co_canon, co_narrative</span>
+            </li>
+            <li class="component-item">
+              <span class="component-badge automate">Automate</span>
+              <span class="component-desc">Canon Approval Flow</span>
+            </li>
+            <li class="component-item">
+              <span class="component-badge copilot">Copilot</span>
+              <span class="component-desc">Tone Fidelity Check</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Data Flow -->
+    <div class="data-flow">
+      <h2>Decision Lifecycle Flow</h2>
+      <div class="flow-diagram">
+        <div class="flow-node">
+          <div class="icon">📝</div>
+          <div class="name" style="color: var(--ms-blue);">Capture</div>
+          <div class="desc">Canvas App</div>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">
+          <div class="icon">🗄️</div>
+          <div class="name" style="color: var(--dataverse);">Store</div>
+          <div class="desc">Dataverse</div>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">
+          <div class="icon">✅</div>
+          <div class="name" style="color: var(--power-automate);">Seal</div>
+          <div class="desc">Approval Flow</div>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">
+          <div class="icon">👁️</div>
+          <div class="name" style="color: var(--power-automate);">Monitor</div>
+          <div class="desc">Drift Detection</div>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">
+          <div class="icon">⚠️</div>
+          <div class="name" style="color: var(--teams);">Alert</div>
+          <div class="desc">Teams Channel</div>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">
+          <div class="icon">🔧</div>
+          <div class="name" style="color: var(--ms-green);">Patch</div>
+          <div class="desc">Resolution</div>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">
+          <div class="icon">📊</div>
+          <div class="name" style="color: var(--power-bi);">Learn</div>
+          <div class="desc">CI Dashboard</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Dataverse Tables -->
+    <div class="tables-section">
+      <h2>Dataverse Schema</h2>
+      <div class="tables-grid">
+        <div class="table-card">
+          <h4>co_claim</h4>
+          <ul>
+            <li>claim_id (GUID)</li>
+            <li>statement (Text)</li>
+            <li>confidence (Decimal 0-1)</li>
+            <li>source (Lookup)</li>
+            <li>status (Choice)</li>
+            <li>created_on (DateTime)</li>
+          </ul>
+        </div>
+        <div class="table-card">
+          <h4>co_assumption</h4>
+          <ul>
+            <li>assumption_id (GUID)</li>
+            <li>statement (Text)</li>
+            <li>half_life_days (Number)</li>
+            <li>expires_on (DateTime)</li>
+            <li>risk_if_wrong (Choice)</li>
+            <li>kill_switch (Text)</li>
+          </ul>
+        </div>
+        <div class="table-card">
+          <h4>co_decision</h4>
+          <ul>
+            <li>decision_id (GUID)</li>
+            <li>title (Text)</li>
+            <li>rationale (Multiline)</li>
+            <li>owner (Lookup → User)</li>
+            <li>status (Choice)</li>
+            <li>sealed_on (DateTime)</li>
+          </ul>
+        </div>
+        <div class="table-card">
+          <h4>co_driftsignal</h4>
+          <ul>
+            <li>signal_id (GUID)</li>
+            <li>type (Choice)</li>
+            <li>severity (Choice)</li>
+            <li>status (Choice)</li>
+            <li>detected_on (DateTime)</li>
+            <li>linked_decision (Lookup)</li>
+          </ul>
+        </div>
+        <div class="table-card">
+          <h4>co_canon</h4>
+          <ul>
+            <li>canon_id (GUID)</li>
+            <li>title (Text)</li>
+            <li>content (Multiline)</li>
+            <li>tier (Choice)</li>
+            <li>effective_date (DateTime)</li>
+            <li>owner (Lookup → User)</li>
+          </ul>
+        </div>
+        <div class="table-card">
+          <h4>co_reviewsession</h4>
+          <ul>
+            <li>session_id (GUID)</li>
+            <li>decision (Lookup)</li>
+            <li>outcome (Multiline)</li>
+            <li>learnings (Multiline)</li>
+            <li>completed_on (DateTime)</li>
+            <li>participants (Text)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    
+    <footer>
+      Deep Sigma — Coherence Ops v2.1 — Microsoft Power Platform Architecture
+    </footer>
+  </div>
+
+
+</body></html>

@@ -1,0 +1,103 @@
+Build a single-file UI called "Deep Sigma EDGE — JRM EDGE" as one self-contained HTML file (no build step). Use vanilla JS + minimal CSS (or a small embedded CSS framework if you must, but keep it offline-friendly). No external network calls.
+
+OBJECTIVE
+Visualize JRM runs and JRM-X packet chains (6-file packet zip parts) so a user can:
+- Load an attached log file (EVE/SNORT/Copilot) OR load existing JRM-X packet zips
+- Run an in-browser simulated pipeline (for demo) OR just visualize provided packet files
+- See events move through stages: RAW → PARSE → NORMALIZE → JOIN → TRUTH → REASONING → DRIFT → PATCH → MEMORY
+- Click any event row to open a RIGHT-SIDE TRACE DRAWER with WHY view
+- Always show a Coherence Meter (0–100) top-right with sub-scores
+
+LOCKED UX (AAA)
+1) Navigation: TOP TABS + RIGHT TRACE DRAWER
+2) Primary interaction: EVENT TABLE → CLICK → TRACE DRAWER
+3) Coherence Meter: ALWAYS VISIBLE (top-right), updates live
+
+TABS (TOP NAV)
+1) Ingest
+2) Run Console
+3) Trace (optional: same as drawer but full view)
+4) Packet Viewer
+5) Coherence
+
+GLOBAL HEADER (always visible)
+Left: "Deep Sigma EDGE — JRM EDGE"
+Center: Stage Ribbon (9 stages). The currently active stage lights up during runs.
+Right: Coherence Meter (0–100) + small dropdown showing 5 sub-scores:
+- Parse Completeness
+- Join Rate
+- Reasoning Coverage
+- Drift Coverage
+- Patch Lineage Integrity
+
+RIGHT TRACE DRAWER (always available)
+- Opens when a row is clicked; closes with ESC or X button.
+- Has sections in this order:
+  1) Event Summary (timestamp, source_system, event_type, severity, lane, drift badges)
+  2) RAW (show original line/json with evidence_hash)
+  3) PARSED/NORMALIZED (structured fields)
+  4) JOIN (signature_id/rev or mapping key + status)
+  5) TRUTH (claim id + evidence pointer)
+  6) REASONING (DLR: lane + why bullets + assumptions w/ expires_at)
+  7) DRIFT (DS records linked to this event/signature)
+  8) PATCH (rev chain / supersedes / proposal if exists)
+  9) MEMORY (CE posture at end of packet window)
+- A big button at top: "WHY" that scrolls to REASONING + highlights it.
+- A "Copy Trace" button exports a compact JSON of the trace to clipboard.
+
+DATA INPUTS (INGEST TAB)
+Provide three load options:
+A) Load raw log file (EVE JSONL / SNORT fast.log / Copilot JSONL) for demo parsing in-browser
+B) Load JRM-X packet zip(s) (partNN chains)
+C) Load a folder-style selection of the six JSON files (for browsers that can’t unzip)
+
+If zip parsing is hard, implement minimal JS zip parsing using an embedded tiny zip library (include its minified code inline). Must remain single HTML file.
+
+RUN CONSOLE TAB
+- Controls: Start / Pause / Step / Stop
+- Filters: severity, lane, drift only, search box
+- A streaming event table with columns:
+  time | source | type | signature/action | severity | lane | drift | packet_part
+- When running in-browser parsing, simulate stage progression for each event:
+  - highlight stage ribbon in sequence (fast)
+  - append event row
+  - compute coherence sub-scores incrementally
+- Keyboard shortcuts:
+  Space = pause/resume
+  J/K = step prev/next event in table selection
+  F = focus filter search
+  / = global search
+
+PACKET VIEWER TAB
+- List loaded packet parts (part01, part02...) with:
+  env, window_start/end, events, zip size, hash
+- Clicking a part shows:
+  the 6 files and preview panels:
+  - TS summary card
+  - ALS policy card
+  - DLR scroll view (virtualized)
+  - DS scroll view (virtualized)
+  - MGΔ summary (node/edge counts)
+  - CE summary (top posture entries)
+- Export: "Download Packet" (if loaded) or "Export Combined Report" (JSON)
+
+COHERENCE TAB
+- Show Coherence Meter large with the 5 sub-scores
+- Show "Top Drift Drivers" list (top signature/action keys causing DS)
+- Show "Patch Latency" simple metric (if patch timestamps present)
+- Show "Join Failures" list (missing mappings)
+
+MOCK DATA (required)
+Include an embedded sample dataset so the UI works without uploading anything:
+- 50 sample events (mix of EVE + Copilot-like)
+- 2 packet parts worth of 6 files each (can be small) embedded as JSON strings
+Provide a toggle: "Use embedded demo data".
+
+VISUAL STYLE
+- Dark enterprise theme (neutral blacks/greys, crisp typography)
+- Subtle accent for stage ribbon and drift badges
+- Keep it professional; optional tiny synthwave accent line in header only.
+
+OUTPUT
+Return the complete single HTML file content named:
+DeepSigma_EDGE_JRM_EDGE.html

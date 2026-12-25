@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Deep Sigma Business Process Discovery and Business Process Improvement Management EDGE" />
+  <title>Deep Sigma — BPD/BPIM EDGE v1.0</title>
+  <style>
+    :root {
+      --deep-green: #0E5A46;
+      --bud-green: #8FBB7A;
+      --vermilion: #E45B50;
+      --young-grass: #A8D948;
+      --autumn-grass: #A79B28;
+      --sand: #EEE58F;
+      --rusty-blue: #A49391;
+      --light-indigo: #A8CBD2;
+      --radius: 14px;
+      --shadow: 0 16px 44px rgba(14,90,70,.28);
+      --border: 1px solid rgba(238,229,143,.28);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 80% 0%, rgba(168,203,210,.28), transparent 32%),
+        radial-gradient(circle at 0% 100%, rgba(167,155,40,.24), transparent 28%),
+        var(--deep-green);
+      color: var(--sand);
+      line-height: 1.45;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    .app-shell { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: grid; grid-template-columns: minmax(260px, 1fr) auto;
+      gap: 18px; align-items: center;
+      padding: 16px 22px;
+      background: rgba(14,90,70,.95);
+      border-bottom: 2px solid var(--young-grass);
+      backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .brand-mark {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: grid; place-items: center;
+      background: var(--sand); color: var(--deep-green);
+      font-weight: 900; letter-spacing: -.06em;
+      box-shadow: inset 0 0 0 3px var(--autumn-grass);
+      flex: 0 0 auto;
+    }
+    .brand-copy { min-width: 0; }
+    .brand-copy h1 { margin: 0; font-size: 18px; line-height: 1.1; letter-spacing: .04em; text-transform: uppercase; }
+    .brand-copy p { margin: 4px 0 0; color: var(--light-indigo); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .select, .input, .textarea {
+      width: 100%; border: var(--border); border-radius: 10px;
+      background: rgba(168,203,210,.12); color: var(--sand);
+      padding: 10px 12px; outline: none;
+    }
+    .select option { background: var(--deep-green); color: var(--sand); }
+    .input::placeholder, .textarea::placeholder { color: rgba(238,229,143,.62); }
+    .textarea { min-height: 96px; resize: vertical; }
+    .btn {
+      border: 1px solid rgba(238,229,143,.42);
+      border-radius: 10px; padding: 9px 12px;
+      background: rgba(168,203,210,.12); color: var(--sand);
+      font-weight: 750; transition: .18s ease;
+    }
+    .btn:hover { transform: translateY(-1px); background: rgba(168,203,210,.22); }
+    .btn.primary { background: var(--young-grass); color: var(--deep-green); border-color: var(--young-grass); }
+    .btn.danger { background: var(--vermilion); color: var(--sand); border-color: var(--vermilion); }
+    .btn.soft { background: var(--light-indigo); color: var(--deep-green); border-color: var(--light-indigo); }
+    .btn.small { padding: 6px 9px; font-size: 12px; }
+    .btn.ghost { border-color: transparent; background: transparent; }
+    .layout { display: grid; grid-template-columns: 252px minmax(0,1fr); min-height: 0; }
+    .sidebar {
+      position: sticky; top: 77px; height: calc(100vh - 77px); overflow-y: auto;
+      padding: 18px 14px 22px; border-right: var(--border);
+      background: rgba(14,90,70,.78); backdrop-filter: blur(16px);
+    }
+    .nav-label { margin: 12px 10px 8px; color: var(--light-indigo); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .nav-btn {
+      width: 100%; display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center;
+      border: 0; border-radius: 11px; padding: 10px;
+      background: transparent; color: var(--sand); text-align: left;
+      font-weight: 720; margin: 2px 0;
+    }
+    .nav-btn:hover { background: rgba(168,203,210,.12); }
+    .nav-btn.active { background: var(--sand); color: var(--deep-green); }
+    .nav-icon { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 8px; border: 1px solid currentColor; font-size: 10px; font-weight: 900; }
+    .nav-count { min-width: 24px; height: 20px; border-radius: 999px; display: grid; place-items: center; padding: 0 6px; background: rgba(168,203,210,.18); font-size: 10px; }
+    .nav-btn.active .nav-count { background: rgba(14,90,70,.12); }
+    .sidebar-foot { margin-top: 18px; padding: 12px; border: var(--border); border-radius: 12px; background: rgba(168,203,210,.08); }
+    .sidebar-foot strong { display: block; color: var(--young-grass); font-size: 12px; }
+    .sidebar-foot span { display: block; margin-top: 5px; color: var(--light-indigo); font-size: 11px; }
+    main { min-width: 0; padding: 24px; }
+    .view { max-width: 1500px; margin: 0 auto; }
+    .view-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+    .view-head h2 { margin: 0; font-size: clamp(24px, 3vw, 38px); line-height: 1.05; letter-spacing: -.04em; }
+    .view-head p { margin: 8px 0 0; max-width: 820px; color: var(--light-indigo); }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 9px; color: var(--young-grass); font-size: 11px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--young-grass); }
+    .card {
+      background: rgba(168,203,210,.11); border: var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .card.pad { padding: 18px; }
+    .card-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 15px 17px; border-bottom: var(--border); }
+    .card-head h3 { margin: 0; font-size: 15px; }
+    .card-body { padding: 17px; }
+    .grid { display: grid; gap: 14px; }
+    .grid.kpis { grid-template-columns: repeat(6, minmax(130px,1fr)); }
+    .grid.two { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid.three { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .grid.four { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .kpi {
+      min-height: 116px; padding: 15px; border: var(--border); border-radius: 13px;
+      background: linear-gradient(145deg, rgba(168,203,210,.16), rgba(143,187,122,.08));
+    }
+    .kpi-label { color: var(--light-indigo); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .kpi-value { margin-top: 9px; font-size: 30px; font-weight: 900; letter-spacing: -.05em; line-height: 1; }
+    .kpi-sub { margin-top: 8px; color: var(--bud-green); font-size: 11px; }
+    .loop { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 8px; }
+    .loop-step { position: relative; padding: 13px 10px; border-radius: 11px; background: var(--sand); color: var(--deep-green); text-align: center; font-weight: 900; font-size: 12px; }
+    .loop-step:not(:last-child)::after { content: "›"; position: absolute; right: -8px; top: 50%; transform: translate(50%,-50%); color: var(--young-grass); font-size: 24px; z-index: 2; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 999px; font-size: 10px; font-weight: 850; border: 1px solid currentColor; }
+    .pill.high, .pill.critical, .pill.open { color: var(--vermilion); }
+    .pill.medium, .pill.review, .pill.planned { color: var(--sand); }
+    .pill.low, .pill.verified, .pill.operational { color: var(--young-grass); }
+    .pill.info, .pill.pilot, .pill.design { color: var(--light-indigo); }
+    .pill.neutral { color: var(--bud-green); }
+    .metric-bar { height: 9px; border-radius: 999px; overflow: hidden; background: rgba(164,147,145,.42); }
+    .metric-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--young-grass); }
+    .risk-triad { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+    .risk-cell { padding: 14px; border: var(--border); border-radius: 11px; background: rgba(14,90,70,.24); }
+    .risk-cell strong { display: block; font-size: 24px; }
+    .risk-cell span { color: var(--light-indigo); font-size: 11px; }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { padding: 10px 11px; border-bottom: 1px solid rgba(238,229,143,.16); vertical-align: top; text-align: left; }
+    th { position: sticky; top: 0; background: var(--deep-green); color: var(--light-indigo); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; z-index: 1; }
+    td { font-size: 12px; }
+    tr:hover td { background: rgba(168,203,210,.07); }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .process-card { padding: 17px; display: flex; flex-direction: column; gap: 12px; min-height: 245px; }
+    .process-card.active { border-color: var(--young-grass); box-shadow: 0 0 0 2px rgba(168,217,72,.18), var(--shadow); }
+    .process-card h3 { margin: 0; font-size: 17px; }
+    .process-card p { margin: 0; color: var(--light-indigo); font-size: 12px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    .meta-item { border: 1px solid rgba(238,229,143,.15); border-radius: 9px; padding: 9px; }
+    .meta-item label { display: block; color: var(--light-indigo); font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+    .meta-item span { display: block; margin-top: 4px; font-size: 11px; }
+    .map-scroll { overflow-x: auto; padding: 8px 0 16px; }
+    .map-flow { display: flex; align-items: stretch; gap: 25px; min-width: max-content; }
+    .step-card {
+      width: 245px; min-height: 232px; position: relative; padding: 15px;
+      border: var(--border); border-radius: 13px; background: rgba(168,203,210,.11);
+    }
+    .step-card:not(:last-child)::after { content: "→"; position: absolute; right: -23px; top: 48%; color: var(--young-grass); font-size: 22px; font-weight: 900; }
+    .step-card .seq { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--sand); color: var(--deep-green); font-weight: 900; }
+    .step-card h4 { margin: 11px 0 5px; font-size: 14px; }
+    .step-card p { margin: 0; color: var(--light-indigo); font-size: 11px; }
+    .step-stats { display: grid; grid-template-columns: repeat(2,1fr); gap: 7px; margin-top: 12px; }
+    .step-stat { padding: 7px; border-radius: 8px; background: rgba(14,90,70,.28); }
+    .step-stat strong { display: block; font-size: 13px; }
+    .step-stat span { display: block; color: var(--bud-green); font-size: 9px; text-transform: uppercase; }
+    .board { display: grid; grid-template-columns: repeat(5,minmax(220px,1fr)); gap: 12px; overflow-x: auto; padding-bottom: 10px; }
+    .board-col { min-height: 430px; border: var(--border); border-radius: 13px; background: rgba(14,90,70,.22); }
+    .board-col-head { padding: 12px; border-bottom: var(--border); background: rgba(168,203,210,.1); }
+    .board-col-head strong { display: block; }
+    .board-col-head span { color: var(--light-indigo); font-size: 10px; }
+    .board-cards { padding: 10px; display: grid; gap: 10px; }
+    .board-card { padding: 11px; border: var(--border); border-radius: 10px; background: rgba(168,203,210,.12); }
+    .board-card h4 { margin: 0 0 6px; font-size: 12px; }
+    .board-card p { margin: 0; color: var(--light-indigo); font-size: 10px; }
+    .priority-score { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--sand); color: var(--deep-green); font-weight: 950; }
+    .split-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .empty { padding: 40px 18px; text-align: center; color: var(--light-indigo); }
+    .empty strong { display: block; color: var(--sand); font-size: 16px; margin-bottom: 4px; }
+    .filter-row { display: grid; grid-template-columns: minmax(220px,1fr) repeat(2,minmax(150px,220px)) auto; gap: 10px; margin-bottom: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    .field label { display: block; margin-bottom: 5px; color: var(--light-indigo); font-size: 10px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+    dialog {
+      width: min(860px, calc(100vw - 28px)); max-height: calc(100vh - 32px); overflow: auto;
+      border: 2px solid var(--young-grass); border-radius: 16px; padding: 0;
+      background: var(--deep-green); color: var(--sand); box-shadow: 0 30px 100px rgba(14,90,70,.72);
+    }
+    dialog::backdrop { background: rgba(14,90,70,.72); backdrop-filter: blur(5px); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: var(--border); }
+    .modal-head h3 { margin: 0; }
+    .modal-body { padding: 18px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 18px; border-top: var(--border); }
+    .dropzone { border: 2px dashed rgba(238,229,143,.45); border-radius: 13px; padding: 24px; text-align: center; background: rgba(168,203,210,.08); }
+    .path-card { padding: 10px; border-radius: 10px; background: rgba(168,203,210,.10); border: var(--border); }
+    .path-card code { color: var(--sand); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }
+    .swatches { display: grid; grid-template-columns: repeat(8,1fr); gap: 8px; }
+    .swatch { min-height: 92px; border-radius: 10px; padding: 9px; color: var(--deep-green); display: flex; flex-direction: column; justify-content: flex-end; font-size: 10px; font-weight: 900; }
+    .toast {
+      position: fixed; right: 18px; bottom: 18px; z-index: 80;
+      max-width: 380px; padding: 12px 14px; border-radius: 11px;
+      background: var(--sand); color: var(--deep-green); font-weight: 800;
+      box-shadow: var(--shadow); transform: translateY(130%); transition: .25s ease;
+    }
+    .toast.show { transform: translateY(0); }
+    .muted { color: var(--light-indigo); }
+    .tiny { font-size: 10px; }
+    .nowrap { white-space: nowrap; }
+    .mt { margin-top: 14px; }
+    .mb { margin-bottom: 14px; }
+    .text-right { text-align: right; }
+    .status-light { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--young-grass); box-shadow: 0 0 0 4px rgba(168,217,72,.15); }
+    @media (max-width: 1180px) {
+      .grid.kpis { grid-template-columns: repeat(3,1fr); }
+      .grid.four { grid-template-columns: repeat(2,1fr); }
+      .loop { grid-template-columns: repeat(4,1fr); }
+      .board { grid-template-columns: repeat(5, 260px); }
+    }
+    @media (max-width: 840px) {
+      .topbar { grid-template-columns: 1fr; position: static; }
+      .top-actions { justify-content: flex-start; }
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; display: flex; overflow-x: auto; gap: 4px; border-right: 0; border-bottom: var(--border); padding: 9px; }
+      .nav-label, .sidebar-foot { display: none; }
+      .nav-btn { min-width: 150px; margin: 0; }
+      main { padding: 16px; }
+      .grid.two, .grid.three, .grid.four { grid-template-columns: 1fr; }
+      .grid.kpis { grid-template-columns: repeat(2,1fr); }
+      .loop { grid-template-columns: repeat(2,1fr); }
+      .filter-row { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: auto; }
+      .swatches { grid-template-columns: repeat(4,1fr); }
+    }
+    @media print {
+      .topbar, .sidebar, .btn, dialog, .toast { display: none !important; }
+      .layout { display: block; }
+      main { padding: 0; }
+      body { background: var(--sand); color: var(--deep-green); }
+      .card, .kpi, .step-card { box-shadow: none; border-color: var(--deep-green); background: transparent; }
+      .muted, .view-head p, .process-card p, .step-card p { color: var(--deep-green); }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">DS</div>
+      <div class="brand-copy">
+        <h1>Business Process Discovery & Improvement Management</h1>
+        <p>Discover how work actually happens. Improve it under authority. Prove the result. Preserve the why.</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <select id="processSelect" class="select" style="width:min(360px,100%)" aria-label="Active process"></select>
+      <button class="btn small" data-action="save">Save</button>
+      <button class="btn small" data-action="export-json">Export JSON</button>
+      <label class="btn small" for="importJsonFile">Import JSON</label>
+      <input id="importJsonFile" type="file" accept="application/json,.json" hidden />
+      <button class="btn small" data-action="print">Print</button>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-label">Operate</div>
+      <button class="nav-btn active" data-view="dashboard"><span class="nav-icon">01</span><span>Command Dashboard</span><span class="nav-count" data-count="dashboard">—</span></button>
+      <button class="nav-btn" data-view="portfolio"><span class="nav-icon">02</span><span>Process Portfolio</span><span class="nav-count" data-count="processes">0</span></button>
+      <button class="nav-btn" data-view="discovery"><span class="nav-icon">03</span><span>Discovery Studio</span><span class="nav-count" data-count="discovery">0</span></button>
+      <button class="nav-btn" data-view="map"><span class="nav-icon">04</span><span>Process Map</span><span class="nav-count" data-count="steps">0</span></button>
+      <button class="nav-btn" data-view="findings"><span class="nav-icon">05</span><span>Friction & Findings</span><span class="nav-count" data-count="findings">0</span></button>
+      <button class="nav-btn" data-view="improvements"><span class="nav-icon">06</span><span>Improvement Portfolio</span><span class="nav-count" data-count="improvements">0</span></button>
+      <div class="nav-label">Govern</div>
+      <button class="nav-btn" data-view="cerpa"><span class="nav-icon">07</span><span>CERPA Governance</span><span class="nav-count" data-count="cerpa">0</span></button>
+      <button class="nav-btn" data-view="metrics"><span class="nav-icon">08</span><span>Metrics & Verification</span><span class="nav-count" data-count="metrics">0</span></button>
+      <button class="nav-btn" data-view="memory"><span class="nav-icon">09</span><span>Memory & Why</span><span class="nav-count" data-count="ledger">0</span></button>
+      <button class="nav-btn" data-view="settings"><span class="nav-icon">10</span><span>Data & Settings</span><span class="nav-count">v1</span></button>
+      <div class="sidebar-foot">
+        <strong><span class="status-light"></span> Operational Edge</strong>
+        <span>Discover → Model → Baseline → Improve → Govern → Verify → Remember</span>
+      </div>
+    </aside>
+    <main><div id="viewRoot" class="view"></div></main>
+  </div>
+</div>
+<dialog id="modal"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const DEFAULT_STATE = {"meta":{"product":"Deep Sigma Business Process Discovery & Improvement Management EDGE","shortName":"BPD/BPIM EDGE","version":"1.0.0","buildId":"DEEP_SIGMA_BPD_BPIM_EDGE_v1_0","createdAt":"2026-09-17T20:00:00Z","updatedAt":"2026-09-17T20:00:00Z","activeProcessId":"PROC-MA-04","mode":"OPERATIONAL","palette":{"name":"Sanzo Wada — September","colors":[{"name":"Deep Green","hex":"#0E5A46"},{"name":"Bud Green","hex":"#8FBB7A"},{"name":"Vermilion","hex":"#E45B50"},{"name":"Young Grass","hex":"#A8D948"},{"name":"Autumn Grass","hex":"#A79B28"},{"name":"Sand","hex":"#EEE58F"},{"name":"Rusty Blue","hex":"#A49391"},{"name":"Light Indigo","hex":"#A8CBD2"}]}},"processes":[{"id":"PROC-MA-04","name":"Mission Assurance Process 4 — Monitor and Report","domain":"Mission Assurance","organization":"DAMO-ODP / OPMG","owner":"Mission Assurance Process Owner","sponsor":"Senior Mission Assurance Governance","purpose":"Track changes to operational status, threat posture, mitigation progress, and funding execution so senior leaders can connect DCI risk, mitigation, and dollars spent.","trigger":"A material change to DCI condition, threat posture, mitigation status, funding execution, or reporting confidence.","outcome":"Senior leaders receive verified, authority-routed, traceable risk and mitigation reporting with the decision rationale preserved.","boundaryStart":"Potential operational change is observed","boundaryEnd":"Outcome is verified and institutional memory is updated","cadence":"Continuous monitoring with weekly leadership roll-up","status":"Pilot","maturity":3,"priority":"High","authority":"Process owner with stakeholder working group and delegated decision authority","policyRefs":["Mission Assurance construct","Applicable Army policy and delegated authorities"],"systems":["Power App","Dataverse / SharePoint","Power Automate","Power BI","Army Vantage"],"tags":["CERPA","Risk-to-Resource","Process 4","Decision Exhaust"],"createdAt":"2026-09-17T20:00:00Z","updatedAt":"2026-09-17T20:00:00Z"},{"id":"PROC-OPMG-INTAKE","name":"OPMG Enterprise Improvement Intake","domain":"Knowledge Management / Information Management","organization":"OPMG","owner":"KM/IMO Process Portfolio Manager","sponsor":"OPMG Leadership","purpose":"Receive, qualify, prioritize, and govern enterprise process-improvement opportunities without losing rationale, authority, or outcome evidence.","trigger":"A process owner, action officer, assessment, audit, or operational event identifies friction or drift.","outcome":"A bounded improvement opportunity is accepted, deferred, rejected, or routed to a named owner with evidence and decision lineage.","boundaryStart":"Improvement opportunity submitted","boundaryEnd":"Disposition recorded and why retrievable","cadence":"Weekly execution review; monthly portfolio review; quarterly leadership governance","status":"Design","maturity":2,"priority":"Medium","authority":"KM/IMO coordinates; process owner approves process changes; leadership sets portfolio priority","policyRefs":["OPMG governance","Knowledge management","Business process improvement"],"systems":["SharePoint Online","Power Apps","Power Automate","Power BI"],"tags":["BPI","BPM","Portfolio","Governance"],"createdAt":"2026-09-17T20:00:00Z","updatedAt":"2026-09-17T20:00:00Z"}],"steps":[{"id":"STEP-MA-01","processId":"PROC-MA-04","sequence":1,"name":"Observe operational change","actor":"Site / command reporting element","system":"Source systems and manual reporting","input":"Status, threat, mitigation, and funding signals","output":"Potential change event","type":"Activity","durationMin":30,"waitMin":240,"reworkPct":8,"automationPotential":3,"evidenceCoverage":65,"authority":"Reporter","valueClass":"Necessary","riskToMission":3,"riskToForce":2,"notes":"Signals are often distributed across multiple systems and staff channels."},{"id":"STEP-MA-02","processId":"PROC-MA-04","sequence":2,"name":"Capture event and evidence","actor":"Mission Assurance action officer","system":"Process 4 Power App","input":"Potential change event","output":"Structured event with evidence links","type":"Activity","durationMin":45,"waitMin":120,"reworkPct":12,"automationPotential":4,"evidenceCoverage":80,"authority":"Action officer","valueClass":"Value","riskToMission":3,"riskToForce":2,"notes":"Manual data entry captures decision exhaust and binds it to the military artifact."},{"id":"STEP-MA-03","processId":"PROC-MA-04","sequence":3,"name":"Validate evidence and standing","actor":"Stakeholder working group","system":"Power App / collaboration workspace","input":"Structured event and evidence","output":"Validated or contested event standing","type":"Decision","durationMin":90,"waitMin":960,"reworkPct":18,"automationPotential":2,"evidenceCoverage":75,"authority":"Peer review body","valueClass":"Value","riskToMission":4,"riskToForce":3,"notes":"Cross-functional peer review checks structural and policy compliance."},{"id":"STEP-MA-04","processId":"PROC-MA-04","sequence":4,"name":"Assess mission impact and blast radius","actor":"Mission Assurance analyst","system":"Power BI / Vantage / graph layer","input":"Validated event","output":"Impact, dependency, and risk assessment","type":"Analysis","durationMin":120,"waitMin":480,"reworkPct":15,"automationPotential":4,"evidenceCoverage":70,"authority":"Analyst with process-owner review","valueClass":"Value","riskToMission":5,"riskToForce":4,"notes":"Separates risk of current drift, risk of intervention, and residual risk."},{"id":"STEP-MA-05","processId":"PROC-MA-04","sequence":5,"name":"Assign accountable owner","actor":"Mission Assurance process owner","system":"Power Automate / tasking","input":"Impact assessment","output":"Named owner, due date, and completion condition","type":"Decision","durationMin":30,"waitMin":1440,"reworkPct":10,"automationPotential":4,"evidenceCoverage":85,"authority":"Process owner","valueClass":"Value","riskToMission":4,"riskToForce":3,"notes":"Authority-based routing prevents orphaned mitigation actions."},{"id":"STEP-MA-06","processId":"PROC-MA-04","sequence":6,"name":"Develop and review response","actor":"Assigned mitigation owner","system":"Power App / supporting systems","input":"Owned issue and constraints","output":"Proposed response with cost and expected effect","type":"Activity","durationMin":240,"waitMin":2880,"reworkPct":20,"automationPotential":2,"evidenceCoverage":70,"authority":"Mitigation owner; governance review","valueClass":"Value","riskToMission":4,"riskToForce":4,"notes":"Response includes cost, authority, dependencies, and kill-switch conditions."},{"id":"STEP-MA-07","processId":"PROC-MA-04","sequence":7,"name":"Approve and apply response","actor":"Authorized decision maker","system":"CERPA / Power App","input":"Reviewed response","output":"Approved patch and action record","type":"Decision","durationMin":60,"waitMin":1440,"reworkPct":7,"automationPotential":2,"evidenceCoverage":95,"authority":"Delegated decision authority","valueClass":"Value","riskToMission":5,"riskToForce":5,"notes":"Human authority approves the patch; the system preserves the why."},{"id":"STEP-MA-08","processId":"PROC-MA-04","sequence":8,"name":"Report leadership picture","actor":"Mission Assurance reporting team","system":"Power BI / Army Vantage","input":"Applied response and current status","output":"Senior leader report and decision aid","type":"Activity","durationMin":90,"waitMin":720,"reworkPct":14,"automationPotential":5,"evidenceCoverage":85,"authority":"Reporting lead","valueClass":"Value","riskToMission":3,"riskToForce":2,"notes":"Reporting should show risk, mitigation, expenditure, confidence, and decision status."},{"id":"STEP-MA-09","processId":"PROC-MA-04","sequence":9,"name":"Verify outcome and retain memory","actor":"Process owner and reviewer","system":"CERPA memory ledger","input":"Observed post-application outcome","output":"Verified result, lesson, and updated process baseline","type":"Control","durationMin":120,"waitMin":10080,"reworkPct":8,"automationPotential":3,"evidenceCoverage":90,"authority":"Process owner / reviewer","valueClass":"Value","riskToMission":4,"riskToForce":3,"notes":"Closes the loop and prevents decision amnesia."},{"id":"STEP-INT-01","processId":"PROC-OPMG-INTAKE","sequence":1,"name":"Submit improvement opportunity","actor":"Process owner / action officer","system":"Power App","input":"Observed friction, finding, or request","output":"Structured intake record","type":"Activity","durationMin":15,"waitMin":60,"reworkPct":5,"automationPotential":4,"evidenceCoverage":70,"authority":"Submitter","valueClass":"Necessary","riskToMission":2,"riskToForce":1,"notes":""},{"id":"STEP-INT-02","processId":"PROC-OPMG-INTAKE","sequence":2,"name":"Qualify scope and evidence","actor":"KM/IMO analyst","system":"Power App / SharePoint","input":"Intake record","output":"Bounded process opportunity","type":"Analysis","durationMin":60,"waitMin":240,"reworkPct":10,"automationPotential":3,"evidenceCoverage":80,"authority":"Portfolio analyst","valueClass":"Value","riskToMission":2,"riskToForce":1,"notes":""},{"id":"STEP-INT-03","processId":"PROC-OPMG-INTAKE","sequence":3,"name":"Prioritize portfolio","actor":"KM/IMO portfolio board","system":"Power BI","input":"Qualified opportunity","output":"Priority and disposition","type":"Decision","durationMin":45,"waitMin":2880,"reworkPct":6,"automationPotential":2,"evidenceCoverage":85,"authority":"Portfolio board","valueClass":"Value","riskToMission":3,"riskToForce":2,"notes":""},{"id":"STEP-INT-04","processId":"PROC-OPMG-INTAKE","sequence":4,"name":"Route to process owner","actor":"KM/IMO coordinator","system":"Power Automate","input":"Approved disposition","output":"Named owner and due date","type":"Activity","durationMin":15,"waitMin":120,"reworkPct":4,"automationPotential":5,"evidenceCoverage":90,"authority":"Coordinator","valueClass":"Necessary","riskToMission":2,"riskToForce":1,"notes":""},{"id":"STEP-INT-05","processId":"PROC-OPMG-INTAKE","sequence":5,"name":"Record outcome and why","actor":"Process owner / KM/IMO","system":"CERPA memory ledger","input":"Disposition or completed improvement","output":"Retrievable decision lineage","type":"Control","durationMin":30,"waitMin":60,"reworkPct":3,"automationPotential":4,"evidenceCoverage":95,"authority":"Process owner","valueClass":"Value","riskToMission":2,"riskToForce":1,"notes":""}],"actors":[{"id":"ACT-001","processId":"PROC-MA-04","name":"Mission Assurance Process Owner","organization":"DAMO-ODP / OPMG","role":"Accountable process owner","raci":"A","authority":"Approves process changes and assigns action owners","contact":""},{"id":"ACT-002","processId":"PROC-MA-04","name":"Mission Assurance Action Officer","organization":"DAMO-ODP / OPMG","role":"Operational recorder and coordinator","raci":"R","authority":"Captures events and assembles evidence","contact":""},{"id":"ACT-003","processId":"PROC-MA-04","name":"Stakeholder Working Group","organization":"Secretariat / ARSTAF / Field Commands","role":"Cross-functional peer review body","raci":"C","authority":"Validates findings and derived standings","contact":""},{"id":"ACT-004","processId":"PROC-MA-04","name":"Authorized Decision Maker","organization":"HQDA","role":"Delegated authority holder","raci":"A","authority":"Approves or rejects governed patches","contact":""},{"id":"ACT-005","processId":"PROC-MA-04","name":"Senior Leadership","organization":"HQDA","role":"Decision consumer","raci":"I","authority":"Sets priority and accepts risk","contact":""},{"id":"ACT-006","processId":"PROC-OPMG-INTAKE","name":"KM/IMO Portfolio Manager","organization":"OPMG","role":"BPI/BPM program coordinator","raci":"A","authority":"Coordinates the portfolio; does not replace process-owner authority","contact":""}],"evidence":[{"id":"EVD-001","processId":"PROC-MA-04","type":"Pilot Design","reference":"MA_CERPA.txt","description":"Mission Assurance Process 4 pilot scope, end-ways-means, stakeholder working group, and Power App approach.","source":"Deep Sigma project file","capturedAt":"2026-07-30","confidence":95},{"id":"EVD-002","processId":"PROC-MA-04","type":"Operational Observation","reference":"Manual consolidation cycle","description":"Risk, mitigation, funding, and status evidence are assembled across separate systems and staff channels.","source":"Discovery workshop hypothesis","capturedAt":"2026-09-17","confidence":70},{"id":"EVD-003","processId":"PROC-MA-04","type":"Architecture","reference":"Coherence Ops / CERPA","description":"Decision lineage, drift detection, patch governance, and memory retention requirements.","source":"Deep Sigma Coherence Ops","capturedAt":"2026-09-17","confidence":90},{"id":"EVD-004","processId":"PROC-OPMG-INTAKE","type":"Management Model","reference":"Post-Taylorism Management","description":"Management as condition design: intent, memory, drift, experiment, and governance.","source":"Deep Sigma project file","capturedAt":"2026-09-17","confidence":90}],"discoverySessions":[{"id":"DSC-001","processId":"PROC-MA-04","date":"2026-09-17","method":"Source review + structured process walk-through","facilitator":"Deep Sigma BPD/BPIM","participants":"Mission Assurance process owner; action officers; stakeholder working group","scope":"Process 4 — Monitor and Report","notes":"Captured the actual work path, decision gates, evidence requirements, authority routing, risk-to-resource linkage, and closure conditions.","evidenceIds":["EVD-001","EVD-002","EVD-003"]}],"findings":[{"id":"FND-001","processId":"PROC-MA-04","stepId":"STEP-MA-03","type":"Delay","severity":"High","title":"Validation waits dominate elapsed time","claim":"The process spends more time waiting for cross-functional validation than performing analytical work.","evidenceIds":["EVD-002"],"status":"Validated","owner":"Mission Assurance Process Owner","createdAt":"2026-09-17","currentRisk":4,"confidence":75},{"id":"FND-002","processId":"PROC-MA-04","stepId":"STEP-MA-04","type":"Data Gap","severity":"Critical","title":"Risk, mitigation, and dollars are not consistently linked","claim":"Senior leaders cannot reliably trace a DCI risk through its mitigation decision to actual funding execution and verified effect.","evidenceIds":["EVD-001","EVD-002"],"status":"Validated","owner":"Mission Assurance Process Owner","createdAt":"2026-09-17","currentRisk":5,"confidence":90},{"id":"FND-003","processId":"PROC-MA-04","stepId":"STEP-MA-05","type":"Ownership","severity":"High","title":"Mitigation actions can become orphaned","claim":"A detected change is not closed unless it is routed to a named authority holder with a due date and done-when condition.","evidenceIds":["EVD-001","EVD-003"],"status":"Under Review","owner":"Stakeholder Working Group","createdAt":"2026-09-17","currentRisk":4,"confidence":85},{"id":"FND-004","processId":"PROC-MA-04","stepId":"STEP-MA-08","type":"Rework","severity":"Medium","title":"Leadership reporting is repeatedly rebuilt","claim":"The same evidence is manually repackaged for multiple reports because the process captures products rather than reusable process objects and lineage.","evidenceIds":["EVD-002","EVD-003"],"status":"Candidate","owner":"Mission Assurance Reporting Team","createdAt":"2026-09-17","currentRisk":3,"confidence":70},{"id":"FND-005","processId":"PROC-MA-04","stepId":"STEP-MA-09","type":"Memory Gap","severity":"High","title":"Outcome verification and rationale retention are inconsistent","claim":"Without a governed verification step, improvements close administratively while their mission effect and decision rationale remain unproven.","evidenceIds":["EVD-003"],"status":"Validated","owner":"Mission Assurance Process Owner","createdAt":"2026-09-17","currentRisk":4,"confidence":90},{"id":"FND-006","processId":"PROC-OPMG-INTAKE","stepId":"STEP-INT-03","type":"Portfolio Gap","severity":"Medium","title":"Improvement requests lack a common prioritization basis","claim":"Requests are difficult to compare because mission effect, current risk, intervention risk, effort, evidence confidence, and expected benefit are not scored together.","evidenceIds":["EVD-004"],"status":"Validated","owner":"KM/IMO Portfolio Manager","createdAt":"2026-09-17","currentRisk":3,"confidence":85}],"improvements":[{"id":"IMP-001","processId":"PROC-MA-04","findingIds":["FND-002"],"title":"Establish risk-to-resource traceability","targetState":"Every material risk links to mitigation, authority, cost, expenditure, expected effect, and verified outcome.","owner":"Mission Assurance Process Owner","status":"In Progress","effort":4,"missionImpact":5,"currentRisk":5,"interventionRisk":3,"residualRisk":2,"frequency":5,"stakeholderReach":5,"expectedBenefit":5,"evidenceConfidence":90,"dueDate":"2026-11-15","metricIds":["MET-002","MET-006"],"notes":"Implement as structured objects in the Process 4 Power App and reporting layer."},{"id":"IMP-002","processId":"PROC-MA-04","findingIds":["FND-001","FND-003"],"title":"Authority-based event routing and ownership","targetState":"Validated events route automatically to the named authority holder with due date, escalation path, and done-when condition.","owner":"Mission Assurance Process Owner","status":"Planned","effort":3,"missionImpact":5,"currentRisk":4,"interventionRisk":2,"residualRisk":2,"frequency":4,"stakeholderReach":4,"expectedBenefit":4,"evidenceConfidence":85,"dueDate":"2026-10-30","metricIds":["MET-001","MET-003"],"notes":"Use Power Automate while retaining human approval."},{"id":"IMP-003","processId":"PROC-MA-04","findingIds":["FND-004"],"title":"Generate leadership products from governed process objects","targetState":"Reports are generated from reusable process data, not rebuilt manually from disconnected products.","owner":"Mission Assurance Reporting Team","status":"Candidate","effort":3,"missionImpact":4,"currentRisk":3,"interventionRisk":2,"residualRisk":1,"frequency":5,"stakeholderReach":4,"expectedBenefit":4,"evidenceConfidence":75,"dueDate":"2026-12-01","metricIds":["MET-004"],"notes":""},{"id":"IMP-004","processId":"PROC-MA-04","findingIds":["FND-005"],"title":"Require verified CERPA closure","targetState":"No improvement is closed until expected versus observed outcome, residual risk, evidence, and retained lesson are recorded.","owner":"Mission Assurance Process Owner","status":"Planned","effort":2,"missionImpact":5,"currentRisk":4,"interventionRisk":1,"residualRisk":1,"frequency":4,"stakeholderReach":5,"expectedBenefit":5,"evidenceConfidence":90,"dueDate":"2026-10-15","metricIds":["MET-005","MET-007"],"notes":""},{"id":"IMP-005","processId":"PROC-OPMG-INTAKE","findingIds":["FND-006"],"title":"Create OPMG process-improvement portfolio score","targetState":"Every qualified opportunity is compared using the same transparent mission-impact, risk, evidence, effort, and benefit factors.","owner":"KM/IMO Portfolio Manager","status":"Planned","effort":2,"missionImpact":4,"currentRisk":3,"interventionRisk":1,"residualRisk":1,"frequency":4,"stakeholderReach":5,"expectedBenefit":4,"evidenceConfidence":85,"dueDate":"2026-10-31","metricIds":[],"notes":"The score supports judgment; it does not replace leadership authority."}],"cerpa":[{"id":"CRP-001","processId":"PROC-MA-04","findingId":"FND-002","improvementId":"IMP-001","stage":"Review","claim":"Risk, mitigation, and dollars are not consistently linked.","event":"Process 4 pilot selected to expose the full lineage from DCI risk through mitigation and expenditure.","review":"Working group validates object model, authority boundaries, and reporting needs.","patch":"Add Risk, Mitigation, Funding, Expenditure, Expected Effect, Outcome, and Authority links to the Process 4 data model.","apply":"Pending authorized implementation in the Power App and reporting layer.","status":"Open","owner":"Mission Assurance Process Owner","authority":"Stakeholder working group review; process owner approval","evidenceIds":["EVD-001","EVD-002","EVD-003"],"createdAt":"2026-09-17","updatedAt":"2026-09-17"},{"id":"CRP-002","processId":"PROC-MA-04","findingId":"FND-005","improvementId":"IMP-004","stage":"Patch","claim":"Outcome verification and decision memory are inconsistent.","event":"Improvement actions are administratively closed without an explicit outcome comparison.","review":"Review confirms closure must include expected versus observed outcome and residual risk.","patch":"Add mandatory verification fields and prevent closure until evidence and retained lesson are complete.","apply":"Not yet applied.","status":"Open","owner":"Mission Assurance Process Owner","authority":"Process owner approval","evidenceIds":["EVD-003"],"createdAt":"2026-09-17","updatedAt":"2026-09-17"},{"id":"CRP-003","processId":"PROC-OPMG-INTAKE","findingId":"FND-006","improvementId":"IMP-005","stage":"Finding","claim":"Improvement opportunities lack a comparable portfolio prioritization basis.","event":"Multiple requests arrive with inconsistent evidence and benefit claims.","review":"Pending KM/IMO portfolio review.","patch":"Pending.","apply":"Pending.","status":"Open","owner":"KM/IMO Portfolio Manager","authority":"KM/IMO coordination with leadership portfolio priority","evidenceIds":["EVD-004"],"createdAt":"2026-09-17","updatedAt":"2026-09-17"}],"metrics":[{"id":"MET-001","processId":"PROC-MA-04","name":"Observation-to-ownership lag","definition":"Elapsed time from first recorded change signal to assignment of a named accountable owner.","direction":"Lower","unit":"hours","baseline":48,"target":8,"current":24,"frequency":"Weekly","owner":"Mission Assurance Process Owner","source":"Process 4 Power App"},{"id":"MET-002","processId":"PROC-MA-04","name":"Risk-to-resource traceability","definition":"Percentage of material risks linked to mitigation, cost, expenditure, authority, and expected effect.","direction":"Higher","unit":"percent","baseline":25,"target":95,"current":40,"frequency":"Monthly","owner":"Mission Assurance Analyst","source":"Power App / Vantage"},{"id":"MET-003","processId":"PROC-MA-04","name":"Owned-action completeness","definition":"Percentage of open mitigation actions with owner, due date, escalation path, and done-when condition.","direction":"Higher","unit":"percent","baseline":60,"target":100,"current":72,"frequency":"Weekly","owner":"Mission Assurance Process Owner","source":"Task register"},{"id":"MET-004","processId":"PROC-MA-04","name":"Leadership report rebuild effort","definition":"Analyst hours spent manually rebuilding recurring leadership reports.","direction":"Lower","unit":"hours / cycle","baseline":32,"target":8,"current":24,"frequency":"Each reporting cycle","owner":"Reporting Team","source":"Time study"},{"id":"MET-005","processId":"PROC-MA-04","name":"Verified closure rate","definition":"Percentage of closed improvements with expected-versus-observed outcome, evidence, and residual risk recorded.","direction":"Higher","unit":"percent","baseline":20,"target":95,"current":35,"frequency":"Monthly","owner":"Mission Assurance Process Owner","source":"CERPA ledger"},{"id":"MET-006","processId":"PROC-MA-04","name":"Mitigation cost-effectiveness coverage","definition":"Percentage of mitigation decisions with cost and measured risk-reduction effect available for comparison.","direction":"Higher","unit":"percent","baseline":10,"target":85,"current":20,"frequency":"Quarterly","owner":"Mission Assurance Analyst","source":"Power BI / Vantage"},{"id":"MET-007","processId":"PROC-MA-04","name":"Median WHY retrieval","definition":"Median time required to retrieve the decision rationale, assumptions, evidence, authority, and outcome for a material process change.","direction":"Lower","unit":"seconds","baseline":900,"target":60,"current":420,"frequency":"Monthly sample","owner":"KM/IMO","source":"Memory retrieval test"}],"verifications":[{"id":"VER-001","processId":"PROC-MA-04","improvementId":"IMP-001","date":"","expectedOutcome":"95% of material risks have full risk-to-resource lineage.","observedOutcome":"","residualRisk":"","evidenceIds":[],"reviewer":"","status":"Pending"},{"id":"VER-002","processId":"PROC-MA-04","improvementId":"IMP-004","date":"","expectedOutcome":"At least 95% of closed improvements include verified outcome and residual risk.","observedOutcome":"","residualRisk":"","evidenceIds":[],"reviewer":"","status":"Pending"}],"changeLedger":[{"id":"CHG-001","processId":"PROC-MA-04","timestamp":"2026-09-17T18:00:00Z","actor":"Deep Sigma BPD/BPIM","action":"BASELINE_CREATED","objectType":"Process","objectId":"PROC-MA-04","summary":"Established first integrated current-state baseline for Mission Assurance Process 4.","why":"Create a bounded pilot process that can demonstrate discovery, improvement governance, verification, and memory.","evidenceIds":["EVD-001","EVD-002","EVD-003"]},{"id":"CHG-002","processId":"PROC-MA-04","timestamp":"2026-09-17T18:30:00Z","actor":"Deep Sigma BPD/BPIM","action":"FINDINGS_REGISTERED","objectType":"Finding","objectId":"FND-001..FND-005","summary":"Registered five initial process findings.","why":"Separate observed process friction from proposed solutions so improvements remain evidence-based.","evidenceIds":["EVD-001","EVD-002","EVD-003"]},{"id":"CHG-003","processId":"PROC-MA-04","timestamp":"2026-09-17T19:00:00Z","actor":"Deep Sigma BPD/BPIM","action":"CERPA_LINKED","objectType":"CERPA","objectId":"CRP-001","summary":"Linked the risk-to-resource finding to a governed CERPA change record.","why":"Preserve the claim, triggering event, review, patch, authority, and eventual application outcome.","evidenceIds":["EVD-001","EVD-003"]}],"eventLog":[],"config":{"maturityLevels":[{"level":0,"name":"Unidentified","definition":"The process boundary, owner, and outcome are not established."},{"level":1,"name":"Documented","definition":"The current path and major actors are described."},{"level":2,"name":"Owned","definition":"A named owner, authority, and governance cadence exist."},{"level":3,"name":"Measured","definition":"Baseline measures expose time, quality, risk, and evidence coverage."},{"level":4,"name":"Governed","definition":"Changes use CERPA, authority gates, risk comparison, and versioned lineage."},{"level":5,"name":"Learning","definition":"Verified outcomes automatically update the baseline and reusable memory."}],"operatingLoop":["Discover","Model","Baseline","Improve","Govern","Verify","Remember"],"cerpaStages":["Finding","Event","Review","Patch","Apply"],"findingTypes":["Delay","Rework","Handoff","Control Gap","Automation","Policy Conflict","Data Gap","Capacity","Duplicate Work","Ownership","Memory Gap","Portfolio Gap","Risk Gap"],"statuses":["Candidate","Under Review","Validated","Deferred","Closed"],"improvementStatuses":["Candidate","Planned","In Progress","Applied","Verified","Deferred","Rejected"],"processStatuses":["Design","Pilot","Operational","Paused","Retired"]}};
+const STORAGE_KEY = 'deepSigma.bpdBpim.edge.v1';
+const CERPA_STAGES = ['Finding','Event','Review','Patch','Apply'];
+let currentView = 'dashboard';
+let modalSubmit = null;
+let lastWhySearchMs = null;
+
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+const clone = obj => JSON.parse(JSON.stringify(obj));
+let state = loadState();
+const esc = value => String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+const uid = prefix => `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
+const nowIso = () => new Date().toISOString();
+const fmtDate = value => value ? new Date(value).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'2-digit'}) : '—';
+const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
+const activeProcess = () => state.processes.find(p => p.id === state.meta.activeProcessId) || state.processes[0] || null;
+const activeItems = key => state[key].filter(x => x.processId === state.meta.activeProcessId);
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return clone(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed?.meta || !Array.isArray(parsed.processes)) throw new Error('Invalid state');
+    return parsed;
+  } catch (error) {
+    console.warn('Using seed state:', error);
+    return clone(DEFAULT_STATE);
+  }
+}
+function saveState(message='Saved locally'){
+  state.meta.updatedAt = nowIso();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (error) { console.warn('Local persistence unavailable:', error); message='State updated in memory; browser storage unavailable'; }
+  updateShell();
+  toast(message);
+}
+function toast(message){
+  const el = $('#toast'); el.textContent = message; el.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(()=>el.classList.remove('show'),2600);
+}
+function addLedger({processId=state.meta.activeProcessId,actor='Local operator',action,objectType,objectId,summary,why,evidenceIds=[]}){
+  state.changeLedger.unshift({id:uid('CHG'),processId,timestamp:nowIso(),actor,action,objectType,objectId,summary,why,evidenceIds});
+}
+function statusPill(label){
+  const c = String(label||'neutral').toLowerCase().replace(/\s+/g,'-');
+  return `<span class="pill ${c}">${esc(label||'—')}</span>`;
+}
+function priorityScore(i){
+  const opportunity = num(i.missionImpact)*2 + num(i.currentRisk) + num(i.frequency) + num(i.stakeholderReach) + num(i.expectedBenefit);
+  const burden = Math.max(2, num(i.effort) + num(i.interventionRisk));
+  const confidence = clamp(num(i.evidenceConfidence)/100,0,1);
+  return Math.round((opportunity * confidence / burden) * 10);
+}
+function metricProgress(m){
+  const b=num(m.baseline), t=num(m.target), c=num(m.current);
+  if (b===t) return 100;
+  const raw = m.direction==='Lower' ? (b-c)/(b-t) : (c-b)/(t-b);
+  return clamp(Math.round(raw*100),0,100);
+}
+function processStats(processId=state.meta.activeProcessId){
+  const steps=state.steps.filter(s=>s.processId===processId).sort((a,b)=>a.sequence-b.sequence);
+  const touch=steps.reduce((a,s)=>a+num(s.durationMin),0);
+  const wait=steps.reduce((a,s)=>a+num(s.waitMin),0);
+  const cycle=touch+wait;
+  const rework=steps.length ? steps.reduce((a,s)=>a+num(s.reworkPct),0)/steps.length : 0;
+  const evidence=steps.length ? steps.reduce((a,s)=>a+num(s.evidenceCoverage),0)/steps.length : 0;
+  const handoffs=steps.slice(1).filter((s,i)=>s.actor!==steps[i].actor).length;
+  const openFindings=state.findings.filter(f=>f.processId===processId && !['Closed','Deferred'].includes(f.status)).length;
+  const activeImprovements=state.improvements.filter(i=>i.processId===processId && !['Verified','Deferred','Rejected'].includes(i.status)).length;
+  const verified=state.improvements.filter(i=>i.processId===processId && i.status==='Verified').length;
+  return {steps,touch,wait,cycle,rework,evidence,handoffs,openFindings,activeImprovements,verified,waitPct:cycle?wait/cycle*100:0};
+}
+function mins(v){
+  v=num(v); if(v>=1440) return `${(v/1440).toFixed(v%1440?1:0)} d`; if(v>=60) return `${(v/60).toFixed(v%60?1:0)} h`; return `${v} m`;
+}
+function riskLabel(v){ v=num(v); return v>=5?'Critical':v>=4?'High':v>=3?'Medium':'Low'; }
+function maturityName(level){ return state.config.maturityLevels.find(m=>m.level===num(level))?.name || 'Unknown'; }
+
+function updateShell(){
+  const proc=activeProcess();
+  const select=$('#processSelect');
+  select.innerHTML=state.processes.map(p=>`<option value="${esc(p.id)}" ${p.id===state.meta.activeProcessId?'selected':''}>${esc(p.name)}</option>`).join('');
+  const stats=proc?processStats(proc.id):{steps:[],openFindings:0,activeImprovements:0};
+  const counts={processes:state.processes.length,discovery:activeItems('discoverySessions').length,steps:stats.steps.length,findings:stats.openFindings,improvements:stats.activeImprovements,cerpa:activeItems('cerpa').filter(c=>c.status!=='Closed').length,metrics:activeItems('metrics').length,ledger:activeItems('changeLedger').length,dashboard:proc?proc.maturity:'—'};
+  Object.entries(counts).forEach(([key,val])=>{ const el=$(`[data-count="${key}"]`); if(el) el.textContent=val; });
+}
+function setView(view){
+  currentView=view;
+  $$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  renderView();
+}
+function renderView(){
+  updateShell();
+  const root=$('#viewRoot');
+  const renderer=VIEW_RENDERERS[currentView] || renderDashboard;
+  root.innerHTML=renderer();
+  bindView();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function viewHead(eyebrow,title,desc,actions=''){
+  return `<div class="view-head"><div><div class="eyebrow">${esc(eyebrow)}</div><h2>${esc(title)}</h2><p>${esc(desc)}</p></div><div class="actions">${actions}</div></div>`;
+}
+function empty(title,desc){ return `<div class="empty"><strong>${esc(title)}</strong>${esc(desc)}</div>`; }
+
+function renderDashboard(){
+  const p=activeProcess(); if(!p) return empty('No processes','Create a process in the portfolio.');
+  const s=processStats(p.id);
+  const imps=activeItems('improvements').slice().sort((a,b)=>priorityScore(b)-priorityScore(a));
+  const bottlenecks=s.steps.slice().sort((a,b)=>(num(b.waitMin)+num(b.reworkPct)*20)-(num(a.waitMin)+num(a.reworkPct)*20)).slice(0,3);
+  const avgCurrent=imps.length?imps.reduce((a,i)=>a+num(i.currentRisk),0)/imps.length:0;
+  const avgIntervention=imps.length?imps.reduce((a,i)=>a+num(i.interventionRisk),0)/imps.length:0;
+  const avgResidual=imps.length?imps.reduce((a,i)=>a+num(i.residualRisk),0)/imps.length:0;
+  return `
+    ${viewHead('Command View',p.name,'One operational picture for how work flows, where it degrades, what is being changed, who has authority, and whether the change worked.',`<button class="btn primary" data-action="new-finding">Register Finding</button><button class="btn soft" data-action="new-improvement">Create Improvement</button>`)}
+    <div class="card pad mb"><div class="loop">${state.config.operatingLoop.map(x=>`<div class="loop-step">${esc(x)}</div>`).join('')}</div></div>
+    <div class="grid kpis mb">
+      <div class="kpi"><div class="kpi-label">Process Maturity</div><div class="kpi-value">${num(p.maturity)}/5</div><div class="kpi-sub">${esc(maturityName(p.maturity))}</div></div>
+      <div class="kpi"><div class="kpi-label">Elapsed Cycle</div><div class="kpi-value">${mins(s.cycle)}</div><div class="kpi-sub">Touch ${mins(s.touch)} · Wait ${Math.round(s.waitPct)}%</div></div>
+      <div class="kpi"><div class="kpi-label">Handoffs</div><div class="kpi-value">${s.handoffs}</div><div class="kpi-sub">Across ${s.steps.length} mapped steps</div></div>
+      <div class="kpi"><div class="kpi-label">Avg Rework</div><div class="kpi-value">${Math.round(s.rework)}%</div><div class="kpi-sub">Step-level current baseline</div></div>
+      <div class="kpi"><div class="kpi-label">Open Findings</div><div class="kpi-value">${s.openFindings}</div><div class="kpi-sub">${activeItems('findings').filter(f=>['High','Critical'].includes(f.severity) && f.status!=='Closed').length} high / critical</div></div>
+      <div class="kpi"><div class="kpi-label">Evidence Coverage</div><div class="kpi-value">${Math.round(s.evidence)}%</div><div class="kpi-sub">Across current-state steps</div></div>
+    </div>
+    <div class="grid two mb">
+      <section class="card"><div class="card-head"><h3>Process Definition</h3>${statusPill(p.status)}</div><div class="card-body">
+        <div class="meta-grid">
+          <div class="meta-item"><label>Owner</label><span>${esc(p.owner)}</span></div>
+          <div class="meta-item"><label>Authority</label><span>${esc(p.authority)}</span></div>
+          <div class="meta-item"><label>Trigger</label><span>${esc(p.trigger)}</span></div>
+          <div class="meta-item"><label>Outcome</label><span>${esc(p.outcome)}</span></div>
+          <div class="meta-item"><label>Start Boundary</label><span>${esc(p.boundaryStart)}</span></div>
+          <div class="meta-item"><label>End Boundary</label><span>${esc(p.boundaryEnd)}</span></div>
+        </div>
+      </div></section>
+      <section class="card"><div class="card-head"><h3>Three Risk Conditions</h3><span class="tiny muted">Current drift · intervention · residual</span></div><div class="card-body">
+        <div class="risk-triad">
+          <div class="risk-cell"><strong>${avgCurrent.toFixed(1)}</strong><span>Risk of current drift</span></div>
+          <div class="risk-cell"><strong>${avgIntervention.toFixed(1)}</strong><span>Risk of intervention</span></div>
+          <div class="risk-cell"><strong>${avgResidual.toFixed(1)}</strong><span>Expected residual risk</span></div>
+        </div>
+        <p class="muted tiny mt">Risk to mission and risk to force remain explicit at the step level; portfolio decisions compare all three intervention conditions.</p>
+      </div></section>
+    </div>
+    <div class="grid two">
+      <section class="card"><div class="card-head"><h3>Largest Current Bottlenecks</h3><button class="btn small" data-view-jump="map">Open Map</button></div><div class="card-body grid">
+        ${bottlenecks.map((b,i)=>`<div class="path-card"><div class="split-head"><strong>${i+1}. ${esc(b.name)}</strong>${statusPill(riskLabel(b.riskToMission))}</div><div class="tiny muted mt">${esc(b.actor)} · Wait ${mins(b.waitMin)} · Rework ${num(b.reworkPct)}% · Evidence ${num(b.evidenceCoverage)}%</div></div>`).join('') || empty('No steps','Map the process to calculate bottlenecks.')}
+      </div></section>
+      <section class="card"><div class="card-head"><h3>Highest-Priority Improvements</h3><button class="btn small" data-view-jump="improvements">Open Portfolio</button></div><div class="card-body grid">
+        ${imps.slice(0,3).map(i=>`<div class="path-card"><div class="split-head"><div><strong>${esc(i.title)}</strong><div class="tiny muted">${esc(i.owner)} · ${esc(i.status)}</div></div><div class="priority-score">${priorityScore(i)}</div></div><div class="metric-bar mt"><span style="width:${clamp((5-num(i.residualRisk))/4*100,0,100)}%"></span></div><div class="tiny muted mt">Current ${i.currentRisk} → residual ${i.residualRisk}; due ${fmtDate(i.dueDate)}</div></div>`).join('') || empty('No improvements','Create an improvement from a validated finding.')}
+      </div></section>
+    </div>`;
+}
+
+function renderPortfolio(){
+  return `${viewHead('BPD/BPIM Portfolio','Process Portfolio','Maintain the enterprise inventory, owners, boundaries, outcomes, maturity, priority, systems, and governance status.',`<button class="btn primary" data-action="new-process">Add Process</button>`)}
+  <div class="filter-row"><input id="processSearch" class="input" placeholder="Search process, domain, owner, tag…"><select id="processStatusFilter" class="select"><option value="">All statuses</option>${state.config.processStatuses.map(s=>`<option>${esc(s)}</option>`).join('')}</select><select id="processPriorityFilter" class="select"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select><button class="btn" data-action="export-processes-csv">Export CSV</button></div>
+  <div id="processCards" class="grid three">${processCardsHtml(state.processes)}</div>`;
+}
+function processCardsHtml(processes){
+  if(!processes.length) return empty('No matching processes','Adjust the filter or add a process.');
+  return processes.map(p=>{const s=processStats(p.id);return `<article class="card process-card ${p.id===state.meta.activeProcessId?'active':''}" data-process-card="${esc(p.id)}">
+    <div class="split-head"><div>${statusPill(p.status)}</div><div class="pill neutral">M${num(p.maturity)} · ${esc(maturityName(p.maturity))}</div></div>
+    <div><h3>${esc(p.name)}</h3><p>${esc(p.purpose)}</p></div>
+    <div class="meta-grid"><div class="meta-item"><label>Owner</label><span>${esc(p.owner)}</span></div><div class="meta-item"><label>Domain</label><span>${esc(p.domain)}</span></div><div class="meta-item"><label>Steps</label><span>${s.steps.length}</span></div><div class="meta-item"><label>Open findings</label><span>${s.openFindings}</span></div></div>
+    <div class="actions" style="margin-top:auto"><button class="btn small primary" data-action="activate-process" data-id="${esc(p.id)}">Open</button><button class="btn small" data-action="edit-process" data-id="${esc(p.id)}">Edit</button><button class="btn small danger" data-delete="process" data-id="${esc(p.id)}">Delete</button></div>
+  </article>`}).join('');
+}
+
+function renderDiscovery(){
+  const sessions=activeItems('discoverySessions'); const ev=state.eventLog.filter(e=>e.processId===state.meta.activeProcessId); const analysis=analyzeEventLog(ev);
+  return `${viewHead('Process Discovery','Discovery Studio','Capture the actual work path through interviews, observation, source review, workshops, and event-log evidence. Discovery records reality before proposing a solution.',`<button class="btn primary" data-action="new-session">Add Discovery Session</button>`)}
+  <div class="grid two mb">
+    <section class="card"><div class="card-head"><h3>Discovery Methods</h3><span class="tiny muted">Evidence first</span></div><div class="card-body grid">
+      ${['Stakeholder interview','Structured process walk-through','Direct observation','Document / policy review','Event-log analysis','Artifact and decision-lineage review'].map((m,i)=>`<div class="path-card"><strong>${i+1}. ${m}</strong><div class="tiny muted">Capture source, date, participants, scope, finding, confidence, and affected process objects.</div></div>`).join('')}
+    </div></section>
+    <section class="card"><div class="card-head"><h3>Event Log Import</h3><button class="btn small" data-action="sample-event-log">Sample CSV</button></div><div class="card-body">
+      <div class="dropzone"><strong>Import operational event evidence</strong><p class="muted tiny">Expected columns: CaseID, Activity, Timestamp, Actor, System, Outcome</p><label class="btn primary" for="eventLogFile">Select CSV</label><input id="eventLogFile" type="file" accept=".csv,text/csv" hidden></div>
+      <div class="grid three mt"><div class="meta-item"><label>Events</label><span>${analysis.events}</span></div><div class="meta-item"><label>Cases</label><span>${analysis.cases}</span></div><div class="meta-item"><label>Activities</label><span>${analysis.activities}</span></div></div>
+      ${analysis.topPaths.length?`<div class="mt"><div class="split-head"><strong>Observed Paths</strong><button class="btn small soft" data-action="draft-steps-from-log">Draft Steps from Top Path</button></div><div class="grid mt">${analysis.topPaths.map(p=>`<div class="path-card"><code>${esc(p.path)}</code><div class="tiny muted">${p.count} case${p.count===1?'':'s'} · avg elapsed ${mins(p.avgElapsedMin)}</div></div>`).join('')}</div></div>`:''}
+    </div></section>
+  </div>
+  <section class="card"><div class="card-head"><h3>Discovery Record</h3><button class="btn small" data-action="export-discovery-csv">Export CSV</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Method</th><th>Scope</th><th>Participants</th><th>Notes</th><th>Evidence</th><th>Actions</th></tr></thead><tbody>
+    ${sessions.map(s=>`<tr><td>${fmtDate(s.date)}</td><td>${esc(s.method)}</td><td>${esc(s.scope)}</td><td>${esc(s.participants)}</td><td>${esc(s.notes)}</td><td>${(s.evidenceIds||[]).map(esc).join(', ')||'—'}</td><td><div class="actions"><button class="btn small" data-action="edit-session" data-id="${esc(s.id)}">Edit</button><button class="btn small danger" data-delete="discoverySession" data-id="${esc(s.id)}">Delete</button></div></td></tr>`).join('') || `<tr><td colspan="7">${empty('No sessions','Add the first discovery session.')}</td></tr>`}
+  </tbody></table></div></section>`;
+}
+function analyzeEventLog(events){
+  const groups=new Map(); const acts=new Set();
+  events.forEach(e=>{acts.add(e.Activity); if(!groups.has(e.CaseID)) groups.set(e.CaseID,[]); groups.get(e.CaseID).push(e);});
+  const paths=new Map();
+  for(const rows of groups.values()){
+    rows.sort((a,b)=>new Date(a.Timestamp)-new Date(b.Timestamp));
+    const path=rows.map(r=>r.Activity).join(' → ');
+    const elapsed=rows.length>1?(new Date(rows.at(-1).Timestamp)-new Date(rows[0].Timestamp))/60000:0;
+    const x=paths.get(path)||{path,count:0,total:0};x.count++;x.total+=elapsed;paths.set(path,x);
+  }
+  return {events:events.length,cases:groups.size,activities:acts.size,topPaths:[...paths.values()].sort((a,b)=>b.count-a.count).slice(0,5).map(x=>({...x,avgElapsedMin:x.count?x.total/x.count:0}))};
+}
+
+function renderMap(){
+  const p=activeProcess(); const s=processStats();
+  return `${viewHead('Current-State Model','Process Map','Expose the actual sequence, performers, systems, touch time, wait time, rework, evidence, automation potential, authority, and mission risk.',`<button class="btn primary" data-action="new-step">Add Step</button>`)}
+  <div class="grid kpis mb">
+    <div class="kpi"><div class="kpi-label">Mapped Steps</div><div class="kpi-value">${s.steps.length}</div><div class="kpi-sub">${s.handoffs} handoffs</div></div>
+    <div class="kpi"><div class="kpi-label">Touch Time</div><div class="kpi-value">${mins(s.touch)}</div><div class="kpi-sub">Active work</div></div>
+    <div class="kpi"><div class="kpi-label">Wait Time</div><div class="kpi-value">${mins(s.wait)}</div><div class="kpi-sub">${Math.round(s.waitPct)}% of elapsed cycle</div></div>
+    <div class="kpi"><div class="kpi-label">Rework</div><div class="kpi-value">${Math.round(s.rework)}%</div><div class="kpi-sub">Average step estimate</div></div>
+    <div class="kpi"><div class="kpi-label">Evidence</div><div class="kpi-value">${Math.round(s.evidence)}%</div><div class="kpi-sub">Current-state coverage</div></div>
+    <div class="kpi"><div class="kpi-label">Boundary</div><div class="kpi-value" style="font-size:15px;line-height:1.25">${esc(p?.boundaryStart||'—')}</div><div class="kpi-sub">to ${esc(p?.boundaryEnd||'—')}</div></div>
+  </div>
+  <section class="card mb"><div class="card-head"><h3>As-Is Flow</h3><span class="tiny muted">The current process, not the intended process</span></div><div class="card-body"><div class="map-scroll"><div class="map-flow">
+    ${s.steps.map(step=>`<article class="step-card"><div class="split-head"><span class="seq">${step.sequence}</span>${statusPill(step.type)}</div><h4>${esc(step.name)}</h4><p>${esc(step.actor)}<br>${esc(step.system)}</p><div class="step-stats"><div class="step-stat"><strong>${mins(step.durationMin)}</strong><span>Touch</span></div><div class="step-stat"><strong>${mins(step.waitMin)}</strong><span>Wait</span></div><div class="step-stat"><strong>${num(step.reworkPct)}%</strong><span>Rework</span></div><div class="step-stat"><strong>${num(step.evidenceCoverage)}%</strong><span>Evidence</span></div></div></article>`).join('') || empty('No steps','Add a current-state step.')}
+  </div></div></div></section>
+  <section class="card"><div class="card-head"><h3>Step Register</h3><button class="btn small" data-action="export-steps-csv">Export CSV</button></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Step</th><th>Actor / System</th><th>Input → Output</th><th>Touch</th><th>Wait</th><th>Rework</th><th>Evidence</th><th>Risk M/F</th><th>Actions</th></tr></thead><tbody>
+    ${s.steps.map(x=>`<tr><td>${x.sequence}</td><td><strong>${esc(x.name)}</strong><div class="tiny muted">${esc(x.type)} · ${esc(x.valueClass)}</div></td><td>${esc(x.actor)}<div class="tiny muted">${esc(x.system)}</div></td><td>${esc(x.input)}<div class="tiny muted">→ ${esc(x.output)}</div></td><td>${mins(x.durationMin)}</td><td>${mins(x.waitMin)}</td><td>${num(x.reworkPct)}%</td><td>${num(x.evidenceCoverage)}%</td><td>${num(x.riskToMission)} / ${num(x.riskToForce)}</td><td><div class="actions"><button class="btn small" data-action="edit-step" data-id="${esc(x.id)}">Edit</button><button class="btn small danger" data-delete="step" data-id="${esc(x.id)}">Delete</button></div></td></tr>`).join('') || `<tr><td colspan="10">${empty('No steps','Add a current-state step.')}</td></tr>`}
+  </tbody></table></div></section>`;
+}
+
+function renderFindings(){
+  const findings=activeItems('findings');
+  return `${viewHead('Process Analysis','Friction & Findings','Separate observed process conditions from proposed solutions. Each finding carries evidence, confidence, owner, risk, status, and affected step.',`<button class="btn primary" data-action="new-finding">Register Finding</button>`)}
+  <div class="filter-row"><input id="findingSearch" class="input" placeholder="Search findings…"><select id="findingTypeFilter" class="select"><option value="">All types</option>${state.config.findingTypes.map(s=>`<option>${esc(s)}</option>`).join('')}</select><select id="findingSeverityFilter" class="select"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select><button class="btn" data-action="export-findings-csv">Export CSV</button></div>
+  <section class="card"><div class="table-wrap"><table><thead><tr><th>Finding</th><th>Type</th><th>Severity</th><th>Claim</th><th>Evidence / Confidence</th><th>Owner</th><th>Status</th><th>Actions</th></tr></thead><tbody id="findingRows">${findingRowsHtml(findings)}</tbody></table></div></section>`;
+}
+function findingRowsHtml(rows){
+  if(!rows.length) return `<tr><td colspan="8">${empty('No findings','Register friction before proposing an improvement.')}</td></tr>`;
+  return rows.map(f=>`<tr><td><strong>${esc(f.title)}</strong><div class="tiny muted">${esc(f.id)} · ${esc(f.stepId||'Process-wide')}</div></td><td>${esc(f.type)}</td><td>${statusPill(f.severity)}</td><td>${esc(f.claim)}</td><td>${(f.evidenceIds||[]).map(esc).join(', ')||'—'}<div class="tiny muted">${num(f.confidence)}% confidence</div></td><td>${esc(f.owner)}</td><td>${statusPill(f.status)}</td><td><div class="actions"><button class="btn small" data-action="edit-finding" data-id="${esc(f.id)}">Edit</button><button class="btn small soft" data-action="improve-finding" data-id="${esc(f.id)}">Improve</button><button class="btn small danger" data-delete="finding" data-id="${esc(f.id)}">Delete</button></div></td></tr>`).join('');
+}
+
+function renderImprovements(){
+  const rows=activeItems('improvements').slice().sort((a,b)=>priorityScore(b)-priorityScore(a));
+  return `${viewHead('BPIM Portfolio','Improvement Portfolio','Compare proposed changes using mission impact, risk of current drift, risk of intervention, expected residual risk, evidence confidence, effort, frequency, reach, and benefit.',`<button class="btn primary" data-action="new-improvement">Create Improvement</button>`)}
+  <div class="card pad mb"><div class="split-head"><div><strong>Derived Priority Score</strong><div class="tiny muted">Supports leadership judgment; it does not replace authority.</div></div><code class="tiny">((2×mission impact + current risk + frequency + reach + benefit) × confidence) ÷ (effort + intervention risk)</code></div></div>
+  <section class="card"><div class="table-wrap"><table><thead><tr><th>Score</th><th>Improvement / Target State</th><th>Status</th><th>Owner / Due</th><th>Risk Current</th><th>Intervention</th><th>Residual</th><th>Effort / Confidence</th><th>Actions</th></tr></thead><tbody>
+    ${rows.map(i=>`<tr><td><div class="priority-score">${priorityScore(i)}</div></td><td><strong>${esc(i.title)}</strong><div class="tiny muted">${esc(i.targetState)}</div><div class="tiny">Findings: ${(i.findingIds||[]).map(esc).join(', ')||'—'}</div></td><td>${statusPill(i.status)}</td><td>${esc(i.owner)}<div class="tiny muted">${fmtDate(i.dueDate)}</div></td><td>${statusPill(riskLabel(i.currentRisk))}<div class="tiny muted">${num(i.currentRisk)}/5</div></td><td>${statusPill(riskLabel(i.interventionRisk))}<div class="tiny muted">${num(i.interventionRisk)}/5</div></td><td>${statusPill(riskLabel(i.residualRisk))}<div class="tiny muted">${num(i.residualRisk)}/5</div></td><td>${num(i.effort)}/5<div class="tiny muted">${num(i.evidenceConfidence)}%</div></td><td><div class="actions"><button class="btn small" data-action="edit-improvement" data-id="${esc(i.id)}">Edit</button><button class="btn small soft" data-action="govern-improvement" data-id="${esc(i.id)}">Govern</button><button class="btn small danger" data-delete="improvement" data-id="${esc(i.id)}">Delete</button></div></td></tr>`).join('') || `<tr><td colspan="9">${empty('No improvements','Create one from a validated finding.')}</td></tr>`}
+  </tbody></table></div></section>`;
+}
+
+function renderCerpa(){
+  const rows=activeItems('cerpa');
+  return `${viewHead('Governed Change','CERPA Governance','Finding / Claim → Event → Review → Patch → Apply. The process owner and delegated authority remain accountable; the system preserves evidence, rationale, version, and outcome.',`<button class="btn primary" data-action="new-cerpa">Create CERPA Record</button>`)}
+  <div class="board">${CERPA_STAGES.map(stage=>{const cards=rows.filter(c=>c.stage===stage);return `<section class="board-col"><div class="board-col-head"><strong>${esc(stage)}</strong><span>${cards.length} record${cards.length===1?'':'s'}</span></div><div class="board-cards">${cards.map(c=>`<article class="board-card"><div class="split-head"><span class="tiny muted">${esc(c.id)}</span>${statusPill(c.status)}</div><h4>${esc(c.claim)}</h4><p>${esc(c[stage.toLowerCase()]||c.claim||'')}</p><div class="tiny muted mt">Owner: ${esc(c.owner)}</div><div class="actions mt"><button class="btn small" data-action="edit-cerpa" data-id="${esc(c.id)}">Open</button>${stage!=='Apply'?`<button class="btn small primary" data-action="advance-cerpa" data-id="${esc(c.id)}">Advance</button>`:`<button class="btn small soft" data-action="close-cerpa" data-id="${esc(c.id)}">Close</button>`}</div></article>`).join('') || `<div class="empty tiny">No records</div>`}</div></section>`}).join('')}</div>`;
+}
+
+function renderMetrics(){
+  const metrics=activeItems('metrics'); const vers=activeItems('verifications');
+  return `${viewHead('Measures of Performance and Effect','Metrics & Verification','Track whether the work became faster, safer, more complete, more traceable, and more effective—and prevent administrative closure without outcome evidence.',`<button class="btn primary" data-action="new-metric">Add Metric</button><button class="btn soft" data-action="new-verification">Add Verification</button>`)}
+  <div class="grid three mb">${metrics.map(m=>`<article class="card pad"><div class="split-head"><div><strong>${esc(m.name)}</strong><div class="tiny muted">${esc(m.direction)} is better · ${esc(m.frequency)}</div></div><span class="pill neutral">${metricProgress(m)}%</span></div><p class="tiny muted">${esc(m.definition)}</p><div class="metric-bar"><span style="width:${metricProgress(m)}%"></span></div><div class="grid three mt"><div class="meta-item"><label>Baseline</label><span>${m.baseline} ${esc(m.unit)}</span></div><div class="meta-item"><label>Current</label><span>${m.current} ${esc(m.unit)}</span></div><div class="meta-item"><label>Target</label><span>${m.target} ${esc(m.unit)}</span></div></div><div class="actions mt"><button class="btn small" data-action="edit-metric" data-id="${esc(m.id)}">Edit</button><button class="btn small danger" data-delete="metric" data-id="${esc(m.id)}">Delete</button></div></article>`).join('') || empty('No metrics','Add a baseline and target measure.')}</div>
+  <section class="card"><div class="card-head"><h3>Outcome Verification Register</h3><span class="tiny muted">Expected ≠ observed until evidence proves it</span></div><div class="table-wrap"><table><thead><tr><th>Improvement</th><th>Expected Outcome</th><th>Observed Outcome</th><th>Residual Risk</th><th>Reviewer / Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    ${vers.map(v=>{const imp=state.improvements.find(i=>i.id===v.improvementId);return `<tr><td><strong>${esc(imp?.title||v.improvementId)}</strong></td><td>${esc(v.expectedOutcome)}</td><td>${esc(v.observedOutcome||'Pending observation')}</td><td>${esc(v.residualRisk||'Pending')}</td><td>${esc(v.reviewer||'—')}<div class="tiny muted">${fmtDate(v.date)}</div></td><td>${statusPill(v.status)}</td><td><div class="actions"><button class="btn small" data-action="edit-verification" data-id="${esc(v.id)}">Edit</button><button class="btn small danger" data-delete="verification" data-id="${esc(v.id)}">Delete</button></div></td></tr>`}).join('') || `<tr><td colspan="7">${empty('No verifications','Create one before an improvement is marked complete.')}</td></tr>`}
+  </tbody></table></div></section>`;
+}
+
+function renderMemory(){
+  const rows=activeItems('changeLedger');
+  return `${viewHead('Institutional Memory','Memory & WHY Retrieval','Every significant process change should answer what changed, who acted, under what authority, based on what evidence, why the decision was made, and what happened next.',`<button class="btn" data-action="export-ledger-csv">Export Ledger</button>`)}
+  <div class="card pad mb"><div class="filter-row" style="margin:0"><input id="whySearch" class="input" placeholder="Ask why: risk-to-resource, ownership, closure, reporting…"><select id="ledgerActionFilter" class="select"><option value="">All actions</option>${[...new Set(rows.map(r=>r.action))].map(x=>`<option>${esc(x)}</option>`).join('')}</select><div class="meta-item"><label>Retrieval Time</label><span id="whyTime">${lastWhySearchMs===null?'Not measured':lastWhySearchMs+' ms'}</span></div><button class="btn primary" data-action="run-why-search">Retrieve WHY</button></div></div>
+  <section class="card"><div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Object</th><th>Summary</th><th>WHY</th><th>Actor</th><th>Evidence</th></tr></thead><tbody id="ledgerRows">${ledgerRowsHtml(rows)}</tbody></table></div></section>`;
+}
+function ledgerRowsHtml(rows){
+  if(!rows.length) return `<tr><td colspan="7">${empty('No memory records','Process changes will appear here.')}</td></tr>`;
+  return rows.map(r=>`<tr><td class="nowrap">${fmtDate(r.timestamp)}</td><td>${statusPill(r.action)}</td><td>${esc(r.objectType)}<div class="tiny muted">${esc(r.objectId)}</div></td><td>${esc(r.summary)}</td><td><strong>${esc(r.why)}</strong></td><td>${esc(r.actor)}</td><td>${(r.evidenceIds||[]).map(esc).join(', ')||'—'}</td></tr>`).join('');
+}
+
+function renderSettings(){
+  const tests=runSelfTests();
+  return `${viewHead('Configuration','Data & Settings','Inspect the operating model, maturity levels, palette, data structure, self-tests, exports, and local persistence state.',`<button class="btn danger" data-action="reset-state">Reset Sample Data</button>`)}
+  <div class="grid two mb">
+    <section class="card"><div class="card-head"><h3>Build Identity</h3>${statusPill(state.meta.mode)}</div><div class="card-body"><div class="meta-grid"><div class="meta-item"><label>Product</label><span>${esc(state.meta.product)}</span></div><div class="meta-item"><label>Version</label><span>${esc(state.meta.version)}</span></div><div class="meta-item"><label>Build ID</label><span>${esc(state.meta.buildId)}</span></div><div class="meta-item"><label>Updated</label><span>${fmtDate(state.meta.updatedAt)}</span></div></div></div></section>
+    <section class="card"><div class="card-head"><h3>Data Inventory</h3><span class="tiny muted">Current in-browser state</span></div><div class="card-body"><div class="grid four">${[['Processes',state.processes.length],['Steps',state.steps.length],['Findings',state.findings.length],['Improvements',state.improvements.length],['CERPA',state.cerpa.length],['Metrics',state.metrics.length],['Evidence',state.evidence.length],['Ledger',state.changeLedger.length]].map(x=>`<div class="meta-item"><label>${x[0]}</label><span>${x[1]}</span></div>`).join('')}</div><div class="actions mt"><button class="btn small" data-action="export-all-csv">Export All Registers</button><button class="btn small" data-action="export-json">Export JSON</button></div></div></section>
+  </div>
+  <section class="card mb"><div class="card-head"><h3>Sanzo Wada — September Palette</h3><span class="tiny muted">All interface graphics are restricted to this eight-color set.</span></div><div class="card-body"><div class="swatches">${state.meta.palette.colors.map(c=>`<div class="swatch" style="background:${esc(c.hex)};color:${c.name==='Deep Green'?'var(--sand)':'var(--deep-green)'}"><span>${esc(c.name)}</span><span>${esc(c.hex)}</span></div>`).join('')}</div></div></section>
+  <div class="grid two mb">
+    <section class="card"><div class="card-head"><h3>Process Maturity</h3><span class="tiny muted">0–5</span></div><div class="table-wrap"><table style="min-width:0"><thead><tr><th>Level</th><th>Name</th><th>Definition</th></tr></thead><tbody>${state.config.maturityLevels.map(m=>`<tr><td>${m.level}</td><td><strong>${esc(m.name)}</strong></td><td>${esc(m.definition)}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="card"><div class="card-head"><h3>Embedded Self-Tests</h3><span class="pill ${tests.failed?'high':'verified'}">${tests.passed}/${tests.total} PASS</span></div><div class="card-body grid">${tests.results.map(t=>`<div class="path-card"><div class="split-head"><strong>${esc(t.name)}</strong>${statusPill(t.pass?'PASS':'FAIL')}</div><div class="tiny muted">${esc(t.detail)}</div></div>`).join('')}</div></section>
+  </div>
+  <section class="card"><div class="card-head"><h3>Design Basis</h3><span class="tiny muted">Deep Sigma source alignment</span></div><div class="card-body"><div class="grid three">
+    <div class="path-card"><strong>Business Process Discovery</strong><div class="tiny muted">Capture actual steps, actors, systems, evidence, exceptions, waits, handoffs, and decisions before designing the target state.</div></div>
+    <div class="path-card"><strong>Business Process Improvement Management</strong><div class="tiny muted">Prioritize, govern, apply, verify, and retain process changes as an enterprise portfolio rather than isolated projects.</div></div>
+    <div class="path-card"><strong>Deep Sigma / CERPA</strong><div class="tiny muted">Finding → Event → Review → Patch → Apply, with authority, evidence, provenance, drift detection, and institutional memory.</div></div>
+  </div></div></section>`;
+}
+
+const VIEW_RENDERERS={dashboard:renderDashboard,portfolio:renderPortfolio,discovery:renderDiscovery,map:renderMap,findings:renderFindings,improvements:renderImprovements,cerpa:renderCerpa,metrics:renderMetrics,memory:renderMemory,settings:renderSettings};
+
+function bindView(){
+  const root=$('#viewRoot');
+  $('#processSearch')?.addEventListener('input',filterProcesses); $('#processStatusFilter')?.addEventListener('change',filterProcesses); $('#processPriorityFilter')?.addEventListener('change',filterProcesses);
+  $('#findingSearch')?.addEventListener('input',filterFindings); $('#findingTypeFilter')?.addEventListener('change',filterFindings); $('#findingSeverityFilter')?.addEventListener('change',filterFindings);
+  $('#whySearch')?.addEventListener('input',filterLedger); $('#ledgerActionFilter')?.addEventListener('change',filterLedger);
+  $('#eventLogFile')?.addEventListener('change',importEventLog);
+  root.addEventListener('click',handleViewClick);
+}
+function filterProcesses(){
+  const q=$('#processSearch').value.toLowerCase(); const st=$('#processStatusFilter').value; const pr=$('#processPriorityFilter').value;
+  const rows=state.processes.filter(p=>(!q||JSON.stringify(p).toLowerCase().includes(q))&&(!st||p.status===st)&&(!pr||p.priority===pr));
+  $('#processCards').innerHTML=processCardsHtml(rows);
+}
+function filterFindings(){
+  const q=$('#findingSearch').value.toLowerCase(); const ty=$('#findingTypeFilter').value; const se=$('#findingSeverityFilter').value;
+  const rows=activeItems('findings').filter(f=>(!q||JSON.stringify(f).toLowerCase().includes(q))&&(!ty||f.type===ty)&&(!se||f.severity===se));
+  $('#findingRows').innerHTML=findingRowsHtml(rows);
+}
+function filterLedger(){
+  const q=($('#whySearch')?.value||'').toLowerCase(); const action=$('#ledgerActionFilter')?.value||'';
+  const rows=activeItems('changeLedger').filter(r=>(!q||JSON.stringify(r).toLowerCase().includes(q))&&(!action||r.action===action));
+  $('#ledgerRows').innerHTML=ledgerRowsHtml(rows);
+}
+
+function handleViewClick(event){
+  const jump=event.target.closest('[data-view-jump]'); if(jump){setView(jump.dataset.viewJump);return;}
+  const del=event.target.closest('[data-delete]'); if(del){deleteRecord(del.dataset.delete,del.dataset.id);return;}
+  const btn=event.target.closest('[data-action]'); if(!btn) return;
+  const a=btn.dataset.action,id=btn.dataset.id;
+  const map={
+    'new-process':()=>openProcessModal(), 'edit-process':()=>openProcessModal(id), 'activate-process':()=>activateProcess(id),
+    'new-session':()=>openSessionModal(), 'edit-session':()=>openSessionModal(id), 'sample-event-log':downloadSampleEventLog,
+    'draft-steps-from-log':draftStepsFromLog, 'new-step':()=>openStepModal(), 'edit-step':()=>openStepModal(id),
+    'new-finding':()=>openFindingModal(), 'edit-finding':()=>openFindingModal(id), 'improve-finding':()=>openImprovementModal(null,id),
+    'new-improvement':()=>openImprovementModal(), 'edit-improvement':()=>openImprovementModal(id), 'govern-improvement':()=>openCerpaModal(null,id),
+    'new-cerpa':()=>openCerpaModal(), 'edit-cerpa':()=>openCerpaModal(id), 'advance-cerpa':()=>advanceCerpa(id), 'close-cerpa':()=>closeCerpa(id),
+    'new-metric':()=>openMetricModal(), 'edit-metric':()=>openMetricModal(id), 'new-verification':()=>openVerificationModal(), 'edit-verification':()=>openVerificationModal(id),
+    'run-why-search':runWhySearch, 'reset-state':resetState,
+    'export-processes-csv':()=>exportCsv('processes',state.processes), 'export-discovery-csv':()=>exportCsv('discovery_sessions',activeItems('discoverySessions')),
+    'export-steps-csv':()=>exportCsv('process_steps',activeItems('steps')), 'export-findings-csv':()=>exportCsv('findings',activeItems('findings')),
+    'export-ledger-csv':()=>exportCsv('memory_ledger',activeItems('changeLedger')), 'export-all-csv':exportAllCsv, 'export-json':exportJson
+  };
+  map[a]?.();
+}
+
+function activateProcess(id){ state.meta.activeProcessId=id; saveState('Active process changed'); renderView(); }
+function deleteRecord(type,id){
+  if(!confirm(`Delete ${type} ${id}? This change will be recorded.`)) return;
+  const keyMap={process:'processes',step:'steps',finding:'findings',improvement:'improvements',cerpa:'cerpa',metric:'metrics',verification:'verifications',discoverySession:'discoverySessions'};
+  const key=keyMap[type]; if(!key) return;
+  if(type==='process'){
+    ['steps','actors','evidence','discoverySessions','findings','improvements','cerpa','metrics','verifications','changeLedger','eventLog'].forEach(k=>state[k]=state[k].filter(x=>x.processId!==id));
+    state.processes=state.processes.filter(x=>x.id!==id); state.meta.activeProcessId=state.processes[0]?.id||'';
+  } else state[key]=state[key].filter(x=>x.id!==id);
+  addLedger({action:'OBJECT_DELETED',objectType:type,objectId:id,summary:`Deleted ${type} ${id}.`,why:'Operator-authorized data maintenance.'});
+  saveState(`${type} deleted`); renderView();
+}
+
+function showModal(title,body,onSubmit,submitLabel='Save'){
+  const d=$('#modal'); modalSubmit=onSubmit;
+  d.innerHTML=`<form id="modalForm" method="dialog"><div class="modal-head"><h3>${esc(title)}</h3><button type="button" class="btn small ghost" data-close-modal>Close</button></div><div class="modal-body">${body}</div><div class="modal-actions"><button type="button" class="btn" data-close-modal>Cancel</button><button type="submit" class="btn primary">${esc(submitLabel)}</button></div></form>`;
+  $$('[data-close-modal]',d).forEach(b=>b.addEventListener('click',()=>d.close()));
+  $('#modalForm',d).addEventListener('submit',e=>{e.preventDefault(); const fd=Object.fromEntries(new FormData(e.target).entries()); modalSubmit?.(fd); d.close();});
+  d.showModal();
+}
+function options(values,current=''){ return values.map(v=>`<option value="${esc(v)}" ${String(v)===String(current)?'selected':''}>${esc(v)}</option>`).join(''); }
+function field(label,name,value='',type='text',extra=''){
+  if(type==='textarea') return `<div class="field ${extra}"><label>${esc(label)}</label><textarea class="textarea" name="${esc(name)}">${esc(value)}</textarea></div>`;
+  return `<div class="field ${extra}"><label>${esc(label)}</label><input class="input" type="${esc(type)}" name="${esc(name)}" value="${esc(value)}"></div>`;
+}
+function selectField(label,name,values,current='',extra=''){return `<div class="field ${extra}"><label>${esc(label)}</label><select class="select" name="${esc(name)}">${options(values,current)}</select></div>`;}
+function n(v,d=0){ return Number.isFinite(Number(v))?Number(v):d; }
+
+function openProcessModal(id){
+  const x=id?state.processes.find(p=>p.id===id):{id:uid('PROC'),name:'',domain:'',organization:'OPMG',owner:'',sponsor:'',purpose:'',trigger:'',outcome:'',boundaryStart:'',boundaryEnd:'',cadence:'',status:'Design',maturity:1,priority:'Medium',authority:'',policyRefs:[],systems:[],tags:[]};
+  showModal(id?'Edit Process':'Add Process',`<div class="form-grid"><input type="hidden" name="id" value="${esc(x.id)}">${field('Process Name','name',x.name,'text','full')}${field('Domain','domain',x.domain)}${field('Organization','organization',x.organization)}${field('Owner','owner',x.owner)}${field('Sponsor','sponsor',x.sponsor)}${field('Purpose','purpose',x.purpose,'textarea','full')}${field('Trigger','trigger',x.trigger,'textarea')}${field('Outcome','outcome',x.outcome,'textarea')}${field('Start Boundary','boundaryStart',x.boundaryStart)}${field('End Boundary','boundaryEnd',x.boundaryEnd)}${field('Cadence','cadence',x.cadence,'text','full')}${selectField('Status','status',state.config.processStatuses,x.status)}${selectField('Maturity','maturity',[0,1,2,3,4,5],x.maturity)}${selectField('Priority','priority',['High','Medium','Low'],x.priority)}${field('Authority','authority',x.authority,'textarea')}${field('Policy References (comma separated)','policyRefs',(x.policyRefs||[]).join(', '),'text','full')}${field('Systems (comma separated)','systems',(x.systems||[]).join(', '),'text','full')}${field('Tags (comma separated)','tags',(x.tags||[]).join(', '),'text','full')}</div>`,fd=>{
+    const record={...x,...fd,maturity:n(fd.maturity),policyRefs:fd.policyRefs.split(',').map(s=>s.trim()).filter(Boolean),systems:fd.systems.split(',').map(s=>s.trim()).filter(Boolean),tags:fd.tags.split(',').map(s=>s.trim()).filter(Boolean),updatedAt:nowIso(),createdAt:x.createdAt||nowIso()};
+    const idx=state.processes.findIndex(p=>p.id===record.id); if(idx>=0)state.processes[idx]=record;else state.processes.push(record);
+    state.meta.activeProcessId=record.id; addLedger({processId:record.id,action:idx>=0?'PROCESS_UPDATED':'PROCESS_CREATED',objectType:'Process',objectId:record.id,summary:`${idx>=0?'Updated':'Created'} process ${record.name}.`,why:'Maintain a governed process inventory with explicit boundary, owner, outcome, and authority.'}); saveState('Process saved'); renderView();
+  });
+}
+function openStepModal(id){
+  const steps=activeItems('steps'); const x=id?state.steps.find(s=>s.id===id):{id:uid('STEP'),processId:state.meta.activeProcessId,sequence:(steps.reduce((m,s)=>Math.max(m,n(s.sequence)),0)+1),name:'',actor:'',system:'',input:'',output:'',type:'Activity',durationMin:0,waitMin:0,reworkPct:0,automationPotential:1,evidenceCoverage:0,authority:'',valueClass:'Necessary',riskToMission:1,riskToForce:1,notes:''};
+  showModal(id?'Edit Process Step':'Add Process Step',`<div class="form-grid"><input type="hidden" name="id" value="${esc(x.id)}">${field('Step Name','name',x.name,'text','full')}${field('Sequence','sequence',x.sequence,'number')}${selectField('Type','type',['Activity','Decision','Analysis','Control','Handoff'],x.type)}${field('Actor','actor',x.actor)}${field('System','system',x.system)}${field('Input','input',x.input,'textarea')}${field('Output','output',x.output,'textarea')}${field('Touch Time (minutes)','durationMin',x.durationMin,'number')}${field('Wait Time (minutes)','waitMin',x.waitMin,'number')}${field('Rework %','reworkPct',x.reworkPct,'number')}${field('Evidence Coverage %','evidenceCoverage',x.evidenceCoverage,'number')}${selectField('Automation Potential','automationPotential',[1,2,3,4,5],x.automationPotential)}${selectField('Value Class','valueClass',['Value','Necessary','Non-value'],x.valueClass)}${selectField('Risk to Mission','riskToMission',[1,2,3,4,5],x.riskToMission)}${selectField('Risk to Force','riskToForce',[1,2,3,4,5],x.riskToForce)}${field('Authority','authority',x.authority,'textarea')}${field('Notes','notes',x.notes,'textarea','full')}</div>`,fd=>{
+    const record={...x,...fd,processId:state.meta.activeProcessId,sequence:n(fd.sequence),durationMin:n(fd.durationMin),waitMin:n(fd.waitMin),reworkPct:n(fd.reworkPct),evidenceCoverage:n(fd.evidenceCoverage),automationPotential:n(fd.automationPotential),riskToMission:n(fd.riskToMission),riskToForce:n(fd.riskToForce)};
+    const idx=state.steps.findIndex(s=>s.id===record.id);if(idx>=0)state.steps[idx]=record;else state.steps.push(record);
+    addLedger({action:idx>=0?'STEP_UPDATED':'STEP_CREATED',objectType:'ProcessStep',objectId:record.id,summary:`${idx>=0?'Updated':'Created'} step ${record.name}.`,why:'Maintain an evidence-based current-state process model.'}); saveState('Step saved'); renderView();
+  });
+}
+function openSessionModal(id){
+  const x=id?state.discoverySessions.find(s=>s.id===id):{id:uid('DSC'),processId:state.meta.activeProcessId,date:new Date().toISOString().slice(0,10),method:'Structured process walk-through',facilitator:'',participants:'',scope:activeProcess()?.name||'',notes:'',evidenceIds:[]};
+  showModal(id?'Edit Discovery Session':'Add Discovery Session',`<div class="form-grid"><input type="hidden" name="id" value="${esc(x.id)}">${field('Date','date',x.date,'date')}${selectField('Method','method',['Stakeholder interview','Structured process walk-through','Direct observation','Document / policy review','Event-log analysis','Artifact and decision-lineage review'],x.method)}${field('Facilitator','facilitator',x.facilitator)}${field('Participants','participants',x.participants)}${field('Scope','scope',x.scope,'text','full')}${field('Notes','notes',x.notes,'textarea','full')}${field('Evidence IDs (comma separated)','evidenceIds',(x.evidenceIds||[]).join(', '),'text','full')}</div>`,fd=>{
+    const record={...x,...fd,processId:state.meta.activeProcessId,evidenceIds:fd.evidenceIds.split(',').map(s=>s.trim()).filter(Boolean)}; const idx=state.discoverySessions.findIndex(s=>s.id===record.id);if(idx>=0)state.discoverySessions[idx]=record;else state.discoverySessions.push(record);
+    addLedger({action:'DISCOVERY_RECORDED',objectType:'DiscoverySession',objectId:record.id,summary:`Recorded ${record.method}.`,why:'Preserve how the current-state process model was discovered and by whom.',evidenceIds:record.evidenceIds}); saveState('Discovery session saved'); renderView();
+  });
+}
+function openFindingModal(id){
+  const x=id?state.findings.find(f=>f.id===id):{id:uid('FND'),processId:state.meta.activeProcessId,stepId:'',type:'Delay',severity:'Medium',title:'',claim:'',evidenceIds:[],status:'Candidate',owner:activeProcess()?.owner||'',createdAt:new Date().toISOString().slice(0,10),currentRisk:3,confidence:70};
+  const steps=activeItems('steps');
+  showModal(id?'Edit Finding':'Register Finding',`<div class="form-grid"><input type="hidden" name="id" value="${esc(x.id)}">${field('Title','title',x.title,'text','full')}<div class="field"><label>Affected Step</label><select class="select" name="stepId"><option value="">Process-wide</option>${steps.map(s=>`<option value="${esc(s.id)}" ${s.id===x.stepId?'selected':''}>${s.sequence}. ${esc(s.name)}</option>`).join('')}</select></div>${selectField('Type','type',state.config.findingTypes,x.type)}${selectField('Severity','severity',['Critical','High','Medium','Low'],x.severity)}${selectField('Status','status',state.config.statuses,x.status)}${field('Claim','claim',x.claim,'textarea','full')}${field('Owner','owner',x.owner)}${field('Date','createdAt',String(x.createdAt).slice(0,10),'date')}${selectField('Current Risk','currentRisk',[1,2,3,4,5],x.currentRisk)}${field('Confidence %','confidence',x.confidence,'number')}${field('Evidence IDs (comma separated)','evidenceIds',(x.evidenceIds||[]).join(', '),'text','full')}</div>`,fd=>{
+    const record={...x,...fd,processId:state.meta.activeProcessId,currentRisk:n(fd.currentRisk),confidence:n(fd.confidence),evidenceIds:fd.evidenceIds.split(',').map(s=>s.trim()).filter(Boolean)};const idx=state.findings.findIndex(f=>f.id===record.id);if(idx>=0)state.findings[idx]=record;else state.findings.push(record);
+    addLedger({action:idx>=0?'FINDING_UPDATED':'FINDING_REGISTERED',objectType:'Finding',objectId:record.id,summary:`${idx>=0?'Updated':'Registered'} finding ${record.title}.`,why:'Keep the observed process condition separate from any proposed solution.',evidenceIds:record.evidenceIds}); saveState('Finding saved'); renderView();
+  });
+}
+function openImprovementModal(id,sourceFindingId=''){
+  const x=id?state.improvements.find(i=>i.id===id):{id:uid('IMP'),processId:state.meta.activeProcessId,findingIds:sourceFindingId?[sourceFindingId]:[],title:'',targetState:'',owner:activeProcess()?.owner||'',status:'Candidate',effort:3,missionImpact:3,currentRisk:3,interventionRisk:2,residualRisk:2,frequency:3,stakeholderReach:3,expectedBenefit:3,evidenceConfidence:70,dueDate:'',metricIds:[],notes:''};
+  showModal(id?'Edit Improvement':'Create Improvement',`<div class="form-grid"><input type="hidden" name="id" value="${esc(x.id)}">${field('Title','title',x.title,'text','full')}${field('Target State','targetState',x.targetState,'textarea','full')}${field('Owner','owner',x.owner)}${selectField('Status','status',state.config.improvementStatuses,x.status)}${field('Due Date','dueDate',x.dueDate,'date')}${selectField('Effort','effort',[1,2,3,4,5],x.effort)}${selectField('Mission Impact','missionImpact',[1,2,3,4,5],x.missionImpact)}${selectField('Risk of Current Drift','currentRisk',[1,2,3,4,5],x.currentRisk)}${selectField('Risk of Intervention','interventionRisk',[1,2,3,4,5],x.interventionRisk)}${selectField('Expected Residual Risk','residualRisk',[1,2,3,4,5],x.residualRisk)}${selectField('Frequency','frequency',[1,2,3,4,5],x.frequency)}${selectField('Stakeholder Reach','stakeholderReach',[1,2,3,4,5],x.stakeholderReach)}${selectField('Expected Benefit','expectedBenefit',[1,2,3,4,5],x.expectedBenefit)}${field('Evidence Confidence %','evidenceConfidence',x.evidenceConfidence,'number')}${field('Finding IDs (comma separated)','findingIds',(x.findingIds||[]).join(', '),'text','full')}${field('Metric IDs (comma separated)','metricIds',(x.metricIds||[]).join(', '),'text','full')}${field('Notes','notes',x.notes,'textarea','full')}</div>`,fd=>{
+    const numeric=['effort','missionImpact','currentRisk','interventionRisk','residualRisk','frequency','stakeholderReach','expectedBenefit','evidenceConfidence']; const record={...x,...fd,processId:state.meta.activeProcessId,findingIds:fd.findingIds.split(',').map(s=>s.trim()).filter(Boolean),metricIds:fd.metricIds.split(',').map(s=>s.trim()).filter(Boolean)};numeric.forEach(k=>record[k]=n(fd[k])); const idx=state.improvements.findIndex(i=>i.id===record.id);if(idx>=0)state.improvements[idx]=record;else state.improvements.push(record);
+    addLedger({action:idx>=0?'IMPROVEMENT_UPDATED':'IMPROVEMENT_CREATED',objectType:'Improvement',objectId:record.id,summary:`${idx>=0?'Updated':'Created'} improvement ${record.title}.`,why:'Manage process changes as a comparable, governed portfolio rather than isolated activity.'}); saveState('Improvement saved'); renderView();
+  });
+}
+function openCerpaModal(id,improvementId=''){
+  const imp=state.improvements.find(i=>i.id===improvementId); const finding=imp?state.findings.find(f=>(imp.findingIds||[]).includes(f.id)):null;
+  const x=id?state.cerpa.find(c=>c.id===id):{id:uid('CRP'),processId:state.meta.activeProcessId,findingId:finding?.id||'',improvementId:improvementId||'',stage:'Finding',claim:finding?.claim||'',event:'',review:'',patch:imp?.targetState||'',apply:'',status:'Open',owner:imp?.owner||activeProcess()?.owner||'',authority:activeProcess()?.authority||'',evidenceIds:finding?.evidenceIds||[],createdAt:new Date().toISOString().slice(0,10),updatedAt:new Date().toISOString().slice(0,10)};
+  showModal(id?'Edit CERPA Record':'Create CERPA Record',`<div class="form-grid"><input type="hidden" name="id" value="${esc(x.id)}">${selectField('Stage','stage',CERPA_STAGES,x.stage)}${selectField('Status','status',['Open','On Hold','Closed'],x.status)}${field('Finding ID','findingId',x.findingId)}${field('Improvement ID','improvementId',x.improvementId)}${field('Finding / Claim','claim',x.claim,'textarea','full')}${field('Event','event',x.event,'textarea','full')}${field('Review','review',x.review,'textarea','full')}${field('Patch','patch',x.patch,'textarea','full')}${field('Apply','apply',x.apply,'textarea','full')}${field('Owner','owner',x.owner)}${field('Authority','authority',x.authority,'textarea')}${field('Evidence IDs (comma separated)','evidenceIds',(x.evidenceIds||[]).join(', '),'text','full')}</div>`,fd=>{
+    const record={...x,...fd,processId:state.meta.activeProcessId,evidenceIds:fd.evidenceIds.split(',').map(s=>s.trim()).filter(Boolean),updatedAt:new Date().toISOString().slice(0,10)}; const idx=state.cerpa.findIndex(c=>c.id===record.id);if(idx>=0)state.cerpa[idx]=record;else state.cerpa.push(record);
+    addLedger({action:idx>=0?'CERPA_UPDATED':'CERPA_CREATED',objectType:'CERPA',objectId:record.id,summary:`${idx>=0?'Updated':'Created'} CERPA record at ${record.stage}.`,why:'Govern the process change through evidence, review, authority, patch, and application.',evidenceIds:record.evidenceIds}); saveState('CERPA record saved'); renderView();
+  });
+}
+function advanceCerpa(id){const c=state.cerpa.find(x=>x.id===id);if(!c)return;const i=CERPA_STAGES.indexOf(c.stage);if(i<CERPA_STAGES.length-1)c.stage=CERPA_STAGES[i+1];c.updatedAt=new Date().toISOString().slice(0,10);addLedger({action:'CERPA_ADVANCED',objectType:'CERPA',objectId:id,summary:`Advanced CERPA record to ${c.stage}.`,why:'Authorized progression of the governed change record.',evidenceIds:c.evidenceIds});saveState(`Advanced to ${c.stage}`);renderView();}
+function closeCerpa(id){const c=state.cerpa.find(x=>x.id===id);if(!c)return;c.status='Closed';addLedger({action:'CERPA_CLOSED',objectType:'CERPA',objectId:id,summary:'Closed CERPA record.',why:'Apply stage completed; outcome verification remains independently recorded.',evidenceIds:c.evidenceIds});saveState('CERPA record closed');renderView();}
+function openMetricModal(id){
+  const x=id?state.metrics.find(m=>m.id===id):{id:uid('MET'),processId:state.meta.activeProcessId,name:'',definition:'',direction:'Higher',unit:'percent',baseline:0,target:100,current:0,frequency:'Monthly',owner:activeProcess()?.owner||'',source:''};
+  showModal(id?'Edit Metric':'Add Metric',`<div class="form-grid"><input type="hidden" name="id" value="${esc(x.id)}">${field('Name','name',x.name,'text','full')}${field('Definition','definition',x.definition,'textarea','full')}${selectField('Direction','direction',['Higher','Lower'],x.direction)}${field('Unit','unit',x.unit)}${field('Baseline','baseline',x.baseline,'number')}${field('Current','current',x.current,'number')}${field('Target','target',x.target,'number')}${field('Frequency','frequency',x.frequency)}${field('Owner','owner',x.owner)}${field('Source','source',x.source,'text','full')}</div>`,fd=>{const record={...x,...fd,processId:state.meta.activeProcessId,baseline:n(fd.baseline),current:n(fd.current),target:n(fd.target)};const idx=state.metrics.findIndex(m=>m.id===record.id);if(idx>=0)state.metrics[idx]=record;else state.metrics.push(record);addLedger({action:'METRIC_UPDATED',objectType:'Metric',objectId:record.id,summary:`Saved metric ${record.name}.`,why:'Make the process baseline and target state measurable.'});saveState('Metric saved');renderView();});
+}
+function openVerificationModal(id){
+  const x=id?state.verifications.find(v=>v.id===id):{id:uid('VER'),processId:state.meta.activeProcessId,improvementId:activeItems('improvements')[0]?.id||'',date:'',expectedOutcome:'',observedOutcome:'',residualRisk:'',evidenceIds:[],reviewer:'',status:'Pending'};
+  showModal(id?'Edit Verification':'Add Verification',`<div class="form-grid"><input type="hidden" name="id" value="${esc(x.id)}"><div class="field full"><label>Improvement</label><select class="select" name="improvementId">${activeItems('improvements').map(i=>`<option value="${esc(i.id)}" ${i.id===x.improvementId?'selected':''}>${esc(i.title)}</option>`).join('')}</select></div>${field('Expected Outcome','expectedOutcome',x.expectedOutcome,'textarea','full')}${field('Observed Outcome','observedOutcome',x.observedOutcome,'textarea','full')}${field('Residual Risk','residualRisk',x.residualRisk,'textarea')}${field('Reviewer','reviewer',x.reviewer)}${field('Date','date',x.date,'date')}${selectField('Status','status',['Pending','Verified','Failed','Inconclusive'],x.status)}${field('Evidence IDs (comma separated)','evidenceIds',(x.evidenceIds||[]).join(', '),'text','full')}</div>`,fd=>{const record={...x,...fd,processId:state.meta.activeProcessId,evidenceIds:fd.evidenceIds.split(',').map(s=>s.trim()).filter(Boolean)};const idx=state.verifications.findIndex(v=>v.id===record.id);if(idx>=0)state.verifications[idx]=record;else state.verifications.push(record);if(record.status==='Verified'){const imp=state.improvements.find(i=>i.id===record.improvementId);if(imp)imp.status='Verified';}addLedger({action:'OUTCOME_VERIFICATION',objectType:'Verification',objectId:record.id,summary:`Recorded ${record.status} outcome verification.`,why:'Prevent administrative closure without evidence of actual process effect.',evidenceIds:record.evidenceIds});saveState('Verification saved');renderView();});
+}
+
+function parseCsv(text){
+  const rows=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){const c=text[i],nxt=text[i+1];if(c==='"'){if(quoted&&nxt==='"'){cell+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&nxt==='\n')i++;row.push(cell);if(row.some(x=>x!==''))rows.push(row);row=[];cell='';}else cell+=c;}row.push(cell);if(row.some(x=>x!==''))rows.push(row);
+  if(!rows.length)return[];const headers=rows[0].map(h=>h.trim());return rows.slice(1).map(r=>Object.fromEntries(headers.map((h,i)=>[h,(r[i]||'').trim()])));
+}
+function importEventLog(event){const file=event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const rows=parseCsv(reader.result);const required=['CaseID','Activity','Timestamp','Actor','System','Outcome'];const missing=required.filter(h=>!rows.length||!(h in rows[0]));if(missing.length)throw new Error(`Missing columns: ${missing.join(', ')}`);state.eventLog=state.eventLog.filter(e=>e.processId!==state.meta.activeProcessId).concat(rows.map(r=>({...r,id:uid('EVT'),processId:state.meta.activeProcessId})));addLedger({action:'EVENT_LOG_IMPORTED',objectType:'EventLog',objectId:state.meta.activeProcessId,summary:`Imported ${rows.length} process events.`,why:'Use operational event evidence to discover actual paths and variants.'});saveState(`${rows.length} events imported`);renderView();}catch(error){alert(error.message);}};reader.readAsText(file);}
+function downloadSampleEventLog(){const csv=`CaseID,Activity,Timestamp,Actor,System,Outcome\nMA-001,Observe operational change,2026-09-01T08:00:00Z,Site reporting element,Source system,Potential event\nMA-001,Capture event and evidence,2026-09-01T12:00:00Z,Action officer,Power App,Structured event\nMA-001,Validate evidence and standing,2026-09-02T09:00:00Z,Working group,Collaboration workspace,Validated\nMA-001,Assess mission impact and blast radius,2026-09-02T14:00:00Z,MA analyst,Vantage,Impact assessment\nMA-001,Assign accountable owner,2026-09-03T10:00:00Z,Process owner,Power Automate,Owner assigned\nMA-002,Observe operational change,2026-09-04T08:00:00Z,Site reporting element,Source system,Potential event\nMA-002,Capture event and evidence,2026-09-04T11:00:00Z,Action officer,Power App,Structured event\nMA-002,Validate evidence and standing,2026-09-05T13:00:00Z,Working group,Collaboration workspace,Validated\nMA-002,Assess mission impact and blast radius,2026-09-05T16:00:00Z,MA analyst,Vantage,Impact assessment\nMA-002,Assign accountable owner,2026-09-06T08:00:00Z,Process owner,Power Automate,Owner assigned`;
+  downloadBlob(csv,'DEEP_SIGMA_BPD_EVENT_LOG_SAMPLE.csv','text/csv');
+}
+function draftStepsFromLog(){const ev=state.eventLog.filter(e=>e.processId===state.meta.activeProcessId);const a=analyzeEventLog(ev);if(!a.topPaths.length)return alert('Import an event log first.');const path=a.topPaths[0].path.split(' → ');const existing=activeItems('steps').map(s=>s.name.toLowerCase());let added=0;path.forEach((name,i)=>{if(existing.includes(name.toLowerCase()))return;const sample=ev.find(e=>e.Activity===name)||{};state.steps.push({id:uid('STEP'),processId:state.meta.activeProcessId,sequence:activeItems('steps').length+1,name,actor:sample.Actor||'',system:sample.System||'',input:'Derived from event log',output:sample.Outcome||'',type:'Activity',durationMin:0,waitMin:0,reworkPct:0,automationPotential:1,evidenceCoverage:70,authority:'To be validated',valueClass:'Necessary',riskToMission:1,riskToForce:1,notes:'Drafted from the most common event-log path; requires process-owner validation.'});added++;});addLedger({action:'EVENT_PATH_MODELED',objectType:'ProcessStep',objectId:state.meta.activeProcessId,summary:`Drafted ${added} steps from the dominant event path.`,why:'Translate event evidence into a reviewable current-state process model.'});saveState(`${added} draft steps created`);setView('map');}
+function runWhySearch(){const start=performance.now();filterLedger();lastWhySearchMs=Math.max(1,Math.round(performance.now()-start));$('#whyTime').textContent=`${lastWhySearchMs} ms`;toast(`WHY retrieved in ${lastWhySearchMs} ms`);}
+
+function exportJson(){downloadBlob(JSON.stringify(state,null,2),`DEEP_SIGMA_BPD_BPIM_${new Date().toISOString().slice(0,10)}.json`,'application/json');}
+function downloadBlob(content,name,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function csvEscape(v){const s=Array.isArray(v)?v.join('|'):typeof v==='object'&&v!==null?JSON.stringify(v):String(v??'');return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;}
+function exportCsv(name,rows){if(!rows.length)return toast('No rows to export');const headers=[...new Set(rows.flatMap(r=>Object.keys(r)))];const csv=[headers.join(','),...rows.map(r=>headers.map(h=>csvEscape(r[h])).join(','))].join('\n');downloadBlob(csv,`${name}_${new Date().toISOString().slice(0,10)}.csv`,'text/csv');}
+function exportAllCsv(){[['processes',state.processes],['steps',state.steps],['actors',state.actors],['evidence',state.evidence],['findings',state.findings],['improvements',state.improvements],['cerpa',state.cerpa],['metrics',state.metrics],['verifications',state.verifications],['memory',state.changeLedger]].forEach(([n,r],i)=>setTimeout(()=>exportCsv(n,r),i*140));}
+function resetState(){if(!confirm('Reset all in-browser data to the v1.0 sample baseline?'))return;state=clone(DEFAULT_STATE);try{localStorage.removeItem(STORAGE_KEY);}catch{}saveState('Sample baseline restored');renderView();}
+function importJsonFile(event){const file=event.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const parsed=JSON.parse(r.result);if(!parsed.meta||!Array.isArray(parsed.processes)||!Array.isArray(parsed.steps))throw new Error('Not a BPD/BPIM state file');state=parsed;saveState('JSON state imported');renderView();}catch(error){alert(error.message);}};r.readAsText(file);event.target.value='';}
+function runSelfTests(){
+  const results=[];const test=(name,fn,detail)=>{let pass=false,msg=detail;try{pass=!!fn();}catch(e){msg=e.message;}results.push({name,pass,detail:msg});};
+  test('State schema',()=>['processes','steps','findings','improvements','cerpa','metrics','changeLedger'].every(k=>Array.isArray(state[k])),'All required register arrays exist.');
+  test('Active process',()=>!!activeProcess(),'The active process resolves to a process object.');
+  test('Priority score',()=>state.improvements.every(i=>Number.isFinite(priorityScore(i))&&priorityScore(i)>=0),'Every improvement produces a non-negative derived score.');
+  test('CERPA stages',()=>state.cerpa.every(c=>CERPA_STAGES.includes(c.stage)),'Every CERPA record uses a canonical stage.');
+  test('Process timing',()=>state.processes.every(p=>processStats(p.id).cycle>=processStats(p.id).touch),'Elapsed time is never below touch time.');
+  test('Metric progress',()=>state.metrics.every(m=>metricProgress(m)>=0&&metricProgress(m)<=100),'Metric progress is bounded 0–100.');
+  test('Evidence lineage',()=>state.findings.every(f=>Array.isArray(f.evidenceIds)),'Every finding has an evidence array.');
+  test('September palette',()=>state.meta.palette.colors.length===8,'Eight September Wada colors are defined.');
+  return {results,total:results.length,passed:results.filter(r=>r.pass).length,failed:results.filter(r=>!r.pass).length};
+}
+
+document.addEventListener('click',event=>{
+  const nav=event.target.closest('.nav-btn[data-view]');if(nav){setView(nav.dataset.view);return;}
+  const action=event.target.closest('[data-action]');if(!action||action.closest('#viewRoot'))return;
+  if(action.dataset.action==='save')saveState();
+  if(action.dataset.action==='export-json')exportJson();
+  if(action.dataset.action==='print')window.print();
+});
+$('#processSelect').addEventListener('change',e=>activateProcess(e.target.value));
+$('#importJsonFile').addEventListener('change',importJsonFile);
+updateShell();renderView();
+</script>
+</body>
+</html>

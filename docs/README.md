@@ -58,7 +58,7 @@ Start with the [active catalog](components.md#active) for current source version
 | Compare explanations or decision histories | [pyAltCog](../pyAltCog/) and [pyCONTRAST](../pyCONTRAST/) |
 | Trace work to decisions or reconcile vocabulary | [pyDOGE](../pyDOGE/) and [pyONTOLOGY](../pyONTOLOGY/) |
 | Rebuild Core and exercise the policy bridge | [Core with OpenShell](../OPENSHELL/) |
-| Inspect graphs or simulate choices in a browser | [Workbench](../WORKBENCH.html) and [NAT LAB](../Deep_Sigma_NAT_LAB_SIM_v0_4_1.html) |
+| Inspect graphs or simulate choices in a browser | [Workbench](../public_demo/edge/workbench.html) and [NAT LAB](../public_demo/edge/nat-lab.html) |
 
 For the browser examples, open a local copy of the HTML file. The [demo checks](../tests/demo_checks.cjs) cover selected behavior. For the Python libraries, follow the setup instructions in each source folder.
 

@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coherence Ops — Functions & Events Specification</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+    
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+    
+    .subtitle {
+      color: #64748b;
+      font-size: 16px;
+    }
+    
+    .stats-bar {
+      display: flex;
+      justify-content: center;
+      gap: 48px;
+      margin-top: 24px;
+    }
+    
+    .stat {
+      text-align: center;
+    }
+    
+    .stat-value {
+      font-size: 36px;
+      font-weight: 700;
+    }
+    
+    .stat-label {
+      font-size: 12px;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .stat.intel .stat-value { color: #0891b2; }
+    .stat.fran .stat-value { color: #9333ea; }
+    .stat.reops .stat-value { color: #ca8a04; }
+    
+    /* Domain sections */
+    .domain-section {
+      margin-bottom: 48px;
+    }
+    
+    .domain-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 24px;
+      border-radius: 12px 12px 0 0;
+      margin-bottom: 0;
+    }
+    
+    .domain-header.intel { background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%); }
+    .domain-header.fran { background: linear-gradient(135deg, #9333ea 0%, #7c3aed 100%); }
+    .domain-header.reops { background: linear-gradient(135deg, #ca8a04 0%, #a16207 100%); }
+    
+    .domain-icon {
+      font-size: 32px;
+    }
+    
+    .domain-title {
+      color: white;
+    }
+    
+    .domain-title h2 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    
+    .domain-title p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+    
+    .domain-question {
+      margin-left: auto;
+      color: rgba(255,255,255,0.9);
+      font-style: italic;
+      font-size: 14px;
+    }
+    
+    /* Tables */
+    .table-container {
+      background: white;
+      border-radius: 0 0 12px 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    
+    .table-header {
+      display: flex;
+      align-items: center;
+      padding: 12px 24px;
+      background: #f1f5f9;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .table-header h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+    }
+    
+    .table-header .count {
+      margin-left: auto;
+      background: #e2e8f0;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    th {
+      text-align: left;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+    }
+    
+    tr:last-child td {
+      border-bottom: none;
+    }
+    
+    tr:hover {
+      background: #f8fafc;
+    }
+    
+    .id-cell {
+      font-family: 'SF Mono', Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    
+    .id-cell.intel { color: #0891b2; }
+    .id-cell.fran { color: #9333ea; }
+    .id-cell.reops { color: #ca8a04; }
+    
+    .name-cell {
+      font-weight: 600;
+      color: #1e293b;
+    }
+    
+    .desc-cell {
+      color: #64748b;
+      font-size: 13px;
+    }
+    
+    .impl-cell {
+      font-size: 12px;
+    }
+    
+    .impl-cell code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'SF Mono', Consolas, monospace;
+      font-size: 11px;
+      color: #475569;
+    }
+    
+    .impl-cell .component {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      margin-right: 4px;
+      margin-bottom: 4px;
+    }
+    
+    .component.dataverse { background: #dbeafe; color: #1d4ed8; }
+    .component.automate { background: #dcfce7; color: #15803d; }
+    .component.apps { background: #fef3c7; color: #a16207; }
+    .component.bi { background: #fce7f3; color: #be185d; }
+    .component.copilot { background: #e0e7ff; color: #4338ca; }
+    
+    .sev-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      background: #fee2e2;
+      color: #dc2626;
+    }
+    
+    .trigger-type {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+    
+    /* Legend */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 16px 24px;
+      background: white;
+      border-radius: 8px;
+      margin-bottom: 32px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .legend-title {
+      font-weight: 600;
+      color: #475569;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+    
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    /* Summary table */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    
+    .summary-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .summary-card.intel { border-top: 4px solid #0891b2; }
+    .summary-card.fran { border-top: 4px solid #9333ea; }
+    .summary-card.reops { border-top: 4px solid #ca8a04; }
+    
+    .summary-card h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    
+    .summary-card.intel h3 { color: #0891b2; }
+    .summary-card.fran h3 { color: #9333ea; }
+    .summary-card.reops h3 { color: #ca8a04; }
+    
+    .summary-stat {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    
+    .summary-stat:last-child {
+      border-bottom: none;
+    }
+    
+    footer {
+      text-align: center;
+      padding: 32px;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+    
+    /* Print styles */
+    @media print {
+      body { font-size: 10pt; }
+      .container { max-width: 100%; padding: 0; }
+      .domain-section { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Coherence Ops — Functions & Events</h1>
+      <p class="subtitle">Complete specification mapped to Power Platform implementation</p>
+      
+      <div class="stats-bar">
+        <div class="stat intel">
+          <div class="stat-value">36</div>
+          <div class="stat-label">Functions</div>
+        </div>
+        <div class="stat fran">
+          <div class="stat-value">38</div>
+          <div class="stat-label">Events</div>
+        </div>
+        <div class="stat reops">
+          <div class="stat-value">3</div>
+          <div class="stat-label">Domains</div>
+        </div>
+      </div>
+    </header>
+    
+    <!-- Legend -->
+    <div class="legend">
+      <div class="legend-title">Power Platform Components</div>
+      <div class="legend-item"><span class="component dataverse">Dataverse</span> Data storage & relationships</div>
+      <div class="legend-item"><span class="component automate">Automate</span> Workflows & triggers</div>
+      <div class="legend-item"><span class="component apps">Apps</span> User interfaces</div>
+      <div class="legend-item"><span class="component bi">Power BI</span> Dashboards & analytics</div>
+      <div class="legend-item"><span class="component copilot">Copilot</span> AI-powered retrieval</div>
+    </div>
+    
+    <!-- Summary Cards -->
+    <div class="summary-grid">
+      <div class="summary-card intel">
+        <h3>🔮 IntelOps — Truth Management</h3>
+        <div class="summary-stat"><span>Functions</span><span>12</span></div>
+        <div class="summary-stat"><span>Events</span><span>12</span></div>
+        <div class="summary-stat"><span>SEV-1 Events</span><span>1</span></div>
+        <div class="summary-stat"><span>Primary Tables</span><span>co_claim, co_assumption</span></div>
+      </div>
+      <div class="summary-card fran">
+        <h3>💡 FranOps — Story Management</h3>
+        <div class="summary-stat"><span>Functions</span><span>12</span></div>
+        <div class="summary-stat"><span>Events</span><span>14</span></div>
+        <div class="summary-stat"><span>SEV-1 Events</span><span>1</span></div>
+        <div class="summary-stat"><span>Primary Tables</span><span>co_canon, co_narrative</span></div>
+      </div>
+      <div class="summary-card reops">
+        <h3>☀️ ReOps — Decision Management</h3>
+        <div class="summary-stat"><span>Functions</span><span>12</span></div>
+        <div class="summary-stat"><span>Events</span><span>12</span></div>
+        <div class="summary-stat"><span>SEV-1 Events</span><span>1</span></div>
+        <div class="summary-stat"><span>Primary Tables</span><span>co_decision, co_driftsignal</span></div>
+      </div>
+    </div>
+    
+    <!-- ==================== INTELOPS ==================== -->
+    <div class="domain-section">
+      <div class="domain-header intel">
+        <span class="domain-icon">🔮</span>
+        <div class="domain-title">
+          <h2>IntelOps</h2>
+          <p>Truth Management</p>
+        </div>
+        <div class="domain-question">"What do we believe to be true, and why?"</div>
+      </div>
+      
+      <!-- IntelOps Functions -->
+      <div class="table-container">
+        <div class="table-header">
+          <h3>📋 Functions</h3>
+          <span class="count">12</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 100px;">ID</th>
+              <th style="width: 200px;">Function</th>
+              <th>Description</th>
+              <th style="width: 280px;">Power Platform Implementation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="id-cell intel">INTEL-F01</td>
+              <td class="name-cell">Claim Registry</td>
+              <td class="desc-cell">Central repository for all claims with confidence scores, sources, and validation status</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span><br>
+                <code>co_claim</code> table with confidence, source, status fields
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-F02</td>
+              <td class="name-cell">Evidence-Provenance Ledger</td>
+              <td class="desc-cell">Immutable record of evidence chain linking claims to original sources</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span><br>
+                <code>co_evidence</code> table + audit history + <code>co_claim_evidence</code> junction
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-F03</td>
+              <td class="name-cell">Assumption Half-Life Engine</td>
+              <td class="desc-cell">Tracks temporal validity of assumptions and triggers alerts as expiry approaches</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span>
+                <span class="component automate">Automate</span><br>
+                <code>co_assumption</code> + scheduled expiry scanner flow
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-F04</td>
+              <td class="name-cell">Confidence Calibration</td>
+              <td class="desc-cell">Ensures confidence scores are well-calibrated against actual outcomes</td>
+              <td class="impl-cell">
+                <span class="component bi">Power BI</span>
+                <span class="component automate">Automate</span><br>
+                Calibration dashboard + outcome tracking flow
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-F05</td>
+              <td class="name-cell">Contradiction Graph</td>
+              <td class="desc-cell">Maps logical inconsistencies between claims and tracks resolution status</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span><br>
+                <code>co_contradiction</code> table linking conflicting claims
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-F06</td>
+              <td class="name-cell">Blast Radius Simulation</td>
+              <td class="desc-cell">Models downstream impact of changes to claims or assumptions</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span>
+                <span class="component apps">Apps</span><br>
+                Relationship traversal via <code>co_decision_claim</code> + impact visualizer
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-F07</td>
+              <td class="name-cell">Memory Graph Lineage</td>
+              <td class="desc-cell">Tracks the evolution and derivation of beliefs over time</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span><br>
+                Audit history + <code>co_claim_version</code> table
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-F08</td>
+              <td class="name-cell">Prime Packet Generator</td>
+              <td class="desc-cell">Produces authoritative intelligence packages with sealed provenance</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span>
+                <span class="component apps">Apps</span><br>
+                Packet assembly flow + <code>co_primepacket</code> table
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-F09</td>
+              <td class="name-cell">Safe Summary/Downgrade Control</td>
+              <td class="desc-cell">Generates classification-appropriate summaries protecting sources</td>
+              <td class="impl-cell">
+                <span class="component copilot">Copilot</span>
+                <span class="component automate">Automate</span><br>
+                AI summarization with sensitivity filtering
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-F10</td>
+              <td class="name-cell">Collection Gap Autopilot</td>
+              <td class="desc-cell">Automatically identifies intelligence gaps and prioritizes collection</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span>
+                <span class="component bi">Power BI</span><br>
+                Gap detection flow + coverage dashboard
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-F11</td>
+              <td class="name-cell">Multi-LLM Consensus Monitor</td>
+              <td class="desc-cell">Validates claims across multiple AI models to detect hallucination</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                HTTP connectors to multiple AI endpoints + consensus scoring
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-F12</td>
+              <td class="name-cell">Patch & Version Governance</td>
+              <td class="desc-cell">Manages updates to claims and assumptions with audit trail</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span>
+                <span class="component automate">Automate</span><br>
+                Built-in audit + approval workflows
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <!-- IntelOps Events -->
+      <div class="table-container">
+        <div class="table-header">
+          <h3>⚡ Events</h3>
+          <span class="count">12</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 100px;">ID</th>
+              <th style="width: 200px;">Event</th>
+              <th>Description</th>
+              <th style="width: 280px;">Power Platform Trigger</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="id-cell intel">INTEL-E01</td>
+              <td class="name-cell">Claim Created</td>
+              <td class="desc-cell">A new claim has been registered</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When a row is added</code> → co_claim
+                <div class="trigger-type">Trigger: Dataverse connector</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-E02</td>
+              <td class="name-cell">Evidence Attached/Updated</td>
+              <td class="desc-cell">Evidence linked to or updated for a claim</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When a row is added/modified</code> → co_evidence
+                <div class="trigger-type">Trigger: Dataverse connector</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-E03</td>
+              <td class="name-cell">Source Credibility Shift</td>
+              <td class="desc-cell">Source reliability rating changed significantly</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When a row is modified</code> + condition on credibility delta
+                <div class="trigger-type">Trigger: Dataverse + condition</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-E04</td>
+              <td class="name-cell">Assumption Near Expiry</td>
+              <td class="desc-cell">Assumption approaching half-life threshold</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Scheduled flow: <code>expires_on ≤ today + 7d</code>
+                <div class="trigger-type">Trigger: Recurrence (daily)</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-E05</td>
+              <td class="name-cell">Assumption Expired</td>
+              <td class="desc-cell">Assumption exceeded validity period</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Scheduled flow: <code>expires_on ≤ today</code>
+                <div class="trigger-type">Trigger: Recurrence (daily)</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-E06</td>
+              <td class="name-cell">Contradiction Detected</td>
+              <td class="desc-cell">Logical inconsistency between claims identified</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When a row is added</code> → co_contradiction
+                <div class="trigger-type">Trigger: Dataverse connector</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-E07</td>
+              <td class="name-cell">Confidence Drop</td>
+              <td class="desc-cell">Claim confidence dropped below threshold</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When a row is modified</code> + condition: confidence < 0.5
+                <div class="trigger-type">Trigger: Dataverse + condition</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-E08</td>
+              <td class="name-cell">Model Consensus Split</td>
+              <td class="desc-cell">Multiple AI models disagree on validity</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Child flow result comparison → create drift signal
+                <div class="trigger-type">Trigger: Child flow completion</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-E09</td>
+              <td class="name-cell">Blast Radius Escalation</td>
+              <td class="desc-cell">Change impact exceeded expected bounds</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Impact count > threshold → escalate
+                <div class="trigger-type">Trigger: Calculated field change</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-E10</td>
+              <td class="name-cell">Prime Packet Sealed</td>
+              <td class="desc-cell">Intelligence package finalized</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When status = Sealed</code> → co_primepacket
+                <div class="trigger-type">Trigger: Dataverse + filter</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-E11</td>
+              <td class="name-cell">Patch Issued</td>
+              <td class="desc-cell">Corrective update applied</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When status = Patched</code> → co_claim
+                <div class="trigger-type">Trigger: Dataverse + filter</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell intel">INTEL-E12</td>
+              <td class="name-cell">Narrative Attack Detected <span class="sev-badge">SEV-1</span></td>
+              <td class="desc-cell">Coordinated false claim injection</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Pattern detection → immediate escalation + Teams alert
+                <div class="trigger-type">Trigger: Anomaly detection flow</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+    <!-- ==================== FRANOPS ==================== -->
+    <div class="domain-section">
+      <div class="domain-header fran">
+        <span class="domain-icon">💡</span>
+        <div class="domain-title">
+          <h2>FranOps</h2>
+          <p>Story Management</p>
+        </div>
+        <div class="domain-question">"What do we say publicly, and does it align?"</div>
+      </div>
+      
+      <!-- FranOps Functions -->
+      <div class="table-container">
+        <div class="table-header">
+          <h3>📋 Functions</h3>
+          <span class="count">12</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 100px;">ID</th>
+              <th style="width: 200px;">Function</th>
+              <th>Description</th>
+              <th style="width: 280px;">Power Platform Implementation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="id-cell fran">FRAN-F01</td>
+              <td class="name-cell">Canon Registry</td>
+              <td class="desc-cell">Authoritative record of all official institutional facts and commitments</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span><br>
+                <code>co_canon</code> table with tier, status, owner fields
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-F02</td>
+              <td class="name-cell">Lore Graph Engine</td>
+              <td class="desc-cell">Knowledge graph representing the interconnected narrative universe</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span><br>
+                <code>co_canon_relationship</code> junction table + relationship types
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-F03</td>
+              <td class="name-cell">Timeline Validity Engine</td>
+              <td class="desc-cell">Ensures chronological consistency across all narrative elements</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Validation flow checking <code>effective_date</code> conflicts
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-F04</td>
+              <td class="name-cell">Character Fidelity Model</td>
+              <td class="desc-cell">Tracks consistency of organizational personas</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span><br>
+                <code>co_persona</code> table with trait definitions
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-F05</td>
+              <td class="name-cell">Tone Fidelity Model</td>
+              <td class="desc-cell">Ensures consistent voice and tone across communications</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span>
+                <span class="component copilot">Copilot</span><br>
+                <code>co_tone_guide</code> + AI tone checker
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-F06</td>
+              <td class="name-cell">Onboarding Clarity Analyzer</td>
+              <td class="desc-cell">Measures how easily new stakeholders understand the story</td>
+              <td class="impl-cell">
+                <span class="component bi">Power BI</span>
+                <span class="component apps">Apps</span><br>
+                Comprehension survey + friction metrics dashboard
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-F07</td>
+              <td class="name-cell">Coherence Metrics + Drift Radar</td>
+              <td class="desc-cell">Real-time monitoring with early warning detection</td>
+              <td class="impl-cell">
+                <span class="component bi">Power BI</span>
+                <span class="component automate">Automate</span><br>
+                CI dashboard + drift detection flows
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-F08</td>
+              <td class="name-cell">Canon Control</td>
+              <td class="desc-cell">Change management with approval workflows and version control</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Approval flow + Dataverse audit history
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-F09</td>
+              <td class="name-cell">Impact Radius Simulator</td>
+              <td class="desc-cell">Models downstream effects of canon changes</td>
+              <td class="impl-cell">
+                <span class="component apps">Apps</span>
+                <span class="component dataverse">Dataverse</span><br>
+                Relationship traversal + impact count display
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-F10</td>
+              <td class="name-cell">Retcon Protocol</td>
+              <td class="desc-cell">Emergency procedure for addressing narrative breaks</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span>
+                <span class="component apps">Apps</span><br>
+                SEV-1 escalation flow + retcon wizard app
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-F11</td>
+              <td class="name-cell">Artifact Pipeline</td>
+              <td class="desc-cell">Transforms canonical lore into consumable artifacts</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Generation flow → SharePoint/Teams publishing
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-F12</td>
+              <td class="name-cell">Canon Retrieval + Why Lookup</td>
+              <td class="desc-cell">Fast retrieval of canon with rationale (&lt;60s target)</td>
+              <td class="impl-cell">
+                <span class="component copilot">Copilot</span><br>
+                Natural language search against co_canon
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <!-- FranOps Events -->
+      <div class="table-container">
+        <div class="table-header">
+          <h3>⚡ Events</h3>
+          <span class="count">14</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 100px;">ID</th>
+              <th style="width: 200px;">Event</th>
+              <th>Description</th>
+              <th style="width: 280px;">Power Platform Trigger</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="id-cell fran">FRAN-E01</td>
+              <td class="name-cell">Canon Change Proposed</td>
+              <td class="desc-cell">Modification to official canon submitted</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When a row is added</code> → co_canon_change
+                <div class="trigger-type">Trigger: Dataverse connector</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E02</td>
+              <td class="name-cell">Canon Change Approved</td>
+              <td class="desc-cell">Proposed modification accepted</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When an approval is complete</code> (Approved)
+                <div class="trigger-type">Trigger: Approvals connector</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E03</td>
+              <td class="name-cell">Canon Change Rejected</td>
+              <td class="desc-cell">Proposed modification denied</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When an approval is complete</code> (Rejected)
+                <div class="trigger-type">Trigger: Approvals connector</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E04</td>
+              <td class="name-cell">Contradiction Detected</td>
+              <td class="desc-cell">Inconsistency within canon identified</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Validation flow → create co_driftsignal
+                <div class="trigger-type">Trigger: Scheduled validation</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E05</td>
+              <td class="name-cell">Timeline Break Detected</td>
+              <td class="desc-cell">Chronological inconsistency found</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Date comparison flow → drift signal
+                <div class="trigger-type">Trigger: On canon change</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E06</td>
+              <td class="name-cell">Character Fidelity Violation</td>
+              <td class="desc-cell">Persona acted inconsistently</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Trait check against co_persona
+                <div class="trigger-type">Trigger: Manual/AI flagging</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E07</td>
+              <td class="name-cell">Tone Drift Signal</td>
+              <td class="desc-cell">Communications deviated from tone</td>
+              <td class="impl-cell">
+                <span class="component copilot">Copilot</span>
+                <span class="component automate">Automate</span><br>
+                AI tone analysis → drift signal if deviation
+                <div class="trigger-type">Trigger: Content publish</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E08</td>
+              <td class="name-cell">Onboarding Friction Spike</td>
+              <td class="desc-cell">Comprehension metrics degraded</td>
+              <td class="impl-cell">
+                <span class="component bi">Power BI</span>
+                <span class="component automate">Automate</span><br>
+                Alert rule on survey score drop
+                <div class="trigger-type">Trigger: Data alert</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E09</td>
+              <td class="name-cell">Narrative Saturation Threshold</td>
+              <td class="desc-cell">Narrative too complex</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Canon count > threshold
+                <div class="trigger-type">Trigger: Scheduled check</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E10</td>
+              <td class="name-cell">Canon Inflation Event</td>
+              <td class="desc-cell">Canon size exceeded thresholds</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Row count monitoring on co_canon
+                <div class="trigger-type">Trigger: Scheduled aggregation</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E11</td>
+              <td class="name-cell">Retcon Declared <span class="sev-badge">SEV-1</span></td>
+              <td class="desc-cell">Retroactive continuity change</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When type = Retcon</code> → immediate escalation
+                <div class="trigger-type">Trigger: Dataverse + filter</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E12</td>
+              <td class="name-cell">Retcon Patch Shipped</td>
+              <td class="desc-cell">Narrative repair deployed</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When retcon status = Shipped</code>
+                <div class="trigger-type">Trigger: Dataverse + filter</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E13</td>
+              <td class="name-cell">Impact Radius Report Generated</td>
+              <td class="desc-cell">Change impact analysis completed</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Post-analysis flow completion
+                <div class="trigger-type">Trigger: Child flow complete</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell fran">FRAN-E14</td>
+              <td class="name-cell">Artifact Pipeline Release</td>
+              <td class="desc-cell">New artifacts published</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                SharePoint publish confirmation
+                <div class="trigger-type">Trigger: File creation</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+    <!-- ==================== REOPS ==================== -->
+    <div class="domain-section">
+      <div class="domain-header reops">
+        <span class="domain-icon">☀️</span>
+        <div class="domain-title">
+          <h2>ReOps</h2>
+          <p>Decision Management</p>
+        </div>
+        <div class="domain-question">"What have we decided, and is the reasoning still valid?"</div>
+      </div>
+      
+      <!-- ReOps Functions -->
+      <div class="table-container">
+        <div class="table-header">
+          <h3>📋 Functions</h3>
+          <span class="count">12</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 100px;">ID</th>
+              <th style="width: 200px;">Function</th>
+              <th>Description</th>
+              <th style="width: 280px;">Power Platform Implementation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="id-cell reops">RE-F01</td>
+              <td class="name-cell">Decision Episode Orchestration</td>
+              <td class="desc-cell">Manages full lifecycle from initiation through review</td>
+              <td class="impl-cell">
+                <span class="component apps">Apps</span>
+                <span class="component automate">Automate</span><br>
+                Decision wizard app + lifecycle state machine
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-F02</td>
+              <td class="name-cell">DLR Capture Engine</td>
+              <td class="desc-cell">Captures and structures Decision Logic Records</td>
+              <td class="impl-cell">
+                <span class="component apps">Apps</span>
+                <span class="component dataverse">Dataverse</span><br>
+                Canvas app form → <code>co_decision</code> table
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-F03</td>
+              <td class="name-cell">Seal & Provenance Control</td>
+              <td class="desc-cell">Cryptographically seals decisions with immutable provenance</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span>
+                <span class="component dataverse">Dataverse</span><br>
+                Approval flow + status lock + audit history
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-F04</td>
+              <td class="name-cell">Assumption Half-Life Tracking</td>
+              <td class="desc-cell">Monitors assumptions and alerts as they approach expiry</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Scheduled scanner on <code>co_assumption</code>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-F05</td>
+              <td class="name-cell">Blast Radius Estimator</td>
+              <td class="desc-cell">Estimates scope of impact from decision changes</td>
+              <td class="impl-cell">
+                <span class="component apps">Apps</span>
+                <span class="component dataverse">Dataverse</span><br>
+                Dependency graph traversal + count display
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-F06</td>
+              <td class="name-cell">Drift Detection Pipeline</td>
+              <td class="desc-cell">Continuous monitoring for coherence degradation</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Multi-trigger flow creating <code>co_driftsignal</code>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-F07</td>
+              <td class="name-cell">Severity Scoring & Escalation</td>
+              <td class="desc-cell">Classifies drift signals and routes to escalation</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Triage flow with SEV-based routing
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-F08</td>
+              <td class="name-cell">RS Capture & Learning</td>
+              <td class="desc-cell">Captures Review Sessions for organizational learning</td>
+              <td class="impl-cell">
+                <span class="component apps">Apps</span>
+                <span class="component dataverse">Dataverse</span><br>
+                RS form app → <code>co_reviewsession</code>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-F09</td>
+              <td class="name-cell">Patch Mechanism</td>
+              <td class="desc-cell">Applies corrective patches and tracks resolution</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span>
+                <span class="component apps">Apps</span><br>
+                Resolution flow + drift signal update
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-F10</td>
+              <td class="name-cell">Memory Graph Lineage Builder</td>
+              <td class="desc-cell">Constructs and maintains decision lineage graph</td>
+              <td class="impl-cell">
+                <span class="component dataverse">Dataverse</span><br>
+                Junction tables + audit history
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-F11</td>
+              <td class="name-cell">Why Retrieval (&lt;60s)</td>
+              <td class="desc-cell">Fast retrieval of decision rationale</td>
+              <td class="impl-cell">
+                <span class="component copilot">Copilot</span><br>
+                Natural language → co_decision search
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-F12</td>
+              <td class="name-cell">Non-Coercion Guardrails</td>
+              <td class="desc-cell">Ensures processes respect autonomy</td>
+              <td class="impl-cell">
+                <span class="component apps">Apps</span><br>
+                Consent checkboxes + audit logging
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <!-- ReOps Events -->
+      <div class="table-container">
+        <div class="table-header">
+          <h3>⚡ Events</h3>
+          <span class="count">12</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 100px;">ID</th>
+              <th style="width: 200px;">Event</th>
+              <th>Description</th>
+              <th style="width: 280px;">Power Platform Trigger</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="id-cell reops">RE-E01</td>
+              <td class="name-cell">Decision Initiated</td>
+              <td class="desc-cell">New decision episode begun</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When a row is added</code> → co_decision
+                <div class="trigger-type">Trigger: Dataverse connector</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-E02</td>
+              <td class="name-cell">Decision Committed</td>
+              <td class="desc-cell">Decision sealed and active</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When status = Sealed</code>
+                <div class="trigger-type">Trigger: Dataverse + filter</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-E03</td>
+              <td class="name-cell">Option Rejected</td>
+              <td class="desc-cell">Alternative considered and rejected</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When a row is added</code> → co_rejected_option
+                <div class="trigger-type">Trigger: Dataverse connector</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-E04</td>
+              <td class="name-cell">Assumption Near Expiry</td>
+              <td class="desc-cell">Decision assumption approaching expiry</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Scheduled: <code>expires_on ≤ today + 7d</code>
+                <div class="trigger-type">Trigger: Recurrence (daily)</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-E05</td>
+              <td class="name-cell">Assumption Expired</td>
+              <td class="desc-cell">Decision assumption expired</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Scheduled: <code>expires_on ≤ today</code>
+                <div class="trigger-type">Trigger: Recurrence (daily)</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-E06</td>
+              <td class="name-cell">Drift Detected</td>
+              <td class="desc-cell">Coherence degraded beyond thresholds</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When a row is added</code> → co_driftsignal
+                <div class="trigger-type">Trigger: Dataverse connector</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-E07</td>
+              <td class="name-cell">Threshold Breach</td>
+              <td class="desc-cell">Metric exceeded critical bounds</td>
+              <td class="impl-cell">
+                <span class="component bi">Power BI</span>
+                <span class="component automate">Automate</span><br>
+                Data alert → create drift signal
+                <div class="trigger-type">Trigger: Power BI alert</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-E08</td>
+              <td class="name-cell">Kill Switch Activated <span class="sev-badge">SEV-1</span></td>
+              <td class="desc-cell">Pre-defined condition triggered</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Kill switch condition match → immediate escalation
+                <div class="trigger-type">Trigger: Condition monitor flow</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-E09</td>
+              <td class="name-cell">Outcome Observed</td>
+              <td class="desc-cell">Results recorded for learning</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When a row is added</code> → co_outcome
+                <div class="trigger-type">Trigger: Dataverse connector</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-E10</td>
+              <td class="name-cell">Reflection Session Completed</td>
+              <td class="desc-cell">Formal review concluded</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When status = Completed</code> → co_reviewsession
+                <div class="trigger-type">Trigger: Dataverse + filter</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-E11</td>
+              <td class="name-cell">Patch Issued</td>
+              <td class="desc-cell">Corrective action applied</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                <code>When status = Resolved</code> → co_driftsignal
+                <div class="trigger-type">Trigger: Dataverse + filter</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="id-cell reops">RE-E12</td>
+              <td class="name-cell">Memory Graph Updated</td>
+              <td class="desc-cell">Lineage graph modified</td>
+              <td class="impl-cell">
+                <span class="component automate">Automate</span><br>
+                Junction table modification
+                <div class="trigger-type">Trigger: Dataverse connector</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+    <!-- Flow Summary -->
+    <div class="table-container" style="border-radius: 12px;">
+      <div class="table-header">
+        <h3>⚙️ Power Automate Flows Required</h3>
+        <span class="count">15</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Flow Name</th>
+            <th>Type</th>
+            <th>Trigger</th>
+            <th>Events Handled</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="name-cell">Assumption Expiry Scanner</td>
+            <td>Scheduled</td>
+            <td>Daily 6:00 AM</td>
+            <td>INTEL-E04, INTEL-E05, RE-E04, RE-E05</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Decision Seal Workflow</td>
+            <td>Instant</td>
+            <td>Button click</td>
+            <td>RE-E02</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Drift Signal Triage</td>
+            <td>Automated</td>
+            <td>On co_driftsignal create</td>
+            <td>RE-E06, INTEL-E06, FRAN-E04</td>
+          </tr>
+          <tr>
+            <td class="name-cell">CI Recalculation</td>
+            <td>Scheduled</td>
+            <td>Hourly</td>
+            <td>Dashboard update</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Canon Change Approval</td>
+            <td>Automated</td>
+            <td>On co_canon_change create</td>
+            <td>FRAN-E01, FRAN-E02, FRAN-E03</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Timeline Validation</td>
+            <td>Automated</td>
+            <td>On canon modification</td>
+            <td>FRAN-E05</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Contradiction Detector</td>
+            <td>Scheduled</td>
+            <td>Every 4 hours</td>
+            <td>INTEL-E06, FRAN-E04</td>
+          </tr>
+          <tr>
+            <td class="name-cell">SEV-1 Escalation</td>
+            <td>Automated</td>
+            <td>On SEV-1 drift signal</td>
+            <td>INTEL-E12, FRAN-E11, RE-E08</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Patch Resolution</td>
+            <td>Automated</td>
+            <td>On drift signal resolved</td>
+            <td>INTEL-E11, FRAN-E12, RE-E11</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Prime Packet Assembly</td>
+            <td>Instant</td>
+            <td>Manual trigger</td>
+            <td>INTEL-E10</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Review Session Capture</td>
+            <td>Automated</td>
+            <td>On RS completion</td>
+            <td>RE-E09, RE-E10</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Tone Drift Analyzer</td>
+            <td>Automated</td>
+            <td>On content publish</td>
+            <td>FRAN-E07</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Confidence Monitor</td>
+            <td>Automated</td>
+            <td>On claim confidence change</td>
+            <td>INTEL-E07</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Blast Radius Calculator</td>
+            <td>Child flow</td>
+            <td>Called by other flows</td>
+            <td>INTEL-E09, FRAN-E13</td>
+          </tr>
+          <tr>
+            <td class="name-cell">Kill Switch Monitor</td>
+            <td>Scheduled</td>
+            <td>Every hour</td>
+            <td>RE-E08</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <footer>
+      Deep Sigma — Coherence Ops Functions & Events Specification — v1.0 December 2025
+    </footer>
+  </div>
+</body>
+</html>

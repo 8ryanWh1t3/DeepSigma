@@ -1,0 +1,1343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision Memory Register · A chain of custody for organizational judgment · v0.2.0</title>
+<style>
+/* ============================================================
+   DECISION MEMORY REGISTER — EDGE v0.1.0
+   First deployable Deep Sigma runtime. Single file. Offline.
+   localStorage persistence. No backend, no dependencies.
+   Plain-named per FRIDAY: "Decision Memory Register".
+   Captures, connects, reviews, patches, and retrieves
+   organizational judgment. Answers: why did we make this
+   decision, on what evidence, under what assumptions, and
+   what changed afterward — in under 60 seconds.
+   Autonomy wall: AI proposes & detects; humans determine,
+   authorize, and APPLY. No people-scoring. Original reasoning
+   is preserved — versioned, patched, or superseded, never
+   overwritten. Sample data is SYNTHETIC & ILLUSTRATIVE.
+   v0.1.1 (FRIDAY patch): real WHY-retrieval timing + logged
+   why_retrieval_event (latest + average); patch memory now
+   discovers the affected decision chain for claim/assumption
+   targets; Evidence capture exposes access/sensitivity/handling;
+   stronger drift rules (decision completeness, accepted-claim-
+   without-evidence, assumption-without-expiry); Review actions
+   operationalize target status (human-confirmed); JSON import
+   with merge/replace + pre-replace local backup.
+   v0.2.0 (model change): relationships are now first-class many-to-many
+   triples (subject·rel·object) in a dedicated edge store. Full ADD / EDIT /
+   DELETE on both objects and links. EDIT writes a prior-state snapshot to the
+   append-only ledger (no silent overwrite); DELETE = tombstone (reversible,
+   lineage preserved); Purge = explicit hard removal. New Relationships view +
+   per-object link manager. Legacy typed links auto-migrate to edges on load;
+   lineage, WHY, drift, and exports all derive from the edge store.
+   ============================================================ */
+:root{
+  --bg:#0B1220; --bg2:#0E1626; --panel:#111c30; --panel2:#16223a;
+  --line:#1f2b45; --line2:#2a3a5c;
+  --ink:#E6EDF7; --ink-dim:#8AA0C0; --ink-faint:#5D7193;
+  --actor:#60a5fa; --observation:#22d3ee; --claim:#a78bfa; --evidence:#34d399;
+  --source:#2dd4bf; --review:#facc15; --decision:#f8fafc; --assumption:#fb923c;
+  --outcome:#38bdf8; --drift:#f87171; --patch:#4ade80; --memory:#c084fc;
+  --accent:#4ADE80; --warn:#facc15; --crit:#f87171;
+  --mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --radius:10px; --radius-sm:7px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* head */
+.head{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(13,19,34,.6),transparent)}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.brand .sig{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--accent);flex:0 0 auto}
+.brand .nm{font-family:var(--mono);font-size:14px;letter-spacing:.5px;color:var(--ink);white-space:nowrap}
+.brand .nm b{color:var(--accent)}
+.brand .sub{font-size:13px;color:var(--ink-faint);white-space:nowrap}
+.head .spacer{flex:1}
+.synth{font-family:var(--mono);font-size:13px;color:var(--warn);border:1px solid rgba(250,204,21,.3);border-radius:20px;padding:3px 9px;letter-spacing:.5px;white-space:nowrap}
+.savetag{font-family:var(--mono);font-size:13px;color:var(--ink-faint)} .savetag b{color:var(--patch)}
+.roletog{display:flex;border:1px solid var(--line2);border-radius:20px;overflow:hidden}
+.roletog button{font-family:var(--mono);font-size:13px;background:transparent;border:0;color:var(--ink-dim);padding:5px 12px;cursor:pointer}
+.roletog button.on{background:rgba(74,222,128,.14);color:var(--accent)}
+
+/* body */
+.body{display:flex;flex:1;min-height:0}
+.side{width:210px;border-right:1px solid var(--line);overflow:auto;padding:12px 10px;flex:0 0 auto}
+.side h5{font-family:var(--mono);font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:14px 6px 6px}
+.nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;font-size:13px;color:var(--ink-dim);transition:.1s}
+.nav:hover{background:var(--panel)} .nav.active{background:var(--panel2);color:var(--ink)}
+.nav .ic{width:16px;text-align:center;flex:0 0 auto;font-family:var(--mono)}
+.nav .ct{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--ink-faint)}
+.nav .ct.alert{color:var(--drift)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.mainscroll{flex:1;overflow:auto;padding:18px 20px}
+.wstitle{font-family:var(--mono);font-size:17px;letter-spacing:.4px;color:var(--ink);margin:0 0 3px}
+.wssub{font-size:13px;color:var(--ink-faint);margin-bottom:16px;max-width:760px}
+
+/* grid + cards */
+.grid{display:grid;gap:12px;margin-bottom:14px}
+.cols2{grid-template-columns:1fr 1fr}.cols3{grid-template-columns:repeat(3,1fr)}.cols4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.card h3{font-family:var(--mono);font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.card h3 .n{margin-left:auto;font-size:13px;color:var(--ink-dim)}
+.metric .big{font-family:var(--mono);font-size:30px;font-weight:800;line-height:1}
+.metric .lbl{font-size:13px;color:var(--ink-dim);margin-top:6px}
+.metric .sm{font-family:var(--mono);font-size:13px;color:var(--ink-faint);margin-top:3px}
+.ok{color:var(--accent)} .bad{color:var(--drift)} .mid{color:var(--warn)}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-family:var(--mono);font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line2)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink-dim)}
+tr.clk{cursor:pointer} tr.clk:hover td{background:var(--panel2)}
+td .t{color:var(--ink)}
+
+/* chips / badges */
+.badge{font-family:var(--mono);font-size:13px;padding:2px 8px;border-radius:20px;border:1px solid var(--line2);white-space:nowrap;display:inline-block}
+.risk-low{color:var(--accent);border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.07)}
+.risk-medium{color:var(--warn);border-color:rgba(250,204,21,.4);background:rgba(250,204,21,.07)}
+.risk-high{color:#fb923c;border-color:rgba(251,146,60,.4);background:rgba(251,146,60,.08)}
+.risk-critical{color:var(--crit);border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.1)}
+.st{font-family:var(--mono);font-size:13px;padding:2px 8px;border-radius:5px;border:1px solid var(--line2);color:var(--ink-dim)}
+.st.good{color:var(--accent);border-color:rgba(74,222,128,.35)}
+.st.warn{color:var(--warn);border-color:rgba(250,204,21,.35)}
+.st.bad{color:var(--drift);border-color:rgba(248,113,113,.35)}
+.sev{font-family:var(--mono);font-size:13px;font-weight:700;padding:2px 7px;border-radius:4px}
+.sev.low{color:var(--accent);background:rgba(74,222,128,.1)}
+.sev.medium{color:var(--warn);background:rgba(250,204,21,.1)}
+.sev.high{color:#fb923c;background:rgba(251,146,60,.12)}
+.sev.critical{color:var(--crit);background:rgba(248,113,113,.14)}
+
+/* buttons */
+.btn{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--line2);color:var(--ink);border-radius:var(--radius-sm);padding:7px 12px;cursor:pointer;transition:.12s;white-space:nowrap}
+.btn:hover{border-color:var(--ink-faint);background:var(--panel2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:rgba(74,222,128,.12);border-color:var(--accent);color:var(--accent)}
+.btn.danger{color:var(--drift);border-color:rgba(248,113,113,.35)}
+.btn.sm{font-size:13px;padding:5px 9px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+
+/* attention list */
+.att{display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid var(--line);border-left-width:3px;border-radius:var(--radius-sm);margin-bottom:8px;background:var(--bg2);cursor:pointer;transition:.1s}
+.att:hover{background:var(--panel)}
+.att .body{flex:1;min-width:0}
+.att .ttl{font-size:13px;color:var(--ink)} .att .meta{font-family:var(--mono);font-size:13px;color:var(--ink-faint);margin-top:2px}
+
+/* object browser */
+.objgrid{display:grid;grid-template-columns:230px 1fr;gap:14px}
+.objtypes{display:flex;flex-direction:column;gap:4px}
+.objtype{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;font-size:13px;color:var(--ink-dim)}
+.objtype:hover{background:var(--panel)} .objtype.on{background:var(--panel2);color:var(--ink)}
+.objtype .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.objtype .ct{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--ink-faint)}
+.objlist{display:flex;flex-direction:column;gap:7px}
+.objrow{border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;cursor:pointer;background:var(--panel);transition:.1s}
+.objrow:hover{border-color:var(--line2);background:var(--panel2)}
+.objrow .id{font-family:var(--mono);font-size:13px;color:var(--ink-faint)}
+.objrow .h{font-size:13px;color:var(--ink);margin-top:3px}
+
+/* detail / why panels */
+.kv{display:grid;grid-template-columns:160px 1fr;gap:6px 14px;font-size:13px;margin:4px 0}
+.kv .k{font-family:var(--mono);color:var(--ink-faint)} .kv .v{color:var(--ink-dim)} .kv .v b{color:var(--ink)}
+.linkchip{display:inline-block;font-family:var(--mono);font-size:13px;padding:3px 8px;margin:2px 4px 2px 0;border-radius:6px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink-dim);cursor:pointer}
+.linkchip:hover{border-color:var(--ink-faint);color:var(--ink)}
+.whyblock{border:1px solid var(--line);border-left-width:3px;border-left-color:var(--accent);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;background:var(--bg2)}
+.whyblock h4{font-family:var(--mono);font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);margin:0 0 7px}
+.whyblock p{margin:0;font-size:13px;color:var(--ink-dim)}
+.timer{font-family:var(--mono);font-size:13px;padding:4px 10px;border-radius:20px;border:1px solid var(--line2);color:var(--ink-dim)}
+.timer.pass{color:var(--accent);border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.07)}
+
+/* lineage svg */
+.lnwrap{border:1px solid var(--line);border-radius:var(--radius);background:var(--bg2);overflow:auto;padding:6px}
+.note{font-size:13px;color:var(--ink-faint);margin:6px 2px}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(5,9,18,.72);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 16px;overflow:auto}
+.overlay.on{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);width:100%;max-width:640px;padding:18px 20px}
+.modal h3{font-family:var(--mono);font-size:15px;letter-spacing:.4px;color:var(--ink);margin:0 0 4px}
+.modal .msub{font-size:13px;color:var(--ink-faint);margin-bottom:14px}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.4px;color:var(--ink-dim);margin-bottom:5px}
+.fld input,.fld select,.fld textarea{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--ink);padding:8px 10px;font-size:13px;font-family:var(--sans)}
+.fld textarea{min-height:64px;resize:vertical}
+.fld .hint{font-size:13px;color:var(--ink-faint);margin-top:4px}
+.checks{display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px}
+.checks label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-dim);font-family:var(--sans);letter-spacing:0;margin:0}
+.checks input{width:auto}
+.modal .err{color:var(--drift);font-size:13px;margin-bottom:10px;display:none}
+
+.empty{color:var(--ink-faint);font-size:13px;padding:18px;text-align:center;border:1px dashed var(--line2);border-radius:var(--radius)}
+.wall{font-family:var(--mono);font-size:13px;color:var(--ink-faint);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:8px 11px;margin-bottom:12px;background:var(--bg2)}
+.wall b{color:var(--accent)}
+code{font-family:var(--mono);font-size:13px;color:var(--observation)}
+.foot{font-family:var(--mono);font-size:13px;color:var(--ink-faint);padding:7px 16px;border-top:1px solid var(--line);display:flex;gap:14px;align-items:center}
+.foot b{color:var(--ink-dim)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <div class="brand">
+      <span class="sig">&Sigma;</span>
+      <span class="nm">Decision <b>Memory Register</b></span>
+      <span class="sub">chain of custody for organizational judgment</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="roletog" id="roletog">
+      <button data-role="leadership" class="on">Leadership</button>
+      <button data-role="operator">Operator</button>
+    </div>
+    <span class="synth">SYNTHETIC · ILLUSTRATIVE</span>
+    <span class="savetag" id="savetag">saved <b>local</b></span>
+  </div>
+  <div class="body">
+    <div class="side" id="side"></div>
+    <div class="main"><div class="mainscroll" id="view"></div></div>
+  </div>
+  <div class="foot">
+    <span>Deep Sigma · CERPA loop</span>
+    <span>Truth → Decision → Outcome → Drift → Reflection → Patch → Memory</span>
+    <span class="spacer"></span>
+    <span>Autonomy wall: <b>AI proposes · humans apply</b></span>
+    <span>EDGE v0.2.0</span>
+  </div>
+</div>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+
+<script>
+"use strict";
+/* ====================== STORE ====================== */
+var KEY="dmr.db.v1";
+var COLL=["actors","observations","claims","evidence","sources","reviews","decisions","assumptions","outcomes","drifts","patches","memories","links","events"];
+var DB=null, state={view:"dashboard",role:"leadership",objType:"decisions",sel:null,whyDecision:null,whyT0:null,whyMs:null,whyQuery:"",lnPick:null,showTomb:false};
+
+function nowISO(){return new Date().toISOString();}
+function todayISO(){return new Date().toISOString().slice(0,10);}
+function dPlus(n){var d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
+function fmt(d){if(!d)return "—";return String(d).slice(0,10);}
+function daysBetween(a,b){return Math.round((new Date(b)-new Date(a))/86400000);}
+var _seq=0;
+function uid(p){_seq++;return p+"-"+Date.now().toString(36).slice(-4)+_seq;}
+
+function load(){
+  try{var raw=(typeof localStorage!=="undefined")&&localStorage.getItem(KEY);
+    if(raw){DB=JSON.parse(raw);COLL.forEach(function(c){if(!DB[c])DB[c]=[];});migrateLinks();return;}}catch(e){}
+  DB=seed();migrateLinks();save();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}
+  var t=document.getElementById("savetag");if(t)t.innerHTML='saved <b>'+new Date().toLocaleTimeString()+'</b>';}
+function logEvent(type,ref,detail){DB.events.push({event_id:uid("EVT"),type:type,ref:ref,detail:detail,at:nowISO()});}
+function byId(coll,id){var a=DB[coll]||[];for(var i=0;i<a.length;i++)if(a[i][idField(coll)]===id)return a[i];return null;}
+function idField(coll){return {actors:"actor_id",observations:"observation_id",claims:"claim_id",evidence:"evidence_id",
+  sources:"source_id",reviews:"review_id",decisions:"decision_id",assumptions:"assumption_id",outcomes:"outcome_id",
+  drifts:"drift_id",patches:"patch_id",memories:"memory_id",links:"link_id",events:"event_id"}[coll];}
+
+/* ====================== RELATIONSHIP (EDGE) LAYER — many-to-many ====================== */
+/* A relationship is a triple: from_id · rel · to_id. Any object may hold many links to
+   any other object, in either direction. Links are first-class: ADD / EDIT / DELETE.
+   DELETE = tombstone (reversible, lineage preserved); Purge = hard removal. */
+var RELS=["CREATES","GENERATES","SUPPORTED_BY","ORIGINATES_FROM","REVIEWED_BY","INFORMS","DEPENDS_ON","PRODUCES","TRIGGERS","RESULTS_IN","UPDATES","PRESERVES","RELATED_TO"];
+function arrf(v){return Array.isArray(v)?v:(v?[v]:[]);}
+function byLink(id){var a=DB.links||[];for(var i=0;i<a.length;i++)if(a[i].link_id===id)return a[i];return null;}
+function activeLinks(){return (DB.links||[]).filter(function(l){return l.status!=="tombstoned";});}
+function linksTouching(id){return activeLinks().filter(function(l){return l.from_id===id||l.to_id===id;});}
+function outLinks(id,rel){return activeLinks().filter(function(l){return l.from_id===id&&(!rel||l.rel===rel);});}
+function inLinks(id,rel){return activeLinks().filter(function(l){return l.to_id===id&&(!rel||l.rel===rel);});}
+function addLink(from,rel,to,by){
+  if(!from||!to||from===to)return null;
+  if(activeLinks().some(function(l){return l.from_id===from&&l.to_id===to&&l.rel===rel;}))return null; // dedupe active
+  var l={link_id:uid("LK"),from_id:from,rel:rel,to_id:to,created_at:nowISO(),created_by:by||"AC-OPS01",status:"active"};
+  DB.links.push(l);logEvent("link_add",l.link_id,from+" "+rel+" "+to);return l;
+}
+function editLink(id,from,rel,to){var l=byLink(id);if(!l)return;logEvent("link_edit",id,"was "+l.from_id+" "+l.rel+" "+l.to_id+" → "+from+" "+rel+" "+to);l.from_id=from;l.rel=rel;l.to_id=to;l.updated_at=nowISO();l.status="active";}
+function removeLink(id){var l=byLink(id);if(!l||l.status==="tombstoned")return;l.status="tombstoned";l.tombstoned_at=nowISO();logEvent("link_remove",id,l.from_id+" "+l.rel+" "+l.to_id);}
+function restoreLink(id){var l=byLink(id);if(!l)return;l.status="active";logEvent("link_restore",id,l.from_id+" "+l.rel+" "+l.to_id);}
+function purgeTombstonedLinks(){var n=(DB.links||[]).filter(function(l){return l.status==="tombstoned";}).length;DB.links=(DB.links||[]).filter(function(l){return l.status!=="tombstoned";});logEvent("link_purge","-","purged "+n+" tombstoned links");return n;}
+function collOfId(id){for(var i=0;i<COLL.length;i++){var c=COLL[i];if(c==="events"||c==="links")continue;if(byId(c,id))return c;}return null;}
+function typeLabel(id){var c=collOfId(id);return c?({decisions:"Decision",claims:"Claim",evidence:"Evidence",assumptions:"Assumption",outcomes:"Outcome",reviews:"Review",drifts:"Drift",patches:"Patch",memories:"Memory",observations:"Observation",sources:"Source",actors:"Actor"})[c]:"?";}
+
+/* object lifecycle: tombstone (reversible) vs purge (hard) */
+function live(coll){return (DB[coll]||[]).filter(function(o){return !o._tombstoned;});}
+function tombstoneObject(coll,id){var o=byId(coll,id);if(!o)return;o._tombstoned=true;o._tombstoned_at=nowISO();
+  linksTouching(id).forEach(function(l){removeLink(l.link_id);});logEvent("object_tombstone",id,coll);save();}
+function restoreObject(coll,id){var o=byId(coll,id);if(!o)return;delete o._tombstoned;logEvent("object_restore",id,coll);save();}
+function purgeObject(coll,id){DB[coll]=(DB[coll]||[]).filter(function(o){return o[idField(coll)]!==id;});
+  DB.links=(DB.links||[]).filter(function(l){return l.from_id!==id&&l.to_id!==id;});logEvent("object_purge",id,coll);save();}
+
+/* field→edge mapping for capture/edit forms */
+var LINKMAP={
+  evidence:[{f:"linked_claim_id",from:"sel",rel:"SUPPORTED_BY",to:"self"},{f:"source_id",from:"self",rel:"ORIGINATES_FROM",to:"sel"}],
+  claims:[{f:"created_from_observation_id",from:"sel",rel:"GENERATES",to:"self"}],
+  decisions:[{f:"linked_claim_ids",from:"sel",rel:"INFORMS",to:"self"},{f:"linked_evidence_ids",from:"self",rel:"SUPPORTED_BY",to:"sel"},{f:"linked_assumption_ids",from:"self",rel:"DEPENDS_ON",to:"sel"}],
+  assumptions:[{f:"linked_decision_ids",from:"sel",rel:"DEPENDS_ON",to:"self"},{f:"linked_claim_ids",from:"self",rel:"RELATED_TO",to:"sel"}],
+  outcomes:[{f:"linked_decision_id",from:"sel",rel:"PRODUCES",to:"self"}],
+  reviews:[{f:"reviewed_object_id",from:"sel",rel:"REVIEWED_BY",to:"self"}],
+  drifts:[{f:"linked_object_id",from:"sel",rel:"TRIGGERS",to:"self"}],
+  patches:[{f:"target_object_id",from:"self",rel:"UPDATES",to:"sel"}],
+  observations:[{f:"observed_by_actor_id",from:"sel",rel:"CREATES",to:"self"}]
+};
+function syncFormLinks(coll,id,rec,isEdit){
+  var maps=LINKMAP[coll];if(!maps)return;var by=rec.owner_actor_id||rec.authority_actor_id||rec.recorded_by_actor_id||"AC-OPS01";
+  maps.forEach(function(m){
+    var desired=arrf(rec[m.f]).filter(Boolean).map(function(v){return {from:m.from==="self"?id:v,rel:m.rel,to:m.to==="self"?id:v};});
+    if(isEdit){
+      activeLinks().forEach(function(l){
+        if(l.rel!==m.rel)return;
+        var involvesSelf=(m.from==="self")?l.from_id===id:l.to_id===id;
+        if(!involvesSelf)return;
+        if(!desired.some(function(d){return d.from===l.from_id&&d.to===l.to_id&&d.rel===l.rel;}))removeLink(l.link_id);
+      });
+    }
+    desired.forEach(function(d){addLink(d.from,d.rel,d.to,by);});
+  });
+}
+function migrateLinks(){
+  DB.links=DB.links||[];if(DB._linksMigrated)return;
+  function A(f,r,t){if(f&&t)addLink(f,r,t,"system");}
+  (DB.observations||[]).forEach(function(o){A(o.observed_by_actor_id,"CREATES",o.observation_id);});
+  (DB.claims||[]).forEach(function(c){if(c.created_from_observation_id)A(c.created_from_observation_id,"GENERATES",c.claim_id);});
+  (DB.evidence||[]).forEach(function(e){arrf(e.linked_claim_id).forEach(function(cid){A(cid,"SUPPORTED_BY",e.evidence_id);});if(e.source_id)A(e.evidence_id,"ORIGINATES_FROM",e.source_id);});
+  (DB.reviews||[]).forEach(function(r){if(r.reviewed_object_id)A(r.reviewed_object_id,"REVIEWED_BY",r.review_id);});
+  (DB.decisions||[]).forEach(function(d){arrf(d.linked_claim_ids).forEach(function(c){A(c,"INFORMS",d.decision_id);});arrf(d.linked_assumption_ids).forEach(function(a){A(d.decision_id,"DEPENDS_ON",a);});arrf(d.linked_evidence_ids).forEach(function(e){A(d.decision_id,"SUPPORTED_BY",e);});});
+  (DB.outcomes||[]).forEach(function(o){if(o.linked_decision_id)A(o.linked_decision_id,"PRODUCES",o.outcome_id);});
+  (DB.drifts||[]).forEach(function(x){if(x.linked_object_id)A(x.linked_object_id,"TRIGGERS",x.drift_id);});
+  (DB.patches||[]).forEach(function(p){if(p.target_object_id)A(p.patch_id,"UPDATES",p.target_object_id);});
+  (DB.memories||[]).forEach(function(m){arrf(m.linked_claim_ids).concat(arrf(m.linked_decision_ids),arrf(m.linked_outcome_ids),arrf(m.linked_patch_ids)).forEach(function(x){A(m.memory_id,"PRESERVES",x);});});
+  (DB.drifts||[]).forEach(function(dr){if(dr.status==="patched")(DB.patches||[]).forEach(function(p){if(p.target_object_id===dr.linked_object_id)A(dr.drift_id,"RESULTS_IN",p.patch_id);});});
+  DB._linksMigrated=true;
+}
+
+/* ====================== SEED (synthetic demo chain) ====================== */
+function seed(){
+  var db={};COLL.forEach(function(c){db[c]=[];});
+  db.actors=[
+    {actor_id:"AC-OPS01",actor_name:"J. Reyes",actor_type:"human",role:"Ops Analyst",authority_scope:"review/validate",domain:"Logistics",permissions:"capture, review"},
+    {actor_id:"AC-CMD01",actor_name:"Cmdr. T. Okafor",actor_type:"human",role:"Logistics Commander",authority_scope:"decide/approve/apply",domain:"Logistics",permissions:"decide, authorize, apply"},
+    {actor_id:"AC-SYS01",actor_name:"Fleet Telemetry System",actor_type:"system",role:"Sensor aggregator",authority_scope:"observe",domain:"Logistics",permissions:"observe"},
+    {actor_id:"AC-AI01",actor_name:"Coherence Assistant",actor_type:"ai",role:"Proposes & detects (no apply)",authority_scope:"propose/detect",domain:"Coherence",permissions:"propose, detect"}
+  ];
+  db.sources=[
+    {source_id:"SRC-TEL",source_name:"Fleet Telemetry System",source_type:"system",owner:"AC-SYS01",reliability_rating:"high",freshness:"daily",known_limitations:"Coverage gaps in EW-degraded sectors",prior_accuracy:"0.92"},
+    {source_id:"SRC-GEO",source_name:"Geospatial Survey Office",source_type:"organization",owner:"Theater J2",reliability_rating:"medium-high",freshness:"quarterly",known_limitations:"Survey lags seasonal change",prior_accuracy:"0.85"},
+    {source_id:"SRC-MET",source_name:"Theater Meteorology Cell",source_type:"organization",owner:"Theater J2",reliability_rating:"medium",freshness:"weekly",known_limitations:"Monsoon onset window uncertain ±10 days",prior_accuracy:"0.78"}
+  ];
+  db.observations=[
+    {observation_id:"OB-001",observed_by_actor_id:"AC-SYS01",observed_at:dPlus(-40),source_context:"30-day autonomous resupply telemetry",raw_signal:"Route Alpha convoys completing 12% faster than modeled.",domain:"Logistics",sensitivity:"CUI",initial_tags:"route-alpha,throughput,autonomous-fleet"}
+  ];
+  db.claims=[
+    {claim_id:"CL-001",claim_text:"Route Alpha is the optimal primary resupply corridor for the autonomous ground fleet.",claim_type:"assessment",created_from_observation_id:"OB-001",confidence_score:0.8,status:"accepted",domain:"Logistics",created_at:dPlus(-38),owner_actor_id:"AC-OPS01"},
+    {claim_id:"CL-003",claim_text:"FOB Hadley LRU demand will rise ~30% next quarter.",claim_type:"prediction",created_from_observation_id:"",confidence_score:0.55,status:"under_review",domain:"Sustainment",created_at:dPlus(-9),owner_actor_id:"AC-OPS01"}
+  ];
+  db.evidence=[
+    {evidence_id:"EV-001",linked_claim_id:"CL-001",evidence_type:"data",source_id:"SRC-TEL",evidence_summary:"30-day fleet telemetry aggregate: +12% throughput, 0 critical faults.",provenance_chain:"AC-SYS01 → SRC-TEL → EV-001",reliability_score:0.9,timestamp:dPlus(-37),access_restrictions:"CUI"},
+    {evidence_id:"EV-002",linked_claim_id:"CL-001",evidence_type:"document",source_id:"SRC-GEO",evidence_summary:"Terrain survey: Route Alpha grade & surface within autonomous tolerance.",provenance_chain:"SRC-GEO → EV-002",reliability_score:0.8,timestamp:dPlus(-36),access_restrictions:"CUI"}
+  ];
+  db.reviews=[
+    {review_id:"RV-001",reviewed_object_type:"claim",reviewed_object_id:"CL-001",reviewer_actor_id:"AC-OPS01",review_type:"validation",findings:"Telemetry and survey concur; sample window adequate.",decision:"accept",rationale:"Two independent sources, no contradicting signal.",review_date:dPlus(-35)}
+  ];
+  db.assumptions=[
+    {assumption_id:"AS-001",assumption_text:"Route Alpha bridge (Grid 4471) load rating remains ≥40 tons.",linked_claim_ids:["CL-001"],linked_decision_ids:["DC-001"],confidence_score:0.85,half_life_days:90,expiration_date:dPlus(55),risk_if_wrong:"Convoy loss / route closure",validation_method:"Quarterly structural inspection",status:"active"},
+    {assumption_id:"AS-002",assumption_text:"Seasonal washout risk on Route Alpha is low through the operating window.",linked_claim_ids:["CL-001"],linked_decision_ids:["DC-001"],confidence_score:0.6,half_life_days:60,expiration_date:dPlus(-6),risk_if_wrong:"Surface degradation, throughput collapse",validation_method:"Met cell seasonal advisory",status:"superseded"},
+    {assumption_id:"AS-003",assumption_text:"Primary corridor follows seasonal advisory: Bravo (wet season) / Alpha (dry season).",linked_claim_ids:["CL-001"],linked_decision_ids:["DC-001"],confidence_score:0.82,half_life_days:120,expiration_date:dPlus(114),risk_if_wrong:"Corridor mismatch to conditions",validation_method:"Met cell seasonal advisory + telemetry",status:"active"},
+    {assumption_id:"AS-004",assumption_text:"FOB Hadley tempo holds at current operating level next quarter.",linked_claim_ids:["CL-003"],linked_decision_ids:["DC-003"],confidence_score:0.5,half_life_days:30,expiration_date:dPlus(4),risk_if_wrong:"Over/under-provisioned spares",validation_method:"Tasking forecast review",status:"warning"}
+  ];
+  db.decisions=[
+    {decision_id:"DC-001",decision_statement:"Designate Route Alpha as primary autonomous resupply corridor; Route Bravo as contingency.",
+     options_considered:"Alpha primary / Bravo primary / Dual-route split",selected_option:"Alpha primary",rejected_options:"Bravo primary; Dual-route split",
+     rationale:"Alpha shows +12% throughput with zero critical faults; terrain survey within tolerance; Bravo unverified at scale.",
+     linked_claim_ids:["CL-001"],linked_evidence_ids:["EV-001","EV-002"],linked_assumption_ids:["AS-001","AS-002","AS-003"],
+     owner_actor_id:"AC-CMD01",effective_date:dPlus(-34),review_date:dPlus(56),
+     kill_switch_conditions:"Sustained throughput <85% of model for 7 days OR bridge rating <40t.",status:"patched"},
+    {decision_id:"DC-002",decision_statement:"Adopt 15-minute autonomous status heartbeat for forward nodes.",
+     options_considered:"5-min / 15-min / 30-min heartbeat",selected_option:"15-min heartbeat",rejected_options:"5-min (bandwidth); 30-min (latency)",
+     rationale:"Balances link budget against staleness; meets reconstruction window.",
+     linked_claim_ids:[],linked_evidence_ids:[],linked_assumption_ids:[],
+     owner_actor_id:"AC-CMD01",effective_date:dPlus(-20),review_date:dPlus(70),
+     kill_switch_conditions:"Link saturation >80% sustained.",status:"active"},
+    {decision_id:"DC-003",decision_statement:"Pre-position spare LRUs at FOB Hadley ahead of next quarter.",
+     options_considered:"Pre-position / on-demand pull / no change",selected_option:"Pre-position",rejected_options:"On-demand pull; no change",
+     rationale:"Anticipated demand rise; reduce AOG risk.",
+     linked_claim_ids:["CL-003"],linked_evidence_ids:[],linked_assumption_ids:["AS-004"],
+     owner_actor_id:"AC-OPS01",effective_date:dPlus(-8),review_date:dPlus(22),
+     kill_switch_conditions:"Demand projection unconfirmed at 30 days.",status:"under_review"}
+  ];
+  db.outcomes=[
+    {outcome_id:"OC-001",linked_decision_id:"DC-001",expected_result:"Sustained +10–12% throughput vs Bravo baseline.",
+     observed_result:"Monsoon onset degraded Route Alpha surface; throughput −22% over 14 days.",
+     variance:"−22% observed vs +12% expected (≈34-point swing).",second_order_effects:"Maintenance tempo up; Bravo under-provisioned for surge.",
+     recorded_at:dPlus(-7),recorded_by_actor_id:"AC-OPS01"}
+  ];
+  db.drifts=[
+    {drift_id:"DR-001",drift_type:"outcome",linked_object_type:"decision",linked_object_id:"DC-001",severity:"high",detected_at:dPlus(-6),
+     evidence_summary:"Observed throughput inverted expectation; washout-risk assumption (AS-002) invalidated by seasonal shift.",
+     recommended_action:"Promote Bravo to primary for monsoon window; reclassify Alpha seasonal-contingent.",status:"patched"},
+    {drift_id:"DR-002",drift_type:"truth",linked_object_type:"claim",linked_object_id:"CL-003",severity:"medium",detected_at:dPlus(-5),
+     evidence_summary:"Claim CL-003 lacks supporting evidence; demand projection unverified.",
+     recommended_action:"Attach demand data or downgrade prediction to assumption.",status:"open"}
+  ];
+  db.patches=[
+    {patch_id:"PT-001",patch_type:"update",target_object_type:"decision",target_object_id:"DC-001",
+     reason:"AS-002 (low washout risk) invalidated; outcome variance −22%.",
+     change_description:"Bravo promoted to PRIMARY for monsoon window (Jun–Sep); Alpha reclassified seasonal-contingent; AS-002 superseded by AS-003. Original DC-001 reasoning preserved.",
+     authority_actor_id:"AC-CMD01",applied_at:dPlus(-4),validation_required:true,status:"applied"}
+  ];
+  db.memories=[
+    {memory_id:"MR-001",linked_claim_ids:["CL-001"],linked_decision_ids:["DC-001"],linked_outcome_ids:["OC-001"],linked_patch_ids:["PT-001"],
+     summary:"Route Alpha corridor designation, the monsoon-driven outcome reversal, and the seasonal-advisory correction.",
+     why_summary:"DC-001 designated Route Alpha primary because 30-day telemetry showed +12% throughput with zero critical faults and the terrain survey was within tolerance (CL-001, EV-001/002). It depended on AS-002: low seasonal washout risk. Monsoon onset invalidated AS-002; OC-001 recorded −22% throughput. DR-001 (high) was raised; Cmdr. Okafor applied PT-001 — Bravo promoted to primary for the wet-season window, Alpha reclassified seasonal-contingent, AS-002 superseded by AS-003. Original reasoning preserved; corridor policy is now condition-indexed.",
+     retrieval_tags:["route alpha","resupply corridor","monsoon","washout","autonomous fleet","seasonal advisory"],
+     authority_level:"command",version:2,created_at:dPlus(-4),updated_at:dPlus(-4)}
+  ];
+  db.events=[{event_id:"EVT-seed",type:"seed",ref:"-",detail:"Synthetic demo chain initialized (Route Alpha resupply thread).",at:nowISO()}];
+  return db;
+}
+
+/* ====================== DERIVED / METRICS ====================== */
+function assumptionLive(a){
+  // recompute lifecycle from expiration, but never resurrect superseded/retired
+  if(a.status==="superseded"||a.status==="retired")return a.status;
+  var d=daysBetween(todayISO(),a.expiration_date);
+  if(d<0)return "expired"; if(d<=10)return "warning"; return "active";
+}
+function decisionsWithRationale(){return live("decisions").filter(function(d){return d.rationale&&d.rationale.trim().length>0;}).length;}
+function claimsNoEvidence(){return live("claims").filter(function(c){
+  if(c.claim_type==="assumption")return false;
+  return outLinks(c.claim_id,"SUPPORTED_BY").length===0;});}
+function decAssumptions(did){return outLinks(did,"DEPENDS_ON").map(function(l){return byId("assumptions",l.to_id);}).filter(Boolean);}
+function decClaims(did){return inLinks(did,"INFORMS").map(function(l){return byId("claims",l.from_id);}).filter(Boolean);}
+function decEvidence(did){return outLinks(did,"SUPPORTED_BY").map(function(l){return byId("evidence",l.to_id);}).filter(Boolean);}
+function decDrifts(did,onlyOpen){return outLinks(did,"TRIGGERS").map(function(l){return byId("drifts",l.to_id);}).filter(Boolean).filter(function(x){return onlyOpen?(x.status==="open"||x.status==="reviewing"):true;});}
+function expiredAssumptions(){return live("assumptions").filter(function(a){return assumptionLive(a)==="expired";});}
+function warningAssumptions(){return live("assumptions").filter(function(a){return assumptionLive(a)==="warning";});}
+function openDrifts(){return live("drifts").filter(function(d){return d.status==="open"||d.status==="reviewing";});}
+function variantOutcomes(){return live("outcomes").filter(function(o){return o.variance&&/-|swing|inver|collapse|drop/i.test(o.variance);});}
+function patchLatencyDays(){
+  var applied=live("patches").filter(function(p){return p.status==="applied";});
+  if(!applied.length)return null;var tot=0,n=0;
+  applied.forEach(function(p){var detect=null;DB.drifts.forEach(function(d){if(d.linked_object_id===p.target_object_id)detect=d.detected_at;});
+    if(detect&&p.applied_at){tot+=Math.max(0,daysBetween(detect,p.applied_at));n++;}});
+  return n?Math.round(tot/n):null;
+}
+function patchedDecisions(){return live("decisions").filter(function(d){return d.status==="patched";}).length;}
+
+function decisionRisk(d){
+  var openDr=decDrifts(d.decision_id,true);
+  var asm=decAssumptions(d.decision_id);
+  var exp=asm.filter(function(a){return assumptionLive(a)==="expired";});
+  var warn=asm.filter(function(a){return assumptionLive(a)==="warning";});
+  var noEv=decClaims(d.decision_id).some(function(c){return outLinks(c.claim_id,"SUPPORTED_BY").length===0;});
+  var noRat=!d.rationale||!d.rationale.trim();
+  var crit=openDr.some(function(x){return x.severity==="critical"})||noRat;
+  var high=openDr.some(function(x){return x.severity==="high"})||exp.length>0;
+  var med=openDr.length>0||warn.length>0||noEv;
+  if(crit)return "critical"; if(high)return "high"; if(med)return "medium"; return "low";
+}
+function decisionNextAction(d){
+  if(decDrifts(d.decision_id,true).length)return "Open drift → plan patch path";
+  if(decAssumptions(d.decision_id).some(function(a){return assumptionLive(a)==="expired";}))return "Revalidate expired assumption";
+  if(decClaims(d.decision_id).some(function(c){return outLinks(c.claim_id,"SUPPORTED_BY").length===0;}))return "Attach evidence to claim";
+  if(!d.rationale||!d.rationale.trim())return "Record rationale";
+  if(decAssumptions(d.decision_id).some(function(a){return assumptionLive(a)==="warning";}))return "Assumption review due soon";
+  return "—";
+}
+function decisionWhySummary(d){
+  var mr=inLinks(d.decision_id,"PRESERVES").map(function(l){return byId("memories",l.from_id);}).filter(Boolean)[0];
+  if(mr)return mr.why_summary;
+  return d.rationale||"No rationale recorded.";
+}
+function coherenceHealth(){
+  var nD=live("decisions").length||1;
+  var ratCov=decisionsWithRationale()/nD;
+  var sigClaims=live("claims").filter(function(c){return c.claim_type!=="assumption";});
+  var evCov=sigClaims.length?(sigClaims.length-claimsNoEvidence().length)/sigClaims.length:1;
+  var nA=live("assumptions").filter(function(a){return assumptionLive(a)!=="superseded"&&assumptionLive(a)!=="retired";}).length||1;
+  var asmHealth=live("assumptions").filter(function(a){var s=assumptionLive(a);return s==="active"||s==="warning";}).length/nA;
+  var allDr=live("drifts").length||1;var closed=live("drifts").filter(function(x){return x.status==="patched"||x.status==="closed";}).length;
+  var driftClose=closed/allDr;
+  var pl=patchLatencyDays();var plPerf=pl===null?1:Math.max(0,1-pl/14);
+  var score=(ratCov+evCov+asmHealth+driftClose+plPerf)/5;
+  return {score:Math.round(score*100),parts:{ratCov:ratCov,evCov:evCov,asmHealth:asmHealth,driftClose:driftClose,plPerf:plPerf}};
+}
+function logWhyEvent(query,decision_id,retrieval_ms,result_found){
+  DB.events.push({event_id:uid("WHY"),type:"why_retrieval_event",query:query,decision_id:decision_id,retrieval_ms:retrieval_ms,result_found:!!result_found,timestamp:nowISO()});
+  save();
+}
+function whyEvents(){return DB.events.filter(function(e){return e.type==="why_retrieval_event";});}
+function avgWhyMs(){var ev=whyEvents();if(!ev.length)return null;return Math.round(ev.reduce(function(a,e){return a+(e.retrieval_ms||0);},0)/ev.length);}
+
+/* ====================== NAV ====================== */
+var NAV=[
+  {id:"dashboard",ic:"◧",label:"Dashboard"},
+  {id:"capture",ic:"＋",label:"Capture"},
+  {id:"lineage",ic:"⌗",label:"Lineage"},
+  {id:"drift",ic:"⚠",label:"Drift"},
+  {id:"patch",ic:"⟳",label:"Patch"},
+  {id:"why",ic:"?",label:"Why Retrieval"},
+  {id:"relationships",ic:"⇄",label:"Relationships"},
+  {id:"operator",ic:"▤",label:"Object Browser"},
+  {id:"export",ic:"⇩",label:"Export"}
+];
+function renderSide(){
+  var counts={drift:openDrifts().length+expiredAssumptions().length};
+  var html='<h5>Console</h5>';
+  NAV.forEach(function(n){
+    var ct="";if(n.id==="drift"&&counts.drift)ct='<span class="ct alert">'+counts.drift+'</span>';
+    html+='<div class="nav'+(state.view===n.id?' active':'')+'" data-nav="'+n.id+'"><span class="ic">'+n.ic+'</span>'+n.label+ct+'</div>';
+  });
+  html+='<h5>Register</h5>';
+  html+='<div class="nav" data-nav="operator"><span class="ic">▤</span>Decisions<span class="ct">'+live("decisions").length+'</span></div>';
+  html+='<div class="nav" data-nav="operator"><span class="ic">▤</span>Claims<span class="ct">'+live("claims").length+'</span></div>';
+  html+='<div class="nav" data-nav="relationships"><span class="ic">⇄</span>Links<span class="ct">'+activeLinks().length+'</span></div>';
+  html+='<div class="nav" data-nav="operator"><span class="ic">▤</span>Memory<span class="ct">'+live("memories").length+'</span></div>';
+  document.getElementById("side").innerHTML=html;
+}
+
+/* ====================== VIEWS ====================== */
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function arr(a){return Array.isArray(a)?a:(a?[a]:[]);}
+
+function viewDashboard(){
+  if(state.role==="operator")return viewOperator();
+  var ch=coherenceHealth();
+  var why=state.whyMs!=null?(state.whyMs/1000).toFixed(1)+"s":"—";
+  var pl=patchLatencyDays();
+  var h='<div class="wstitle">Leadership View — what needs my attention</div>';
+  h+='<div class="wssub">Decision register as package tracking, not machinery. Risk and next action are computed from artifacts — never from people.</div>';
+  // metric row
+  h+='<div class="grid cols4">';
+  h+=metricCard("WHY retrieval",why,(state.whyMs!=null&&state.whyMs<=60000?"ok":""),"target ≤ 60s",(avgWhyMs()!=null?"avg "+(avgWhyMs()/1000).toFixed(2)+"s · n="+whyEvents().length:"run a retrieval"));
+  h+=metricCard("Coherence Health",ch.score+"%",ch.score>=80?"ok":(ch.score>=60?"mid":"bad"),"synthetic composite","rationale·evidence·assumptions·drift·latency");
+  h+=metricCard("Open drift",openDrifts().length,openDrifts().length?"bad":"ok","awaiting patch path",patchedDecisions()+" decisions patched");
+  h+=metricCard("Expired assumptions",expiredAssumptions().length,expiredAssumptions().length?"bad":"ok",warningAssumptions().length+" in warning window","patch latency "+(pl===null?"—":pl+"d"));
+  h+='</div>';
+
+  // attention list
+  var att=buildAttention();
+  h+='<div class="card"><h3>Needs attention<span class="n">'+att.length+'</span></h3>';
+  if(!att.length)h+='<div class="empty">Register is clean — no expired assumptions, open drift, or unsupported claims.</div>';
+  att.forEach(function(a){
+    h+='<div class="att" style="border-left-color:'+a.color+'" data-att="'+a.go+'"><div class="body"><div class="ttl">'+esc(a.title)+'</div><div class="meta">'+esc(a.meta)+'</div></div><span class="badge risk-'+a.risk+'">'+a.risk+'</span></div>';
+  });
+  h+='</div>';
+
+  // decision register table
+  h+='<div class="card"><h3>Decision register<span class="n">'+live("decisions").length+'</span></h3>';
+  h+='<table><thead><tr><th>Decision</th><th>Owner</th><th>Status</th><th>Risk</th><th>Open drift</th><th>Expired asm</th><th>Patch</th><th>Next action</th></tr></thead><tbody>';
+  live("decisions").forEach(function(d){
+    var owner=byId("actors",d.owner_actor_id);
+    var od=decDrifts(d.decision_id,true).length;
+    var ex=decAssumptions(d.decision_id).filter(function(a){return assumptionLive(a)==="expired";}).length;
+    var patched=d.status==="patched"?'<span class="st good">applied</span>':'<span class="st">—</span>';
+    var risk=decisionRisk(d);
+    h+='<tr class="clk" data-why="'+d.decision_id+'"><td><span class="t">'+esc(d.decision_statement)+'</span><br><span class="objrow"></span></td>'
+      +'<td>'+esc(owner?owner.actor_name:"—")+'</td>'
+      +'<td><span class="st">'+esc(d.status)+'</span></td>'
+      +'<td><span class="badge risk-'+risk+'">'+risk+'</span></td>'
+      +'<td>'+(od?'<span class="bad">'+od+'</span>':'0')+'</td>'
+      +'<td>'+(ex?'<span class="bad">'+ex+'</span>':'0')+'</td>'
+      +'<td>'+patched+'</td>'
+      +'<td>'+esc(decisionNextAction(d))+'</td></tr>';
+  });
+  h+='</tbody></table><div class="note">Click any decision → opens its "why" retrieval.</div></div>';
+  return h;
+}
+function metricCard(lbl,val,cls,sm,sm2){
+  return '<div class="card metric"><div class="big '+(cls||"")+'">'+esc(val)+'</div><div class="lbl">'+esc(lbl)+'</div><div class="sm">'+esc(sm)+'</div>'+(sm2?'<div class="sm">'+esc(sm2)+'</div>':'')+'</div>';
+}
+function buildAttention(){
+  var out=[];
+  openDrifts().forEach(function(dr){
+    out.push({title:"Open drift: "+dr.evidence_summary,meta:dr.drift_id+" · "+dr.drift_type+" · "+dr.linked_object_type+" "+dr.linked_object_id,
+      risk:dr.severity==="critical"?"critical":(dr.severity==="high"?"high":"medium"),color:"var(--drift)",go:"drift"});
+  });
+  expiredAssumptions().forEach(function(a){
+    out.push({title:"Expired assumption: "+a.assumption_text,meta:a.assumption_id+" · expired "+fmt(a.expiration_date)+" · risk: "+a.risk_if_wrong,
+      risk:"high",color:"#fb923c",go:"drift"});
+  });
+  claimsNoEvidence().forEach(function(c){
+    out.push({title:"Claim without evidence: "+c.claim_text,meta:c.claim_id+" · "+c.claim_type+" · owner "+c.owner_actor_id,
+      risk:"medium",color:"var(--warn)",go:"operator"});
+  });
+  warningAssumptions().forEach(function(a){
+    out.push({title:"Assumption review due: "+a.assumption_text,meta:a.assumption_id+" · review by "+fmt(a.expiration_date),
+      risk:"medium",color:"var(--warn)",go:"drift"});
+  });
+  return out;
+}
+
+/* ---------- CAPTURE ---------- */
+function viewCapture(){
+  var h='<div class="wstitle">Capture — record judgment as it happens</div>';
+  h+='<div class="wssub">Every decision gets rationale; every significant claim gets evidence; every assumption gets a review date. Originals are never overwritten — only patched or superseded.</div>';
+  h+='<div class="wall"><b>Autonomy wall.</b> Humans determine, authorize, and apply. The AI assistant may propose and detect only.</div>';
+  var groups=[
+    {t:"Reasoning chain",items:[["claims","Claim"],["evidence","Evidence"],["reviews","Review"]]},
+    {t:"Decision & dependencies",items:[["decisions","Decision"],["assumptions","Assumption"],["outcomes","Outcome"]]},
+    {t:"Context & origins",items:[["actors","Actor"],["observations","Observation"],["sources","Source"]]},
+    {t:"Correction loop",items:[["drifts","Drift Signal"],["patches","Patch"]]}
+  ];
+  groups.forEach(function(g){
+    h+='<div class="card"><h3>'+esc(g.t)+'</h3><div class="btnrow">';
+    g.items.forEach(function(it){h+='<button class="btn" data-new="'+it[0]+'">＋ '+esc(it[1])+'</button>';});
+    h+='</div></div>';
+  });
+  h+='<div class="card"><h3>Acceptance test</h3><div class="note">Create one Decision with rationale, link a claim, evidence, an assumption with a review date, and an owner. It should appear on the Dashboard register and be retrievable under Why in &lt;60s.</div></div>';
+  return h;
+}
+
+/* ---------- OPERATOR / OBJECT BROWSER ---------- */
+var OBJMETA=[
+  ["decisions","Decision","var(--decision)"],["claims","Claim","var(--claim)"],["evidence","Evidence","var(--evidence)"],
+  ["assumptions","Assumption","var(--assumption)"],["outcomes","Outcome","var(--outcome)"],["reviews","Review","var(--review)"],
+  ["drifts","Drift Signal","var(--drift)"],["patches","Patch","var(--patch)"],["memories","Memory Record","var(--memory)"],
+  ["observations","Observation","var(--observation)"],["sources","Source","var(--source)"],["actors","Actor","var(--actor)"]
+];
+function objHeadline(coll,o){
+  switch(coll){
+    case "decisions":return o.decision_statement;case "claims":return o.claim_text;
+    case "evidence":return o.evidence_summary;case "assumptions":return o.assumption_text;
+    case "outcomes":return "Expected: "+o.expected_result;case "reviews":return o.findings;
+    case "drifts":return o.evidence_summary;case "patches":return o.change_description;
+    case "memories":return o.summary;case "observations":return o.raw_signal;
+    case "sources":return o.source_name;case "actors":return o.actor_name+" — "+o.role;
+  }return JSON.stringify(o).slice(0,80);
+}
+function viewOperator(){
+  var h='<div class="wstitle">Object Browser — full reasoning chain</div>';
+  h+='<div class="wssub">Every object and its links. Add, edit, or tombstone any record; open one to manage its relationships. Many-to-many throughout.</div>';
+  h+='<div class="btnrow" style="margin-bottom:10px"><button class="btn primary" data-new="'+state.objType+'">＋ New '+esc(OBJMETA.filter(function(m){return m[0]===state.objType;})[0][1])+'</button>';
+  h+='<label class="note" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="showtomb"'+(state.showTomb?" checked":"")+'> show tombstoned</label></div>';
+  h+='<div class="objgrid"><div class="objtypes">';
+  OBJMETA.forEach(function(m){
+    h+='<div class="objtype'+(state.objType===m[0]?' on':'')+'" data-objtype="'+m[0]+'"><span class="dot" style="background:'+m[2]+'"></span>'+esc(m[1])+'<span class="ct">'+live(m[0]).length+'</span></div>';
+  });
+  h+='</div><div><div class="objlist">';
+  var list=(state.showTomb?(DB[state.objType]||[]):live(state.objType));
+  if(!list.length)h+='<div class="empty">No '+esc(state.objType)+' yet.</div>';
+  list.forEach(function(o){
+    var id=o[idField(state.objType)];var lc=linksTouching(id).length;var tomb=o._tombstoned;
+    h+='<div class="objrow" data-obj="'+state.objType+'|'+esc(id)+'"'+(tomb?' style="opacity:.5"':'')+'><span class="id">'+esc(id)+(tomb?' · TOMBSTONED':'')+' · '+lc+' link'+(lc===1?"":"s")+'</span><div class="h">'+esc(objHeadline(state.objType,o))+'</div></div>';
+  });
+  h+='</div></div></div>';
+  return h;
+}
+
+/* ---------- LINEAGE (blast radius) ---------- */
+function gatherChain(decisionId){
+  var d=byId("decisions",decisionId);if(!d)return null;
+  var claims=decClaims(decisionId);
+  var evMap={};claims.forEach(function(c){outLinks(c.claim_id,"SUPPORTED_BY").forEach(function(l){evMap[l.to_id]=1;});});
+  outLinks(decisionId,"SUPPORTED_BY").forEach(function(l){evMap[l.to_id]=1;});
+  var ev=Object.keys(evMap).map(function(id){return byId("evidence",id);}).filter(Boolean);
+  var sources=[];ev.forEach(function(e){outLinks(e.evidence_id,"ORIGINATES_FROM").forEach(function(l){var s=byId("sources",l.to_id);if(s&&sources.indexOf(s)<0)sources.push(s);});});
+  var obs=[];claims.forEach(function(c){inLinks(c.claim_id,"GENERATES").forEach(function(l){var o=byId("observations",l.from_id);if(o&&obs.indexOf(o)<0)obs.push(o);});});
+  var reviews=[];claims.forEach(function(c){outLinks(c.claim_id,"REVIEWED_BY").forEach(function(l){var r=byId("reviews",l.to_id);if(r&&reviews.indexOf(r)<0)reviews.push(r);});});
+  outLinks(decisionId,"REVIEWED_BY").forEach(function(l){var r=byId("reviews",l.to_id);if(r&&reviews.indexOf(r)<0)reviews.push(r);});
+  var asm=decAssumptions(decisionId);
+  var outs=outLinks(decisionId,"PRODUCES").map(function(l){return byId("outcomes",l.to_id);}).filter(Boolean);
+  var drMap={};[decisionId].concat(claims.map(function(c){return c.claim_id;}),outs.map(function(o){return o.outcome_id;}),asm.map(function(a){return a.assumption_id;})).forEach(function(oid){outLinks(oid,"TRIGGERS").forEach(function(l){drMap[l.to_id]=1;});});
+  var drifts=Object.keys(drMap).map(function(id){return byId("drifts",id);}).filter(Boolean);
+  var ptMap={};[decisionId].concat(asm.map(function(a){return a.assumption_id;}),claims.map(function(c){return c.claim_id;})).forEach(function(tid){inLinks(tid,"UPDATES").forEach(function(l){ptMap[l.from_id]=1;});});
+  drifts.forEach(function(dr){outLinks(dr.drift_id,"RESULTS_IN").forEach(function(l){ptMap[l.to_id]=1;});});
+  var patches=Object.keys(ptMap).map(function(id){return byId("patches",id);}).filter(Boolean);
+  var mems=inLinks(decisionId,"PRESERVES").map(function(l){return byId("memories",l.from_id);}).filter(Boolean);
+  return {d:d,obs:obs,claims:claims,ev:ev,sources:sources,reviews:reviews,asm:asm,outs:outs,drifts:drifts,patches:patches,mems:mems};
+}
+function viewLineage(){
+  var h='<div class="wstitle">Lineage — when this changes, what else is affected?</div>';
+  h+='<div class="wssub">The single leadership demonstration. Pick a decision; trace its full chain of custody from observation to memory record. Curated invalidation, not naive transitive closure.</div>';
+  h+='<div class="btnrow" style="margin-bottom:12px"><span class="note">Decision:</span>';
+  h+='<select id="lnpick" class="btn" style="min-width:380px">';
+  live("decisions").forEach(function(d){h+='<option value="'+esc(d.decision_id)+'"'+(state.lnPick===d.decision_id?' selected':'')+'>'+esc(d.decision_id+" · "+d.decision_statement)+'</option>';});
+  h+='</select></div>';
+  if(!live("decisions").length)return h+'<div class="empty">No decisions yet.</div>';
+  var did=state.lnPick||live("decisions")[0].decision_id;
+  var c=gatherChain(did);
+  if(!c)return h+'<div class="empty">No decision selected.</div>';
+  h+='<div class="lnwrap">'+lineageSVG(c)+'</div>';
+  // textual links
+  h+='<div class="grid cols2" style="margin-top:12px">';
+  h+=chainCard("Truth side",[["Observations",c.obs.map(function(o){return o.observation_id;})],["Claims",c.claims.map(function(o){return o.claim_id;})],["Evidence",c.ev.map(function(o){return o.evidence_id;})],["Sources",c.sources.map(function(o){return o.source_id;})],["Reviews",c.reviews.map(function(o){return o.review_id;})]]);
+  h+=chainCard("Decision side",[["Decision",[c.d.decision_id]],["Assumptions",c.asm.map(function(o){return o.assumption_id+" ["+assumptionLive(o)+"]";})],["Outcomes",c.outs.map(function(o){return o.outcome_id;})],["Drift",c.drifts.map(function(o){return o.drift_id+" ("+o.severity+")";})],["Patches",c.patches.map(function(o){return o.patch_id;})],["Memory",c.mems.map(function(o){return o.memory_id;})]]);
+  h+='</div>';
+  return h;
+}
+function chainCard(t,rows){
+  var h='<div class="card"><h3>'+esc(t)+'</h3>';
+  rows.forEach(function(r){h+='<div class="kv"><span class="k">'+esc(r[0])+'</span><span class="v">'+(r[1].length?r[1].map(esc).join(", "):"—")+'</span></div>';});
+  h+='</div>';return h;
+}
+function lineageSVG(c){
+  var cols=[
+    {t:"OBSERVE",col:"var(--observation)",n:c.obs.map(function(o){return o.observation_id;})},
+    {t:"CLAIM",col:"var(--claim)",n:c.claims.map(function(o){return o.claim_id;})},
+    {t:"EVIDENCE",col:"var(--evidence)",n:c.ev.map(function(o){return o.evidence_id;})},
+    {t:"REVIEW",col:"var(--review)",n:c.reviews.map(function(o){return o.review_id;})},
+    {t:"DECISION",col:"var(--decision)",n:[c.d.decision_id]},
+    {t:"ASSUMPTION",col:"var(--assumption)",n:c.asm.map(function(o){return o.assumption_id;})},
+    {t:"OUTCOME",col:"var(--outcome)",n:c.outs.map(function(o){return o.outcome_id;})},
+    {t:"DRIFT",col:"var(--drift)",n:c.drifts.map(function(o){return o.drift_id;})},
+    {t:"PATCH",col:"var(--patch)",n:c.patches.map(function(o){return o.patch_id;})},
+    {t:"MEMORY",col:"var(--memory)",n:c.mems.map(function(o){return o.memory_id;})}
+  ];
+  var cw=126, gap=22, nodeH=30, vGap=10, top=42, padX=14;
+  var W=padX*2+cols.length*cw+(cols.length-1)*gap;
+  var maxN=1;cols.forEach(function(c2){maxN=Math.max(maxN,c2.n.length);});
+  var H=top+maxN*(nodeH+vGap)+30;
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, monospace">';
+  // connectors between adjacent populated columns
+  function cx(i){return padX+i*(cw+gap);}
+  function ny(j){return top+j*(nodeH+vGap);}
+  for(var i=0;i<cols.length-1;i++){
+    if(!cols[i].n.length)continue;var nxt=i+1;while(nxt<cols.length&&!cols[nxt].n.length)nxt++;if(nxt>=cols.length||!cols[nxt].n.length)continue;
+    var x1=cx(i)+cw,x2=cx(nxt);
+    cols[i].n.forEach(function(_,a){cols[nxt].n.forEach(function(__,b){
+      var y1=ny(a)+nodeH/2,y2=ny(b)+nodeH/2,mx=(x1+x2)/2;
+      svg+='<path d="M'+x1+' '+y1+' C '+mx+' '+y1+' '+mx+' '+y2+' '+x2+' '+y2+'" fill="none" stroke="#2a3a5c" stroke-width="1.2"/>';
+    });});
+  }
+  cols.forEach(function(c2,i){
+    svg+='<text x="'+(cx(i)+cw/2)+'" y="22" fill="#5D7193" font-size="13" text-anchor="middle">'+c2.t+'</text>';
+    c2.n.forEach(function(id,j){
+      var x=cx(i),y=ny(j);
+      svg+='<rect x="'+x+'" y="'+y+'" width="'+cw+'" height="'+nodeH+'" rx="6" fill="#111c30" stroke="'+c2.col+'" stroke-width="1.3"/>';
+      svg+='<text x="'+(x+cw/2)+'" y="'+(y+nodeH/2+4)+'" fill="#E6EDF7" font-size="13" text-anchor="middle">'+esc(id)+'</text>';
+    });
+    if(!c2.n.length){svg+='<text x="'+(cx(i)+cw/2)+'" y="'+(top+13)+'" fill="#3a4763" font-size="13" text-anchor="middle">—</text>';}
+  });
+  svg+='</svg>';
+  return svg;
+}
+
+/* ---------- DRIFT ---------- */
+function viewDrift(){
+  var h='<div class="wstitle">Drift — divergence the dominant model can\'t explain</div>';
+  h+='<div class="wssub">Every drift signal must have a patch path. The system flags expired assumptions, decisions without rationale, claims without evidence, and outcomes that diverged from expectation.</div>';
+  // auto-detected
+  var det=[];
+  expiredAssumptions().forEach(function(a){det.push({k:"Expired assumption",o:a.assumption_id,d:a.assumption_text,sev:"high",act:"Revalidate or supersede ("+a.validation_method+")"});});
+  claimsNoEvidence().forEach(function(c){det.push({k:"Claim without evidence",o:c.claim_id,d:c.claim_text,sev:"medium",act:"Attach evidence or downgrade"});});
+  live("decisions").filter(function(d){return !d.rationale||!d.rationale.trim();}).forEach(function(d){det.push({k:"Decision without rationale",o:d.decision_id,d:d.decision_statement,sev:"high",act:"Record rationale"});});
+  variantOutcomes().forEach(function(o){det.push({k:"Outcome variance",o:o.outcome_id,d:o.variance,sev:"high",act:"Raise drift signal → patch"});});
+  live("drifts").filter(function(x){return x.status==="open"||x.status==="reviewing";}).forEach(function(x){det.push({k:"Open drift signal",o:x.drift_id,d:x.evidence_summary,sev:x.severity,act:x.recommended_action});});
+  // decision-completeness rules (link-based)
+  live("decisions").filter(function(d){return d.status!=="retired";}).forEach(function(d){
+    if(!decClaims(d.decision_id).length)det.push({k:"Decision without linked claims",o:d.decision_id,d:d.decision_statement,sev:"medium",act:"Link informing claim(s)"});
+    if(!decEvidence(d.decision_id).length)det.push({k:"Decision without linked evidence",o:d.decision_id,d:d.decision_statement,sev:"medium",act:"Link evidence"});
+    if(!decAssumptions(d.decision_id).length)det.push({k:"Decision without assumptions",o:d.decision_id,d:d.decision_statement,sev:"low",act:"Surface dependent assumptions"});
+    if(!d.review_date)det.push({k:"Decision without review date",o:d.decision_id,d:d.decision_statement,sev:"medium",act:"Set review date"});
+    if(!d.kill_switch_conditions||!String(d.kill_switch_conditions).trim())det.push({k:"Decision without kill-switch",o:d.decision_id,d:d.decision_statement,sev:"low",act:"Define kill-switch conditions"});
+  });
+  // accepted claim without evidence (link-based)
+  live("claims").filter(function(c){return c.status==="accepted";}).forEach(function(c){
+    if(outLinks(c.claim_id,"SUPPORTED_BY").length===0)det.push({k:"Accepted claim without evidence",o:c.claim_id,d:c.claim_text,sev:"high",act:"Attach evidence or revert acceptance"});
+  });
+  // assumption without expiration
+  live("assumptions").filter(function(a){return a.status!=="superseded"&&a.status!=="retired";}).forEach(function(a){
+    if(!a.expiration_date)det.push({k:"Assumption without expiration",o:a.assumption_id,d:a.assumption_text,sev:"medium",act:"Set review / expiration date"});
+  });
+
+  h+='<div class="card"><h3>Auto-detected conditions<span class="n">'+det.length+'</span></h3>';
+  if(!det.length)h+='<div class="empty">No drift conditions detected.</div>';
+  h+='<table><thead><tr><th>Condition</th><th>Object</th><th>Detail</th><th>Severity</th><th>Path</th></tr></thead><tbody>';
+  det.forEach(function(x){h+='<tr><td>'+esc(x.k)+'</td><td><span class="objrow"></span><span class="badge">'+esc(x.o)+'</span></td><td>'+esc(x.d)+'</td><td><span class="sev '+x.sev+'">'+x.sev+'</span></td><td>'+esc(x.act)+'</td></tr>';});
+  h+='</tbody></table></div>';
+
+  // drift signals ledger
+  h+='<div class="card"><h3>Drift signals<span class="n">'+live("drifts").length+'</span></h3><div class="btnrow" style="margin-bottom:10px"><button class="btn primary" data-new="drifts">＋ Raise drift signal</button></div>';
+  h+='<table><thead><tr><th>ID</th><th>Type</th><th>Target</th><th>Severity</th><th>Status</th><th>Recommended action</th><th></th></tr></thead><tbody>';
+  live("drifts").forEach(function(x){
+    var canPatch=x.status==="open"||x.status==="reviewing";
+    h+='<tr><td><span class="badge">'+esc(x.drift_id)+'</span></td><td>'+esc(x.drift_type)+'</td><td>'+esc(x.linked_object_type+" "+x.linked_object_id)+'</td>'
+      +'<td><span class="sev '+x.severity+'">'+x.severity+'</span></td><td><span class="st '+(x.status==="patched"||x.status==="closed"?"good":"warn")+'">'+esc(x.status)+'</span></td>'
+      +'<td>'+esc(x.recommended_action)+'</td><td>'+(canPatch?'<button class="btn sm primary" data-patchfrom="'+esc(x.drift_id)+'">→ Patch</button>':'')+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  return h;
+}
+
+/* ---------- PATCH ---------- */
+function viewPatch(){
+  var h='<div class="wstitle">Patch — controlled correction, original preserved</div>';
+  h+='<div class="wssub">A patch updates the target and writes a new memory record. It never deletes lineage. APPLY is human-confirmed authority — the autonomy wall holds.</div>';
+  h+='<div class="wall"><b>Non-negotiable.</b> Never overwrite prior reasoning. Always version, patch, or supersede.</div>';
+  h+='<div class="card"><h3>Patches<span class="n">'+live("patches").length+'</span></h3><div class="btnrow" style="margin-bottom:10px"><button class="btn primary" data-new="patches">＋ Propose patch</button></div>';
+  h+='<table><thead><tr><th>ID</th><th>Type</th><th>Target</th><th>Reason</th><th>Authority</th><th>Status</th><th>Action</th></tr></thead><tbody>';
+  live("patches").forEach(function(p){
+    var auth=byId("actors",p.authority_actor_id);
+    var ctl="";
+    if(p.status==="proposed")ctl='<button class="btn sm" data-approve="'+esc(p.patch_id)+'">Approve</button> <button class="btn sm danger" data-reject="'+esc(p.patch_id)+'">Reject</button>';
+    else if(p.status==="approved")ctl='<button class="btn sm primary" data-apply="'+esc(p.patch_id)+'">Apply (human)</button>';
+    else ctl='<span class="st good">'+esc(p.status)+'</span>';
+    h+='<tr><td><span class="badge">'+esc(p.patch_id)+'</span></td><td>'+esc(p.patch_type)+'</td><td>'+esc(p.target_object_type+" "+p.target_object_id)+'</td>'
+      +'<td>'+esc(p.reason)+'</td><td>'+esc(auth?auth.actor_name:p.authority_actor_id)+'</td><td><span class="st '+(p.status==="applied"?"good":(p.status==="rejected"?"bad":"warn"))+'">'+esc(p.status)+'</span></td><td>'+ctl+'</td></tr>';
+  });
+  h+='</tbody></table><div class="note">Proposed → Approved → Applied. Applying creates a versioned memory record and sets the target to patched/superseded — the original stays intact.</div></div>';
+  return h;
+}
+
+/* ---------- WHY RETRIEVAL ---------- */
+function viewWhy(){
+  var h='<div class="wstitle">Why Retrieval — the 60-second answer</div>';
+  h+='<div class="wssub">Why did we make this decision, on what evidence, under what assumptions, and what changed afterward? Documents preserve what happened. This preserves why.</div>';
+  h+='<div class="btnrow" style="margin-bottom:6px"><input id="whysearch" class="btn" style="min-width:420px;text-align:left" placeholder="Search decisions, tags, claims…" value="'+esc(state.whyQuery||"")+'">';
+  if(state.whyMs!=null){var av=avgWhyMs();h+='<span class="timer'+(state.whyMs<=60000?" pass":"")+'">latest '+(state.whyMs/1000).toFixed(2)+'s '+(state.whyMs<=60000?"✓ ≤60s":"")+(av!=null?' · avg '+(av/1000).toFixed(2)+'s · n='+whyEvents().length:'')+'</span>';}
+  h+='</div>';
+  // candidate list
+  var q=(state.whyQuery||"").toLowerCase();
+  var cands=live("decisions").filter(function(d){
+    if(!q)return true;
+    var hay=(d.decision_statement+" "+d.decision_id+" "+(d.rationale||"")).toLowerCase();
+    var mem=inLinks(d.decision_id,"PRESERVES").map(function(l){return byId("memories",l.from_id);}).filter(Boolean);
+    mem.forEach(function(m){hay+=" "+(m.retrieval_tags||[]).join(" ").toLowerCase()+" "+(m.why_summary||"").toLowerCase();});
+    return hay.indexOf(q)>=0;
+  });
+  h+='<div class="grid cols2"><div class="card"><h3>Decisions<span class="n">'+cands.length+'</span></h3><div class="objlist">';
+  cands.forEach(function(d){h+='<div class="objrow" data-why="'+esc(d.decision_id)+'"><span class="id">'+esc(d.decision_id)+' · '+esc(d.status)+'</span><div class="h">'+esc(d.decision_statement)+'</div></div>';});
+  if(!cands.length)h+='<div class="empty">No match.</div>';
+  h+='</div></div>';
+  // answer
+  h+='<div class="card"><h3>Why answer</h3>';
+  if(!state.whyDecision)h+='<div class="empty">Select a decision to retrieve its full rationale.</div>';
+  else h+=whyAnswer(state.whyDecision);
+  h+='</div></div>';
+  return h;
+}
+function whyAnswer(decisionId){
+  var c=gatherChain(decisionId);if(!c)return '<div class="empty">Not found.</div>';
+  var d=c.d, owner=byId("actors",d.owner_actor_id);
+  var h='';
+  h+='<div class="whyblock"><h4>Decision</h4><p><b>'+esc(d.decision_statement)+'</b><br>'+esc(d.decision_id)+' · owner '+esc(owner?owner.actor_name:d.owner_actor_id)+' · status '+esc(d.status)+' · effective '+fmt(d.effective_date)+'</p></div>';
+  h+='<div class="whyblock"><h4>Why — rationale</h4><p>'+esc(d.rationale||"—")+'</p><p class="note">Considered: '+esc(d.options_considered)+' → selected <b>'+esc(d.selected_option)+'</b>; rejected '+esc(d.rejected_options)+'.</p></div>';
+  h+='<div class="whyblock"><h4>On what evidence</h4><p>'+(c.ev.length?c.ev.map(function(e){var srcs=outLinks(e.evidence_id,"ORIGINATES_FROM").map(function(l){var s=byId("sources",l.to_id);return s?s.source_name:l.to_id;});if(!srcs.length&&e.source_id){var s0=byId("sources",e.source_id);srcs=[s0?s0.source_name:e.source_id];}return esc(e.evidence_summary)+" <span class='note'>("+esc(e.evidence_id)+", source "+esc(srcs.join(", ")||"—")+", reliability "+e.reliability_score+")</span>";}).join("<br>"):"<span class='bad'>No evidence linked.</span>")+'</p></div>';
+  h+='<div class="whyblock"><h4>Under what assumptions</h4><p>'+(c.asm.length?c.asm.map(function(a){var st=assumptionLive(a);return esc(a.assumption_text)+" <span class='note'>("+esc(a.assumption_id)+", "+st+", review "+fmt(a.expiration_date)+")</span>";}).join("<br>"):"—")+'</p></div>';
+  if(c.outs.length)h+='<div class="whyblock"><h4>What happened</h4><p>'+c.outs.map(function(o){return "Expected: "+esc(o.expected_result)+"<br>Observed: "+esc(o.observed_result)+"<br>Variance: <b>"+esc(o.variance)+"</b>";}).join("<br>")+'</p></div>';
+  if(c.drifts.length)h+='<div class="whyblock"><h4>What changed afterward</h4><p>'+c.drifts.map(function(x){return esc(x.drift_id)+" ("+x.severity+", "+x.status+"): "+esc(x.evidence_summary);}).join("<br>")+'</p></div>';
+  if(c.patches.length)h+='<div class="whyblock"><h4>What patch was applied</h4><p>'+c.patches.map(function(p){var a=byId("actors",p.authority_actor_id);return esc(p.patch_id)+" ["+p.status+"] by "+esc(a?a.actor_name:p.authority_actor_id)+": "+esc(p.change_description);}).join("<br>")+'</p></div>';
+  if(c.reviews.length)h+='<div class="whyblock"><h4>Who reviewed it</h4><p>'+c.reviews.map(function(r){var a=byId("actors",r.reviewer_actor_id);return esc(a?a.actor_name:r.reviewer_actor_id)+" — "+esc(r.review_type)+" ("+esc(r.decision)+"): "+esc(r.rationale);}).join("<br>")+'</p></div>';
+  if(c.mems.length)h+='<div class="whyblock"><h4>Institutional memory</h4><p>'+esc(c.mems[0].why_summary)+'</p><p class="note">'+esc(c.mems[0].memory_id)+' · v'+c.mems[0].version+' · '+esc(c.mems[0].authority_level)+' · tags: '+(c.mems[0].retrieval_tags||[]).map(esc).join(", ")+'</p></div>';
+  return h;
+}
+
+/* ---------- EXPORT ---------- */
+function viewExport(){
+  var h='<div class="wstitle">Export — graph-compatible, portable</div>';
+  h+='<div class="wssub">The register is the source of truth. Export to JSON, CSV, JSON-LD, or Turtle/RDF for the graph layer (Cytoscape / SPARQL) and interop.</div>';
+  h+='<div class="card"><h3>Formats</h3><div class="btnrow">';
+  h+='<button class="btn" data-export="json">⇩ JSON</button>';
+  h+='<button class="btn" data-export="csv">⇩ CSV (objects)</button>';
+  h+='<button class="btn" data-export="jsonld">⇩ JSON-LD</button>';
+  h+='<button class="btn" data-export="turtle">⇩ Turtle / RDF</button>';
+  h+='<span class="spacer"></span><button class="btn danger" data-reset="1">↺ Reset to seed</button>';
+  h+='</div><div class="note">Counts — '+COLL.filter(function(c){return c!=="events";}).map(function(c){return c+":"+DB[c].length;}).join("  ·  ")+'</div></div>';
+  h+='<div class="card"><h3>Import</h3><div class="btnrow">';
+  h+='<input type="file" id="importfile" accept=".json,application/json" class="btn" style="cursor:pointer">';
+  h+='<button class="btn" data-import="merge">⇧ Import &amp; Merge</button>';
+  h+='<button class="btn danger" data-import="replace">⇧ Import &amp; Replace</button>';
+  h+='</div><div class="note">Merge adds new objects by ID and never overwrites an existing record. Replace swaps the whole register. Required collections (decisions, claims) are validated; a local backup is written before any change. Single-file offline mode is preserved.</div></div>';
+  h+='<div class="card"><h3>Relationship model</h3><div class="note">Actor CREATES Observation · Observation GENERATES Claim · Claim SUPPORTED_BY Evidence · Evidence ORIGINATES_FROM Source · Claim REVIEWED_BY Review · Claim INFORMS Decision · Decision DEPENDS_ON Assumption · Decision PRODUCES Outcome · Outcome TRIGGERS DriftSignal · DriftSignal RESULTS_IN Patch · Patch UPDATES {Claim,Decision,Assumption,MemoryRecord} · MemoryRecord PRESERVES {Claim,Decision,Outcome,Patch}</div></div>';
+  return h;
+}
+
+/* ====================== EXPORTERS ====================== */
+function dl(name,text,mime){
+  try{var blob=new Blob([text],{type:mime||"text/plain"});var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove();},100);}catch(e){alert("Export: "+e.message);}
+}
+function exportJSON(){dl("decision_memory_register.json",JSON.stringify(DB,null,2),"application/json");}
+function exportCSV(){
+  var lines=["collection,id,headline,status"];
+  OBJMETA.forEach(function(m){live(m[0]).forEach(function(o){
+    var id=o[idField(m[0])];lines.push([m[0],id,'"'+String(objHeadline(m[0],o)).replace(/"/g,'""')+'"',(o.status||"")].join(","));});});
+  lines.push("");lines.push("link_id,from_id,rel,to_id,status");
+  activeLinks().forEach(function(l){lines.push([l.link_id,l.from_id,l.rel,l.to_id,l.status].join(","));});
+  dl("decision_memory_register.csv",lines.join("\n"),"text/csv");
+}
+var NS="https://deepsigma.local/dmr#";
+function exportJSONLD(){
+  var ctx={"@vocab":NS,"@base":NS};
+  var graph=[];
+  var REL2PROP={CREATES:"creates",GENERATES:"generates",SUPPORTED_BY:"supported_by",ORIGINATES_FROM:"originates_from",REVIEWED_BY:"reviewed_by",INFORMS:"informs",DEPENDS_ON:"depends_on",PRODUCES:"produces",TRIGGERS:"triggers",RESULTS_IN:"results_in",UPDATES:"updates",PRESERVES:"preserves",RELATED_TO:"related_to"};
+  function node(type,id,props){var o={"@id":NS+id,"@type":type};for(var k in props)if(props[k]!=null&&props[k]!=="")o[k]=props[k];
+    // attach outgoing relationships from the edge store
+    outLinks(id).forEach(function(l){var p=REL2PROP[l.rel]||"related_to";o[p]=o[p]||[];o[p].push({"@id":NS+l.to_id});});
+    graph.push(o);}
+  live("actors").forEach(function(a){node("Actor",a.actor_id,{actor_name:a.actor_name,actor_type:a.actor_type,role:a.role,domain:a.domain});});
+  live("observations").forEach(function(o){node("Observation",o.observation_id,{raw_signal:o.raw_signal,domain:o.domain});});
+  live("claims").forEach(function(c){node("Claim",c.claim_id,{claim_text:c.claim_text,claim_type:c.claim_type,status:c.status});});
+  live("evidence").forEach(function(e){node("Evidence",e.evidence_id,{evidence_summary:e.evidence_summary,reliability_score:e.reliability_score,access_restrictions:e.access_restrictions,sensitivity:e.sensitivity});});
+  live("sources").forEach(function(s){node("Source",s.source_id,{source_name:s.source_name,reliability_rating:s.reliability_rating});});
+  live("reviews").forEach(function(r){node("Review",r.review_id,{review_type:r.review_type,decision:r.decision});});
+  live("decisions").forEach(function(d){node("Decision",d.decision_id,{decision_statement:d.decision_statement,rationale:d.rationale,status:d.status});});
+  live("assumptions").forEach(function(a){node("Assumption",a.assumption_id,{assumption_text:a.assumption_text,status:assumptionLive(a),expiration_date:a.expiration_date});});
+  live("outcomes").forEach(function(o){node("Outcome",o.outcome_id,{expected_result:o.expected_result,observed_result:o.observed_result,variance:o.variance});});
+  live("drifts").forEach(function(x){node("DriftSignal",x.drift_id,{drift_type:x.drift_type,severity:x.severity,status:x.status});});
+  live("patches").forEach(function(p){node("Patch",p.patch_id,{patch_type:p.patch_type,status:p.status,change_description:p.change_description});});
+  live("memories").forEach(function(m){node("MemoryRecord",m.memory_id,{why_summary:m.why_summary,version:m.version});});
+  dl("decision_memory_register.jsonld",JSON.stringify({"@context":ctx,"@graph":graph},null,2),"application/ld+json");
+}
+function exportTurtle(){
+  var t="@prefix dmr: <"+NS+"> .\n@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n\n";
+  function lit(s){return '"'+String(s==null?"":s).replace(/\\/g,"\\\\").replace(/"/g,'\\"').replace(/\n/g," ")+'"';}
+  function tri(s,p,o){t+="dmr:"+s+" "+p+" "+o+" .\n";}
+  var TYPES={actors:"Actor",observations:"Observation",claims:"Claim",evidence:"Evidence",sources:"Source",reviews:"Review",decisions:"Decision",assumptions:"Assumption",outcomes:"Outcome",drifts:"DriftSignal",patches:"Patch",memories:"MemoryRecord"};
+  Object.keys(TYPES).forEach(function(coll){live(coll).forEach(function(o){var id=o[idField(coll)];tri(id,"rdf:type","dmr:"+TYPES[coll]);
+    if(o.decision_statement)tri(id,"dmr:statement",lit(o.decision_statement));
+    if(o.claim_text)tri(id,"dmr:claim_text",lit(o.claim_text));
+    if(o.rationale)tri(id,"dmr:rationale",lit(o.rationale));
+    if(coll==="assumptions")tri(id,"dmr:status",lit(assumptionLive(o)));
+  });});
+  t+="\n# relationships (active edges)\n";
+  activeLinks().forEach(function(l){tri(l.from_id,"dmr:"+l.rel.toLowerCase(),"dmr:"+l.to_id);});
+  dl("decision_memory_register.ttl",t,"text/turtle");
+}
+function importJSON(text,mode){
+  var incoming;try{incoming=JSON.parse(text);}catch(e){if(typeof alert==="function")alert("Import rejected — invalid JSON: "+e.message);return false;}
+  var required=["decisions","claims"];
+  var missing=required.filter(function(c){return !Array.isArray(incoming[c]);});
+  if(missing.length){if(typeof alert==="function")alert("Import rejected — missing required collections: "+missing.join(", "));return false;}
+  // pre-change local backup
+  try{localStorage.setItem(KEY+".bak."+Date.now(),JSON.stringify(DB));}catch(e){}
+  var added=0,skipped=0;
+  if(mode==="replace"){
+    var fresh={};COLL.forEach(function(c){fresh[c]=Array.isArray(incoming[c])?incoming[c]:[];});DB=fresh;added="(replaced)";
+  }else{ // merge by id, never overwrite an existing object
+    COLL.forEach(function(c){
+      if(!Array.isArray(incoming[c]))return;var idf=idField(c)||"event_id";
+      incoming[c].forEach(function(o){
+        var oid=o[idf];
+        if(!oid){skipped++;return;}                       // validate object id present
+        if(DB[c].some(function(x){return x[idf]===oid;})){skipped++;return;} // no overwrite
+        DB[c].push(o);added++;
+      });
+    });
+  }
+  COLL.forEach(function(c){if(!DB[c])DB[c]=[];});
+  if(!DB._linksMigrated)migrateLinks();
+  logEvent("import",mode,"JSON import ("+mode+"); added="+added+" skipped="+skipped);
+  save();state.view="dashboard";render();
+  if(typeof alert==="function")alert("Import complete ("+mode+"). Local backup saved."+(mode==="merge"?" Added "+added+", skipped "+skipped+" (existing/no-id).":""));
+  return true;
+}
+
+/* ====================== FORMS ====================== */
+function candidates(coll){return live(coll).map(function(o){return {id:o[idField(coll)],label:o[idField(coll)]+" · "+String(objHeadline(coll,o)).slice(0,52)};});}
+function actorOpts(){return live("actors").map(function(a){return [a.actor_id,a.actor_id+" — "+a.actor_name];});}
+function sourceOpts(){return live("sources").map(function(s){return [s.source_id,s.source_id+" — "+s.source_name];});}
+
+var FORMS={
+  claims:{title:"New Claim",sub:"A structured assertion.",fields:[
+    {k:"claim_text",l:"Claim text",t:"textarea",req:true},
+    {k:"claim_type",l:"Type",t:"select",opts:[["fact","fact"],["assessment","assessment"],["assumption","assumption"],["prediction","prediction"],["concern","concern"],["contradiction","contradiction"]]},
+    {k:"created_from_observation_id",l:"From observation",t:"select",opts:function(){return [["","—"]].concat(candidates("observations").map(function(c){return [c.id,c.label];}));}},
+    {k:"confidence_score",l:"Confidence (0–1)",t:"number"},
+    {k:"domain",l:"Domain",t:"text"},
+    {k:"owner_actor_id",l:"Owner",t:"select",opts:actorOpts}
+  ]},
+  evidence:{title:"New Evidence",sub:"Support or challenge material for a claim.",fields:[
+    {k:"linked_claim_id",l:"Linked claim",t:"select",req:true,opts:function(){return candidates("claims").map(function(c){return [c.id,c.label];});}},
+    {k:"evidence_type",l:"Type",t:"select",opts:[["document","document"],["data","data"],["testimony","testimony"],["system_log","system_log"],["model_output","model_output"],["image","image"],["sensor","sensor"],["other","other"]]},
+    {k:"source_id",l:"Source",t:"select",opts:sourceOpts},
+    {k:"evidence_summary",l:"Summary",t:"textarea",req:true},
+    {k:"reliability_score",l:"Reliability (0–1)",t:"number"},
+    {k:"access_restrictions",l:"Access restrictions",t:"text",hint:"e.g. CUI, NOFORN, REL TO …"},
+    {k:"sensitivity",l:"Sensitivity / classification",t:"text"},
+    {k:"handling_notes",l:"Handling notes",t:"textarea"}
+  ]},
+  reviews:{title:"New Review",sub:"Challenge, validate, approve, or reject.",fields:[
+    {k:"reviewed_object_type",l:"Object type",t:"select",opts:[["claim","claim"],["evidence","evidence"],["decision","decision"],["assumption","assumption"],["outcome","outcome"],["patch","patch"]]},
+    {k:"reviewed_object_id",l:"Object ID",t:"text",req:true,hint:"e.g. CL-001 / DC-001"},
+    {k:"reviewer_actor_id",l:"Reviewer",t:"select",opts:actorOpts},
+    {k:"review_type",l:"Review type",t:"select",opts:[["validation","validation"],["challenge","challenge"],["contradiction","contradiction"],["approval","approval"],["rejection","rejection"]]},
+    {k:"findings",l:"Findings",t:"textarea"},
+    {k:"decision",l:"Decision",t:"text",hint:"accept / reject / revise"},
+    {k:"rationale",l:"Rationale",t:"textarea"}
+  ]},
+  decisions:{title:"New Decision",sub:"What was decided and why. Rationale required.",fields:[
+    {k:"decision_statement",l:"Decision statement",t:"textarea",req:true},
+    {k:"options_considered",l:"Options considered",t:"text"},
+    {k:"selected_option",l:"Selected option",t:"text"},
+    {k:"rejected_options",l:"Rejected options",t:"text"},
+    {k:"rationale",l:"Rationale (required)",t:"textarea",req:true},
+    {k:"linked_claim_ids",l:"Informed by claims",t:"multi",coll:"claims"},
+    {k:"linked_evidence_ids",l:"Linked evidence",t:"multi",coll:"evidence"},
+    {k:"linked_assumption_ids",l:"Depends on assumptions",t:"multi",coll:"assumptions"},
+    {k:"owner_actor_id",l:"Owner",t:"select",opts:actorOpts},
+    {k:"review_date",l:"Review date",t:"date",req:true},
+    {k:"kill_switch_conditions",l:"Kill-switch conditions",t:"text"}
+  ]},
+  assumptions:{title:"New Assumption",sub:"A belief that can expire. Review date required.",fields:[
+    {k:"assumption_text",l:"Assumption text",t:"textarea",req:true},
+    {k:"linked_decision_ids",l:"Linked decisions",t:"multi",coll:"decisions"},
+    {k:"linked_claim_ids",l:"Linked claims",t:"multi",coll:"claims"},
+    {k:"confidence_score",l:"Confidence (0–1)",t:"number"},
+    {k:"half_life_days",l:"Half-life (days)",t:"number"},
+    {k:"expiration_date",l:"Review / expiration date",t:"date",req:true},
+    {k:"risk_if_wrong",l:"Risk if wrong",t:"text"},
+    {k:"validation_method",l:"Validation method",t:"text"}
+  ]},
+  outcomes:{title:"New Outcome",sub:"Expected vs actual result.",fields:[
+    {k:"linked_decision_id",l:"Decision",t:"select",req:true,opts:function(){return candidates("decisions").map(function(c){return [c.id,c.label];});}},
+    {k:"expected_result",l:"Expected result",t:"textarea"},
+    {k:"observed_result",l:"Observed result",t:"textarea"},
+    {k:"variance",l:"Variance",t:"text"},
+    {k:"second_order_effects",l:"Second-order effects",t:"text"},
+    {k:"recorded_by_actor_id",l:"Recorded by",t:"select",opts:actorOpts}
+  ]},
+  actors:{title:"New Actor",sub:"Human, AI, system, sensor, office, or organization.",fields:[
+    {k:"actor_name",l:"Name",t:"text",req:true},
+    {k:"actor_type",l:"Type",t:"select",opts:[["human","human"],["ai","ai"],["system","system"],["sensor","sensor"],["organization","organization"]]},
+    {k:"role",l:"Role",t:"text"},
+    {k:"authority_scope",l:"Authority scope",t:"text"},
+    {k:"domain",l:"Domain",t:"text"},
+    {k:"permissions",l:"Permissions",t:"text"}
+  ]},
+  observations:{title:"New Observation",sub:"Something noticed before it becomes a claim.",fields:[
+    {k:"observed_by_actor_id",l:"Observed by",t:"select",opts:actorOpts},
+    {k:"source_context",l:"Source context",t:"text"},
+    {k:"raw_signal",l:"Raw signal",t:"textarea",req:true},
+    {k:"domain",l:"Domain",t:"text"},
+    {k:"sensitivity",l:"Sensitivity",t:"text"},
+    {k:"initial_tags",l:"Initial tags",t:"text"}
+  ]},
+  sources:{title:"New Source",sub:"Origin of evidence.",fields:[
+    {k:"source_name",l:"Name",t:"text",req:true},
+    {k:"source_type",l:"Type",t:"text"},
+    {k:"owner",l:"Owner",t:"text"},
+    {k:"reliability_rating",l:"Reliability rating",t:"text"},
+    {k:"freshness",l:"Freshness",t:"text"},
+    {k:"known_limitations",l:"Known limitations",t:"text"}
+  ]},
+  drifts:{title:"Raise Drift Signal",sub:"Divergence or risk. Must have a patch path.",fields:[
+    {k:"drift_type",l:"Type",t:"select",opts:[["truth","truth"],["decision","decision"],["assumption","assumption"],["policy","policy"],["narrative","narrative"],["outcome","outcome"],["confidence","confidence"]]},
+    {k:"linked_object_type",l:"Linked object type",t:"text",hint:"decision / claim / assumption / outcome"},
+    {k:"linked_object_id",l:"Linked object ID",t:"text",req:true},
+    {k:"severity",l:"Severity",t:"select",opts:[["low","low"],["medium","medium"],["high","high"],["critical","critical"]]},
+    {k:"evidence_summary",l:"Evidence summary",t:"textarea",req:true},
+    {k:"recommended_action",l:"Recommended action (patch path)",t:"textarea",req:true}
+  ]},
+  patches:{title:"Propose Patch",sub:"Controlled correction. APPLY is human-confirmed.",fields:[
+    {k:"patch_type",l:"Type",t:"select",opts:[["correction","correction"],["update","update"],["rollback","rollback"],["clarification","clarification"],["escalation","escalation"],["retirement","retirement"]]},
+    {k:"target_object_type",l:"Target type",t:"select",opts:[["claim","claim"],["decision","decision"],["assumption","assumption"],["memory","memory"]]},
+    {k:"target_object_id",l:"Target ID",t:"text",req:true},
+    {k:"reason",l:"Reason",t:"textarea",req:true},
+    {k:"change_description",l:"Change description",t:"textarea",req:true},
+    {k:"authority_actor_id",l:"Authority (human)",t:"select",opts:function(){return DB.actors.filter(function(a){return a.actor_type==="human";}).map(function(a){return [a.actor_id,a.actor_id+" — "+a.actor_name];});}}
+  ]}
+};
+
+function linkPrefill(coll,id){
+  // reconstruct multiselect/select link values from edges for edit mode
+  var maps=LINKMAP[coll];if(!maps)return {};var pf={};
+  maps.forEach(function(m){
+    var vals=[];
+    activeLinks().forEach(function(l){if(l.rel!==m.rel)return;
+      if(m.from==="self"&&l.from_id===id)vals.push(l.to_id);
+      else if(m.to==="self"&&l.to_id===id)vals.push(l.from_id);});
+    pf[m.f]=vals;
+  });
+  return pf;
+}
+function openForm(coll,prefill,editId){
+  var spec=FORMS[coll];if(!spec)return;
+  var isEdit=!!editId;
+  if(isEdit){var cur=byId(coll,editId)||{};prefill=Object.assign({},cur,linkPrefill(coll,editId),prefill||{});}
+  var html='<h3>'+(isEdit?"Edit "+esc(editId):esc(spec.title))+'</h3><div class="msub">'+esc(spec.sub)+'</div><div class="err" id="ferr"></div><div id="fbody">';
+  spec.fields.forEach(function(f){
+    html+='<div class="fld"><label>'+esc(f.l)+(f.req?' *':'')+'</label>';
+    var pv=prefill&&prefill[f.k]!=null?prefill[f.k]:"";
+    if(f.t==="textarea")html+='<textarea data-fk="'+f.k+'">'+esc(pv)+'</textarea>';
+    else if(f.t==="number")html+='<input type="number" step="any" data-fk="'+f.k+'" value="'+esc(pv)+'">';
+    else if(f.t==="date")html+='<input type="date" data-fk="'+f.k+'" value="'+esc(pv||(isEdit?"":todayISO()))+'">';
+    else if(f.t==="select"){var opts=typeof f.opts==="function"?f.opts():f.opts;html+='<select data-fk="'+f.k+'">';opts.forEach(function(o){html+='<option value="'+esc(o[0])+'"'+(String(pv)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>';});html+='</select>';}
+    else if(f.t==="multi"){html+='<div class="checks" data-fkmulti="'+f.k+'">';candidates(f.coll).forEach(function(c){var on=arr(pv).indexOf(c.id)>=0;html+='<label><input type="checkbox" value="'+esc(c.id)+'"'+(on?' checked':'')+'>'+esc(c.label)+'</label>';});if(!candidates(f.coll).length)html+='<span class="note">none yet</span>';html+='</div>';}
+    else html+='<input type="text" data-fk="'+f.k+'" value="'+esc(pv)+'">';
+    if(f.hint)html+='<div class="hint">'+esc(f.hint)+'</div>';
+    html+='</div>';
+  });
+  html+='</div><div class="btnrow" style="margin-top:6px"><button class="btn primary" id="fsave">Save</button><button class="btn" id="fcancel">Cancel</button></div>';
+  document.getElementById("modal").innerHTML=html;
+  document.getElementById("overlay").classList.add("on");
+  document.getElementById("fcancel").onclick=closeModal;
+  document.getElementById("fsave").onclick=function(){submitForm(coll,spec,editId);};
+}
+function submitForm(coll,spec,editId){
+  var rec={},err=document.getElementById("ferr"),missing=[];
+  var body=document.getElementById("fbody");
+  body.querySelectorAll("[data-fk]").forEach(function(el){rec[el.getAttribute("data-fk")]=el.value;});
+  body.querySelectorAll("[data-fkmulti]").forEach(function(box){
+    var k=box.getAttribute("data-fkmulti"),vals=[];box.querySelectorAll("input:checked").forEach(function(c){vals.push(c.value);});rec[k]=vals;});
+  spec.fields.forEach(function(f){if(f.req){var v=rec[f.k];if(!v||(Array.isArray(v)&&!v.length)||String(v).trim()==="")missing.push(f.l);}});
+  if(missing.length){err.style.display="block";err.textContent="Required: "+missing.join(", ");return;}
+  ["confidence_score","reliability_score","half_life_days"].forEach(function(k){if(rec[k]!=null&&rec[k]!=="")rec[k]=parseFloat(rec[k]);});
+  var idf=idField(coll),id;
+  if(editId){
+    var obj=byId(coll,editId);id=editId;
+    logEvent("object_edit",id,"prior: "+JSON.stringify(obj).slice(0,400)); // append-only snapshot — no silent overwrite
+    for(var k in rec){if(rec.hasOwnProperty(k))obj[k]=rec[k];}
+    obj[idf]=id;rec=obj;
+    syncFormLinks(coll,id,rec,true);
+    save();closeModal();render();return;
+  }
+  id=uid(coll.slice(0,2).toUpperCase());rec[idf]=id;
+  if(coll==="claims"){rec.status=rec.status||"draft";rec.created_at=todayISO();}
+  if(coll==="evidence"){rec.provenance_chain=(rec.source_id||"?")+" → "+id;rec.timestamp=todayISO();rec.access_restrictions=rec.access_restrictions||"CUI";}
+  if(coll==="reviews"){rec.review_date=todayISO();}
+  if(coll==="decisions"){rec.status="proposed";rec.effective_date=todayISO();}
+  if(coll==="assumptions"){rec.status="active";}
+  if(coll==="outcomes"){rec.recorded_at=todayISO();}
+  if(coll==="drifts"){rec.status="open";rec.detected_at=todayISO();}
+  if(coll==="patches"){rec.status="proposed";rec.validation_required=true;rec.applied_at="";}
+  if(coll==="observations"){rec.observed_at=todayISO();}
+  DB[coll].push(rec);
+  logEvent("create",id,spec.title);
+  syncFormLinks(coll,id,rec,false);
+  if(coll==="reviews")maybeApplyReview(rec);
+  save();closeModal();render();
+}
+function closeModal(){document.getElementById("overlay").classList.remove("on");document.getElementById("modal").innerHTML="";}
+
+/* ====================== PATCH WORKFLOW (autonomy wall) ====================== */
+function patchFromDrift(driftId){
+  var dr=byId("drifts",driftId);if(!dr)return;
+  openForm("patches",{patch_type:"update",target_object_type:dr.linked_object_type,target_object_id:dr.linked_object_id,
+    reason:dr.drift_id+": "+dr.evidence_summary,change_description:dr.recommended_action});
+}
+function approvePatch(id){var p=byId("patches",id);if(!p)return;p.status="approved";logEvent("patch_approve",id,"approved");save();render();}
+function rejectPatch(id){var p=byId("patches",id);if(!p)return;p.status="rejected";logEvent("patch_reject",id,"rejected");save();render();}
+function maybeApplyReview(r){
+  var map={claim:"claims",evidence:"evidence",decision:"decisions",assumption:"assumptions",outcome:"outcomes",patch:"patches"};
+  var coll=map[r.reviewed_object_type];if(!coll)return;
+  var obj=byId(coll,r.reviewed_object_id);if(!obj)return;
+  var dec=(r.decision||"").toLowerCase(),rt=(r.review_type||"").toLowerCase(),ns=null;
+  if(dec.indexOf("accept")>=0||rt==="validation"||rt==="approval")ns="accepted";
+  else if(dec.indexOf("reject")>=0||rt==="rejection")ns="rejected";
+  else if(dec.indexOf("revise")>=0||rt==="challenge"||rt==="contradiction")ns="under_review";
+  if(!ns)return;
+  // decisions use their own status vocabulary
+  if(coll==="decisions"){if(ns==="accepted")ns="active";if(ns==="rejected")ns="retired";}
+  if(typeof confirm==="function"&&!confirm("Review "+r.review_type+" → set "+r.reviewed_object_id+" status to '"+ns+"'? (human-confirmed; original record preserved)"))return;
+  obj.status=ns;
+  logEvent("review_apply",r.reviewed_object_id,"status→"+ns+" via "+r.review_id);
+}
+function applyPatch(id){
+  var p=byId("patches",id);if(!p||p.status!=="approved")return;
+  // human confirm = the autonomy wall
+  if(typeof confirm==="function"&&!confirm("Apply patch "+id+"? This is a human-authorized APPLY. Original reasoning is preserved; the target is versioned/superseded — not overwritten."))return;
+  var tcoll={claim:"claims",decision:"decisions",assumption:"assumptions",memory:"memories"}[p.target_object_type];
+  var target=tcoll?byId(tcoll,p.target_object_id):null;
+  if(target){
+    if(p.target_object_type==="decision")target.status="patched";
+    else if(p.target_object_type==="assumption")target.status="superseded";
+    else if(p.target_object_type==="claim")target.status="superseded";
+  }
+  // close any drift on the target
+  DB.drifts.forEach(function(d){if(d.linked_object_id===p.target_object_id&&(d.status==="open"||d.status==="reviewing"))d.status="patched";});
+  p.status="applied";p.applied_at=todayISO();
+  // new memory record — never overwrite; discover the affected decision chain via edges
+  var affDecisions=[];
+  if(p.target_object_type==="decision"){affDecisions=[p.target_object_id];}
+  else if(p.target_object_type==="claim"){affDecisions=outLinks(p.target_object_id,"INFORMS").map(function(l){return l.to_id;});}
+  else if(p.target_object_type==="assumption"){affDecisions=inLinks(p.target_object_id,"DEPENDS_ON").map(function(l){return l.from_id;});}
+  affDecisions=affDecisions.filter(function(v,i,s){return s.indexOf(v)===i;});
+  var affClaims=[],affOutcomes=[];
+  affDecisions.forEach(function(did){
+    decClaims(did).forEach(function(c){if(affClaims.indexOf(c.claim_id)<0)affClaims.push(c.claim_id);});
+    outLinks(did,"PRODUCES").forEach(function(l){if(affOutcomes.indexOf(l.to_id)<0)affOutcomes.push(l.to_id);});});
+  if(p.target_object_type==="claim"&&affClaims.indexOf(p.target_object_id)<0)affClaims.push(p.target_object_id);
+  var mem={memory_id:uid("MR"),linked_claim_ids:affClaims,linked_decision_ids:affDecisions,linked_outcome_ids:affOutcomes,linked_patch_ids:[id],
+    summary:"Patch "+id+" applied to "+p.target_object_type+" "+p.target_object_id+(affDecisions.length?" (affecting "+affDecisions.join(", ")+")":"")+".",
+    why_summary:p.reason+" — "+p.change_description+" (Original reasoning preserved; target versioned, not overwritten."+(affDecisions.length?" Memory preserves the affected decision chain: "+affDecisions.join(", ")+".":"")+")",
+    retrieval_tags:[p.target_object_type,p.target_object_id,p.patch_type].concat(affDecisions),authority_level:"command",version:1,created_at:todayISO(),updated_at:todayISO()};
+  DB.memories.push(mem);
+  // edges: patch UPDATES target; memory PRESERVES the chain; drift RESULTS_IN patch
+  addLink(id,"UPDATES",p.target_object_id,p.authority_actor_id);
+  affDecisions.concat(affOutcomes).forEach(function(x){addLink(mem.memory_id,"PRESERVES",x,p.authority_actor_id);});
+  addLink(mem.memory_id,"PRESERVES",id,p.authority_actor_id);
+  inLinks(p.target_object_id,"TRIGGERS").forEach(function(l){addLink(l.from_id,"RESULTS_IN",id,p.authority_actor_id);});
+  logEvent("patch_apply",id,"applied → "+mem.memory_id);
+  save();render();
+}
+
+/* ====================== ROUTER + EVENTS ====================== */
+function render(){
+  renderSide();
+  var v=document.getElementById("view"),h="";
+  switch(state.view){
+    case "dashboard":h=viewDashboard();break;
+    case "capture":h=viewCapture();break;
+    case "operator":h=viewOperator();break;
+    case "lineage":h=viewLineage();break;
+    case "drift":h=viewDrift();break;
+    case "patch":h=viewPatch();break;
+    case "why":h=viewWhy();break;
+    case "relationships":h=viewRelationships();break;
+    case "export":h=viewExport();break;
+    default:h=viewDashboard();
+  }
+  v.innerHTML=h;
+  // role toggle highlight
+  document.querySelectorAll("#roletog button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-role")===state.role);});
+}
+function goWhy(decisionId){
+  var t0=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now();
+  state.view="why";state.whyDecision=decisionId;
+  render(); // assemble + render the answer block
+  var t1=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now();
+  var ms=Math.max(1,Math.round(t1-t0));
+  state.whyMs=ms;
+  var found=!!byId("decisions",decisionId);
+  logWhyEvent(state.whyQuery||"",decisionId,ms,found);
+  render(); // re-render so the timer reflects this measured retrieval + new average
+}
+
+document.addEventListener("click",function(e){
+  var t=e.target.closest("[data-nav],[data-role],[data-new],[data-objtype],[data-obj],[data-why],[data-att],[data-export],[data-reset],[data-patchfrom],[data-approve],[data-reject],[data-apply],[data-import],[data-edit],[data-tomb],[data-restore],[data-purge],[data-newlink],[data-linkedit],[data-linkdel],[data-linkrestore],[data-purgelinks]");
+  if(!t)return;
+  if(t.hasAttribute("data-nav")){state.view=t.getAttribute("data-nav");render();return;}
+  if(t.hasAttribute("data-role")){state.role=t.getAttribute("data-role");if(state.view==="dashboard"||state.role==="operator"&&state.view==="dashboard")state.view="dashboard";render();return;}
+  if(t.hasAttribute("data-new")){openForm(t.getAttribute("data-new"),null);return;}
+  if(t.hasAttribute("data-objtype")){state.objType=t.getAttribute("data-objtype");render();return;}
+  if(t.hasAttribute("data-obj")){var parts=t.getAttribute("data-obj").split("|");openDetail(parts[0],parts[1]);return;}
+  if(t.hasAttribute("data-why")){goWhy(t.getAttribute("data-why"));return;}
+  if(t.hasAttribute("data-att")){state.view=t.getAttribute("data-att");render();return;}
+  if(t.hasAttribute("data-export")){var f=t.getAttribute("data-export");if(f==="json")exportJSON();else if(f==="csv")exportCSV();else if(f==="jsonld")exportJSONLD();else if(f==="turtle")exportTurtle();return;}
+  if(t.hasAttribute("data-reset")){if(typeof confirm!=="function"||confirm("Reset register to synthetic seed? Local changes are lost.")){DB=seed();save();state.view="dashboard";render();}return;}
+  if(t.hasAttribute("data-patchfrom")){patchFromDrift(t.getAttribute("data-patchfrom"));return;}
+  if(t.hasAttribute("data-approve")){approvePatch(t.getAttribute("data-approve"));return;}
+  if(t.hasAttribute("data-reject")){rejectPatch(t.getAttribute("data-reject"));return;}
+  if(t.hasAttribute("data-apply")){applyPatch(t.getAttribute("data-apply"));return;}
+  if(t.hasAttribute("data-import")){var mode=t.getAttribute("data-import");var fi=document.getElementById("importfile");
+    if(!fi||!fi.files||!fi.files[0]){if(typeof alert==="function")alert("Choose a JSON file first.");return;}
+    var fr=new FileReader();fr.onload=function(){importJSON(fr.result,mode);};fr.readAsText(fi.files[0]);return;}
+  if(t.hasAttribute("data-edit")){var p=t.getAttribute("data-edit").split("|");closeModal();openForm(p[0],null,p[1]);return;}
+  if(t.hasAttribute("data-tomb")){var p2=t.getAttribute("data-tomb").split("|");if(typeof confirm!=="function"||confirm("Tombstone "+p2[1]+"? Reversible — lineage preserved, links tombstoned with it.")){tombstoneObject(p2[0],p2[1]);closeModal();render();}return;}
+  if(t.hasAttribute("data-restore")){var p3=t.getAttribute("data-restore").split("|");restoreObject(p3[0],p3[1]);closeModal();render();return;}
+  if(t.hasAttribute("data-purge")){var p4=t.getAttribute("data-purge").split("|");if(typeof confirm!=="function"||confirm("PURGE "+p4[1]+" permanently? This hard-removes the object and its links and cannot be undone.")){purgeObject(p4[0],p4[1]);closeModal();render();}return;}
+  if(t.hasAttribute("data-newlink")){openLinkForm(t.getAttribute("data-newlink")||null,null);return;}
+  if(t.hasAttribute("data-linkedit")){openLinkForm(null,t.getAttribute("data-linkedit"));return;}
+  if(t.hasAttribute("data-linkdel")){removeLink(t.getAttribute("data-linkdel"));save();closeModal();render();return;}
+  if(t.hasAttribute("data-linkrestore")){restoreLink(t.getAttribute("data-linkrestore"));save();render();return;}
+  if(t.hasAttribute("data-purgelinks")){if(typeof confirm!=="function"||confirm("Purge all tombstoned links permanently?")){var n=purgeTombstonedLinks();save();render();if(typeof alert==="function")alert("Purged "+n+" tombstoned links.");}return;}
+});
+document.addEventListener("change",function(e){
+  if(e.target&&e.target.id==="lnpick"){state.lnPick=e.target.value;render();}
+  if(e.target&&e.target.id==="showtomb"){state.showTomb=e.target.checked;render();}
+});
+document.addEventListener("input",function(e){
+  if(e.target&&e.target.id==="whysearch"){state.whyQuery=e.target.value;
+    // re-render candidate list without losing focus: lightweight
+    var card=document.getElementById("view");if(card){var pos=e.target.selectionStart;render();var ns=document.getElementById("whysearch");if(ns){ns.focus();try{ns.setSelectionRange(pos,pos);}catch(_){}}}
+  }
+});
+
+/* ====================== DETAIL MODAL ====================== */
+function linkRow(l,selfId){
+  var other=(l.from_id===selfId)?l.to_id:l.from_id;
+  var dir=(l.from_id===selfId)?'→':'←';
+  return '<div class="kv"><span class="k">'+dir+' '+esc(l.rel)+'</span><span class="v">'+esc(other)+' <span class="note">('+esc(typeLabel(other))+')</span> '
+    +'<button class="btn sm" data-linkedit="'+esc(l.link_id)+'">edit</button> '
+    +'<button class="btn sm danger" data-linkdel="'+esc(l.link_id)+'">remove</button></span></div>';
+}
+var DETAIL_SKIP={linked_claim_ids:1,linked_evidence_ids:1,linked_assumption_ids:1,linked_decision_ids:1,linked_outcome_ids:1,linked_patch_ids:1,linked_claim_id:1,linked_decision_id:1,created_from_observation_id:1,source_id:1,reviewed_object_id:1,linked_object_id:1,target_object_id:1,observed_by_actor_id:1,_tombstoned:1,_tombstoned_at:1};
+function openDetail(coll,id){
+  var o=byId(coll,id);if(!o)return;var tomb=o._tombstoned;
+  var html='<h3>'+esc(id)+(tomb?' · <span class="bad">TOMBSTONED</span>':'')+'</h3><div class="msub">'+esc(OBJMETA.filter(function(m){return m[0]===coll;})[0][1])+'</div>';
+  for(var k in o){if(!o.hasOwnProperty(k)||DETAIL_SKIP[k])continue;var val=o[k];if(Array.isArray(val))val=val.join(", ");if(k==="status"&&coll==="assumptions")val=assumptionLive(o);
+    html+='<div class="kv"><span class="k">'+esc(k)+'</span><span class="v">'+esc(val)+'</span></div>';}
+  // relationships
+  var outs=outLinks(id),ins=inLinks(id);
+  html+='<div class="whyblock" style="margin-top:10px"><h4>Outgoing links<span class="n">'+outs.length+'</span></h4>';
+  html+=(outs.length?outs.map(function(l){return linkRow(l,id);}).join(""):'<div class="note">none</div>');
+  html+='</div><div class="whyblock"><h4>Incoming links<span class="n">'+ins.length+'</span></h4>';
+  html+=(ins.length?ins.map(function(l){return linkRow(l,id);}).join(""):'<div class="note">none</div>');
+  html+='</div>';
+  html+='<div class="btnrow" style="margin-top:12px">';
+  html+='<button class="btn" data-newlink="'+esc(id)+'">＋ Add link from here</button>';
+  if(coll==="decisions"&&!tomb)html+='<button class="btn primary" data-why="'+esc(id)+'" id="dtwhy">Why retrieval →</button>';
+  if(!tomb){
+    html+='<button class="btn" data-edit="'+coll+'|'+esc(id)+'">Edit</button>';
+    html+='<button class="btn danger" data-tomb="'+coll+'|'+esc(id)+'">Delete (tombstone)</button>';
+  }else{
+    html+='<button class="btn" data-restore="'+coll+'|'+esc(id)+'">Restore</button>';
+    html+='<button class="btn danger" data-purge="'+coll+'|'+esc(id)+'">Purge (hard)</button>';
+  }
+  html+='<button class="btn" id="fcancel">Close</button></div>';
+  document.getElementById("modal").innerHTML=html;
+  document.getElementById("overlay").classList.add("on");
+  document.getElementById("fcancel").onclick=closeModal;
+  var w=document.getElementById("dtwhy");if(w)w.onclick=function(){closeModal();goWhy(id);};
+}
+
+/* ====================== RELATIONSHIPS (link CRUD) ====================== */
+function objectOpts(){
+  var opts=[];COLL.forEach(function(c){if(c==="events"||c==="links")return;live(c).forEach(function(o){var id=o[idField(c)];opts.push([id,id+" · "+typeLabel(id)+" — "+String(objHeadline(c,o)).slice(0,40)]);});});
+  return opts;
+}
+function openLinkForm(prefillFrom,editLinkId){
+  var ex=editLinkId?byLink(editLinkId):null;
+  var oo=objectOpts();
+  function sel(id,cur){var h='<select data-lk="'+id+'">';oo.forEach(function(o){h+='<option value="'+esc(o[0])+'"'+(String(cur)===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>';});return h+'</select>';}
+  var fromV=ex?ex.from_id:(prefillFrom||(oo[0]&&oo[0][0]));
+  var relV=ex?ex.rel:"RELATED_TO";
+  var toV=ex?ex.to_id:(oo[0]&&oo[0][0]);
+  var html='<h3>'+(ex?"Edit link "+esc(editLinkId):"Add link")+'</h3><div class="msub">A relationship is a triple — subject · rel · object. Many-to-many.</div><div class="err" id="lerr"></div>';
+  html+='<div class="fld"><label>From *</label>'+sel("lkfrom",fromV)+'</div>';
+  html+='<div class="fld"><label>Relationship *</label><select data-lk="lkrel">'+RELS.map(function(r){return '<option'+(r===relV?' selected':'')+'>'+r+'</option>';}).join("")+'</select></div>';
+  html+='<div class="fld"><label>To *</label>'+sel("lkto",toV)+'</div>';
+  html+='<div class="btnrow" style="margin-top:6px"><button class="btn primary" id="lksave">Save</button><button class="btn" id="fcancel">Cancel</button></div>';
+  document.getElementById("modal").innerHTML=html;
+  document.getElementById("overlay").classList.add("on");
+  document.getElementById("fcancel").onclick=closeModal;
+  document.getElementById("lksave").onclick=function(){
+    var f=document.querySelector('[data-lk="lkfrom"]').value,r=document.querySelector('[data-lk="lkrel"]').value,tt=document.querySelector('[data-lk="lkto"]').value;
+    if(f===tt){document.getElementById("lerr").style.display="block";document.getElementById("lerr").textContent="A link must connect two different objects.";return;}
+    if(ex){editLink(editLinkId,f,r,tt);}else{var made=addLink(f,r,tt,"AC-OPS01");if(!made){document.getElementById("lerr").style.display="block";document.getElementById("lerr").textContent="That active link already exists.";return;}}
+    save();closeModal();render();
+  };
+}
+function viewRelationships(){
+  var h='<div class="wstitle">Relationships — the graph, as editable triples</div>';
+  h+='<div class="wssub">Every link is subject · rel · object. Objects are many-to-many: one evidence can support many claims, one decision can depend on many assumptions. Add, edit, or remove any link. Remove = tombstone (reversible); Purge clears tombstoned links.</div>';
+  h+='<div class="btnrow" style="margin-bottom:10px"><button class="btn primary" data-newlink="">＋ Add link</button>';
+  h+='<label class="note" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="showtomb"'+(state.showTomb?" checked":"")+'> show tombstoned</label>';
+  h+='<button class="btn danger" data-purgelinks="1">Purge tombstoned links</button></div>';
+  var list=state.showTomb?(DB.links||[]):activeLinks();
+  h+='<div class="card"><h3>Links<span class="n">'+list.length+'</span></h3>';
+  if(!list.length)h+='<div class="empty">No links yet.</div>';
+  else{
+    h+='<table><thead><tr><th>From</th><th>Rel</th><th>To</th><th>Status</th><th></th></tr></thead><tbody>';
+    list.forEach(function(l){var tomb=l.status==="tombstoned";
+      h+='<tr'+(tomb?' style="opacity:.5"':'')+'><td><span class="badge">'+esc(l.from_id)+'</span> <span class="note">'+esc(typeLabel(l.from_id))+'</span></td>'
+        +'<td><span class="st">'+esc(l.rel)+'</span></td>'
+        +'<td><span class="badge">'+esc(l.to_id)+'</span> <span class="note">'+esc(typeLabel(l.to_id))+'</span></td>'
+        +'<td>'+(tomb?'<span class="st bad">tombstoned</span>':'<span class="st good">active</span>')+'</td>'
+        +'<td>'+(tomb?'<button class="btn sm" data-linkrestore="'+esc(l.link_id)+'">restore</button>':'<button class="btn sm" data-linkedit="'+esc(l.link_id)+'">edit</button> <button class="btn sm danger" data-linkdel="'+esc(l.link_id)+'">remove</button>')+'</td></tr>';
+    });
+    h+='</tbody></table>';
+  }
+  h+='<div class="note">Vocabulary: '+RELS.join(" · ")+'</div></div>';
+  return h;
+}
+
+/* ====================== BOOT ====================== */
+load();render();
+/* expose for headless harness */
+if(typeof window!=="undefined"){window.__DMR={DB:function(){return DB;},state:state,render:render,seed:seed,coherenceHealth:coherenceHealth,
+  gatherChain:gatherChain,applyPatch:applyPatch,approvePatch:approvePatch,exportJSONLD:exportJSONLD,exportTurtle:exportTurtle,exportCSV:exportCSV,assumptionLive:assumptionLive,
+  importJSON:importJSON,whyEvents:whyEvents,avgWhyMs:avgWhyMs,maybeApplyReview:maybeApplyReview,goWhy:goWhy,
+  addLink:addLink,editLink:editLink,removeLink:removeLink,restoreLink:restoreLink,purgeTombstonedLinks:purgeTombstonedLinks,
+  outLinks:outLinks,inLinks:inLinks,activeLinks:activeLinks,linksTouching:linksTouching,
+  tombstoneObject:tombstoneObject,restoreObject:restoreObject,purgeObject:purgeObject,migrateLinks:migrateLinks,live:live,syncFormLinks:syncFormLinks,collOfId:collOfId};}
+</script>
+</body>
+</html>
