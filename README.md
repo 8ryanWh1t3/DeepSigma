@@ -8,7 +8,7 @@ This repository uses fictional examples. The replay can flag a case for review. 
 
 ## Read the replay
 
-In [one catalog correction](public_demo/episode.json), a reviewer approves the fix at hour 4, an operator applies it at hour 5, and an auditor checks the result at hour 6. The record ends with a lesson at hour 7.
+In [one catalog correction](docs/evidence.md#what-closes-the-catalog-case), a reviewer approves the fix at hour 4, an operator applies it at hour 5, and an auditor checks the result at hour 6. The record ends with a lesson at hour 7.
 
 The demo runs three versions of that story.
 
@@ -16,7 +16,7 @@ The demo runs three versions of that story.
 |---|---|
 | **CLOSED** | An independent observation confirms the fix. The history includes a lesson. |
 | **HOLD** | All eight records are present, but the observation is missing. The team still needs evidence. |
-| **REVIEW** | The goal and evidence both changed during review. The patch restored the original values. The earlier change still warrants review. |
+| **REVIEW** | The evidence changed first, then the goal. The reviewer can see both changes even after the patch reversed them. |
 
 ## Run the example
 
