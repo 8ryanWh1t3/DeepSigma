@@ -6,12 +6,12 @@ An operator changes the catalog at hour five. A separate observer checks the res
 
 ## The 3×3 architecture
 
-Read each row from left to right. It names a layer, the model that defines it and the format or language that represents it.
+Each row names a layer, its model and the way the demo represents it. A component’s job determines which layers it uses. The language it was written in does not decide its role.
 
 | Layer | Model | Representation |
 |---|---|---|
 | Activity | CERPA | [JSON event history](../public_demo/episode.json) |
-| Structure | World model | [RDF relationships written in Turtle](../public_demo/world.ttl) |
+| Structure | World Model | [Turtle (TTL) for RDF relationships](../public_demo/world.ttl) |
 | Governance | Physics | [Python rules](../public_demo/replay.py) |
 
 **Activity** records the steps in CERPA (Claim → Event → Review → Patch → Apply). In this example, approval comes between Patch and Apply. Verification and a lesson follow. The Apply record tells us when the operator acted. The observation tells us whether it worked.
@@ -22,7 +22,7 @@ Read each row from left to right. It names a layer, the model that defines it an
 
 ## How the example uses those layers
 
-The diagram below follows the three checks in [the replay code](../public_demo/replay.py). Each answers a different question.
+Physics supplies callable rules. OAK and AARC use those rules across workflows. ODIN27 adapts them to a particular kind of decision. The [museum replay](../public_demo/replay.py) illustrates these responsibilities with three local functions.
 
 | Name in the replay | What it does in the catalog case |
 |---|---|
@@ -30,7 +30,7 @@ The diagram below follows the three checks in [the replay code](../public_demo/r
 | OAK · Organizational Awareness Kernel | **What changed?** Tracks intent, owner and evidence, including changes later reversed. |
 | AARC · After-Action Review Center | **Did the fix work?** Checks the sequence of events, independent observation and recorded lesson. |
 
-ODIN27 adapts the checks to a particular workflow. OAK and AARC use the rules in the governance layer to monitor changes and review outcomes.
+For example, a ticket replaces the inventory record. OAK preserves the change even if a later patch reverses it. AARC checks the independent observation and lesson. The workflow can still require review after the catalog is fixed. This example checks a saved record and has no authority to act.
 
 ## What decides the result?
 

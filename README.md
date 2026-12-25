@@ -1,10 +1,10 @@
 # Deep Sigma
 
-**Deep Sigma helps teams check why a decision was made, who had authority to act and whether the action worked.** It connects the original claim, the rules that applied and the evidence of the outcome.
+**Deep Sigma helps teams check why a decision was made, who had authority to act and whether the action worked.**
 
-A museum operator marks a catalog problem fixed. A week later, a curator asks, **“Who checked?”** Deep Sigma replays the decision so the curator can find the observation that confirmed the fix or see that it is missing.
+A museum operator marks a catalog error fixed. **Who checked?** Deep Sigma replays the recorded steps against the rules. If the independent auditor’s observation is missing, the case stays on **HOLD**.
 
-This repository uses fictional examples. The replay can flag a case for review. It cannot approve or apply a change.
+[Run the Python demo](#run-the-example) to see three outcomes. A **CLOSED** result means the fictional case passed its checks. The replay cannot authorize or apply a change.
 
 ## Read the replay
 
@@ -22,14 +22,37 @@ The demo runs three versions of that story.
 
 **[Starter distribution is paused](starter/README.md).** Windows flagged the earlier ZIP. Do not download or run that archive. The commands below use the source checkout.
 
-From the repository root, use a fresh Python 3.11+ virtual environment.
+Use Python 3.11 or newer with `venv` and an internet connection for the dependency. Start in the repository root, the folder containing `public_demo`. Choose one set of commands. Each creates its own environment without needing activation.
+
+<details>
+<summary>Need a copy of the source?</summary>
+
+With Git installed, run these commands to get the default branch.
 
 ```sh
-python -m pip install rdflib==7.6.0
-python -m public_demo
+git clone --depth 1 https://github.com/8ryanWh1t3/DeepSigma.git
+cd DeepSigma
 ```
 
-Expect **CLOSED**, **HOLD** and **REVIEW**, in that order. To inspect the evidence behind each result, run `python -m public_demo --json`.
+</details>
+
+**macOS or Linux**
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install rdflib==7.6.0
+.venv/bin/python -m public_demo
+```
+
+**Windows PowerShell**
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install rdflib==7.6.0
+.\.venv\Scripts\python.exe -m public_demo
+```
+
+Expect **CLOSED**, **HOLD** and **REVIEW**, in that order. Add `--json` to the last command to inspect each decision record. The demo runs offline after setup.
 
 ## Follow one decision
 

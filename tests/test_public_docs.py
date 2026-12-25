@@ -11,7 +11,7 @@ from tools.diagrams import slug
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ["README.md", "PUBLIC_SYNC.md", "docs/README.md",
          "docs/decision-replay.md", "docs/coherence.md", "docs/design-status.md",
-         "docs/components.md", "docs/diagrams.md", "docs/evidence.md", "docs/build-checks.md",
+         "docs/images/README.md", "docs/components.md", "docs/diagrams.md", "docs/evidence.md", "docs/build-checks.md",
          "docs/paired-checks.md", "docs/feasibility.md", "docs/loan-corrections.md",
          "docs/loan-intake.md", "docs/loan-queue.md", "docs/loan-handoff.md",
          "docs/loan-sources.md", "docs/loan-windows.md", "docs/loan-pair.md", "docs/loan-reading.md",
@@ -46,3 +46,12 @@ def test_design_comparison_keeps_implementation_and_review_distinct():
     assert f"comparison now covers design **{manifest['reviewed_design']}**" in status
     assert f"implemented reference remains **{manifest['reference_design']}**" in status
     assert "operational_qualification" in manifest["design_review"]["deferred"]
+
+
+def test_demo_setup_matches_the_pinned_dependency():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    setup = readme.split("## Run the example", 1)[1].split("## Follow one decision", 1)[0]
+    requirements = (ROOT / "tools/requirements-test.txt").read_text(encoding="utf-8")
+    pin, = (line for line in requirements.splitlines() if line.startswith("rdflib=="))
+    for python in (".venv/bin/python", r".\.venv\Scripts\python.exe"):
+        assert f"{python} -m pip install {pin}\n{python} -m public_demo\n" in setup

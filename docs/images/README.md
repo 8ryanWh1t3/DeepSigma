@@ -2,7 +2,7 @@
 
 [Home](../../README.md) · [Repository map](../README.md) · [Current diagrams and evidence](../diagrams.md)
 
-Browse the 43 illustrations previously stored at the repository root. Each link opens one image. All files retain their original names and contents.
+The tables below link to 43 individual illustrations. Two additional collections hold 66 media files. All retain their original filenames and contents.
 
 For the current decision workflow, follow [one catalog correction](../evidence.md#what-closes-the-catalog-case). The illustrations show design ideas. See [public design status](../design-status.md) for what has been implemented and tested.
 
@@ -32,6 +32,14 @@ The numbers below come from the filenames. For software versions, see the [compo
 | VINCULUM | [00](vinculum/VINCULUM00.png) · [01](vinculum/VINCULUM01.png) · [02](vinculum/VINCULUM02.png) · [03](vinculum/VINCULUM03.png) · [04](vinculum/VINCULUM04.png) · [05](vinculum/VINCULUM05.png) · [06](vinculum/VINCULUM06.png) · [07](vinculum/VINCULUM07.png) |
 | pyVINCULUM | [Unnumbered](vinculum/pyVINCULUM.PNG) · [0](vinculum/pyVINCULUM0.PNG) · [1](vinculum/pyVINCULUM1.PNG) · [2](vinculum/pyVINCULUM2.PNG) · [3](vinculum/pyVINCULUM3.PNG) |
 | v01–v06 | [01](v-series/v01.PNG) · [02](v-series/v02.PNG) · [03](v-series/v03.PNG) · [04](v-series/v04.PNG) · [05](v-series/v05.PNG) · [06](v-series/v06.PNG) |
+
+## Collections and notes
+
+| Former root path | Where to look now |
+|---|---|
+| `VINCULUM/` | [20 images and animations](collections/VINCULUM/) illustrating design ideas. See [candidate status](../components.md#candidate) for software. |
+| `Week39/` | [46 images and animations](collections/Week39/) from the week 39 collection. |
+| `ATLAS00.TXT` | [Working notes](atlas/ATLAS00.TXT) for the Coherence Atlas series. |
 
 ## Updating an old link
 
