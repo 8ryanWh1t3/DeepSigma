@@ -9,6 +9,32 @@ permissions:
   contents: read
 
 jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          sparse-checkout: public_demo
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.13"
+      - name: Run the README demo in a fresh environment
+        env:
+          PIP_NO_CACHE_DIR: "1"
+          PIP_DISABLE_PIP_VERSION_CHECK: "1"
+        shell: bash
+        run: |
+          start=$SECONDS
+          python3 -m venv .venv
+          .venv/bin/python -m pip install rdflib==7.6.0
+          .venv/bin/python -m public_demo | tee "$RUNNER_TEMP/replay.txt"
+          results=$(awk '/^(CLOSED|HOLD|REVIEW) / { print $1 }' "$RUNNER_TEMP/replay.txt" | paste -sd, -)
+          test "$results" = "CLOSED,HOLD,REVIEW"
+          grep -Fq "cannot authorize or apply a change" "$RUNNER_TEMP/replay.txt"
+          echo "Environment, installation and replay completed in $((SECONDS - start)) seconds."
+
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -23,21 +49,6 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - name: Run the README demo in a fresh environment
-        timeout-minutes: 3
-        env:
-          PIP_NO_CACHE_DIR: "1"
-          PIP_DISABLE_PIP_VERSION_CHECK: "1"
-        shell: bash
-        run: |
-          start=$SECONDS
-          python3 -m venv .venv
-          .venv/bin/python -m pip install rdflib==7.6.0
-          .venv/bin/python -m public_demo | tee "$RUNNER_TEMP/replay.txt"
-          results=$(awk '/^(CLOSED|HOLD|REVIEW) / { print $1 }' "$RUNNER_TEMP/replay.txt" | paste -sd, -)
-          test "$results" = "CLOSED,HOLD,REVIEW"
-          grep -Fq "cannot authorize or apply a change" "$RUNNER_TEMP/replay.txt"
-          echo "Environment, installation and replay completed in $((SECONDS - start)) seconds."
       - name: Check the component guide and diagram evidence
         run: |
           python tools/component_catalog.py check

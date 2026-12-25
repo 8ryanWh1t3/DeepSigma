@@ -27,12 +27,15 @@ Use Python 3.11 or newer with `venv` and an internet connection for the dependen
 <details>
 <summary>Need a copy of the source?</summary>
 
-With Git installed, run these commands to get the default branch.
+For a smaller checkout, use a recent version of Git. These commands get the root files and the demo from the default branch. They skip the artwork and other packages.
 
 ```sh
-git clone --depth 1 https://github.com/8ryanWh1t3/DeepSigma.git
+git clone --depth 1 --filter=blob:none --sparse https://github.com/8ryanWh1t3/DeepSigma.git
 cd DeepSigma
+git sparse-checkout set public_demo
 ```
+
+To read the other guides locally or run the full contributor checks, run `git sparse-checkout disable` first.
 
 </details>
 
@@ -88,7 +91,7 @@ flowchart TD
 <details>
 <summary>Full checks for contributors</summary>
 
-Use Python 3.11+ and Node.js 22+ from the repository root.
+Use a full checkout with Python 3.11+ and Node.js 22+. If you used the smaller checkout above, run `git sparse-checkout disable` first.
 
 ```sh
 python -m pip install -r tools/requirements-test.txt
