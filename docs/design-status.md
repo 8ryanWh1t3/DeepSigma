@@ -2,9 +2,22 @@
 
 [Home](../README.md) · [Replay](decision-replay.md) · [Coherence Index](coherence.md) · [Public baseline](../public-baseline.json)
 
+## What can I use today?
+
+Start with the [source example](../README.md#run-the-example). A **CLOSED** result describes one fictional decision. It cannot approve a release or establish that the software saves work in practice.
+
+| Question | Public status |
+|---|---|
+| Which design does the implementation reference? | The implemented reference remains **1.57**. |
+| How far has the design comparison gone? | The public comparison now covers design **1.66**. It describes the examples reviewed below. |
+| Can I use the old starter archive? | **No.** [Distribution is paused](../starter/README.md). Do not download or run it. |
+| Does a passing replay qualify the software for operations? | **No.** Operational qualification and release approval require separate evidence and review. |
+
+Package versions in the [component catalog](components.md) identify individual builds. The two design numbers above describe the scope of the [public baseline](../public-baseline.json).
+
 ## What did the 1.66 review cover?
 
-The public comparison now covers design **1.66**. The implemented reference remains **1.57**. This review checks how the fictional museum examples handle evidence and time. The scoring formula, release status and decision authority are unchanged.
+The examples connect each design question to a test. The scoring formula, release status and decision authority are unchanged.
 
 | Question | Public example | What the tests establish |
 |---|---|---|
@@ -41,4 +54,4 @@ In the [drift-and-return example](decision-replay.md#why-a-return-to-baseline-st
 
 The signal describes the receipts available so far. A held case may have only a partial history. An alert cannot approve a patch, execute it, reset the original reference, establish closure or change CI8. The rule runs inside the [public replay](../public_demo/replay.py) and needs no separate pyTONNETZ package.
 
-The version fields record two different facts. Update `reviewed_design` when a new comparison is complete. Advance `reference_design` only when the relevant implementation has been accepted. Keep operational evidence outside the repository. See [public sync](../PUBLIC_SYNC.md) for the review process.
+For the rules on changing either design number or publishing new examples, see [public sync](../PUBLIC_SYNC.md).

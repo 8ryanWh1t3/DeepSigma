@@ -1,34 +1,56 @@
 # Repository map
 
-[Home](../README.md) · [Starter status](../starter/README.md) · [Design status](design-status.md) · [Decision replay](decision-replay.md) · [Coherence Index](coherence.md) · [Public sync](../PUBLIC_SYNC.md)
-
-[Browse components by status](components.md) · [Explore the diagrams](diagrams.md) · [Compare case closure and release approval](evidence.md)
-
-The [machine-readable catalog](../components.json) separates each component's role from its verification status. It includes the versions used by the runner as dependencies and records where licensing terms are unspecified.
+**New here?** [Follow the catalog correction](../README.md#read-the-replay) or [run the three outcomes](../README.md#run-the-example). You can read the other examples in any order.
 
 ## Begin with a question
 
+| What do you want to understand? | Read first | Inspect next |
+|---|---|---|
+| Why did one decision close? | [Evidence and authority](evidence.md#what-closes-the-catalog-case) | [Event history](../public_demo/episode.json) and [roles](../public_demo/world.ttl) |
+| Why does a restored value still trigger review? | [Decision replay](decision-replay.md#why-a-return-to-baseline-still-matters) | [Drift checks](../tests/test_advisory.py) |
+| How does the design fit together? | [Three layers](decision-replay.md) | [Diagram guide](diagrams.md) |
+| How do we measure a group of decisions? | [Coherence Index (CI8)](coherence.md) | Run `python -m public_demo ci8` after the [example setup](../README.md#run-the-example). |
+| Can a faster workflow still miss a deadline? | [Compare the same two requests](paired-checks.md) | [Museum loan examples](#museum-loan-examples) |
+| Which components are current? | [Component catalog](components.md) | [Build checks](build-checks.md) and [component notices](#component-notices) |
+| What is ready for use? | [Public design status](design-status.md) | [Starter status](../starter/README.md) and [release evidence](evidence.md) |
+
+The catalog example follows **one decision**. CI8 uses a **separate group of synthetic measurements**. Its score cannot close the catalog case or authorize a change.
+
+## Museum loan examples
+
+<details>
+<summary>Browse ten cases by question</summary>
+
+### Evidence and objections
+
 | Question | Where to look | What to inspect |
 |---|---|---|
-| Who could authorize the correction? | [World model](../public_demo/world.ttl) | The decision, its grant and the separate roles |
 | Can a review finish while the grant is active? | [Museum loan](feasibility.md) | Scope, independent findings and a last-minute revocation |
 | Can the curator still finish after a source corrects its report? | [Reopened loan](loan-corrections.md) | Source history, occupied time and a matching review receipt |
+| Can a canceled request still reveal a crack? | [Syntopical reading](loan-reading.md) | A common question, independent observations and a disputed conclusion |
+
+### Time and staff capacity
+
+| Question | Where to look | What to inspect |
+|---|---|---|
 | Which loans can share a curator? | [Screen a batch](loan-intake.md) | Reports before intake, protected openings and staff minutes |
 | Can one loan go first without displacing another? | [Protect the last feasible start](loan-queue.md) | Competing deadlines, fixed bookings and checks at the start and finish |
-| Can two curators complete one handoff? | [Exhibition loans](loan-handoff.md) | Accepted corrections, separate calendars and a shared staff budget |
 | Can the museum submit both loans by minute six? | [Source checks](loan-sources.md) | Independent confirmations, an earlier objection and time at one preparation desk |
 | Can Ari finish the bowl review by noon? | [Last opening](loan-windows.md) | A corrected source, a fixed booking and separate calendar and staff limits |
+
+### Shared reviews
+
+| Question | Where to look | What to inspect |
+|---|---|---|
+| Can two curators complete one handoff? | [Exhibition loans](loan-handoff.md) | Accepted corrections, separate calendars and a shared staff budget |
 | Can two glazes be compared under one lamp? | [Joint review](loan-pair.md) | One confirmed correction, three calendars and a shared staff budget |
-| Can a canceled request still reveal a crack? | [Syntopical reading](loan-reading.md) | A common question, independent observations and a disputed conclusion |
 | Can Ari save the last four minutes? | [Before submission](loan-preflight.md) | Early comparison, grant coverage and a flexible stock check |
-| What actually happened? | [Episode](../public_demo/episode.json) | Eight ordered records, times and source families |
-| Did a small change accumulate into drift? | [Replay](../public_demo/replay.py) | Each receipt's distance from the previous and original states |
-| Can we report a score? | [CI8](../public_demo/ci8.py) | Coverage, shared scope and evidence for all eight dimensions |
-| How do I reproduce the result? | [Regression tests](../tests/test_reconciliation.py) | Valid examples and failure cases |
+
+</details>
 
 ## Decision components
 
-The synthetic example runs independently. These components address related tasks and have their own installation instructions. [See how each build is checked](build-checks.md).
+The public demo runs independently. The [component catalog](components.md) lists verification scope and reuse terms. The [machine-readable catalog](../components.json) also lists dependencies and versions. Use each component’s own setup instructions.
 
 | Task | Component | Public source |
 |---|---|---|
@@ -57,6 +79,10 @@ Download a local copy of [Workbench](../WORKBENCH.html) to inspect graphs or [NA
 Start with the [0.8.2 candidate validation](../v82_VALIDATION.md), [acceptance criteria](../v82_ACCEPTANCE.md) and [release metadata](../v82_RELEASE.json). The [candidate archive](../v82_VINCULUM.zip) remains subject to separate release review.
 
 Earlier work includes [0.4.0](../pyVinculum/), [0.5.0](../PyVinculum-v0.5.0/), [0.5.2](../pyVINCULUM-v0.5.2/), [0.7.0](../vinculum-pylib-v0.7.0/), the [runtime harness](../M/M_README.md) and the [folding add-on](../VINCULUM_FOLDING_ADDON_v0.1.0/). Use separate environments for distributions that share a Python import name. Historical wheels and reports describe the versions they shipped with.
+
+## For maintainers
+
+[Verify the checkout](../README.md#verify-a-checkout) before following the [public update checklist](../PUBLIC_SYNC.md#change-checklist). For evidence behind the example, see the [replay code](../public_demo/replay.py), [CI8 scorer](../public_demo/ci8.py) and [regression tests](../tests/test_reconciliation.py).
 
 ## Component notices
 
