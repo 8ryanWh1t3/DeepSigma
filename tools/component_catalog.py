@@ -21,11 +21,21 @@ CATALOG = ROOT / "components.json"
 GUIDE = ROOT / "docs/components.md"
 FIELDS = set("id name version purpose layers status path verification test_command license notice".split())
 LAYERS = ("Activity", "Structure", "Physics")
-STATUSES = {
-    "active": "Start here for the current public examples and maintained source.",
-    "reference": "These tools, prototypes and vocabularies support specific tasks.",
-    "candidate": "Release approval remains pending. Consult the component's acceptance criteria.",
-    "historical": "These versions preserve earlier behavior or supply a pinned build input.",
+STATUSES = {"active", "reference", "candidate", "historical"}
+# Preserve the catalog schema. Show pinned inputs separately from archived experiments.
+SECTIONS = {
+    "active": ("Active", "Start here for maintained source and examples. For the Python libraries, "
+               "use each source folder's setup instructions. The 0.1.0 wheels in the archive "
+               "belong to earlier builds of pyAltCog, pyDOGE and pyONTOLOGY."),
+    "reference": ("Reference", "Use these tools, prototypes and vocabularies for specific tasks. "
+                  "Test coverage and maintenance status are separate."),
+    "candidate": ("Candidate", "Release approval is pending. Read the [acceptance criteria]"
+                  "(../v82_ACCEPTANCE.md) and [validation report](../v82_VALIDATION.md) before evaluation."),
+    "dependency": ("Required inputs", "Keep these historical versions in place. The Core build "
+                   "reads the base wheel. The Folding test imports the host for one handoff."),
+    "historical": ("Archive", "See the [archive index](../archive/README.md) for former locations "
+                   "and current alternatives. Compare pyLib versions in separate environments "
+                   "because they share the same import name."),
 }
 CHECKS = {
     "tested": "The repository runner exercises selected behavior.",
@@ -43,10 +53,11 @@ TESTED = {
 }
 DEPENDENCIES = {"vinculum-pylib-v0.7.0", "OPENSHELL/dist/deepsigma-2.1.2-py3-none-any.whl"}
 OTHER = {
-    "DOO", "DOO_v0.3", "M", "WK38_DEEP_SIGMA_ZIPF_COMPENSATOR", "v82_VINCULUM.zip",
-    "pyAltCog/dist/pyaltcog-0.1.0-py3-none-any.whl",
-    "pyDOGE/dist/deep_sigma_pydoge-0.1.0-py3-none-any.whl",
-    "pyONTOLOGY/dist/deep_sigma_pyontology-0.1.0-py3-none-any.whl",
+    "archive/DOO-0.2", "DOO_v0.3", "archive/vinculum-runtime-0.5.0",
+    "WK38_DEEP_SIGMA_ZIPF_COMPENSATOR", "v82_VINCULUM.zip",
+    "archive/pyAltCog-0.1.0/dist/pyaltcog-0.1.0-py3-none-any.whl",
+    "archive/pyDOGE-0.1.0/dist/deep_sigma_pydoge-0.1.0-py3-none-any.whl",
+    "archive/pyONTOLOGY-0.1.0/dist/deep_sigma_pyontology-0.1.0-py3-none-any.whl",
 }
 
 
@@ -105,16 +116,25 @@ def validate(data: dict) -> list[dict]:
         elif command != (None if check == "unverified" else "python tools/verify.py"):
             raise ValueError(f"Unexpected test command for {key}")
 
-    projects = {p.parent.name for p in ROOT.glob("*/pyproject.toml") if not p.parent.name.startswith(".")}
+    # Retain version and license checks when a project moves under archive/.
+    projects = {p.parent.relative_to(ROOT).as_posix()
+                for pattern in ("*/pyproject.toml", "archive/*/pyproject.toml")
+                for p in ROOT.glob(pattern) if not p.parent.name.startswith(".")}
     html = {p.name for p in ROOT.glob("*.html")}
     missing = (TESTED | DEPENDENCIES | OTHER | projects | html) - paths.keys()
     if missing:
         raise ValueError("Missing components: " + ", ".join(sorted(missing)))
+    active_packages = set()
     for folder in sorted(projects):
         config = public_path(f"{folder}/pyproject.toml")
         info = tomllib.loads(config.read_text(encoding="utf-8")).get("project", {})
         if paths[folder]["version"] != info.get("version"):
             raise ValueError(f"Version mismatch for {folder}")
+        if paths[folder]["status"] == "active":
+            package = re.sub(r"[-_.]+", "-", info["name"].lower())
+            if package in active_packages:
+                raise ValueError(f"Multiple active versions of {package}")
+            active_packages.add(package)
         license_info = info.get("license")
         if isinstance(license_info, dict):
             license_info = license_info.get("text")
@@ -125,6 +145,10 @@ def validate(data: dict) -> list[dict]:
     if (candidate["version"] != release.get("version")
             or candidate["status"] != release.get("release_status")):
         raise ValueError("VINCULUM release metadata mismatch")
+    for path, row in paths.items():
+        historical = row["status"] == "historical"
+        if historical != (path.startswith("archive/") or path in DEPENDENCIES):
+            raise ValueError(f"Historical status and location disagree for {path}")
     return data["components"]
 
 
@@ -137,39 +161,44 @@ def link(label: str, path: str) -> str:
 
 
 def render(rows: list[dict]) -> str:
-    counts = Counter(r["verification"] for r in rows)
+    groups = {name: [] for name in SECTIONS}
+    for row in rows:
+        group = "dependency" if row["verification"] == "dependency" else row["status"]
+        groups[group].append(row)
+    navigation = " · ".join(
+        f"[{title} ({len(groups[key])})](#{title.lower().replace(' ', '-')})"
+        for key, (title, _) in SECTIONS.items()
+    )
     lines = [
         "# Component catalog", "",
         "[Home](../README.md) · [Repository map](README.md) · [Verification evidence](evidence.md)", "",
-        f"**{len(rows)} components.** Follow a component name to its source or artifact. "
-        "The rights column links to the relevant notice when available.", "",
-        "## Reading the checks", "",
+        f"**{len(rows)} components.** {navigation}", "",
+        "Choose by role first. A passing check does not approve a release. "
+        "The [decision replay](../README.md#run-the-example) works on its own.", "",
     ]
-    for check, description in CHECKS.items():
-        lines.append(f"- **{check.title()} ({counts[check]})** — {description}")
-    lines.extend([
-        "", "Check labels describe coverage. See [verification evidence](evidence.md) for results "
-        "and [catalog data](../components.json) for commands, prerequisites and component notes.", "",
-        "The [three layers](decision-replay.md) describe recorded activity, the structure of the "
-        "world model and the physics of the rules. Each component has its own terms. "
-        "An unspecified license leaves reuse rights unresolved.", "",
-    ])
-    for status, description in STATUSES.items():
-        group = [r for r in rows if r["status"] == status]
+    for key, (title, description) in SECTIONS.items():
         lines.extend([
-            f"## {status.title()} ({len(group)})", "", description, "",
+            f"## {title}", "", description, "",
             "| Component | Version | Purpose | Layers | Checks | Rights |",
             "|---|---|---|---|---|---|",
         ])
-        for row in group:
+        for row in groups[key]:
             layers = "All three" if len(row["layers"]) == 3 else ", ".join(row["layers"])
             rights = link(row["license"], row["notice"]) if row["notice"] else cell(row["license"])
             cells = [link(row["name"], row["path"]), cell(row["version"]), cell(row["purpose"]),
                      layers, row["verification"].title(), rights]
             lines.append("| " + " | ".join(cells) + " |")
         lines.append("")
-    lines.extend(["Generated from [components.json](../components.json). "
-                  "After editing the data, run `python tools/component_catalog.py refresh`.", ""])
+    counts = Counter(r["verification"] for r in rows)
+    lines.extend(["## Reading the checks", ""])
+    for check, description in CHECKS.items():
+        lines.append(f"- **{check.title()} ({counts[check]})** — {description}")
+    lines.extend([
+        "", "See the [three layers](decision-replay.md) for the architecture. "
+        "Each component has its own terms. An unspecified license leaves reuse rights unresolved.", "",
+        "Generated from [components.json](../components.json), which lists commands, prerequisites "
+        "and notes. After editing the data, run `python tools/component_catalog.py refresh`.", "",
+    ])
     return "\n".join(lines)
 
 

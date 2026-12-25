@@ -1,11 +1,12 @@
 """Exercise catalog drift without changing the checked-in guide or any package."""
 import json
 import re
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 import pytest
 
 from tools import component_catalog as catalog
+from tools.diagrams import slug
 
 
 @pytest.fixture
@@ -22,10 +23,14 @@ def test_current_guide_and_links(data):
     rows = catalog.validate(data)
     body = catalog.render(rows)
     assert f"**{len(rows)} components.**" in body
-    assert body.count("| Component | Version |") == len(catalog.STATUSES)
+    assert body.count("| Component | Version |") == len(catalog.SECTIONS)
     for link in re.findall(r"\]\(([^)]+)\)", body):
-        target = (catalog.GUIDE.parent / unquote(link)).resolve()
+        url = urlsplit(link)
+        target = (catalog.GUIDE.parent / unquote(url.path)).resolve() if url.path else catalog.GUIDE
         assert target.is_relative_to(catalog.ROOT) and target.exists(), link
+        if url.fragment:
+            headings = re.findall(r"^#+ (.+)$", target.read_text(encoding="utf-8"), re.M)
+            assert unquote(url.fragment) in {slug(h) for h in headings}, link
 
 
 def test_stale_or_missing_guide_requires_explicit_refresh(tmp_path, monkeypatch):
@@ -46,6 +51,7 @@ def test_stale_or_missing_guide_requires_explicit_refresh(tmp_path, monkeypatch)
 
 
 @pytest.mark.parametrize("path", [
+    "archive/DOO-0.2", "archive/vinculum-pylib-0.5.0", "archive/vinculum-runtime-0.5.0",
     "pyAltCog", "pyVSA", "public_demo", "WORKBENCH.html", "vinculum-pylib-v0.7.0",
     "VINCULUM_FOLDING_ADDON_v0.1.0", "DOO_v0.3", "v82_VINCULUM.zip",
 ])
@@ -87,10 +93,55 @@ def test_required_field_and_schema(data):
 
 
 @pytest.mark.parametrize("path,field", [
+    ("archive/vinculum-pylib-0.4.0", "version"),
     ("pyAltCog", "version"), ("P2PC2", "license"), ("v82_VINCULUM.zip", "version"),
     ("v82_VINCULUM.zip", "status"),
 ])
 def test_disagreement_with_package_metadata(data, path, field):
     find(data, path)[field] = "active" if field == "status" else "mismatch"
     with pytest.raises(ValueError, match="mismatch"):
+        catalog.validate(data)
+
+
+def test_versions_have_one_visible_role(data):
+    rows = catalog.validate(data)
+    body = catalog.render(rows)
+    groups = dict(re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", body, re.M | re.S))
+    assert body.index("## Active") < body.index("## Reference") < body.index("## Archive")
+    for row in rows:
+        if row["verification"] == "dependency":
+            heading = "Required inputs"
+        elif row["status"] == "historical":
+            heading = "Archive"
+        else:
+            heading = row["status"].title()
+        entry = "| " + catalog.link(row["name"], row["path"]) + " |"
+        assert body.count(entry) == 1 and entry in groups[heading]
+    assert "v82_VINCULUM.zip" in groups["Candidate"]
+    assert "vinculum-pylib-v0.7.0" in groups["Required inputs"]
+    assert "OPENSHELL/dist/" in groups["Required inputs"]
+    assert "archive/" not in groups["Active"]
+
+
+@pytest.mark.parametrize("path,status", [
+    ("archive/DOO-0.2", "reference"), ("archive/vinculum-pylib-0.5.2", "active"),
+    ("vinculum-pylib-v0.7.0", "active"), ("pyDOGE", "historical"),
+])
+def test_archive_boundary(data, path, status):
+    find(data, path)["status"] = status
+    with pytest.raises(ValueError, match="Historical status"):
+        catalog.validate(data)
+
+
+def test_one_active_source_per_distribution(data, monkeypatch):
+    parse = catalog.tomllib.loads
+
+    def duplicate_package(text):
+        config = parse(text)
+        if config["project"]["name"] == "deep-sigma-pydoge":
+            config["project"]["name"] = "DEEP_sigma.PYONTOLOGY"
+        return config
+
+    monkeypatch.setattr(catalog.tomllib, "loads", duplicate_package)
+    with pytest.raises(ValueError, match="Multiple active versions"):
         catalog.validate(data)

@@ -6,15 +6,31 @@ An operator changes the catalog at hour five. A separate observer checks the res
 
 ## The 3×3 architecture
 
-Read across a row to follow one layer. Read down a column to see how one responsibility uses all three layers.
+Each row names a layer, its model and the way the demo represents it. A component’s job determines which layers it uses. The language it was written in does not decide its role.
 
-| Layer | ODIN27 · Authority | OAK · Memory | AARC · Verification |
-|---|---|---|---|
-| [Activity · CERPA JSON](../public_demo/episode.json) | Record acceptance, backup and time limits | Capture the claim and each change | Identify the patch, actors, source families, observation and lesson |
-| [Structure · World model TTL](../public_demo/world.ttl) | Bind the episode to a decision, policy and grant | Fix the original intent, owner and evidence basis | Assign distinct approver, applier and verifier roles |
-| [Physics · Python](../public_demo/replay.py) | Match the case and validate the grant, roles and clock fields | Link receipts and compare each state with the previous and original states | Check event order, deadlines, authority at each event and independent observation |
+| Layer | Model | Representation |
+|---|---|---|
+| Activity | CERPA | [JSON event history](../public_demo/episode.json) |
+| Structure | World Model | [Turtle (TTL) for RDF relationships](../public_demo/world.ttl) |
+| Governance | Physics | [Python rules](../public_demo/replay.py) |
 
-CERPA means **Claim, Event, Review, Patch, Apply**. This replay records approval between Patch and Apply. It then requires verification and a lesson. The history is an input. The program cannot approve a change or execute it.
+**Activity** records the steps in CERPA (Claim → Event → Review → Patch → Apply). In this example, approval comes between Patch and Apply. Verification and a lesson follow. The Apply record tells us when the operator acted. The observation tells us whether it worked.
+
+**Structure** connects the episode to a decision and its grant. In the museum example, the reviewer may approve, the operator may apply the correction and the auditor may verify it. The model also preserves the original goal, owner and evidence basis.
+
+**Governance** supplies rules that other code can call. Here they check whether each actor had the right role, whether the grant was still valid and whether the observer used independent evidence. A successful check gives the reviewer a result. Only an authorized person can approve a real change.
+
+## How the example uses those layers
+
+Physics supplies callable rules. OAK and AARC use those rules across workflows. ODIN27 adapts them to a particular kind of decision. The [museum replay](../public_demo/replay.py) illustrates these responsibilities with three local functions.
+
+| Name in the replay | What it does in the catalog case |
+|---|---|
+| ODIN27 | **Is this the right case?** Checks the decision, acceptance, roles and authority window for this workflow. |
+| OAK · Organizational Awareness Kernel | **What changed?** Tracks intent, owner and evidence, including changes later reversed. |
+| AARC · After-Action Review Center | **Did the fix work?** Checks the sequence of events, independent observation and recorded lesson. |
+
+For example, a ticket replaces the inventory record. OAK preserves the change even if a later patch reverses it. AARC checks the independent observation and lesson. The workflow can still require review after the catalog is fixed. This example checks a saved record and has no authority to act.
 
 ## What decides the result?
 
@@ -87,6 +103,6 @@ This small example illustrates the pyTONNETZ drift rule. It uses the three field
 
 ## Inspect all three outcomes
 
-The [command tests](../tests/test_starter_cli.py) show the three synthetic histories. [Advisory tests](../tests/test_advisory.py) show what happens when a drift warning coincides with missing independent evidence. Distribution of the starter is [paused](../starter/README.md).
+Run [the example](../README.md#run-the-example) to compare a complete history, a missing observation and a return after drift. The [command tests](../tests/test_starter_cli.py) check all three. [Advisory tests](../tests/test_advisory.py) show what happens when a drift warning coincides with missing independent evidence. Distribution of the starter is [paused](../starter/README.md).
 
 See the [regression tests](../tests/test_reconciliation.py) for conflicting acceptance, revoked authority and reused evidence. The [Coherence Index](coherence.md) uses a separate set of measurements across decisions.

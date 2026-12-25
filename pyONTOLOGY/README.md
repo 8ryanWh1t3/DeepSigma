@@ -25,7 +25,7 @@ Run this in `pyONTOLOGY/` with Python 3.10 or newer. Installation includes RDFLi
 python -m pip install -e .
 ```
 
-**Archive.** The wheel at `dist/deep_sigma_pyontology-0.1.0-py3-none-any.whl`, its checksum and `BUILD_REPORT.md` belong to v0.1.0. That wheel predates the fix for order-dependent creation decisions.
+**Earlier build.** The [0.1.0 wheel and its records](../archive/pyONTOLOGY-0.1.0/) are available for comparison. The earlier wheel predates the fix for order-dependent creation decisions.
 
 Optional SHACL:
 
