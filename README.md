@@ -33,6 +33,8 @@ Expect **CLOSED**, **HOLD** and **REVIEW**, in that order. To inspect the eviden
 
 ## Follow one decision
 
+**Activity** records what happened. **Structure** identifies the decision and who held each role. **Governance** uses Python rules called **Physics** to check whether each person had authority when they acted.
+
 ```mermaid
 flowchart TD
     A["Activity · CERPA JSON"] --> P["Physics · Python checks"]
@@ -51,8 +53,6 @@ flowchart TD
     class C pass
     linkStyle default stroke:#436752,stroke-width:2px
 ```
-
-The history records what happened. The world model identifies the decision and who held each role. The rules check the two together.
 
 | I want to… | Start here |
 |---|---|
