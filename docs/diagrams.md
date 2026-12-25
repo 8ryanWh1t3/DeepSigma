@@ -4,6 +4,8 @@
 
 Start with the decision. Follow its evidence to the result, then check how the software earned its verification status.
 
+Looking for an earlier illustration? The [image archive](images/README.md) groups the artwork that used to appear at the repository root.
+
 | Question | Diagram | Evidence |
 |---|---|---|
 | What joins the event history to the world model? | [The three layers](../README.md#follow-one-decision) | [Replay](../public_demo/replay.py) |

@@ -1,14 +1,39 @@
 # Deep Sigma
 
-**Can you show why a decision was made, who had authority and whether the change worked?** Deep Sigma connects a decision to its evidence and keeps the history available for review.
+**Deep Sigma helps teams check why a decision was made, who had authority to act and whether the action worked.** It connects the original claim, the rules that applied and the evidence of the outcome.
 
-[Inspect a decision](#read-the-replay) · [Understand the 3×3](docs/decision-replay.md) · [Verify a build](#verify-a-checkout)
+A museum operator marks a catalog problem fixed. A week later, a curator asks, **“Who checked?”** Deep Sigma replays the decision so the curator can find the observation that confirmed the fix or see that it is missing.
 
-[Diagram guide](docs/diagrams.md) · [Component catalog](docs/components.md) · [Repository map](docs/README.md) · [Design review through 1.66](docs/design-status.md) · [Public sync](PUBLIC_SYNC.md)
+This repository uses fictional examples. The replay can flag a case for review. It cannot approve or apply a change.
+
+## Read the replay
+
+In [one catalog correction](docs/evidence.md#what-closes-the-catalog-case), a reviewer approves the fix at hour 4, an operator applies it at hour 5, and an auditor checks the result at hour 6. The record ends with a lesson at hour 7.
+
+The demo runs three versions of that story.
+
+| Result | What the reviewer learns |
+|---|---|
+| **CLOSED** | An independent observation confirms the fix. The history includes a lesson. |
+| **HOLD** | All eight records are present, but the observation is missing. The team still needs evidence. |
+| **REVIEW** | The evidence changed first, then the goal. The reviewer can see both changes even after the patch reversed them. |
+
+## Run the example
+
+**[Starter distribution is paused](starter/README.md).** Windows flagged the earlier ZIP. Do not download or run that archive. The commands below use the source checkout.
+
+From the repository root, use a fresh Python 3.11+ virtual environment.
+
+```sh
+python -m pip install rdflib==7.6.0
+python -m public_demo
+```
+
+Expect **CLOSED**, **HOLD** and **REVIEW**, in that order. To inspect the evidence behind each result, run `python -m public_demo --json`.
 
 ## Follow one decision
 
-A curator reports a catalog problem. An operator applies a correction. Should the case close? In this [synthetic example](public_demo/episode.json), an independent observer must confirm the result and record the lesson. The replay also checks whether the original intent, owner or evidence basis changed along the way.
+**Activity** records what happened. **Structure** identifies the decision and who held each role. **Governance** uses Python rules called **Physics** to check whether each person had authority when they acted.
 
 ```mermaid
 flowchart TD
@@ -29,35 +54,18 @@ flowchart TD
     linkStyle default stroke:#436752,stroke-width:2px
 ```
 
-[Activity](public_demo/episode.json) records what happened. [Structure](public_demo/world.ttl) identifies the original claim and the roles allowed to act. [Physics](public_demo/replay.py) checks that history against the rules. The [3×3 guide](docs/decision-replay.md) shows how ODIN27, OAK and AARC use each layer.
-
-## Read the replay
-
-**[Starter distribution is paused](starter/README.md).** Windows flagged the earlier ZIP during verification. Do not download or run that archive while the alert is under review.
-
-Follow the [claim through independent verification](docs/evidence.md#what-closes-the-catalog-case) to see why a complete [event list](public_demo/episode.json) can still leave a case on hold.
-
-| Result | What changed? |
+| I want to… | Start here |
 |---|---|
-| **CLOSED** | An independent observer confirmed the correction and recorded the lesson. |
-| **HOLD** | All eight records remain, but the observation is missing. |
-| **REVIEW** | Two attributes diverged from the claim. The warning survives a later return to baseline. |
-
-The [advisory](docs/design-status.md) can prompt a review. It cannot authorize a change. A separate [CI8 example](docs/coherence.md) measures **84.5 out of 100** with all eight inputs and withholds the total when patch latency is missing.
-
-**Can a two-minute review wait?** Try the [museum queue](docs/loan-queue.md). A lamp fits ahead of either urgent loan on its own. Put both urgent loans on the calendar and the lamp must go last.
-
-**Can two curators finish in five minutes?** Follow a [bowl and tile loan](docs/loan-handoff.md) through a corrected report, parallel reviews and a grant revoked as one review ends.
-
-**Can the museum submit both loans on time?** Move one [source confirmation](docs/loan-sources.md) two minutes later. The work still costs eleven staff minutes, but the preparation desk misses its cutoff.
-
-**Can four free minutes still be too short?** Move the vase booking and watch [Ari’s last opening](docs/loan-windows.md) split in two. The bowl still needs four consecutive minutes. Then [compare two glazes under one lamp](docs/loan-pair.md) and see why both curators need the same four minutes.
-
-**Can a canceled request still change the decision?** In a [syntopical reading of three museum notes](docs/loan-reading.md), the courier reports a split in the bowl’s rim as the review ends. Compare the source words and receipt times. Then [move the checks ahead of submission](docs/loan-preflight.md) and see how Ari protects the only four minutes left under the lamp.
+| Trace a result back to the rules | [How the three layers work](docs/decision-replay.md) |
+| Find another example or a component | [Repository map](docs/README.md) |
+| Understand what has been implemented and tested | [Public design status](docs/design-status.md) |
 
 ## Verify a checkout
 
-Use Python 3.11 or newer and Node.js 22 or newer. Run these commands from the repository root.
+<details>
+<summary>Full checks for contributors</summary>
+
+Use Python 3.11+ and Node.js 22+ from the repository root.
 
 ```sh
 python -m pip install -r tools/requirements-test.txt
@@ -69,3 +77,4 @@ python tools/verify.py
 
 [GitHub Actions](.github/workflows/verify.yml) checks [five packages against both source and installed wheels](docs/build-checks.md) and runs the Linux filesystem cases. Follow the [sync checklist](PUBLIC_SYNC.md) when changing a component. The [component notices](docs/README.md#component-notices) describe the different terms that apply across this repository.
 
+</details>

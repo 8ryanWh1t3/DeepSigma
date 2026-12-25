@@ -40,7 +40,7 @@ Run this in `pyDOGE/` with Python 3.10 or newer.
 python -m pip install -e .
 ```
 
-**Archive.** `dist/deep_sigma_pydoge-0.1.0-py3-none-any.whl`, `build/`, `src/deep_sigma_pydoge.egg-info/` and `VALIDATION.md` came from v0.1.0. Install from the current source for the ledger fix.
+**Earlier build.** The [0.1.0 wheel and its records](../archive/pyDOGE-0.1.0/) are available for comparison. The earlier wheel predates the ledger fix.
 
 ## Run the demo
 
