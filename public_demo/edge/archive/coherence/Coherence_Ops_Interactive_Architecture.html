@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>COHERENCE OPS — Interactive Architecture</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+      min-height: 100vh;
+      color: white;
+      overflow-x: hidden;
+    }
+    
+    .domain-card {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    
+    .domain-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    
+    .function-item, .event-item {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    
+    .function-item:hover {
+      background: rgba(255,255,255,0.1);
+      transform: translateX(4px);
+    }
+    
+    .event-item:hover {
+      background: rgba(255,255,255,0.1);
+      transform: translateX(4px);
+    }
+    
+    .center-hub {
+      animation: pulse-glow 3s ease-in-out infinite;
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 30px rgba(239, 68, 68, 0.3); }
+      50% { box-shadow: 0 0 50px rgba(239, 68, 68, 0.5); }
+    }
+    
+    .connector-line {
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      animation: draw-line 2s ease forwards;
+    }
+    
+    @keyframes draw-line {
+      to { stroke-dashoffset: 0; }
+    }
+    
+    .detail-panel {
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .detail-panel.hidden {
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+    }
+    
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    
+    .tab-btn {
+      transition: all 0.2s ease;
+    }
+    
+    .tab-btn.active {
+      background: rgba(255,255,255,0.2);
+      border-bottom: 2px solid currentColor;
+    }
+  </style>
+</head>
+<body class="p-6">
+  <div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h1 class="text-4xl font-bold bg-gradient-to-r from-cyan-400 via-purple-400 to-yellow-400 bg-clip-text text-transparent">
+        COHERENCE OPS
+      </h1>
+      <p class="text-gray-400 mt-2">Interactive Architecture Diagram — Click a domain to explore</p>
+    </div>
+
+    <!-- Main Architecture -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      <!-- IntelOps -->
+      <div class="domain-card rounded-2xl p-6 bg-gradient-to-br from-cyan-900/40 to-cyan-950/40 border border-cyan-500/30" onclick="selectDomain('intel')">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="text-4xl">🔮</span>
+          <div>
+            <h2 class="text-2xl font-bold text-cyan-400">IntelOps</h2>
+            <p class="text-cyan-300/70 text-sm">Truth Management</p>
+          </div>
+        </div>
+        <div class="space-y-2 text-sm text-gray-300">
+          <div class="flex justify-between">
+            <span>Functions</span>
+            <span class="text-cyan-400 font-semibold">12</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Events</span>
+            <span class="text-cyan-400 font-semibold">12</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Primary Objects</span>
+            <span class="text-cyan-300/70">Claims, Assumptions</span>
+          </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-cyan-500/20">
+          <p class="text-xs text-cyan-300/60 italic">"What do we believe to be true?"</p>
+        </div>
+      </div>
+
+      <!-- Center Hub -->
+      <div class="flex flex-col items-center justify-center">
+        <div class="center-hub w-32 h-32 rounded-full bg-gradient-to-br from-red-500/20 to-orange-500/20 border-2 border-red-400/50 flex items-center justify-center">
+          <div class="text-center">
+            <div class="text-xs text-gray-400 uppercase tracking-wider">ORG</div>
+            <div class="text-lg font-bold text-red-400">Coherence</div>
+            <div class="text-sm text-red-300">Operations</div>
+          </div>
+        </div>
+        <svg class="w-full h-24 mt-4" viewBox="0 0 400 80">
+          <defs>
+            <marker id="arrow-cyan" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#22d3ee"/>
+            </marker>
+            <marker id="arrow-purple" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#a855f7"/>
+            </marker>
+            <marker id="arrow-yellow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#eab308"/>
+            </marker>
+          </defs>
+          <!-- Connecting lines -->
+          <path class="connector-line" d="M 60,10 Q 200,40 200,70" fill="none" stroke="#22d3ee" stroke-width="2" marker-end="url(#arrow-cyan)" opacity="0.5"/>
+          <path class="connector-line" d="M 200,10 L 200,70" fill="none" stroke="#a855f7" stroke-width="2" opacity="0.5" style="animation-delay: 0.3s"/>
+          <path class="connector-line" d="M 340,10 Q 200,40 200,70" fill="none" stroke="#eab308" stroke-width="2" marker-end="url(#arrow-yellow)" opacity="0.5" style="animation-delay: 0.6s"/>
+        </svg>
+      </div>
+
+      <!-- ReOps -->
+      <div class="domain-card rounded-2xl p-6 bg-gradient-to-br from-yellow-900/40 to-amber-950/40 border border-yellow-500/30" onclick="selectDomain('reops')">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="text-4xl">☀️</span>
+          <div>
+            <h2 class="text-2xl font-bold text-yellow-400">ReOps</h2>
+            <p class="text-yellow-300/70 text-sm">Decision Management</p>
+          </div>
+        </div>
+        <div class="space-y-2 text-sm text-gray-300">
+          <div class="flex justify-between">
+            <span>Functions</span>
+            <span class="text-yellow-400 font-semibold">12</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Events</span>
+            <span class="text-yellow-400 font-semibold">12</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Primary Objects</span>
+            <span class="text-yellow-300/70">Decisions, DLRs</span>
+          </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-yellow-500/20">
+          <p class="text-xs text-yellow-300/60 italic">"What have we decided and why?"</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FranOps (Below center) -->
+    <div class="max-w-md mx-auto mb-8">
+      <div class="domain-card rounded-2xl p-6 bg-gradient-to-br from-purple-900/40 to-fuchsia-950/40 border border-purple-500/30" onclick="selectDomain('fran')">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="text-4xl">💡</span>
+          <div>
+            <h2 class="text-2xl font-bold text-purple-400">FranOps</h2>
+            <p class="text-purple-300/70 text-sm">Story Management</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-4 text-sm text-gray-300">
+          <div class="text-center">
+            <div class="text-purple-400 font-semibold text-lg">12</div>
+            <div class="text-xs">Functions</div>
+          </div>
+          <div class="text-center">
+            <div class="text-purple-400 font-semibold text-lg">14</div>
+            <div class="text-xs">Events</div>
+          </div>
+          <div class="text-center">
+            <div class="text-purple-300/70 text-xs">Canon, Narratives</div>
+            <div class="text-xs text-gray-500">Primary</div>
+          </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-purple-500/20 text-center">
+          <p class="text-xs text-purple-300/60 italic">"What do we say publicly?"</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail Panel -->
+    <div id="detailPanel" class="detail-panel hidden rounded-2xl bg-gray-900/80 backdrop-blur border border-gray-700 overflow-hidden">
+      <div id="panelHeader" class="p-4 border-b border-gray-700">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span id="panelIcon" class="text-3xl"></span>
+            <div>
+              <h3 id="panelTitle" class="text-xl font-bold"></h3>
+              <p id="panelSubtitle" class="text-sm opacity-70"></p>
+            </div>
+          </div>
+          <button onclick="closePanel()" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+        </div>
+        <!-- Tabs -->
+        <div class="flex gap-4 mt-4">
+          <button class="tab-btn active px-4 py-2 rounded-t text-sm" onclick="showTab('functions')" id="tab-functions">Functions</button>
+          <button class="tab-btn px-4 py-2 rounded-t text-sm" onclick="showTab('events')" id="tab-events">Events</button>
+        </div>
+      </div>
+      <div class="p-4 max-h-96 overflow-y-auto">
+        <div id="functionsContent"></div>
+        <div id="eventsContent" class="hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const domainData = {
+      intel: {
+        name: 'IntelOps',
+        subtitle: 'Truth Management',
+        icon: '🔮',
+        color: 'cyan',
+        functions: [
+          { id: 'INTEL-F01', name: 'Claim Registry', desc: 'Central repository for all claims with confidence scores, sources, and validation status' },
+          { id: 'INTEL-F02', name: 'Evidence-Provenance Ledger', desc: 'Immutable record of evidence chain linking claims to original sources' },
+          { id: 'INTEL-F03', name: 'Assumption Half-Life Engine', desc: 'Tracks temporal validity of assumptions and triggers alerts as expiry approaches' },
+          { id: 'INTEL-F04', name: 'Confidence Calibration', desc: 'Ensures confidence scores are well-calibrated against actual outcomes' },
+          { id: 'INTEL-F05', name: 'Contradiction Graph', desc: 'Maps logical inconsistencies between claims and tracks resolution status' },
+          { id: 'INTEL-F06', name: 'Blast Radius Simulation', desc: 'Models downstream impact of changes to claims or assumptions' },
+          { id: 'INTEL-F07', name: 'Memory Graph Lineage', desc: 'Tracks the evolution and derivation of beliefs over time' },
+          { id: 'INTEL-F08', name: 'Prime Packet Generator', desc: 'Produces authoritative intelligence packages with sealed provenance' },
+          { id: 'INTEL-F09', name: 'Safe Summary/Downgrade Control', desc: 'Generates classification-appropriate summaries protecting sources' },
+          { id: 'INTEL-F10', name: 'Collection Gap Autopilot', desc: 'Automatically identifies intelligence gaps and prioritizes collection' },
+          { id: 'INTEL-F11', name: 'Multi-LLM Consensus Monitor', desc: 'Validates claims across multiple AI models to detect hallucination' },
+          { id: 'INTEL-F12', name: 'Patch & Version Governance', desc: 'Manages updates to claims and assumptions with audit trail' }
+        ],
+        events: [
+          { id: 'INTEL-E01', name: 'Claim Created', desc: 'A new claim has been registered' },
+          { id: 'INTEL-E02', name: 'Evidence Attached/Updated', desc: 'Evidence linked to or updated for a claim' },
+          { id: 'INTEL-E03', name: 'Source Credibility Shift', desc: 'Source reliability rating changed significantly' },
+          { id: 'INTEL-E04', name: 'Assumption Near Expiry', desc: 'Assumption approaching half-life threshold' },
+          { id: 'INTEL-E05', name: 'Assumption Expired', desc: 'Assumption exceeded validity period' },
+          { id: 'INTEL-E06', name: 'Contradiction Detected', desc: 'Logical inconsistency between claims identified' },
+          { id: 'INTEL-E07', name: 'Confidence Drop', desc: 'Claim confidence dropped below threshold' },
+          { id: 'INTEL-E08', name: 'Model Consensus Split', desc: 'Multiple AI models disagree on validity' },
+          { id: 'INTEL-E09', name: 'Blast Radius Escalation', desc: 'Change impact exceeded expected bounds' },
+          { id: 'INTEL-E10', name: 'Prime Packet Sealed', desc: 'Intelligence package finalized' },
+          { id: 'INTEL-E11', name: 'Patch Issued', desc: 'Corrective update applied' },
+          { id: 'INTEL-E12', name: 'Narrative Attack Detected', desc: 'Coordinated false claim injection (SEV-1)', sev: 1 }
+        ]
+      },
+      fran: {
+        name: 'FranOps',
+        subtitle: 'Story Management',
+        icon: '💡',
+        color: 'purple',
+        functions: [
+          { id: 'FRAN-F01', name: 'Canon Registry', desc: 'Authoritative record of all official institutional facts and commitments' },
+          { id: 'FRAN-F02', name: 'Lore Graph Engine', desc: 'Knowledge graph representing the interconnected narrative universe' },
+          { id: 'FRAN-F03', name: 'Timeline Validity Engine', desc: 'Ensures chronological consistency across all narrative elements' },
+          { id: 'FRAN-F04', name: 'Character Fidelity Model', desc: 'Tracks consistency of organizational personas' },
+          { id: 'FRAN-F05', name: 'Tone Fidelity Model', desc: 'Ensures consistent voice and tone across communications' },
+          { id: 'FRAN-F06', name: 'Onboarding Clarity Analyzer', desc: 'Measures how easily new stakeholders understand the story' },
+          { id: 'FRAN-F07', name: 'Coherence Metrics + Drift Radar', desc: 'Real-time monitoring with early warning detection' },
+          { id: 'FRAN-F08', name: 'Canon Control', desc: 'Change management with approval workflows and version control' },
+          { id: 'FRAN-F09', name: 'Impact Radius Simulator', desc: 'Models downstream effects of canon changes' },
+          { id: 'FRAN-F10', name: 'Retcon Protocol', desc: 'Emergency procedure for addressing narrative breaks' },
+          { id: 'FRAN-F11', name: 'Artifact Pipeline', desc: 'Transforms canonical lore into consumable artifacts' },
+          { id: 'FRAN-F12', name: 'Canon Retrieval + Why Lookup', desc: 'Fast retrieval of canon with rationale (<60s target)' }
+        ],
+        events: [
+          { id: 'FRAN-E01', name: 'Canon Change Proposed', desc: 'Modification to official canon submitted' },
+          { id: 'FRAN-E02', name: 'Canon Change Approved', desc: 'Proposed modification accepted' },
+          { id: 'FRAN-E03', name: 'Canon Change Rejected', desc: 'Proposed modification denied' },
+          { id: 'FRAN-E04', name: 'Contradiction Detected', desc: 'Inconsistency within canon identified' },
+          { id: 'FRAN-E05', name: 'Timeline Break Detected', desc: 'Chronological inconsistency found' },
+          { id: 'FRAN-E06', name: 'Character Fidelity Violation', desc: 'Persona acted inconsistently' },
+          { id: 'FRAN-E07', name: 'Tone Drift Signal', desc: 'Communications deviated from tone' },
+          { id: 'FRAN-E08', name: 'Onboarding Friction Spike', desc: 'Comprehension metrics degraded' },
+          { id: 'FRAN-E09', name: 'Narrative Saturation Threshold', desc: 'Narrative too complex' },
+          { id: 'FRAN-E10', name: 'Canon Inflation Event', desc: 'Canon size exceeded thresholds' },
+          { id: 'FRAN-E11', name: 'Retcon Declared', desc: 'Retroactive continuity change (SEV-1)', sev: 1 },
+          { id: 'FRAN-E12', name: 'Retcon Patch Shipped', desc: 'Narrative repair deployed' },
+          { id: 'FRAN-E13', name: 'Impact Radius Report Generated', desc: 'Change impact analysis completed' },
+          { id: 'FRAN-E14', name: 'Artifact Pipeline Release', desc: 'New artifacts published' }
+        ]
+      },
+      reops: {
+        name: 'ReOps',
+        subtitle: 'Decision Management',
+        icon: '☀️',
+        color: 'yellow',
+        functions: [
+          { id: 'RE-F01', name: 'Decision Episode Orchestration', desc: 'Manages full lifecycle from initiation through review' },
+          { id: 'RE-F02', name: 'DLR Capture Engine', desc: 'Captures and structures Decision Logic Records' },
+          { id: 'RE-F03', name: 'Seal & Provenance Control', desc: 'Cryptographically seals decisions with immutable provenance' },
+          { id: 'RE-F04', name: 'Assumption Half-Life Tracking', desc: 'Monitors assumptions and alerts as they approach expiry' },
+          { id: 'RE-F05', name: 'Blast Radius Estimator', desc: 'Estimates scope of impact from decision changes' },
+          { id: 'RE-F06', name: 'Drift Detection Pipeline', desc: 'Continuous monitoring for coherence degradation' },
+          { id: 'RE-F07', name: 'Severity Scoring & Escalation', desc: 'Classifies drift signals and routes to escalation' },
+          { id: 'RE-F08', name: 'RS Capture & Learning', desc: 'Captures Review Sessions for organizational learning' },
+          { id: 'RE-F09', name: 'Patch Mechanism', desc: 'Applies corrective patches and tracks resolution' },
+          { id: 'RE-F10', name: 'Memory Graph Lineage Builder', desc: 'Constructs and maintains decision lineage graph' },
+          { id: 'RE-F11', name: 'Why Retrieval (<60s)', desc: 'Fast retrieval of decision rationale' },
+          { id: 'RE-F12', name: 'Non-Coercion Guardrails', desc: 'Ensures processes respect autonomy' }
+        ],
+        events: [
+          { id: 'RE-E01', name: 'Decision Initiated', desc: 'New decision episode begun' },
+          { id: 'RE-E02', name: 'Decision Committed', desc: 'Decision sealed and active' },
+          { id: 'RE-E03', name: 'Option Rejected', desc: 'Alternative considered and rejected' },
+          { id: 'RE-E04', name: 'Assumption Near Expiry', desc: 'Decision assumption approaching expiry' },
+          { id: 'RE-E05', name: 'Assumption Expired', desc: 'Decision assumption expired' },
+          { id: 'RE-E06', name: 'Drift Detected', desc: 'Coherence degraded beyond thresholds' },
+          { id: 'RE-E07', name: 'Threshold Breach', desc: 'Metric exceeded critical bounds' },
+          { id: 'RE-E08', name: 'Kill Switch Activated', desc: 'Pre-defined condition triggered (SEV-1)', sev: 1 },
+          { id: 'RE-E09', name: 'Outcome Observed', desc: 'Results recorded for learning' },
+          { id: 'RE-E10', name: 'Reflection Session Completed', desc: 'Formal review concluded' },
+          { id: 'RE-E11', name: 'Patch Issued', desc: 'Corrective action applied' },
+          { id: 'RE-E12', name: 'Memory Graph Updated', desc: 'Lineage graph modified' }
+        ]
+      }
+    };
+
+    let currentDomain = null;
+    let currentTab = 'functions';
+
+    function selectDomain(domain) {
+      currentDomain = domain;
+      const data = domainData[domain];
+      const panel = document.getElementById('detailPanel');
+      
+      // Update header
+      document.getElementById('panelIcon').textContent = data.icon;
+      document.getElementById('panelTitle').textContent = data.name;
+      document.getElementById('panelTitle').className = `text-xl font-bold text-${data.color}-400`;
+      document.getElementById('panelSubtitle').textContent = data.subtitle;
+      document.getElementById('panelHeader').className = `p-4 border-b border-${data.color}-500/30 bg-${data.color}-900/20`;
+      
+      // Render content
+      renderFunctions(data);
+      renderEvents(data);
+      
+      // Show panel
+      panel.classList.remove('hidden');
+      showTab('functions');
+    }
+
+    function renderFunctions(data) {
+      const container = document.getElementById('functionsContent');
+      container.innerHTML = data.functions.map(f => `
+        <div class="function-item p-3 rounded-lg mb-2 border border-${data.color}-500/20">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="badge bg-${data.color}-500/30 text-${data.color}-300">${f.id}</span>
+            <span class="font-semibold text-${data.color}-300">${f.name}</span>
+          </div>
+          <p class="text-sm text-gray-400">${f.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderEvents(data) {
+      const container = document.getElementById('eventsContent');
+      container.innerHTML = data.events.map(e => `
+        <div class="event-item p-3 rounded-lg mb-2 border border-${data.color}-500/20">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="badge bg-${data.color}-500/30 text-${data.color}-300">${e.id}</span>
+            <span class="font-semibold text-${data.color}-300">${e.name}</span>
+            ${e.sev ? '<span class="badge bg-red-500 text-white ml-auto">SEV-1</span>' : ''}
+          </div>
+          <p class="text-sm text-gray-400">${e.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function showTab(tab) {
+      currentTab = tab;
+      document.getElementById('functionsContent').classList.toggle('hidden', tab !== 'functions');
+      document.getElementById('eventsContent').classList.toggle('hidden', tab !== 'events');
+      document.getElementById('tab-functions').classList.toggle('active', tab === 'functions');
+      document.getElementById('tab-events').classList.toggle('active', tab === 'events');
+    }
+
+    function closePanel() {
+      document.getElementById('detailPanel').classList.add('hidden');
+      currentDomain = null;
+    }
+  </script>
+</body>
+</html>

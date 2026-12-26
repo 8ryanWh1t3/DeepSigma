@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Sigma · Local Runtime</title>
+<style>
+:root{
+  --bg:#0B1220; --bg2:#0F1A30; --bg3:#0D1730; --surface:#101D34; --line:#233047; --line2:#2B3A55;
+  --t1:#E2E8F0; --t2:#94A3B8; --t3:#64748B;
+  --green:#4ADE80; --greend:#235C46; --greenf:#0E2A22; --greent:#A7F3D0;
+  --amber:#F59E0B; --ambert:#FBBF24; --amberf:#1C1608;
+  --red:#F87171; --redf:#2A1416; --indigo:#A78BFA; --indigof:#171530; --cool:#7DA3D9; --coolf:#0D1730;
+  --mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --sans:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r:10px; --r2:14px; --sh:0 1px 0 rgba(255,255,255,.02), 0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--t1);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--green)}
+.mono{font-family:var(--mono)}
+.app{display:grid;grid-template-columns:248px 1fr;height:100vh;overflow:hidden}
+/* sidebar */
+.side{background:linear-gradient(180deg,#0C1424,#0A1018);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:18px 18px 14px;border-bottom:1px solid var(--line)}
+.brand h1{font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:.5px;margin:0;color:var(--green)}
+.brand .sub{font-size:11px;color:var(--t2);margin-top:3px;letter-spacing:.3px}
+.nav{padding:10px 10px;overflow:auto;flex:1;min-height:0}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:var(--t2);
+  font-family:var(--sans);font-size:13.5px;padding:9px 12px;border-radius:9px;cursor:pointer;margin:1px 0;transition:background .12s,color .12s}
+.nav button .k{font-family:var(--mono);font-size:11px;color:var(--t3);width:18px;text-align:center}
+.nav button:hover{background:rgba(74,222,128,.06);color:var(--t1)}
+.nav button.on{background:rgba(74,222,128,.12);color:var(--green)}
+.nav button.on .k{color:var(--green)}
+.nav .grp{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--t3);padding:14px 12px 6px}
+.sidefoot{padding:12px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--t3)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+/* main */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);background:rgba(15,26,48,.5);backdrop-filter:blur(8px)}
+.top h2{font-size:16px;margin:0;font-weight:600}
+.top .crumb{font-family:var(--mono);font-size:11px;color:var(--t3);letter-spacing:.5px}
+.top .spacer{flex:1}
+.pill{font-family:var(--mono);font-size:11px;padding:5px 10px;border-radius:20px;border:1px solid var(--line2);color:var(--t2);background:var(--bg3);display:inline-flex;align-items:center;gap:6px}
+.view{padding:22px;overflow:auto;flex:1;min-height:0}
+.wrap{max-width:1180px;margin:0 auto}
+/* cards */
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh);padding:18px;margin-bottom:16px}
+.card h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.card .desc{color:var(--t2);font-size:13px;margin:0 0 14px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.app{grid-template-columns:1fr}.side{display:none}.g2,.g3,.g4{grid-template-columns:1fr}}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:1.5px;color:var(--t3);margin-bottom:8px}
+/* buttons */
+.btn{font-family:var(--sans);font-size:13px;font-weight:500;border-radius:9px;padding:8px 14px;cursor:pointer;border:1px solid var(--line2);background:var(--bg3);color:var(--t1);transition:transform .06s,background .12s,border-color .12s}
+.btn:hover{border-color:var(--t3)}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--green);border-color:var(--green);color:#06210f;font-weight:600}
+.btn.pri:hover{background:#5ee892}
+.btn.warn{background:var(--amberf);border-color:var(--amber);color:var(--ambert)}
+.btn.dang{background:var(--redf);border-color:#7a2a2a;color:var(--red)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:7px}
+.btn.gho{background:transparent}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.right{margin-left:auto}
+/* inputs */
+input,textarea,select{width:100%;font-family:var(--sans);font-size:13px;color:var(--t1);background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+input:focus,textarea,select:focus{outline:none;border-color:var(--greend)}
+textarea{resize:vertical;min-height:64px}
+label.fld{display:block;margin:0 0 12px}
+label.fld span{display:block;font-size:12px;color:var(--t2);margin-bottom:5px}
+/* badges */
+.badge{font-family:var(--mono);font-size:10.5px;padding:3px 8px;border-radius:6px;border:1px solid var(--line2);color:var(--t2);background:var(--bg3);letter-spacing:.3px}
+.b-draft{color:var(--t2)}
+.b-evidenced{color:var(--cool);border-color:#2c3f63}
+.b-reviewed{color:var(--ambert);border-color:var(--amberd,#7a4a0c)}
+.b-patched{color:var(--indigo);border-color:var(--indigof)}
+.b-applied{color:var(--green);border-color:var(--greend);background:var(--greenf)}
+.b-rejected{color:var(--red);border-color:#7a2a2a;background:var(--redf)}
+.b-sealed{color:var(--green);border-color:var(--greend);background:var(--greenf)}
+.b-open{color:var(--ambert)}
+/* queue rows */
+.item{border:1px solid var(--line);border-radius:11px;background:var(--bg3);padding:14px;margin-bottom:10px}
+.item .h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.item .h .ttl{font-weight:600;font-size:14px}
+.item .meta{font-family:var(--mono);font-size:11px;color:var(--t3);display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.item .body{color:var(--t1);font-size:13.5px}
+.sub{color:var(--t2);font-size:12.5px}
+.triple{font-family:var(--mono);font-size:12.5px}
+.triple .s{color:var(--cool)}.triple .p{color:var(--ambert)}.triple .o{color:var(--green)}
+/* tiles */
+.tile{background:var(--bg3);border:1px solid var(--line);border-radius:12px;padding:16px}
+.tile .n{font-family:var(--mono);font-size:30px;font-weight:700;line-height:1}
+.tile .l{font-size:12px;color:var(--t2);margin-top:8px}
+.tile .tgt{font-family:var(--mono);font-size:10.5px;color:var(--t3);margin-top:6px}
+.tile.ok .n{color:var(--green)} .tile.warn .n{color:var(--ambert)} .tile.bad .n{color:var(--red)}
+.meter{height:6px;border-radius:4px;background:var(--bg);overflow:hidden;margin-top:10px}
+.meter>div{height:100%;background:var(--green)}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:.5px;color:var(--t3);text-transform:uppercase}
+td .mono{font-size:11.5px;color:var(--t2)}
+/* graph */
+.gwrap{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gwrap svg{display:block;width:100%;height:520px;background:radial-gradient(1200px 600px at 50% 0%,#0d1830,#0a1018)}
+.gnode{cursor:pointer}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--t2);margin-top:10px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:middle}
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(5,9,18,.6);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal{background:var(--bg2);border:1px solid var(--line2);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.55);width:min(620px,100%);max-height:88vh;overflow:auto;padding:20px}
+.modal h3{margin:0 0 14px}
+.x{margin-left:auto;background:transparent;border:0;color:var(--t2);font-size:18px;cursor:pointer}
+/* misc */
+.banner{display:flex;align-items:center;gap:10px;background:var(--amberf);border:1px solid #7a4a0c;color:var(--ambert);border-radius:10px;padding:9px 14px;font-size:12.5px;font-family:var(--mono);margin-bottom:16px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;font-size:13px}
+.kv .k{color:var(--t2)}
+.chain{font-family:var(--mono);font-size:11px;color:var(--t3);word-break:break-all}
+.rule{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-family:var(--mono);font-size:12px;color:var(--t2)}
+.rule b{color:var(--green);font-weight:600}.rule .arr{color:var(--t3)}
+.empty{text-align:center;color:var(--t2);padding:40px 20px;border:1px dashed var(--line2);border-radius:12px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--line2);color:var(--t1);
+  padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:var(--sh);z-index:60;opacity:0;transition:opacity .2s}
+.toast.show{opacity:1}
+.linestep{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}
+.linestep .dot2{width:10px;height:10px;border-radius:50%;background:var(--green);margin-top:5px;flex:none}
+.timer{font-family:var(--mono);font-size:11px;color:var(--green)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <h1>DEEP SIGMA</h1>
+      <div class="sub">Local Runtime · Agentic CERPA + TRIPLE</div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidefoot">
+      <div><span class="dot" id="storeDot"></span>local store · <span id="storeCount">0</span> records</div>
+      <div style="margin-top:6px"><span class="dot" id="llmDot"></span>LM Studio · <span id="llmState">checking…</span></div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <div>
+        <div class="crumb" id="crumb">HOME</div>
+        <h2 id="title">Home</h2>
+      </div>
+      <div class="spacer"></div>
+      <span class="pill" title="hash-chain head"><span class="dot" style="background:var(--green)"></span>seal chain <span class="mono" id="sealHead">—</span></span>
+      <button class="btn sm gho" onclick="nav('settings')">Settings</button>
+    </header>
+    <section class="view"><div class="wrap" id="main"></div></section>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+/* ============================ SHA-256 (compact, offline) ============================ */
+function _sha256(ascii){
+  function rr(v,a){return (v>>>a)|(v<<(32-a));}
+  var mp=Math.pow,mw=mp(2,32),res='',words=[],bl=ascii.length*8;
+  var hash=_sha256.h=_sha256.h||[],k=_sha256.k=_sha256.k||[],pc=k.length,comp={};
+  for(var cand=2;pc<64;cand++){if(!comp[cand]){for(var i=0;i<313;i+=cand)comp[i]=cand;hash[pc]=(mp(cand,.5)*mw)|0;k[pc++]=(mp(cand,1/3)*mw)|0;}}
+  ascii+='\x80';while(ascii.length%64-56)ascii+='\x00';
+  for(i=0;i<ascii.length;i++){var j=ascii.charCodeAt(i);if(j>>8)return'';words[i>>2]|=j<<((3-i)%4)*8;}
+  words[words.length]=((bl/mw)|0);words[words.length]=(bl);
+  for(j=0;j<words.length;){var w=words.slice(j,j+=16),oh=hash;hash=hash.slice(0,8);
+    for(i=0;i<64;i++){var w15=w[i-15],w2=w[i-2],a=hash[0],e=hash[4],
+      t1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=i<16?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0),
+      t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash=[(t1+t2)|0].concat(hash);hash[4]=(hash[4]+t1)|0;}
+    for(i=0;i<8;i++)hash[i]=(hash[i]+oh[i])|0;}
+  for(i=0;i<8;i++)for(j=3;j+1;j--){var b=(hash[i]>>(j*8))&255;res+=((b<16)?0:'')+b.toString(16);}
+  return res;
+}
+function sha256(s){return _sha256(unescape(encodeURIComponent(String(s))));}
+
+/* ============================ Store (SQLite-shaped, localStorage) ============================ */
+const LS='dsedge.local.v1';
+const TABLES=['claims','evidence','events','reviews','patches','triples','authorities','memory_nodes','snapshots','proposals'];
+let db=load();
+
+function blank(){
+  return {meta:{version:'0.1.0',created:now(),sealChainHead:''},
+    claims:[],evidence:[],events:[],reviews:[],patches:[],triples:[],authorities:[],
+    memory_nodes:[],snapshots:[],proposals:[],
+    coherence_metrics:{},
+    settings:{llmEnabled:true,llmEndpoint:'http://localhost:1234/v1/chat/completions',llmModel:'local-model',seeded:false}};
+}
+function load(){try{const r=localStorage.getItem(LS);if(r){const d=JSON.parse(r);d.settings=Object.assign(blank().settings,d.settings||{});return d;}}catch(e){}
+  const d=blank();return d;}
+function save(){db.meta.updated=now();try{localStorage.setItem(LS,JSON.stringify(db));}catch(e){toast('Storage full or blocked');}}
+function uid(p){return (p||'id')+'_'+Math.random().toString(36).slice(2,8);}
+function now(){return new Date().toISOString();}
+function fmt(t){if(!t)return'—';const d=new Date(t);return d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});}
+function recordCount(){return TABLES.reduce((n,t)=>n+(db[t]?db[t].length:0),0);}
+function byId(t,id){return (db[t]||[]).find(x=>x.id===id);}
+
+/* ============================ Seal / hash-chain ============================ */
+function seal(kind,payload){
+  const prev=db.meta.sealChainHead||'GENESIS';
+  const ph=sha256(JSON.stringify(payload));
+  const h=sha256(prev+'|'+kind+'|'+ph+'|'+now());
+  db.snapshots.push({id:uid('snap'),kind,payloadHash:ph,prevHash:prev,hash:h,at:now()});
+  db.meta.sealChainHead=h;
+  return h;
+}
+function authority(action,targetType,targetId,sealHash){
+  db.authorities.push({id:uid('auth'),action,targetType,targetId,actor:'human',at:now(),sealHash:sealHash||''});
+}
+function verifyChain(){
+  let prev='GENESIS',ok=true,broken=null;
+  for(const s of db.snapshots){if(s.prevHash!==prev){ok=false;broken=s.id;break;}prev=s.hash;}
+  return {ok,broken,head:db.meta.sealChainHead,count:db.snapshots.length,matches:prev===db.meta.sealChainHead};
+}
+
+/* ============================ CERPA governance ============================ */
+const STATUS={DRAFT:'draft',EVIDENCED:'evidenced',REVIEWED:'reviewed',PATCHED:'patched',APPLIED:'applied',REJECTED:'rejected'};
+function addClaim(text,assumptions,reviewDate,subject){
+  if(!text||!text.trim())return null;
+  const c={id:uid('claim'),text:text.trim(),subject:subject||'',status:STATUS.DRAFT,
+    assumptions:(assumptions||[]).filter(Boolean),reviewDate:reviewDate||'',version:1,sealed:false,sealHash:'',createdAt:now()};
+  db.claims.unshift(c);save();return c;
+}
+function bindEvidence(claimId,source,note,outcome,signal){
+  const c=byId('claims',claimId);if(!c||c.sealed)return;
+  const ev={id:uid('ev'),claimId,source:source||'',note:note||'',createdAt:now()};
+  db.evidence.push(ev);
+  db.events.push({id:uid('evt'),claimId,type:'evidence_bound',outcome:outcome||'',signal:signal||'',evidenceBound:true,detail:source||'',createdAt:now()});
+  if(c.status===STATUS.DRAFT)c.status=STATUS.EVIDENCED;
+  save();
+}
+function reviewClaim(claimId,verdict,score,note){
+  const c=byId('claims',claimId);if(!c||c.sealed)return;
+  db.reviews.push({id:uid('rev'),claimId,verdict,score:Number(score)||0,note:note||'',createdAt:now()});
+  c.status=STATUS.REVIEWED;
+  if(verdict==='contradicted'){db.events.push({id:uid('evt'),claimId,type:'drift_signature',detail:'review marked contradiction',createdAt:now()});}
+  save();
+}
+function applyPatch(claimId,after,rationale){
+  const c=byId('claims',claimId);if(!c||c.sealed)return;
+  const before=c.text;
+  db.patches.push({id:uid('patch'),claimId,before,after,rationale:rationale||'',status:'applied',createdAt:now(),appliedAt:now(),latencyMs:0});
+  c.text=after;c.version=(c.version||1)+1;c.status=STATUS.PATCHED;
+  db.events.push({id:uid('evt'),claimId,type:'patch_applied',detail:rationale||'',createdAt:now()});
+  save();
+}
+function sealClaim(claimId){
+  const c=byId('claims',claimId);if(!c||c.sealed)return;
+  c.sealed=true;c.status=STATUS.APPLIED;
+  const h=seal('claim',{id:c.id,text:c.text,version:c.version,assumptions:c.assumptions});
+  c.sealHash=h;c.sealedAt=now();
+  db.memory_nodes.push({id:uid('mem'),claimId:c.id,label:c.text.slice(0,80),version:c.version,sealHash:h,sealedAt:now(),
+    lineage:{evidence:db.evidence.filter(e=>e.claimId===c.id).length,reviews:db.reviews.filter(r=>r.claimId===c.id).length,patches:db.patches.filter(p=>p.claimId===c.id).length}});
+  authority('seal','claim',c.id,h);
+  save();
+}
+function rejectClaim(claimId){const c=byId('claims',claimId);if(!c||c.sealed)return;c.status=STATUS.REJECTED;authority('reject','claim',c.id);save();}
+
+/* ============================ Triples ============================ */
+function addTriple(s,p,o,source,confidence,seal_){
+  const tr={id:uid('tr'),s:s.trim(),p:p.trim(),o:o.trim(),status:seal_?'sealed':'accepted',source:source||'human',
+    confidence:confidence==null?1:Number(confidence),sealed:!!seal_,createdAt:now()};
+  if(seal_){tr.sealHash=seal('triple',{s:tr.s,p:tr.p,o:tr.o});authority('seal','triple',tr.id,tr.sealHash);}
+  db.triples.push(tr);save();return tr;
+}
+function contradictionsInTriples(){
+  const map={},out=[];
+  for(const t of db.triples){const k=t.s+'\u0000'+t.p;(map[k]=map[k]||[]).push(t);}
+  for(const k in map){const g=map[k];const objs=[...new Set(g.map(x=>x.o.toLowerCase()))];
+    if(objs.length>1){out.push({key:k,subject:g[0].s,predicate:g[0].p,objects:[...new Set(g.map(x=>x.o))],ids:g.map(x=>x.id)});}}
+  return out;
+}
+
+/* ============================ Proposals + Agents (Agentic CERPA/TRIPLE) ============================ */
+function addProposal(kind,agent,mode,payload){db.proposals.unshift({id:uid('prop'),kind,agent,mode,status:'pending',payload,createdAt:now()});}
+async function askLLM(system,user){
+  const s=db.settings;if(!s.llmEnabled)throw new Error('llm disabled');
+  const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),9000);
+  let res;
+  try{res=await fetch(s.llmEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,
+    body:JSON.stringify({model:s.llmModel,temperature:0.2,max_tokens:512,messages:[{role:'system',content:system},{role:'user',content:user}]})});}
+  finally{clearTimeout(to);}
+  if(!res.ok)throw new Error('http '+res.status);
+  const j=await res.json();return (j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
+}
+function extractJSON(txt){try{const m=txt.match(/\[[\s\S]*\]|\{[\s\S]*\}/);return JSON.parse(m?m[0]:txt);}catch(e){return null;}}
+
+/* TripleProposalAgent */
+async function agentTriples(text){
+  const sys='You extract knowledge-graph triples. Reply ONLY with a JSON array of objects {"s":subject,"p":predicate,"o":object}. No prose.';
+  let mode='heuristic',arr=null;
+  try{const out=await askLLM(sys,'Text:\n'+text);const j=extractJSON(out);if(Array.isArray(j)&&j.length){arr=j;mode='llm';}}catch(e){}
+  if(!arr)arr=heurTriples(text);
+  arr.slice(0,8).forEach(t=>{if(t&&t.s&&t.p&&t.o)addProposal('triple','TripleProposalAgent',mode,{s:String(t.s),p:String(t.p),o:String(t.o),confidence:mode==='llm'?0.78:0.6});});
+  save();return mode;
+}
+function heurTriples(text){
+  const out=[];const lines=text.split(/[.\n;]+/).map(x=>x.trim()).filter(Boolean);
+  const rels=[[/(.+?)\s+reports?\s+to\s+(.+)/i,'reports_to'],[/(.+?)\s+owns?\s+(.+)/i,'owns'],[/(.+?)\s+governs?\s+(.+)/i,'governs'],
+    [/(.+?)\s+is\s+a\s+(.+)/i,'is_a'],[/(.+?)\s+is\s+(.+)/i,'is'],[/(.+?)\s+requires?\s+(.+)/i,'requires'],
+    [/(.+?)\s+depends?\s+on\s+(.+)/i,'depends_on'],[/(.+?)\s+supports?\s+(.+)/i,'supports'],[/(.+?)\s+belongs?\s+to\s+(.+)/i,'belongs_to']];
+  for(const ln of lines){for(const [re,p] of rels){const m=ln.match(re);if(m){out.push({s:clip(m[1]),p,o:clip(m[2])});break;}}}
+  if(!out.length&&lines[0]){out.push({s:clip(lines[0].split(' ').slice(0,3).join(' ')),p:'relates_to',o:clip(lines[0].split(' ').slice(-3).join(' '))});}
+  return out;
+}
+function clip(s){return s.replace(/^(the|a|an)\s+/i,'').trim().slice(0,48);}
+
+/* ClaimExtractionAgent */
+async function agentClaims(text){
+  const sys='Extract atomic, verifiable claims. Reply ONLY with a JSON array of short claim strings.';
+  let mode='heuristic',arr=null;
+  try{const out=await askLLM(sys,text);const j=extractJSON(out);if(Array.isArray(j)&&j.length){arr=j;mode='llm';}}catch(e){}
+  if(!arr)arr=text.split(/[.\n]+/).map(x=>x.trim()).filter(x=>x.length>12).slice(0,6);
+  arr.slice(0,6).forEach(c=>addProposal('claim','ClaimExtractionAgent',mode,{text:String(c)}));
+  save();return mode;
+}
+/* ContradictionAgent (deterministic) */
+function agentContradictions(){
+  const cs=contradictionsInTriples();let n=0;
+  cs.forEach(c=>{addProposal('contradiction','ContradictionAgent','heuristic',{subject:c.subject,predicate:c.predicate,objects:c.objects,ids:c.ids});n++;});
+  save();return n;
+}
+/* EvidenceLinkAgent */
+async function agentEvidence(claimId){
+  const c=byId('claims',claimId);if(!c)return;
+  const sys='Suggest 2 concrete evidence sources that would substantiate or refute the claim. JSON array of strings.';
+  let mode='heuristic',arr=null;
+  try{const out=await askLLM(sys,c.text);const j=extractJSON(out);if(Array.isArray(j)&&j.length){arr=j;mode='llm';}}catch(e){}
+  if(!arr)arr=['primary source / system of record for: '+c.text.slice(0,40),'independent corroboration for: '+c.text.slice(0,40)];
+  arr.slice(0,3).forEach(s=>addProposal('evidence','EvidenceLinkAgent',mode,{claimId,source:String(s)}));
+  save();return mode;
+}
+/* PatchDraftAgent */
+async function agentPatch(claimId){
+  const c=byId('claims',claimId);if(!c)return;
+  const sys='Given a claim that may be stale or contradicted, draft a corrected claim and a one-line rationale. Reply JSON {"after":"...","rationale":"..."}.';
+  let mode='heuristic',obj=null;
+  try{const out=await askLLM(sys,'Claim: '+c.text);const j=extractJSON(out);if(j&&j.after){obj=j;mode='llm';}}catch(e){}
+  if(!obj)obj={after:c.text+' (scoped to current evidence)',rationale:'narrowed to what current evidence supports'};
+  addProposal('patch','PatchDraftAgent',mode,{claimId,after:String(obj.after),rationale:String(obj.rationale||'')});
+  save();return mode;
+}
+/* accept / reject proposals */
+function acceptProposal(id){
+  const p=byId('proposals',id);if(!p||p.status!=='pending')return;
+  if(p.kind==='triple'){addTriple(p.payload.s,p.payload.p,p.payload.o,'agent:'+p.mode,p.payload.confidence,false);}
+  else if(p.kind==='claim'){addClaim(p.payload.text,[],'','');}
+  else if(p.kind==='evidence'){bindEvidence(p.payload.claimId,p.payload.source,'via EvidenceLinkAgent ('+p.mode+')');}
+  else if(p.kind==='patch'){applyPatch(p.payload.claimId,p.payload.after,p.payload.rationale);}
+  else if(p.kind==='contradiction'){
+    const cl=addClaim('Contradiction: '+p.payload.subject+' '+p.payload.predicate+' has conflicting values ['+p.payload.objects.join(' / ')+']',['one value is stale or wrong'],'','');
+    if(cl){cl.status=STATUS.REVIEWED;reviewClaim(cl.id,'contradicted',2,'auto-opened from ContradictionAgent');}
+  }
+  p.status='accepted';authority('accept','proposal',p.id);save();
+}
+function rejectProposal(id){const p=byId('proposals',id);if(p&&p.status==='pending'){p.status='rejected';authority('reject','proposal',p.id);save();}}
+
+/* ============================ Coherence Index ============================ */
+function coherence(){
+  const C=db.claims.filter(c=>c.status!==STATUS.REJECTED);
+  const n=C.length||1;
+  const withEv=C.filter(c=>db.evidence.some(e=>e.claimId===c.id)).length;
+  const withAssm=C.filter(c=>c.assumptions&&c.assumptions.length).length;
+  const critWithDate=(()=>{const crit=C.filter(c=>c.assumptions&&c.assumptions.length);return crit.length?Math.round(crit.filter(c=>c.reviewDate).length/crit.length*100):0;})();
+  const applied=C.filter(c=>c.status===STATUS.APPLIED).length;
+  const contradictions=contradictionsInTriples().length+db.reviews.filter(r=>r.verdict==='contradicted').length;
+  const patched=db.patches.length;
+  const drift=db.events.filter(e=>e.type==='drift_signature').length+contradictionsInTriples().length;
+  const driftResolved=db.patches.length>0&&drift>0;
+  const conf=db.triples.length?Math.round(db.triples.reduce((a,t)=>a+(t.confidence||0),0)/db.triples.length*100):0;
+  const threads=new Set(db.claims.filter(c=>c.subject).map(c=>c.subject)).size;
+  return {
+    provenance:Math.round(withEv/n*100),
+    assumptions:Math.round(withAssm/n*100),
+    critWithDate,
+    loopClosure:Math.round(applied/n*100),
+    contradictionRate:Math.round(contradictions/n*100),
+    patchCount:patched,
+    drift, driftResolved,
+    confidence:conf,
+    threads,
+    appliedCount:applied,
+    claimCount:C.length,
+    validatedPlaybooks:0
+  };
+}
+
+/* ============================ JSON-LD ============================ */
+const CTX={"@vocab":"urn:ds:","s":"urn:ds:subject","p":"urn:ds:predicate","o":"urn:ds:object"};
+function toJSONLD(){
+  const g=[];
+  db.claims.forEach(c=>g.push({"@id":"urn:ds:claim:"+c.id,"@type":"Claim",text:c.text,subject:c.subject,status:c.status,version:c.version,assumptions:c.assumptions,reviewDate:c.reviewDate,sealed:c.sealed,sealHash:c.sealHash}));
+  db.evidence.forEach(e=>g.push({"@id":"urn:ds:evidence:"+e.id,"@type":"Evidence",ofClaim:"urn:ds:claim:"+e.claimId,source:e.source,note:e.note}));
+  db.events.forEach(e=>g.push({"@id":"urn:ds:event:"+e.id,"@type":"Event",ofClaim:"urn:ds:claim:"+e.claimId,kind:e.type,outcome:e.outcome,signal:e.signal}));
+  db.reviews.forEach(r=>g.push({"@id":"urn:ds:review:"+r.id,"@type":"Review",ofClaim:"urn:ds:claim:"+r.claimId,verdict:r.verdict,score:r.score,note:r.note}));
+  db.patches.forEach(p=>g.push({"@id":"urn:ds:patch:"+p.id,"@type":"Patch",ofClaim:"urn:ds:claim:"+p.claimId,before:p.before,after:p.after,rationale:p.rationale}));
+  db.triples.forEach(t=>g.push({"@id":"urn:ds:triple:"+t.id,"@type":"Triple",s:t.s,p:t.p,o:t.o,confidence:t.confidence,sealed:t.sealed}));
+  db.memory_nodes.forEach(m=>g.push({"@id":"urn:ds:memory:"+m.id,"@type":"MemoryNode",ofClaim:"urn:ds:claim:"+m.claimId,label:m.label,sealHash:m.sealHash}));
+  db.authorities.forEach(a=>g.push({"@id":"urn:ds:authority:"+a.id,"@type":"AuthorityAction",action:a.action,target:a.targetType+":"+a.targetId,sealHash:a.sealHash}));
+  return {"@context":CTX,"@graph":g};
+}
+function importJSONLD(obj){
+  if(!obj||!obj["@graph"]){toast('Not a Deep Sigma JSON-LD document');return;}
+  const fresh=blank();fresh.settings=db.settings;
+  const id=u=>String(u||'').split(':').pop();
+  obj["@graph"].forEach(node=>{const T=node["@type"];
+    if(T==='Claim')fresh.claims.push({id:id(node["@id"]),text:node.text||'',subject:node.subject||'',status:node.status||'draft',version:node.version||1,assumptions:node.assumptions||[],reviewDate:node.reviewDate||'',sealed:!!node.sealed,sealHash:node.sealHash||'',createdAt:now()});
+    else if(T==='Evidence')fresh.evidence.push({id:id(node["@id"]),claimId:id(node.ofClaim),source:node.source||'',note:node.note||'',createdAt:now()});
+    else if(T==='Event')fresh.events.push({id:id(node["@id"]),claimId:id(node.ofClaim),type:node.kind||'event',outcome:node.outcome||'',signal:node.signal||'',createdAt:now()});
+    else if(T==='Review')fresh.reviews.push({id:id(node["@id"]),claimId:id(node.ofClaim),verdict:node.verdict||'',score:node.score||0,note:node.note||'',createdAt:now()});
+    else if(T==='Patch')fresh.patches.push({id:id(node["@id"]),claimId:id(node.ofClaim),before:node.before||'',after:node.after||'',rationale:node.rationale||'',status:'applied',createdAt:now()});
+    else if(T==='Triple')fresh.triples.push({id:id(node["@id"]),s:node.s||'',p:node.p||'',o:node.o||'',confidence:node.confidence||1,sealed:!!node.sealed,status:node.sealed?'sealed':'accepted',source:'import',createdAt:now()});
+    else if(T==='MemoryNode')fresh.memory_nodes.push({id:id(node["@id"]),claimId:id(node.ofClaim),label:node.label||'',sealHash:node.sealHash||'',sealedAt:now(),lineage:{}});
+  });
+  db=fresh;save();toast('Imported '+obj["@graph"].length+' nodes');renderView();updateChrome();
+}
+function download(name,text,type){const b=new Blob([text],{type:type||'application/json'});const u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);}
+
+/* ============================ Seed (synthetic / illustrative) ============================ */
+function maybeSeed(){
+  if(db.settings.seeded||db.claims.length)return;
+  db.settings.seeded=true;
+  const c1=addClaim('RCV-M Autonomy Increment 2 meets the Increment-2 maneuver-autonomy benchmark.',['benchmark thresholds remain unchanged through FY26'],'2026-09-30','RCV-M Autonomy Increment 2');
+  bindEvidence(c1.id,'Increment-2 test report, run 14','passed 11/12 maneuver gates','11/12 gates passed','one gate marginal');
+  reviewClaim(c1.id,'holds',8,'strong but one marginal gate');
+  const c2=addClaim('MAJ J. Reyes holds release authority for Increment 2 fielding decisions.',['authority delegation current under AR 71-9(S)'],'2026-08-15','RCV-M Autonomy Increment 2');
+  bindEvidence(c2.id,'AR 71-9(S) delegation memo','signed delegation on file');
+  sealClaim(c2.id);
+  addTriple('MAJ J. Reyes','holds_authority_for','Increment 2 fielding','human',1,true);
+  addTriple('RCV-M Autonomy Increment 2','governed_by','AR 71-9(S)','human',1,false);
+  addTriple('RCV-M Autonomy Increment 2','assessed_against','Increment-2 benchmark','human',1,false);
+  addTriple('Increment-2 benchmark','owned_by','Test Authority','human',0.9,false);
+  addTriple('RCV-M Autonomy Increment 2','assessed_against','Increment-3 benchmark','human',0.7,false); // contradiction with above
+  const c3=addClaim('Increment 2 is ready for limited user fielding.',['logistics tail in place','operator training complete'],'','RCV-M Autonomy Increment 2');
+  bindEvidence(c3.id,'Fielding readiness review','conditional go');
+  save();
+}
+
+/* ============================ Views ============================ */
+const NAV=[
+  {grp:'OVERVIEW'},
+  {id:'home',k:'⌂',label:'Home'},
+  {id:'graph',k:'◇',label:'Graph View'},
+  {id:'coherence',k:'∿',label:'Coherence Index'},
+  {grp:'CERPA'},
+  {id:'cerpa',k:'▤',label:'Claim Queue'},
+  {id:'triples',k:'⛓',label:'Triple Proposals'},
+  {id:'patch',k:'✚',label:'Patch Board'},
+  {id:'memory',k:'❖',label:'Memory Graph'},
+  {grp:'DATA'},
+  {id:'why',k:'?',label:'Why Retrieval'},
+  {id:'io',k:'⇄',label:'Import / Export'},
+];
+const TITLES={home:'Home',graph:'Graph View',coherence:'Coherence Index',cerpa:'Claim Queue',triples:'Triple Proposals',patch:'Patch Board',memory:'Memory Graph',why:'Why Retrieval',io:'Import / Export',settings:'Settings'};
+let state={view:'home',sel:null,modal:null};
+
+function buildNav(){const n=document.getElementById('nav');n.innerHTML=NAV.map(i=>i.grp?`<div class="grp">${i.grp}</div>`:
+  `<button class="${state.view===i.id?'on':''}" onclick="nav('${i.id}')"><span class="k">${i.k}</span>${i.label}</button>`).join('');}
+function nav(v){state.view=v;state.sel=null;buildNav();renderView();}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function badge(st){return `<span class="badge b-${st}">${st}</span>`;}
+
+function renderView(){
+  document.getElementById('crumb').textContent=(TITLES[state.view]||'').toUpperCase();
+  document.getElementById('title').textContent=TITLES[state.view]||'';
+  const m=document.getElementById('main');
+  m.innerHTML=(VIEWS[state.view]||VIEWS.home)();
+  updateChrome();
+}
+function updateChrome(){
+  document.getElementById('storeCount').textContent=recordCount();
+  document.getElementById('storeDot').style.background='var(--green)';
+  const head=db.meta.sealChainHead;document.getElementById('sealHead').textContent=head?head.slice(0,10):'genesis';
+}
+
+const VIEWS={};
+
+VIEWS.home=function(){
+  const m=coherence();const ch=verifyChain();
+  return `
+  ${db.settings.seeded&&db.claims.length?`<div class="banner">⚠ SYNTHETIC / ILLUSTRATIVE seed data loaded — clear it in Import / Export before any live use.</div>`:''}
+  <div class="card">
+    <div class="eyebrow">LOCAL-FIRST · OFFLINE · NO CLOUD DEPENDENCY</div>
+    <h3 style="font-size:18px">Agentic CERPA + Agentic TRIPLE runtime</h3>
+    <p class="desc">Institutional reasoning made observable, retrievable, challengeable, and correctable — while operations are occurring.</p>
+    <div class="rule"><b>LLM proposes</b><span class="arr">→</span><b>local store records</b><span class="arr">→</span><b>JSON-LD expresses</b><span class="arr">→</span><b>CERPA governs</b><span class="arr">→</span><b>human authority seals</b></div>
+  </div>
+  <div class="grid g4">
+    ${tile(m.provenance,'%','claims with provenance','≥95% target',m.provenance>=95?'ok':m.provenance>=70?'warn':'bad')}
+    ${tile(m.assumptions,'%','decisions with assumptions','≥90% target',m.assumptions>=90?'ok':m.assumptions>=60?'warn':'bad')}
+    ${tile(m.loopClosure,'%','loop closure (applied)','sealed to memory',m.loopClosure>=50?'ok':'warn')}
+    ${tile(m.appliedCount,'','sealed decisions','chain '+(ch.ok&&ch.matches?'intact':'BROKEN'),ch.ok&&ch.matches?'ok':'bad')}
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Start a CERPA thread</h3>
+      <p class="desc">Assert a claim, then bind evidence, review, patch, and seal it under chain of custody.</p>
+      <div class="row"><button class="btn pri" onclick="nav('cerpa')">Open Claim Queue</button>
+      <button class="btn" onclick="nav('triples')">Propose triples</button></div>
+    </div>
+    <div class="card">
+      <h3>Seal chain</h3>
+      <p class="desc">Every accepted claim, review, patch, and triple seal appends a hash-linked snapshot. No silent overwrite.</p>
+      <div class="kv"><div class="k">snapshots</div><div class="mono">${ch.count}</div>
+      <div class="k">head</div><div class="chain">${ch.head?esc(ch.head):'genesis'}</div>
+      <div class="k">integrity</div><div>${ch.ok&&ch.matches?'<span class="badge b-sealed">verified</span>':'<span class="badge b-rejected">broken</span>'}</div></div>
+    </div>
+  </div>`;
+};
+function tile(n,suffix,label,tgt,cls){return `<div class="tile ${cls||''}"><div class="n">${n}${suffix||''}</div><div class="l">${label}</div><div class="tgt">${tgt||''}</div></div>`;}
+
+VIEWS.cerpa=function(){
+  const list=db.claims;
+  return `
+  <div class="card">
+    <div class="eyebrow">CLAIM → EVENT → REVIEW → PATCH → APPLY</div>
+    <h3>New claim</h3>
+    <label class="fld"><span>Claim (what we assert)</span><textarea id="nc_text" placeholder="e.g. Program X meets benchmark Y as of run 14."></textarea></label>
+    <div class="grid g2">
+      <label class="fld"><span>Subject / thread</span><input id="nc_subj" placeholder="optional — groups the operational thread"></label>
+      <label class="fld"><span>Critical assumption (review date enforces half-life)</span><input id="nc_assm" placeholder="assumption this claim depends on"></label>
+    </div>
+    <div class="grid g2">
+      <label class="fld"><span>Review date (assumption half-life)</span><input id="nc_date" type="date"></label>
+      <div style="display:flex;align-items:flex-end"><button class="btn pri" onclick="act_newClaim()">Add claim</button></div>
+    </div>
+  </div>
+  ${list.length?list.map(claimCard).join(''):'<div class="empty">No claims yet. Assert one above to start a CERPA thread.</div>'}`;
+};
+function claimCard(c){
+  const ev=db.evidence.filter(e=>e.claimId===c.id);
+  const rv=db.reviews.filter(r=>r.claimId===c.id);
+  const pt=db.patches.filter(p=>p.claimId===c.id);
+  const can=!c.sealed&&c.status!==STATUS.REJECTED;
+  return `<div class="item">
+    <div class="h"><span class="ttl">${esc(c.text)}</span> ${badge(c.status)} ${c.sealed?'<span class="badge b-sealed">sealed</span>':''}</div>
+    ${c.subject?`<div class="sub">thread · ${esc(c.subject)} · v${c.version}</div>`:''}
+    ${c.assumptions&&c.assumptions.length?`<div class="sub">assumes: ${c.assumptions.map(esc).join('; ')} ${c.reviewDate?'· revisit '+esc(c.reviewDate):'· <span style="color:var(--ambert)">no review date</span>'}</div>`:''}
+    <div class="meta"><span>evidence ${ev.length}</span><span>reviews ${rv.length}</span><span>patches ${pt.length}</span>${c.sealHash?`<span>seal ${esc(c.sealHash.slice(0,10))}</span>`:''}</div>
+    <div class="row" style="margin-top:12px">
+      ${can?`<button class="btn sm" onclick="openModal('evidence','${c.id}')">Bind evidence</button>`:''}
+      ${can&&ev.length?`<button class="btn sm" onclick="openModal('review','${c.id}')">Review</button>`:''}
+      ${can&&c.status!==STATUS.DRAFT?`<button class="btn sm" onclick="openModal('patch','${c.id}')">Patch</button>`:''}
+      ${can?`<button class="btn sm gho" onclick="agentEvidence('${c.id}').then(()=>{toast('Evidence proposals queued');})">Suggest evidence</button>`:''}
+      ${can&&(c.status===STATUS.REVIEWED||c.status===STATUS.PATCHED||ev.length)?`<button class="btn sm pri" onclick="act_seal('${c.id}')">Seal · apply</button>`:''}
+      ${can?`<button class="btn sm dang gho" onclick="rejectClaim('${c.id}');renderView()">Reject</button>`:''}
+      <button class="btn sm gho right" onclick="openWhy('${c.id}')">Why?</button>
+    </div></div>`;
+}
+
+VIEWS.triples=function(){
+  const props=db.proposals.filter(p=>p.kind==='triple'||p.kind==='claim'||p.kind==='contradiction'||p.kind==='evidence'||p.kind==='patch');
+  const pend=props.filter(p=>p.status==='pending');
+  return `
+  <div class="card">
+    <div class="eyebrow">AGENTIC TRIPLE · THE LLM PROPOSES, YOU DECIDE</div>
+    <h3>Extract from text</h3>
+    <p class="desc">Runs against your local LM Studio endpoint; falls back to a deterministic extractor when offline. Nothing enters the graph without your approval.</p>
+    <label class="fld"><textarea id="tx_in" placeholder="Paste briefing text, notes, or a paragraph. e.g. 'Reyes reports to the program office. Increment 2 depends on the logistics tail.'"></textarea></label>
+    <div class="row">
+      <button class="btn pri" onclick="act_run('triples')">Propose triples</button>
+      <button class="btn" onclick="act_run('claims')">Extract claims</button>
+      <button class="btn" onclick="act_run('contradictions')">Scan contradictions</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Proposal queue <span class="sub">· ${pend.length} pending</span></h3>
+    ${pend.length?pend.map(propCard).join(''):'<div class="empty">No pending proposals. Run an agent above — the model proposes, the human authority gate decides.</div>'}
+  </div>`;
+};
+function propCard(p){
+  let body='';
+  if(p.kind==='triple')body=`<div class="triple"><span class="s">${esc(p.payload.s)}</span> <span class="p">${esc(p.payload.p)}</span> <span class="o">${esc(p.payload.o)}</span></div>`;
+  else if(p.kind==='claim')body=`<div class="body">${esc(p.payload.text)}</div>`;
+  else if(p.kind==='evidence')body=`<div class="body">evidence for claim: ${esc(p.payload.source)}</div>`;
+  else if(p.kind==='patch')body=`<div class="body">patch → ${esc(p.payload.after)}<div class="sub">${esc(p.payload.rationale)}</div></div>`;
+  else if(p.kind==='contradiction')body=`<div class="body"><span class="triple"><span class="s">${esc(p.payload.subject)}</span> <span class="p">${esc(p.payload.predicate)}</span></span> → conflicting: ${p.payload.objects.map(esc).join(' / ')}</div>`;
+  return `<div class="item"><div class="h"><span class="badge">${p.kind}</span><span class="sub">${esc(p.agent)} · ${p.mode==='llm'?'<span style="color:var(--green)">LM Studio</span>':'heuristic'}</span></div>
+    ${body}
+    <div class="row" style="margin-top:10px"><button class="btn sm pri" onclick="acceptProposal('${p.id}');renderView()">Accept</button>
+    <button class="btn sm dang gho" onclick="rejectProposal('${p.id}');renderView()">Reject</button></div></div>`;
+}
+
+VIEWS.patch=function(){
+  const contras=contradictionsInTriples();
+  const drift=db.events.filter(e=>e.type==='drift_signature');
+  const patches=db.patches.slice().reverse();
+  return `
+  <div class="card">
+    <div class="eyebrow">DRIFT SIGNATURE → PATCH WORKFLOW</div>
+    <h3>Open drift · contradictions</h3>
+    ${contras.length?contras.map(c=>`<div class="item"><div class="triple"><span class="s">${esc(c.subject)}</span> <span class="p">${esc(c.predicate)}</span></div>
+      <div class="sub" style="margin-top:6px">conflicting objects: ${c.objects.map(esc).join('  /  ')}</div>
+      <div class="row" style="margin-top:10px"><button class="btn sm warn" onclick="agentContradictions();renderView();toast('Opened as governed review')">Open as review</button></div></div>`).join(''):'<div class="empty">No contradictions detected in the triple graph.</div>'}
+  </div>
+  <div class="card">
+    <h3>Applied patches <span class="sub">· ${patches.length}</span></h3>
+    ${patches.length?patches.map(p=>{const c=byId('claims',p.claimId);return `<div class="item"><div class="sub">${c?esc(c.text.slice(0,70)):'(claim)'}</div>
+      <div class="body" style="margin-top:6px"><span style="color:var(--t3);text-decoration:line-through">${esc(p.before.slice(0,80))}</span></div>
+      <div class="body" style="color:var(--green)">${esc(p.after)}</div>
+      <div class="meta"><span>${esc(p.rationale)}</span><span>${fmt(p.appliedAt)}</span></div></div>`;}).join(''):'<div class="empty">No patches yet. Patches correct a claim without overwriting its sealed history.</div>'}
+  </div>`;
+};
+
+VIEWS.memory=function(){
+  const m=db.memory_nodes.slice().reverse();
+  return `<div class="card"><div class="eyebrow">SEALED JUDGMENT · DECISION LINEAGE</div>
+    <h3>Memory Graph</h3><p class="desc">Sealed claims become permanent, hash-anchored memory nodes. This is the organization's preserved judgment.</p></div>
+  ${m.length?`<table><thead><tr><th>Decision</th><th>v</th><th>lineage</th><th>seal</th><th>sealed</th></tr></thead><tbody>
+    ${m.map(n=>`<tr><td>${esc(n.label)}</td><td class="mono">v${n.version||1}</td>
+      <td class="mono">${n.lineage?`${n.lineage.evidence||0}e · ${n.lineage.reviews||0}r · ${n.lineage.patches||0}p`:'—'}</td>
+      <td class="mono">${esc((n.sealHash||'').slice(0,12))}</td><td class="mono">${fmt(n.sealedAt)}</td></tr>`).join('')}
+  </tbody></table>`:'<div class="empty">No sealed decisions yet. Seal a claim in the Claim Queue to commit it to memory.</div>'}`;
+};
+
+VIEWS.coherence=function(){
+  const m=coherence();
+  function pct(v,t,inv){const ok=inv?v<=t:v>=t;return ok?'ok':(inv?(v<=t*2?'warn':'bad'):(v>=t*0.7?'warn':'bad'));}
+  return `<div class="card"><div class="eyebrow">DRIFT · PROVENANCE · LOOP CLOSURE</div>
+    <h3>Coherence Index</h3><p class="desc">Computed live from the local store. Phase II executive proof points shown as targets.</p></div>
+  <div class="grid g3">
+    ${tile(m.provenance,'%','claims with provenance','≥95%',pct(m.provenance,95))}
+    ${tile(m.assumptions,'%','decisions with assumptions','≥90%',pct(m.assumptions,90))}
+    ${tile(m.critWithDate,'%','critical assumptions with review dates','100%',pct(m.critWithDate,100))}
+    ${tile(m.threads,'','governed operational threads','≥3',pct(m.threads,3))}
+    ${tile(m.patchCount,'','drift resolved via patch','≥1',pct(m.patchCount,1))}
+    ${tile(m.loopClosure,'%','loop closure','sealed',pct(m.loopClosure,50))}
+  </div>
+  <div class="grid g3">
+    ${tile(m.contradictionRate,'%','contradiction rate','lower is better',pct(m.contradictionRate,20,true))}
+    ${tile(m.confidence,'%','triple confidence (calibration proxy)','—','warn')}
+    ${tile(m.drift,'','open drift signatures',m.driftResolved?'resolution path active':'—',m.drift===0?'ok':'warn')}
+  </div>`;
+};
+
+VIEWS.why=function(){
+  const claims=db.claims.filter(c=>c.status!==STATUS.REJECTED);
+  return `<div class="card"><div class="eyebrow">CHAIN OF CUSTODY FOR A DECISION · ≤ 60s</div>
+    <h3>Why retrieval</h3><p class="desc">Pick a decision and reconstruct exactly why it stands — its claim, evidence, reviews, patches, authority, and seal.</p>
+    <label class="fld"><span>Decision</span><select id="why_sel">${claims.map(c=>`<option value="${c.id}">${esc(c.text.slice(0,80))}</option>`).join('')}</select></label>
+    <button class="btn pri" onclick="openWhy(document.getElementById('why_sel').value)">Explain why</button>
+  </div><div id="why_out"></div>`;
+};
+
+VIEWS.graph=function(){
+  return `<div class="card"><div class="eyebrow">GOVERNED RELATIONSHIP SUBSTRATE</div>
+    <h3>Graph view</h3><p class="desc">Claims as hubs, triples as governed relationships. Click a node for detail.</p>
+    <div class="gwrap" id="gwrap">${graphSVG()}</div>
+    <div class="legend"><span><i style="background:var(--green)"></i>claim</span><span><i style="background:var(--cool)"></i>entity</span><span><i style="background:var(--ambert)"></i>sealed</span><span><i style="background:var(--red)"></i>contradiction</span></div>
+    <div id="gdetail"></div>
+  </div>`;
+};
+function graphSVG(){
+  const W=1100,H=520;
+  const nodes=[],edges=[],idx={};
+  function node(key,label,type){if(idx[key]!=null)return idx[key];const i=nodes.length;idx[key]=i;nodes.push({key,label,type,x:0,y:0,vx:0,vy:0});return i;}
+  db.claims.filter(c=>c.status!=='rejected').slice(0,14).forEach(c=>{const i=node('c:'+c.id,c.text.slice(0,28),c.sealed?'sealed':'claim');nodes[i].cid=c.id;
+    if(c.subject){const j=node('e:'+c.subject,c.subject.slice(0,24),'entity');edges.push([i,j,'subject']);}});
+  const contraKeys={};contradictionsInTriples().forEach(c=>c.objects.forEach(o=>contraKeys[(c.subject+'|'+o).toLowerCase()]=1));
+  db.triples.slice(0,40).forEach(t=>{const a=node('e:'+t.s,t.s.slice(0,22),'entity');const b=node('e:'+t.o,t.o.slice(0,22),'entity');
+    const bad=contraKeys[(t.s+'|'+t.o).toLowerCase()];edges.push([a,b,t.p,bad]);});
+  if(!nodes.length)return '<svg viewBox="0 0 '+W+' '+H+'"><text x="'+(W/2)+'" y="'+(H/2)+'" fill="#64748B" font-family="monospace" font-size="14" text-anchor="middle">No graph yet — add claims and triples.</text></svg>';
+  // layout: seeded circle + force
+  const n=nodes.length;nodes.forEach((nd,i)=>{const a=i/n*Math.PI*2;nd.x=W/2+Math.cos(a)*Math.min(260,90+n*8);nd.y=H/2+Math.sin(a)*Math.min(210,70+n*7);});
+  for(let it=0;it<140;it++){
+    for(let i=0;i<n;i++){for(let j=i+1;j<n;j++){let dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y;let d2=dx*dx+dy*dy+0.01;let f=2600/d2;nodes[i].vx+=dx*f;nodes[i].vy+=dy*f;nodes[j].vx-=dx*f;nodes[j].vy-=dy*f;}}
+    edges.forEach(e=>{let a=nodes[e[0]],b=nodes[e[1]];let dx=b.x-a.x,dy=b.y-a.y;let d=Math.sqrt(dx*dx+dy*dy)||1;let f=(d-120)*0.012;a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f;});
+    nodes.forEach(nd=>{nd.vx+=(W/2-nd.x)*0.002;nd.vy+=(H/2-nd.y)*0.002;nd.x+=Math.max(-12,Math.min(12,nd.vx));nd.y+=Math.max(-12,Math.min(12,nd.vy));nd.vx*=0.82;nd.vy*=0.82;nd.x=Math.max(70,Math.min(W-70,nd.x));nd.y=Math.max(40,Math.min(H-40,nd.y));});
+  }
+  let s='<svg viewBox="0 0 '+W+' '+H+'">';
+  edges.forEach(e=>{const a=nodes[e[0]],b=nodes[e[1]];const col=e[3]?'#F87171':'#2B3A55';s+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${col}" stroke-width="${e[3]?2:1}"/>`;
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;s+=`<text x="${mx}" y="${my-3}" fill="#475569" font-family="monospace" font-size="9" text-anchor="middle">${esc(e[2])}</text>`;});
+  nodes.forEach(nd=>{const col=nd.type==='claim'?'#4ADE80':nd.type==='sealed'?'#FBBF24':'#7DA3D9';const r=nd.type.indexOf('claim')>=0||nd.type==='sealed'?9:6;
+    s+=`<g class="gnode" onclick="graphClick('${nd.cid||''}','${esc(nd.label)}')"><circle cx="${nd.x}" cy="${nd.y}" r="${r}" fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-width="1.5"/>`;
+    s+=`<text x="${nd.x}" y="${nd.y-12}" fill="#CBD5E1" font-family="'IBM Plex Sans',sans-serif" font-size="11" text-anchor="middle">${esc(nd.label)}</text></g>`;});
+  return s+'</svg>';
+}
+function graphClick(cid,label){const d=document.getElementById('gdetail');if(!d)return;
+  if(cid){const c=byId('claims',cid);d.innerHTML=`<div class="item" style="margin-top:14px"><div class="h"><span class="ttl">${esc(c.text)}</span>${badge(c.status)}</div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" onclick="openWhy('${cid}')">Why?</button></div></div>`;}
+  else d.innerHTML=`<div class="sub" style="margin-top:12px">entity · ${esc(label)}</div>`;}
+
+VIEWS.io=function(){
+  const ch=verifyChain();
+  return `<div class="card"><div class="eyebrow">JSON-LD · urn:ds:</div><h3>Export</h3>
+    <p class="desc">Every object serializes as JSON-LD under the urn:ds: vocabulary — portable, round-trippable, tool-neutral.</p>
+    <div class="row"><button class="btn pri" onclick="act_export()">Download JSON-LD</button>
+    <button class="btn" onclick="act_exportRaw()">Download raw backup</button></div></div>
+  <div class="card"><h3>Import</h3><p class="desc">Load a Deep Sigma JSON-LD document or raw backup. Replaces the current local store.</p>
+    <input type="file" id="imp" accept="application/json,.json,.jsonld" onchange="act_import(event)">
+  </div>
+  <div class="card"><h3>Integrity</h3>
+    <div class="kv"><div class="k">seal snapshots</div><div class="mono">${ch.count}</div>
+    <div class="k">chain</div><div>${ch.ok&&ch.matches?'<span class="badge b-sealed">verified</span>':'<span class="badge b-rejected">broken at '+esc(ch.broken||'?')+'</span>'}</div></div>
+  </div>
+  <div class="card"><h3 style="color:var(--red)">Danger zone</h3><p class="desc">Clear all local data including the synthetic seed.</p>
+    <button class="btn dang" onclick="act_wipe()">Erase local store</button></div>`;
+};
+
+VIEWS.settings=function(){
+  const s=db.settings;
+  return `<div class="card"><div class="eyebrow">LOCAL LLM STUDIO · MODEL RUNTIME</div><h3>Model runtime</h3>
+    <p class="desc">Agents call this OpenAI-compatible endpoint (LM Studio default shown). If unreachable, they fall back to deterministic extraction — no cloud, ever.</p>
+    <label class="fld"><span>Endpoint</span><input id="set_ep" value="${esc(s.llmEndpoint)}"></label>
+    <label class="fld"><span>Model</span><input id="set_model" value="${esc(s.llmModel)}"></label>
+    <label class="fld"><span><input type="checkbox" id="set_en" ${s.llmEnabled?'checked':''} style="width:auto;margin-right:8px">Enable LM Studio calls</span></label>
+    <div class="row"><button class="btn pri" onclick="act_saveSettings()">Save</button><button class="btn" onclick="act_testLLM()">Test connection</button>
+    <span id="llmTest" class="sub"></span></div>
+  </div>
+  <div class="card"><h3>Architecture</h3>
+    <p class="desc">This EDGE build runs the UI, CERPA governance, sealing, and JSON-LD entirely in-browser against a SQLite-shaped localStorage schema. The documented backend target is SQLite + optional FastAPI; this single file is the portable interface and governance layer.</p>
+    <div class="kv">
+      <div class="k">graph format</div><div class="mono">JSON-LD (urn:ds:)</div>
+      <div class="k">persistence</div><div class="mono">localStorage · SQLite-shaped</div>
+      <div class="k">model runtime</div><div class="mono">Local LM Studio (optional)</div>
+      <div class="k">authority</div><div class="mono">human gate · hash-sealed</div>
+    </div>
+  </div>`;
+};
+
+/* ============================ Actions ============================ */
+function act_newClaim(){const t=val('nc_text');if(!t){toast('Enter a claim');return;}
+  const a=val('nc_assm');addClaim(t,a?[a]:[],val('nc_date'),val('nc_subj'));renderView();toast('Claim added');}
+function act_seal(id){sealClaim(id);renderView();toast('Sealed to memory · chain extended');}
+async function act_run(kind){const tx=val('tx_in');
+  if(kind==='contradictions'){const n=agentContradictions();renderView();toast(n?n+' contradiction(s) queued':'No contradictions found');return;}
+  if(!tx){toast('Paste some text first');return;}
+  toast('Running agent…');
+  const mode=kind==='triples'?await agentTriples(tx):await agentClaims(tx);
+  renderView();toast('Proposals queued · '+(mode==='llm'?'LM Studio':'heuristic'));}
+function act_export(){download('deep_sigma_graph.jsonld',JSON.stringify(toJSONLD(),null,2),'application/ld+json');toast('JSON-LD exported');}
+function act_exportRaw(){download('deep_sigma_backup.json',JSON.stringify(db,null,2));toast('Backup exported');}
+function act_import(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const o=JSON.parse(r.result);if(o["@graph"])importJSONLD(o);else if(o.claims){db=Object.assign(blank(),o);db.settings=Object.assign(blank().settings,o.settings||{});save();renderView();updateChrome();toast('Backup restored');}else toast('Unrecognized file');}catch(err){toast('Invalid JSON');}};
+  r.readAsText(f);}
+function act_wipe(){if(!confirm('Erase all local data? This cannot be undone.'))return;localStorage.removeItem(LS);db=blank();save();nav('home');toast('Local store erased');}
+function act_saveSettings(){db.settings.llmEndpoint=val('set_ep');db.settings.llmModel=val('set_model');db.settings.llmEnabled=document.getElementById('set_en').checked;save();toast('Settings saved');checkLLM();}
+async function act_testLLM(){const el=document.getElementById('llmTest');el.textContent='testing…';
+  try{const out=await askLLM('Reply with the single word: ok','ping');el.innerHTML='<span style="color:var(--green)">connected</span> · '+esc((out||'').slice(0,40));db._llm=true;}
+  catch(e){el.innerHTML='<span style="color:var(--ambert)">unreachable — heuristic fallback active</span>';db._llm=false;}
+  checkLLM();}
+
+/* ============================ Modal ============================ */
+function openModal(kind,claimId){const c=byId('claims',claimId);let body='';
+  if(kind==='evidence'){body=`<h3>Bind evidence — Event</h3>
+    <label class="fld"><span>Source (system of record / document)</span><input id="m_src" placeholder="e.g. Test report, run 14"></label>
+    <label class="fld"><span>Note</span><input id="m_note"></label>
+    <div class="grid g2"><label class="fld"><span>Outcome observed</span><input id="m_out" placeholder="optional"></label>
+    <label class="fld"><span>Signal</span><input id="m_sig" placeholder="optional"></label></div>
+    <div class="row"><button class="btn pri" onclick="mDo('evidence','${claimId}')">Bind evidence</button><button class="btn gho" onclick="closeModal()">Cancel</button></div>`;}
+  else if(kind==='review'){body=`<h3>Review — does it still hold?</h3>
+    <label class="fld"><span>Verdict</span><select id="m_verd"><option value="holds">holds</option><option value="challenged">challenged</option><option value="contradicted">contradicted</option></select></label>
+    <label class="fld"><span>Score (0–10)</span><input id="m_score" type="number" min="0" max="10" value="7"></label>
+    <label class="fld"><span>Note</span><input id="m_note"></label>
+    <div class="row"><button class="btn pri" onclick="mDo('review','${claimId}')">Record review</button><button class="btn gho" onclick="closeModal()">Cancel</button></div>`;}
+  else if(kind==='patch'){body=`<h3>Patch — correct without overwrite</h3>
+    <p class="sub">Current: ${esc(c.text)}</p>
+    <label class="fld"><span>Corrected claim</span><textarea id="m_after">${esc(c.text)}</textarea></label>
+    <label class="fld"><span>Rationale</span><input id="m_rat" placeholder="why the change"></label>
+    <div class="row"><button class="btn gho" onclick="agentPatch('${claimId}').then(()=>{closeModal();nav('triples');toast('Patch draft proposed')})">Draft with agent</button>
+    <button class="btn pri" onclick="mDo('patch','${claimId}')">Apply patch</button><button class="btn gho" onclick="closeModal()">Cancel</button></div>`;}
+  showScrim(body);
+}
+function mDo(kind,id){
+  if(kind==='evidence')bindEvidence(id,val('m_src'),val('m_note'),val('m_out'),val('m_sig'));
+  else if(kind==='review')reviewClaim(id,val('m_verd'),val('m_score'),val('m_note'));
+  else if(kind==='patch'){const a=val('m_after');if(!a){toast('Enter corrected claim');return;}applyPatch(id,a,val('m_rat'));}
+  closeModal();renderView();toast('Recorded · chain extended');
+}
+function showScrim(html){closeModal();const d=document.createElement('div');d.className='scrim';d.id='scrim';d.onclick=e=>{if(e.target===d)closeModal();};
+  d.innerHTML=`<div class="modal"><button class="x" onclick="closeModal()" style="float:right">✕</button>${html}</div>`;document.body.appendChild(d);}
+function closeModal(){const d=document.getElementById('scrim');if(d)d.remove();}
+
+/* Why retrieval */
+function openWhy(claimId){const t0=performance.now();const c=byId('claims',claimId);if(!c)return;
+  const ev=db.evidence.filter(e=>e.claimId===claimId);
+  const evt=db.events.filter(e=>e.claimId===claimId);
+  const rv=db.reviews.filter(r=>r.claimId===claimId);
+  const pt=db.patches.filter(p=>p.claimId===claimId);
+  const au=db.authorities.filter(a=>a.targetId===claimId);
+  const steps=[];
+  steps.push(['CLAIM','assert',c.text+(c.assumptions.length?' · assumes: '+c.assumptions.join('; '):'')]);
+  ev.forEach(e=>steps.push(['EVENT','evidence binds',e.source+(e.note?' — '+e.note:'')]));
+  evt.filter(e=>e.outcome||e.signal).forEach(e=>steps.push(['EVENT','outcome',[e.outcome,e.signal].filter(Boolean).join(' · ')]));
+  rv.forEach(r=>steps.push(['REVIEW','challenge','verdict '+r.verdict+' · score '+r.score+(r.note?' — '+r.note:'')]));
+  pt.forEach(p=>steps.push(['PATCH','correct',p.rationale+' → '+p.after]));
+  au.forEach(a=>steps.push(['APPLY',a.action,(a.sealHash?'seal '+a.sealHash.slice(0,16):'')]));
+  if(c.sealed)steps.push(['MEMORY','sealed','hash '+(c.sealHash||'').slice(0,24)+' · v'+c.version]);
+  const ms=(performance.now()-t0).toFixed(0);
+  const html=`<div class="card"><div class="h" style="display:flex;align-items:center"><h3 style="margin:0">Why this stands</h3>
+    <span class="timer right">reconstructed in ${ms} ms · well under 60 s</span></div>
+    <p class="sub">${esc(c.text)} ${badge(c.status)}</p>
+    ${steps.map(s=>`<div class="linestep"><div class="dot2"></div><div><div class="mono" style="font-size:11px;color:var(--green)">${s[0]} · ${esc(s[1])}</div><div class="body">${esc(s[2])}</div></div></div>`).join('')}
+  </div>`;
+  if(state.view==='why'){document.getElementById('why_out').innerHTML=html;}
+  else showScrim(`<button class="x" onclick="closeModal()" style="float:right">✕</button>`+html);
+}
+
+/* ============================ helpers / boot ============================ */
+function val(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+let _tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),2200);}
+async function checkLLM(){const dot=document.getElementById('llmDot'),st=document.getElementById('llmState');
+  if(!db.settings.llmEnabled){dot.style.background='var(--t3)';st.textContent='disabled';return;}
+  st.textContent='checking…';dot.style.background='var(--ambert)';
+  try{await askLLM('Reply ok','ping');dot.style.background='var(--green)';st.textContent='connected';}
+  catch(e){dot.style.background='var(--ambert)';st.textContent='offline · heuristic';}
+}
+function boot(){maybeSeed();save();buildNav();renderView();updateChrome();checkLLM();}
+boot();
+</script>
+</body>
+</html>

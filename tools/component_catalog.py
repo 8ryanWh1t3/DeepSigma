@@ -45,8 +45,11 @@ CHECKS = {
 }
 # verify.py runs these special cases outside its package loop.
 TESTED = {
-    *PACKAGES, "public_demo", "OPENSHELL", "WORKBENCH.html",
-    "Deep_Sigma_NAT_LAB_SIM_v0_4_1.html", "VINCULUM_FOLDING_ADDON_v0.1.0",
+    "public_demo/edge/genesis.html",
+    "public_demo/edge/policy-fence.html", "public_demo/edge/decision-memory.html",
+    "public_demo/edge/coherence-ops.html",
+    *PACKAGES, "public_demo", "OPENSHELL", "public_demo/edge/workbench.html",
+    "public_demo/edge/nat-lab.html", "VINCULUM_FOLDING_ADDON_v0.1.0",
     "WK38 LIDDELL LENS/DEEP_SIGMA_Liddell_Lens_v1_0_0",
     "pyONTOLOGY/examples/ontologies/coherence_ops_v2.ttl",
     "pyONTOLOGY/examples/ontologies/coherence_ops_lenses_v2.1.ttl",
@@ -120,7 +123,11 @@ def validate(data: dict) -> list[dict]:
     projects = {p.parent.relative_to(ROOT).as_posix()
                 for pattern in ("*/pyproject.toml", "archive/*/pyproject.toml")
                 for p in ROOT.glob(pattern) if not p.parent.name.startswith(".")}
-    html = {p.name for p in ROOT.glob("*.html")}
+    # Original filenames are small forwarding pages, never second implementations.
+    redirects = {'Deep_Sigma_NAT_LAB_SIM_v0_4_1.html', 'Deep_Sigma_Genesis_Demonstration_EDGE_v1_0_0_RC7_1.html', 'MP_Action_Doctrine_Runtime_Canvas_v0_9_0_38.html', 'WORKBENCH.html'}
+    html = {p.name for p in ROOT.glob("*.html")} - redirects
+    html.update(p.relative_to(ROOT).as_posix() for p in (ROOT / "public_demo/edge").glob("*.html")
+                if p.name != "index.html")
     missing = (TESTED | DEPENDENCIES | OTHER | projects | html) - paths.keys()
     if missing:
         raise ValueError("Missing components: " + ", ".join(sorted(missing)))

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>EDGE archive · Deep Sigma</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#10283d;--muted:#435b67;--teal:#116e63;--line:#ccd6d5}
+body{margin:0;color:var(--ink);background:#f7f5ee;font:16px/1.5 system-ui,sans-serif}
+header{background:var(--ink);color:white}
+nav,main{width:min(1160px,92%);margin:auto}
+nav,.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+nav{padding:17px 0}
+nav span{color:#edbc61;font:700 24px Georgia,serif;padding-right:9px}
+nav a{color:white}
+a{color:var(--teal);text-underline-offset:3px}
+h1{margin:24px 0 8px;font:500 clamp(40px,5vw,62px)/1.1 Georgia,serif;letter-spacing:-.04em}
+p{margin:5px 0;max-width:82ch;color:var(--muted)}
+form{display:grid;grid-template-columns:2fr 1.35fr 1fr auto;gap:12px;align-items:end;margin:24px 0 18px}
+label{font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--teal);min-width:0}
+select,input,button{display:block;min-height:45px;background:white;color:var(--ink);border:1px solid #879b9f;border-radius:7px;font:16px system-ui,sans-serif;padding:9px 12px}
+select,input{width:100%;margin-top:5px}
+select,button,summary{cursor:pointer}
+button{background:var(--ink);color:white;font-weight:600}
+button:hover{background:var(--teal)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #ba6515;outline-offset:3px}
+#count{font-size:15px}
+.list{background:white;border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}
+article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:16px;padding:14px 18px;border-top:1px solid var(--line)}
+article:first-child{border:0}
+article:hover{background:#f5f9fa}
+article a{color:var(--ink);font-weight:680;overflow-wrap:anywhere}
+small,summary{font-size:14px;color:var(--muted)}
+.path,.alias{display:block;margin:3px 0;overflow-wrap:anywhere}
+.alias{font-size:14px;color:var(--teal)}
+.build{display:inline-block;color:var(--teal);font:650 13px ui-monospace,monospace}
+#hint{font-size:14px;margin:-7px 0 17px}
+details{margin-top:4px;overflow-wrap:anywhere}
+summary{color:var(--teal);font-size:13px}
+code{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.kind{font:650 12px/1.6 ui-monospace,monospace;color:var(--teal);background:#e6f4ef;border-radius:5px;padding:3px 8px}
+.edited{color:#824419;background:#fff0d1}
+#pages{margin-bottom:36px}
+#empty{margin:30px auto;text-align:center}
+@media(max-width:920px){form{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}label:first-child{grid-column:1/-1}form button{grid-column:2}}
+@media(max-width:550px){form{grid-template-columns:1fr 1fr;gap:9px}label:nth-child(2){grid-column:1/-1}article{gap:6px;display:flex;flex-direction:column;padding:14px}.kind{order:-1}#pages{font-size:14px}button{font-size:14px}}
+[hidden]{display:none!important}
+pre{padding:15px;border-radius:8px;background:#10283d;color:white;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{display:block;color:#834914;font-weight:600;margin:5px 0}
+</style>
+</head>
+<body>
+<header><nav><strong><span aria-hidden="true">Σ</span>Deep Sigma</strong><a href="../index.html">← EDGE gallery</a></nav></header>
+<main>
+<h1>EDGE archive</h1>
+<section id="setup" hidden>
+<h2>Add the archive files</h2>
+<p>This copy is missing the archive catalog. From the repository root, run the following command to include the historical files, then reload this page.</p>
+<pre>git sparse-checkout set --no-cone '/README.md' '/public_demo/'</pre>
+<p>If you copied the gallery manually, copy the entire <code>public_demo/edge/archive</code> folder beside the demos.</p>
+</section>
+<noscript>Enable JavaScript to search, or browse FILES.md in the gallery folder.</noscript>
+<div id="searchPanel" hidden>
+<p>Search earlier builds, drafts, scenarios and supporting files by their original names. Choose a file to open it. The path below each name starts in the archive folder. Different builds with the same name have distinct checksum prefixes.</p>
+<p><b>Historical material.</b> These versions may use network services, need separate inputs or follow earlier rules. Use fictional data. For the current walkthroughs, return to the gallery.</p>
+<form id="filters" role="search">
+<label>Find a file<input type="search" id="query" autocomplete="off" placeholder="Try CERPA or 0.8.2" aria-describedby="hint"></label>
+<label>Topic<select id="group"><option value="">All topics</option></select></label>
+<label>Show<select id="kind"><option value="">All files</option><option>HTML</option><option>Fragment</option><option>Reference</option><option>Edited</option><option value="Notes">Load notes</option></select></label>
+<button type="reset">Clear filters</button>
+</form>
+<p id="hint">Search by name, alternate name, topic or version. Try <b>RESONATOR 0.8.2</b> or <b>v0_8_2</b>. Paste a path or the first 8 or more characters of a SHA-256 checksum to find a build.</p>
+<div class="row"><strong id="count" role="status">Open this page beside catalog.js with JavaScript enabled.</strong><small>Edited copies have privacy changes.</small></div>
+<section class="list" id="results" aria-label="Matching files"></section>
+<p id="empty" hidden>No matches. Try a shorter filename or clear the filters.</p>
+<div class="row" id="pages"><button id="previous">Previous</button><span id="page"></span><button id="next">Next</button></div>
+</div>
+</main>
+<script src="catalog.js"></script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+if(typeof archiveCatalog==='undefined'){
+ el('setup').hidden=false;
+}else{
+ el('searchPanel').hidden=false;
+ startArchive(archiveCatalog);
+}
+function startArchive({groups,files}){
+const batch=25;
+let start=0;
+for(const [key,label] of Object.entries(groups))el('group').add(new Option(label,key));
+// Read a version as one value so its digits cannot match unrelated names or checksums.
+function tokens(text){
+ const parts=text.toLowerCase().match(/v?\d+(?:[._-]\d+)+|[a-z0-9]+/g)||[];
+ return parts.map(part=>part.replace(/^v(?=\d+[._-])/,'').replace(/[_-]/g,'.'));
+}
+function contains(parts,term){
+ if(term.includes('.'))return parts.some(part=>part===term||part.startsWith(term+'.'));
+ if(/\d$/.test(term))return parts.includes(term);
+ return parts.some(part=>part.includes(term));
+}
+const counts=new Map();
+const searchIndex=files.map(item=>{
+ const name=item.name.toLowerCase();
+ counts.set(name,(counts.get(name)||0)+1);
+ const labels=[item.name,...item.aliases];
+ return {item,labels,words:labels.map(tokens),topic:tokens(groups[item.group]+' '+item.group)};
+});
+function search(query,topic,kind){
+ const text=query.trim().toLowerCase().replace(/\\/g,'/').replace(/^(?:\.\/)?(?:public_demo\/edge\/)?archive\//,'');
+ const hash=text.match(/^(?:(?:sha-?256|hash)\s*:\s*)?([a-f0-9]{8,64})$/);
+ const terms=tokens(text);
+ const selected=searchIndex.filter(({item})=>
+   (!topic||item.group===topic) && (!kind||(kind==='Edited'?item.edited:kind==='Notes'?item.loadNote:item.kind===kind)));
+ if(hash)return selected.filter(({item})=>item.sha256.startsWith(hash[1]));
+ if(!text)return selected;
+ const results=[];
+ for(const record of selected){
+  const {item,labels,words,topic:group}=record;
+  const exact=labels.findIndex(label=>label.toLowerCase()===text);
+  if(exact!==-1||item.path.toLowerCase()===text){
+   results.push({item,alias:exact>0?labels[exact]:'',exact:true});
+   continue;
+  }
+  // Match all search terms within one filename and its topic, never across aliases.
+  const matched=words.findIndex(parts=>terms.every(term=>contains(group,term)||contains(parts,term)));
+  if(terms.length&&matched!==-1)results.push({item,alias:matched>0?labels[matched]:''});
+ }
+ return results.some(row=>row.exact)?results.filter(row=>row.exact):results;
+}
+function append(to,tag,text){
+ const node=document.createElement(tag);
+ node.textContent=text;
+ to.append(node);
+ return node;
+}
+function show(){
+ const matches=search(el('query').value,el('group').value,el('kind').value);
+ const stop=Math.min(matches.length,start+batch);
+ const list=el('results');
+ list.replaceChildren();
+ el('count').textContent=matches.length+' of '+files.length+' files';
+ el('empty').hidden=matches.length!==0;
+ list.hidden=matches.length===0;
+ el('previous').disabled=start===0;
+ el('next').disabled=stop===matches.length;
+ el('page').textContent=matches.length?(start+1)+'–'+stop+' of '+matches.length:'';
+ for(const {item,alias} of matches.slice(start,stop)){
+  const row=append(list,'article',''), description=append(row,'div','');
+  const link=append(description,'a',item.name);
+  link.href=item.path;
+  if(counts.get(item.name.toLowerCase())>1){
+   append(link,'span',' · Build '+item.sha256.slice(0,10)).className='build';
+  }
+  if(alias)append(description,'span','Matched name · '+alias).className='alias';
+  append(description,'code',item.path).className='path';
+  if(item.loadNote)append(description,'small',item.loadNote).className='note';
+  const info=append(description,'div','');
+  append(info,'small',groups[item.group]+' · '+(item.bytes/1024).toFixed(1)+' KB');
+  const details=append(description,'details','');
+  append(details,'summary',item.aliases.length?'Details and other names':'File details');
+  if(item.aliases.length)append(details,'p','Also saved as '+item.aliases.join(', '));
+  append(details,'code','SHA-256 · '+item.sha256);
+  const tag=append(row,'span',item.kind+(item.edited?' · Edited':''));
+  tag.className='kind'+(item.edited?' edited':'');
+ }
+}
+function filter(){start=0;show()}
+el('filters').addEventListener('input',filter);
+el('filters').addEventListener('submit',e=>{e.preventDefault();filter()});
+el('filters').addEventListener('reset',()=>setTimeout(filter,0));
+function move(n){start+=n*batch;show();el('count').scrollIntoView({block:'start'})}
+el('next').onclick=()=>move(1);
+el('previous').onclick=()=>move(-1);
+show();
+}
+</script>
+</body>
+</html>

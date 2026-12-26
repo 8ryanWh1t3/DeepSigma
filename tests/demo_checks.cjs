@@ -7,8 +7,8 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 const read = name => readFileSync(join(__dirname, '..', name), 'utf8');
-const workbench = read('WORKBENCH.html');
-const simulator = read('Deep_Sigma_NAT_LAB_SIM_v0_4_1.html');
+const workbench = read('public_demo/edge/workbench.html');
+const simulator = read('public_demo/edge/nat-lab.html');
 
 function section(source, start, end) {
   const from = source.indexOf(start);

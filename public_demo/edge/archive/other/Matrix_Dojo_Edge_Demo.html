@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Matrix Dojo — Edge Language Demo</title>
+<style>
+  :root{
+    --bg:#07110c;
+    --panel:#0d1b13;
+    --panel2:#10251a;
+    --line:#2e6b49;
+    --text:#d9f8e5;
+    --muted:#83a990;
+    --accent:#76ff9f;
+    --gold:#d9b85f;
+    --danger:#ff7a7a;
+    --shadow:0 0 24px rgba(118,255,159,.12);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:radial-gradient(circle at 50% 0%,#102317 0%,#07110c 42%,#040906 100%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
+  body:before{
+    content:"";position:fixed;inset:0;pointer-events:none;
+    background:
+      linear-gradient(rgba(118,255,159,.035) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(118,255,159,.025) 1px,transparent 1px);
+    background-size:32px 32px;
+    mask-image:linear-gradient(to bottom,rgba(0,0,0,.8),transparent 92%);
+  }
+  .app{height:100%;display:grid;grid-template-rows:56px 1fr 42px}
+  header{
+    display:flex;align-items:center;justify-content:space-between;padding:0 18px;
+    border-bottom:1px solid rgba(118,255,159,.18);background:rgba(5,13,8,.86);backdrop-filter:blur(12px)
+  }
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .sigma{width:30px;height:30px;border:1px solid var(--accent);border-radius:50%;display:grid;place-items:center;box-shadow:0 0 16px rgba(118,255,159,.2)}
+  .subtitle{font-size:12px;color:var(--muted);letter-spacing:.12em}
+  .main{display:grid;grid-template-columns:280px 1fr 310px;min-height:0}
+  .sidebar,.inspector{background:rgba(10,24,16,.88);backdrop-filter:blur(10px);overflow:auto}
+  .sidebar{border-right:1px solid rgba(118,255,159,.14)}
+  .inspector{border-left:1px solid rgba(118,255,159,.14)}
+  .section{padding:16px;border-bottom:1px solid rgba(118,255,159,.10)}
+  h3{margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold)}
+  .tool-grid{display:grid;gap:8px}
+  button,.chip{
+    appearance:none;border:1px solid rgba(118,255,159,.22);background:#0d2116;color:var(--text);
+    padding:10px 12px;border-radius:8px;text-align:left;cursor:pointer;transition:.18s ease;font-size:13px
+  }
+  button:hover,.chip:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:0 0 14px rgba(118,255,159,.12)}
+  button.active{background:#153c27;border-color:var(--accent);box-shadow:inset 0 0 0 1px rgba(118,255,159,.12),0 0 18px rgba(118,255,159,.1)}
+  .label{display:flex;justify-content:space-between;gap:8px}
+  .label span:last-child{color:var(--muted);font-size:11px}
+  .stage{position:relative;overflow:hidden}
+  svg{width:100%;height:100%;display:block}
+  .edge{fill:none;stroke:#67d98b;stroke-width:2;opacity:.78;transition:.2s ease}
+  .edge.weak{stroke-dasharray:7 8;opacity:.5}
+  .edge.possible{stroke-dasharray:2 8;opacity:.55}
+  .edge.strong{stroke-width:5}
+  .edge.similar{stroke-dasharray:12 5 2 5}
+  .edge.contradicts{stroke:var(--danger);stroke-width:3}
+  .edge.reference{stroke-dasharray:12 6}
+  .edge.active{stroke-dasharray:14 10;animation:flow 1.6s linear infinite}
+  .edge.feedback{stroke-width:3;filter:drop-shadow(0 0 4px rgba(118,255,159,.35))}
+  @keyframes flow{to{stroke-dashoffset:-48}}
+  .edge-hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
+  .edge-label{font-size:11px;fill:#a6d7b5;pointer-events:none;paint-order:stroke;stroke:#07110c;stroke-width:4px;stroke-linejoin:round}
+  .node{cursor:grab;transition:.2s ease;filter:drop-shadow(0 5px 10px rgba(0,0,0,.35))}
+  .node:active{cursor:grabbing}
+  .node-shape{fill:#123522;stroke:#78f49b;stroke-width:2}
+  .node text{pointer-events:none;fill:var(--text);font-size:12px;text-anchor:middle;font-weight:650}
+  .node .meta{font-size:9px;fill:var(--muted);font-weight:500;letter-spacing:.08em}
+  .node.observed .node-shape{stroke-width:3;filter:drop-shadow(0 0 10px rgba(118,255,159,.6))}
+  .node.focused .node-shape{fill:#1c5435;stroke:#dfffe8;stroke-width:3}
+  .node.revealed .node-shape{stroke:var(--gold);filter:drop-shadow(0 0 12px rgba(217,184,95,.4))}
+  .fade{opacity:.16}
+  .toolbar{
+    position:absolute;top:14px;left:14px;display:flex;gap:8px;z-index:4
+  }
+  .toolbar button{padding:8px 10px;background:rgba(9,25,15,.88);backdrop-filter:blur(8px)}
+  .legend{display:grid;gap:10px}
+  .legend-row{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:10px;font-size:13px}
+  .swatch{height:18px;position:relative}
+  .swatch:after{content:"";position:absolute;left:0;right:0;top:8px;border-top:2px solid #67d98b}
+  .swatch.weak:after{border-top-style:dashed}
+  .swatch.strong:after{border-top-width:5px}
+  .swatch.possible:after{border-top:2px dotted #67d98b}
+  .swatch.contradicts:after{border-top:3px solid var(--danger)}
+  .readout{font-size:13px;line-height:1.5;color:#c7e8d2}
+  .readout strong{color:var(--accent)}
+  .empty{color:var(--muted);font-size:13px}
+  footer{
+    display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-top:1px solid rgba(118,255,159,.14);
+    background:rgba(5,13,8,.9);font-size:12px;color:var(--muted)
+  }
+  .kbd{border:1px solid rgba(118,255,159,.22);padding:2px 6px;border-radius:4px;color:#bce7ca}
+  .pulse-ring{fill:none;stroke:var(--accent);stroke-width:2;opacity:0;pointer-events:none}
+  .pulse-ring.go{animation:pulse .7s ease-out}
+  @keyframes pulse{0%{r:18;opacity:.8}100%{r:70;opacity:0}}
+  .question-menu{
+    position:absolute;display:none;min-width:190px;background:#0d2116;border:1px solid var(--accent);border-radius:10px;
+    padding:8px;box-shadow:var(--shadow);z-index:8
+  }
+  .question-menu button{width:100%;border:0;background:transparent;padding:9px 10px}
+  .question-menu button:hover{background:#153c27;transform:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><div class="sigma">Σ</div><div>Matrix Dojo <span class="subtitle">Edge Language Demo</span></div></div>
+    <div class="subtitle">Guided Perception Interface</div>
+  </header>
+
+  <div class="main">
+    <aside class="sidebar">
+      <div class="section">
+        <h3>Edge Types</h3>
+        <div class="tool-grid" id="edgeButtons"></div>
+      </div>
+      <div class="section">
+        <h3>Node Types</h3>
+        <div class="tool-grid" id="nodeButtons"></div>
+      </div>
+      <div class="section">
+        <h3>Interaction Doctrine</h3>
+        <div class="readout">
+          Hover = <strong>Observe</strong><br>
+          Click = <strong>Focus</strong><br>
+          Double-click = <strong>Reveal</strong><br>
+          Right-click = <strong>Question</strong><br>
+          Drag = <strong>Reorganize Reality</strong>
+        </div>
+      </div>
+    </aside>
+
+    <section class="stage" id="stage">
+      <div class="toolbar">
+        <button id="resetBtn">Reset View</button>
+        <button id="motionBtn" class="active">Motion On</button>
+      </div>
+      <svg id="graph" viewBox="0 0 1100 720" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#67d98b"></path>
+          </marker>
+          <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#ff7a7a"></path>
+          </marker>
+        </defs>
+        <g id="edges"></g>
+        <g id="nodes"></g>
+        <circle id="pulse" class="pulse-ring" cx="0" cy="0" r="18"></circle>
+      </svg>
+      <div class="question-menu" id="questionMenu">
+        <button data-q="assumptions">Show assumptions</button>
+        <button data-q="evidence">Show evidence</button>
+        <button data-q="authority">Show authority</button>
+        <button data-q="contradictions">Find contradictions</button>
+      </div>
+    </section>
+
+    <aside class="inspector">
+      <div class="section">
+        <h3>Perception Readout</h3>
+        <div id="readout" class="empty">Observe a node or edge to inspect its meaning.</div>
+      </div>
+      <div class="section">
+        <h3>Visual Grammar</h3>
+        <div class="legend">
+          <div class="legend-row"><div class="swatch"></div><div>Normal relationship</div></div>
+          <div class="legend-row"><div class="swatch weak"></div><div>Weak association</div></div>
+          <div class="legend-row"><div class="swatch strong"></div><div>Strong relationship</div></div>
+          <div class="legend-row"><div class="swatch possible"></div><div>Possible relationship</div></div>
+          <div class="legend-row"><div class="swatch contradicts"></div><div>Contradiction</div></div>
+        </div>
+      </div>
+      <div class="section">
+        <h3>Design Rule</h3>
+        <div class="readout">
+          <strong>Nodes are nouns.</strong><br>
+          <strong>Edges are verbs.</strong><br><br>
+          The graph should answer:<br>
+          1. What is it?<br>
+          2. How is it related?<br>
+          3. What is happening?
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <span>Matrix Dojo • Semantic Graph Interaction Study</span>
+    <span><span class="kbd">Shift</span> + Click empty space to add node</span>
+  </footer>
+</div>
+
+<script>
+const svg = document.getElementById('graph');
+const edgeLayer = document.getElementById('edges');
+const nodeLayer = document.getElementById('nodes');
+const readout = document.getElementById('readout');
+const stage = document.getElementById('stage');
+const questionMenu = document.getElementById('questionMenu');
+const pulse = document.getElementById('pulse');
+
+const edgeTypes = [
+  {id:'references',label:'References',cls:'reference',marker:true,desc:'One object cites or points to another.'},
+  {id:'causes',label:'Causes',cls:'active',marker:true,desc:'The source produces an effect in the target.'},
+  {id:'depends',label:'Depends On',cls:'strong',marker:true,desc:'The source cannot function without the target.'},
+  {id:'similar',label:'Similar To',cls:'similar',marker:false,desc:'Objects share semantic or structural resemblance.'},
+  {id:'weak',label:'Weak Association',cls:'weak',marker:false,desc:'A relationship exists, but confidence or importance is low.'},
+  {id:'possible',label:'Possible',cls:'possible',marker:false,desc:'A candidate relationship requiring validation.'},
+  {id:'contradicts',label:'Contradicts',cls:'contradicts',marker:true,desc:'The source conflicts with the target.'},
+  {id:'feedback',label:'Feedback Loop',cls:'feedback active',marker:true,desc:'The relationship cycles back and changes its origin.'}
+];
+
+const nodeTypes = [
+  {id:'policy',label:'Policy',shape:'hex',desc:'Authoritative governing object'},
+  {id:'decision',label:'Decision',shape:'diamond',desc:'A committed choice'},
+  {id:'evidence',label:'Evidence',shape:'circle',desc:'Support for a claim or decision'},
+  {id:'system',label:'System',shape:'round',desc:'Operational or technical system'},
+  {id:'risk',label:'Risk',shape:'pentagon',desc:'Potential negative condition'},
+  {id:'capability',label:'Capability',shape:'star',desc:'Ability to produce an outcome'}
+];
+
+let nodes = [
+  {id:1,type:'policy',label:'Policy',x:210,y:160,detail:'Governs the decision boundary.'},
+  {id:2,type:'decision',label:'Decision',x:540,y:160,detail:'Commits the organization to action.'},
+  {id:3,type:'evidence',label:'Evidence',x:870,y:160,detail:'Supports or challenges the decision.'},
+  {id:4,type:'system',label:'System',x:260,y:470,detail:'Implements the selected course of action.'},
+  {id:5,type:'risk',label:'Risk',x:560,y:500,detail:'Emerges from assumptions and dependencies.'},
+  {id:6,type:'capability',label:'Capability',x:870,y:470,detail:'Produces mission effect.'}
+];
+let edges = [
+  {id:1,source:1,target:2,type:'references'},
+  {id:2,source:2,target:4,type:'causes'},
+  {id:3,source:2,target:5,type:'depends'},
+  {id:4,source:3,target:2,type:'feedback'},
+  {id:5,source:5,target:6,type:'contradicts'},
+  {id:6,source:4,target:6,type:'strong'},
+  {id:7,source:1,target:3,type:'possible'}
+];
+let selectedEdgeType='references';
+let selectedNodeType='policy';
+let focusedNode=null;
+let motion=true;
+
+function typeById(arr,id){return arr.find(x=>x.id===id)}
+
+function renderButtons(){
+  const eb=document.getElementById('edgeButtons');
+  eb.innerHTML='';
+  edgeTypes.forEach(t=>{
+    const b=document.createElement('button');
+    b.className=t.id===selectedEdgeType?'active':'';
+    b.innerHTML=`<div class="label"><span>${t.label}</span><span>${t.id}</span></div>`;
+    b.onclick=()=>{selectedEdgeType=t.id;renderButtons();show({kind:'edge-type',...t})};
+    eb.appendChild(b);
+  });
+  const nb=document.getElementById('nodeButtons');
+  nb.innerHTML='';
+  nodeTypes.forEach(t=>{
+    const b=document.createElement('button');
+    b.className=t.id===selectedNodeType?'active':'';
+    b.innerHTML=`<div class="label"><span>${t.label}</span><span>${t.shape}</span></div>`;
+    b.onclick=()=>{selectedNodeType=t.id;renderButtons();show({kind:'node-type',...t})};
+    nb.appendChild(b);
+  });
+}
+
+function nodeShape(type,x,y){
+  switch(type.shape){
+    case 'circle': return `<circle class="node-shape" r="46" cx="${x}" cy="${y}"/>`;
+    case 'round': return `<rect class="node-shape" x="${x-52}" y="${y-38}" width="104" height="76" rx="18"/>`;
+    case 'diamond': return `<polygon class="node-shape" points="${x},${y-52} ${x+62},${y} ${x},${y+52} ${x-62},${y}"/>`;
+    case 'hex': return `<polygon class="node-shape" points="${x-58},${y} ${x-30},${y-48} ${x+30},${y-48} ${x+58},${y} ${x+30},${y+48} ${x-30},${y+48}"/>`;
+    case 'pentagon': return `<polygon class="node-shape" points="${x},${y-56} ${x+54},${y-17} ${x+34},${y+50} ${x-34},${y+50} ${x-54},${y-17}"/>`;
+    case 'star':
+      let pts=[]; for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5;let r=i%2?25:54;pts.push(`${x+Math.cos(a)*r},${y+Math.sin(a)*r}`)}
+      return `<polygon class="node-shape" points="${pts.join(' ')}"/>`;
+  }
+}
+
+function edgePath(a,b,type){
+  const dx=b.x-a.x, dy=b.y-a.y;
+  if(type.id==='feedback'){
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    return `M ${a.x} ${a.y} Q ${mx} ${my-150} ${b.x} ${b.y}`;
+  }
+  return `M ${a.x} ${a.y} L ${b.x} ${b.y}`;
+}
+
+function render(){
+  edgeLayer.innerHTML='';
+  edges.forEach(e=>{
+    const a=nodes.find(n=>n.id===e.source), b=nodes.find(n=>n.id===e.target), t=typeById(edgeTypes,e.type)||{label:'Strong Relationship',cls:'strong',marker:false,desc:'High-strength relationship'};
+    const d=edgePath(a,b,t);
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    const marker=t.marker ? (t.id==='contradicts'?'url(#arrowRed)':'url(#arrow)') : '';
+    g.innerHTML=`<path class="edge ${t.cls} ${motion?'':'motion-off'}" d="${d}" ${marker?`marker-end="${marker}"`:''}/><path class="edge-hit" d="${d}"/><text class="edge-label"><textPath href="#edge-${e.id}" startOffset="50%" text-anchor="middle">${t.label}</textPath></text>`;
+    const visible=g.querySelector('.edge'); visible.id=`edge-${e.id}`;
+    const hit=g.querySelector('.edge-hit');
+    hit.addEventListener('mouseenter',()=>{visible.style.strokeWidth=(parseFloat(getComputedStyle(visible).strokeWidth)||2)+2;show({kind:'edge',...e,label:t.label,desc:t.desc})});
+    hit.addEventListener('mouseleave',()=>{visible.style.strokeWidth='';});
+    hit.addEventListener('click',()=>{e.type=selectedEdgeType;render();show({kind:'edge',...e,label:typeById(edgeTypes,e.type).label,desc:typeById(edgeTypes,e.type).desc})});
+    edgeLayer.appendChild(g);
+  });
+
+  nodeLayer.innerHTML='';
+  nodes.forEach(n=>{
+    const t=typeById(nodeTypes,n.type);
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('class','node');
+    g.dataset.id=n.id;
+    g.innerHTML=`${nodeShape(t,n.x,n.y)}<text x="${n.x}" y="${n.y+4}">${n.label}</text><text class="meta" x="${n.x}" y="${n.y+22}">${t.label.toUpperCase()}</text>`;
+    if(focusedNode===n.id)g.classList.add('focused');
+
+    g.addEventListener('mouseenter',()=>observe(n.id,true));
+    g.addEventListener('mouseleave',()=>observe(n.id,false));
+    g.addEventListener('click',ev=>{ev.stopPropagation();focus(n.id)});
+    g.addEventListener('dblclick',ev=>{ev.stopPropagation();reveal(n.id,g)});
+    g.addEventListener('contextmenu',ev=>{ev.preventDefault();question(n,ev.clientX,ev.clientY)});
+    enableDrag(g,n);
+    nodeLayer.appendChild(g);
+  });
+}
+
+function observe(id,on){
+  const connected=new Set([id]);
+  edges.forEach(e=>{if(e.source===id)connected.add(e.target);if(e.target===id)connected.add(e.source)});
+  [...nodeLayer.children].forEach(g=>{
+    const gid=+g.dataset.id;
+    g.classList.toggle('observed',on&&gid===id);
+    g.classList.toggle('fade',on&&!connected.has(gid));
+  });
+  if(on){
+    const n=nodes.find(x=>x.id===id), t=typeById(nodeTypes,n.type);
+    show({kind:'node',...n,typeLabel:t.label});
+  }
+}
+
+function focus(id){
+  focusedNode=id;
+  const n=nodes.find(x=>x.id===id);
+  pulse.setAttribute('cx',n.x);pulse.setAttribute('cy',n.y);pulse.classList.remove('go');void pulse.offsetWidth;pulse.classList.add('go');
+  render();
+  show({kind:'focus',...n});
+}
+
+function reveal(id,g){
+  g.classList.add('revealed');
+  const n=nodes.find(x=>x.id===id);
+  const linked=edges.filter(e=>e.source===id||e.target===id).length;
+  show({kind:'reveal',...n,linked});
+}
+
+function question(n,x,y){
+  const r=stage.getBoundingClientRect();
+  questionMenu.style.left=(x-r.left)+'px';
+  questionMenu.style.top=(y-r.top)+'px';
+  questionMenu.style.display='block';
+  questionMenu.dataset.node=n.id;
+  show({kind:'question',...n});
+}
+
+questionMenu.addEventListener('click',e=>{
+  const q=e.target.dataset.q;if(!q)return;
+  const n=nodes.find(x=>x.id===+questionMenu.dataset.node);
+  readout.innerHTML=`<strong>${n.label}</strong><br><br>Question surface: <strong>${q}</strong><br>This command would open the semantic evidence behind the object.`;
+  questionMenu.style.display='none';
+});
+document.addEventListener('click',()=>questionMenu.style.display='none');
+
+function enableDrag(g,n){
+  let dragging=false,offset={x:0,y:0};
+  g.addEventListener('pointerdown',e=>{
+    dragging=true;g.setPointerCapture(e.pointerId);
+    const p=svgPoint(e);offset.x=p.x-n.x;offset.y=p.y-n.y;
+  });
+  g.addEventListener('pointermove',e=>{
+    if(!dragging)return;const p=svgPoint(e);n.x=p.x-offset.x;n.y=p.y-offset.y;render();
+  });
+  g.addEventListener('pointerup',()=>{dragging=false;show({kind:'drag',...n})});
+}
+function svgPoint(e){
+  const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+svg.addEventListener('click',e=>{
+  if(!e.shiftKey)return;
+  const p=svgPoint(e);const t=typeById(nodeTypes,selectedNodeType);
+  nodes.push({id:Date.now(),type:selectedNodeType,label:t.label,x:p.x,y:p.y,detail:'New semantic object.'});
+  render();
+});
+
+function show(o){
+  if(o.kind==='node') readout.innerHTML=`<strong>${o.label}</strong><br>${o.typeLabel}<br><br>${o.detail}`;
+  else if(o.kind==='edge') readout.innerHTML=`<strong>${o.label}</strong><br><br>${o.desc}<br><br>Click this edge to apply the currently selected edge style.`;
+  else if(o.kind==='focus') readout.innerHTML=`<strong>Focus</strong><br><br>${o.label} is now the active center of attention.`;
+  else if(o.kind==='reveal') readout.innerHTML=`<strong>Reveal</strong><br><br>${o.label} exposes ${o.linked} connected relationship${o.linked===1?'':'s'} and deeper semantic structure.`;
+  else if(o.kind==='question') readout.innerHTML=`<strong>Question</strong><br><br>${o.label} is ready for assumption, evidence, authority, and contradiction inspection.`;
+  else if(o.kind==='drag') readout.innerHTML=`<strong>Reorganize Reality</strong><br><br>${o.label} moved visually. Its underlying meaning and relationships remain intact.`;
+  else readout.innerHTML=`<strong>${o.label}</strong><br><br>${o.desc}`;
+}
+
+document.getElementById('resetBtn').onclick=()=>{
+  nodes=[
+    {id:1,type:'policy',label:'Policy',x:210,y:160,detail:'Governs the decision boundary.'},
+    {id:2,type:'decision',label:'Decision',x:540,y:160,detail:'Commits the organization to action.'},
+    {id:3,type:'evidence',label:'Evidence',x:870,y:160,detail:'Supports or challenges the decision.'},
+    {id:4,type:'system',label:'System',x:260,y:470,detail:'Implements the selected course of action.'},
+    {id:5,type:'risk',label:'Risk',x:560,y:500,detail:'Emerges from assumptions and dependencies.'},
+    {id:6,type:'capability',label:'Capability',x:870,y:470,detail:'Produces mission effect.'}
+  ]; focusedNode=null;render();readout.textContent='View reset.';
+};
+document.getElementById('motionBtn').onclick=e=>{
+  motion=!motion;e.target.classList.toggle('active',motion);e.target.textContent=motion?'Motion On':'Motion Off';render();
+};
+
+renderButtons();render();
+</script>
+</body>
+</html>

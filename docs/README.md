@@ -6,6 +6,7 @@
 
 | What do you want to understand? | Read first | Inspect next |
 |---|---|---|
+| Can I try the checks without Python? | [EDGE gallery](../public_demo/edge/README.md) | [Browser checks](../tests/test_edge.py) |
 | Why did one decision close? | [Evidence and authority](evidence.md#what-closes-the-catalog-case) | [Event history](../public_demo/episode.json) and [roles](../public_demo/world.ttl) |
 | Why does a restored value still trigger review? | [Decision replay](decision-replay.md#why-a-return-to-baseline-still-matters) | [Drift checks](../tests/test_advisory.py) |
 | How does the design fit together? | [Three layers](decision-replay.md) | [Diagram guide](diagrams.md) |
@@ -57,12 +58,13 @@ Start with the [active catalog](components.md#active) for current source version
 | Compare explanations or decision histories | [pyAltCog](../pyAltCog/) and [pyCONTRAST](../pyCONTRAST/) |
 | Trace work to decisions or reconcile vocabulary | [pyDOGE](../pyDOGE/) and [pyONTOLOGY](../pyONTOLOGY/) |
 | Rebuild Core and exercise the policy bridge | [Core with OpenShell](../OPENSHELL/) |
-| Inspect graphs or simulate choices in a browser | [Workbench](../WORKBENCH.html) and [NAT LAB](../Deep_Sigma_NAT_LAB_SIM_v0_4_1.html) |
+| Inspect graphs or simulate choices in a browser | [Workbench](../public_demo/edge/workbench.html) and [NAT LAB](../public_demo/edge/nat-lab.html) |
 
 For the browser examples, open a local copy of the HTML file. The [demo checks](../tests/demo_checks.cjs) cover selected behavior. For the Python libraries, follow the setup instructions in each source folder.
 
 ## References and earlier versions
 
+- **EDGE gallery.** [Four fictional museum demos](../public_demo/edge/README.md) cover authority, memory, independent verification and changes to evidence. These reference examples run locally.
 - **Reference tools.** The [reference catalog](components.md#reference) includes the DOO 0.3 draft, Cartography, Folding, Liddell Lens and other prototypes.
 - **VINCULUM.** The [0.8.2 candidate](components.md#candidate) awaits separate approval. The [Folding check](../VINCULUM_FOLDING_ADDON_v0.1.0/tests/test_host_integration.py) still uses the [0.7.0 host](components.md#required-inputs). The [VINCULUM artwork](images/collections/VINCULUM/) is a separate collection.
 - **Earlier versions.** The [archive index](../archive/README.md) maps previous paths to preserved files and explains which source to use now.

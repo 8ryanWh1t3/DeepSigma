@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Sigma — Phase II Target Review · Mind Map v0.2</title>
+<style>
+  :root{
+    --bg:#0B1220; --panel:#0F1A2E; --panel2:#11203A; --ink:#E2E8F0; --muted:#8A97AC;
+    --green:#4ADE80; --rail:#1E2C46; --rail2:#27395A;
+    --intel:#22d3ee; --fran:#a78bfa; --reops:#facc15; --cross:#60a5fa; --sys:#6b7689;
+    --gap:#F59E0B; --conflict:#EF4444; --canon:#34D399;
+    --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    --sans:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
+  a{color:var(--green)}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 22px 80px}
+  header{border-bottom:1px solid var(--rail);padding-bottom:16px;margin-bottom:18px}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--green);text-transform:uppercase}
+  h1{font-size:24px;margin:6px 0 4px;font-weight:600;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:13.5px}
+  .meta{font-family:var(--mono);font-size:11.5px;color:var(--sys);margin-top:8px}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 18px}
+  button.tb{font-family:var(--mono);font-size:12.5px;background:var(--panel);color:var(--ink);
+    border:1px solid var(--rail2);border-radius:7px;padding:7px 12px;cursor:pointer;transition:.12s}
+  button.tb:hover{border-color:var(--green);color:var(--green)}
+  button.tb.active{background:rgba(74,222,128,.12);border-color:var(--green);color:var(--green)}
+  .count{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-left:auto}
+  .count b{color:var(--ink)} .count .cf{color:var(--conflict)} .count .cg{color:var(--gap)}
+
+  .legend{display:flex;flex-wrap:wrap;gap:14px 18px;font-family:var(--mono);font-size:11.5px;
+    color:var(--muted);padding:10px 14px;border:1px solid var(--rail);border-radius:9px;background:var(--panel);margin-bottom:20px}
+  .legend .chip{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+
+  /* tree */
+  .node{position:relative}
+  .children{margin-left:20px;padding-left:18px;border-left:1px solid var(--rail);
+    display:block;overflow:hidden}
+  .children.collapsed{display:none}
+  .row{display:flex;align-items:flex-start;gap:9px;padding:6px 0}
+  .car{flex:0 0 auto;width:16px;height:22px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;color:var(--muted);font-family:var(--mono);font-size:11px;user-select:none}
+  .car.empty{cursor:default;opacity:.25}
+  .car:hover{color:var(--green)}
+  .card{flex:1 1 auto;border:1px solid var(--rail);border-radius:9px;background:var(--panel);
+    padding:9px 13px;transition:.12s}
+  .card:hover{border-color:var(--rail2)}
+  .lbl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .code{font-family:var(--mono);font-size:11px;color:var(--sys);letter-spacing:.04em}
+  .name{font-weight:600;font-size:15px}
+  .leaf .name{font-weight:500;font-size:14px}
+  .note{color:var(--muted);font-size:13px;margin-top:5px;line-height:1.45}
+  .note .arrow{font-family:var(--mono);color:var(--green)}
+
+  /* root */
+  .root>.row>.card{background:linear-gradient(180deg,#13233f,#0F1A2E);border-color:var(--rail2)}
+  .root>.row>.card .name{font-size:19px;color:var(--green)}
+
+  /* section branches */
+  .sec>.row>.card{background:var(--panel2);border-color:var(--rail2)}
+  .sec>.row>.card .name{font-size:16px}
+
+  /* pills */
+  .pill{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:999px;
+    border:1px solid var(--rail2);color:var(--muted);white-space:nowrap}
+  .pill.status{color:var(--green);border-color:rgba(74,222,128,.4)}
+  .pill.dom{border:none;font-weight:600}
+  .dom.intel{background:rgba(34,211,238,.14);color:var(--intel)}
+  .dom.fran{background:rgba(167,139,250,.14);color:var(--fran)}
+  .dom.reops{background:rgba(250,204,21,.14);color:var(--reops)}
+  .dom.cross{background:rgba(96,165,250,.14);color:var(--cross)}
+  .dom.sys{background:rgba(107,118,137,.18);color:#9aa6ba}
+  .dom.canon{background:rgba(52,211,153,.13);color:var(--canon)}
+
+  .flag{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap}
+  .flag.gap{background:rgba(245,158,11,.14);color:var(--gap);border:1px solid rgba(245,158,11,.4)}
+  .flag.conflict{background:rgba(239,68,68,.15);color:var(--conflict);border:1px solid rgba(239,68,68,.5)}
+  .card.has-conflict{border-color:rgba(239,68,68,.45)}
+  .card.has-gap{border-color:rgba(245,158,11,.35)}
+
+  .flow{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:rgba(74,222,128,.06);
+    border:1px dashed var(--rail2);border-radius:7px;padding:7px 10px;margin-top:6px;line-height:1.7}
+  .flow b{color:var(--green)}
+  footer{margin-top:34px;border-top:1px solid var(--rail);padding-top:14px;
+    font-family:var(--mono);font-size:11px;color:var(--sys)}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Deep Sigma · Phase II</div>
+    <h1>Phase II Target Review — Mind Map</h1>
+    <div class="sub">Convert a complete intellectual architecture into a visible operational system: relationships, judgment, drift, correction — around a real mission thread.</div>
+    <div class="meta" id="meta">v0.2 · rendered from Phase II Target Review · gap-checked against locked canon</div>
+  </header>
+
+  <div class="toolbar">
+    <button class="tb" id="expand">Expand all</button>
+    <button class="tb" id="collapse">Collapse all</button>
+    <button class="tb" id="gapsOnly">Gaps &amp; conflicts only</button>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="legend">
+    <span class="chip"><span class="dot" style="background:var(--intel)"></span>IntelOps · what we believe</span>
+    <span class="chip"><span class="dot" style="background:var(--reops)"></span>ReOps · what we decided</span>
+    <span class="chip"><span class="dot" style="background:var(--fran)"></span>FranOps · what we say/remember</span>
+    <span class="chip"><span class="dot" style="background:var(--cross)"></span>Cross-domain</span>
+    <span class="chip"><span class="dot" style="background:var(--canon)"></span>Canon anchor</span>
+    <span class="chip"><span class="flag gap">GAP</span> open / unresolved</span>
+    <span class="chip"><span class="flag conflict">CONFLICT</span> doctrinal collision</span>
+  </div>
+
+  <div id="tree"></div>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+/* ---- data model ----
+   node: { c:code, n:name, dom, status, flag:'gap'|'conflict', note, flow:[...], kind:'root'|'sec'|'leaf', children:[] }
+*/
+const DATA = {
+  c:"Σ", n:"Deep Sigma — Phase II Target", kind:"root",
+  note:"Phase I proved Deep Sigma. Phase II converts it into deployable operating capability.",
+  children:[
+
+  /* 1 — CORE TARGET */
+  { c:"1.0", n:"Core Target — \u201COverwatch\u201D", kind:"sec", flag:"conflict",
+    note:"Named in source as the operational umbrella. CONFLICT: \u201COverwatch\u201D / \u201C\u03A3OVERWATCH\u201D is on record as permanently rejected \u2014 severe collision with the frozen Phase I runtime/control plane (sigma-overwatch.dev, MCP namespace overwatch.*, OTEL service sigma-overwatch, OverwatchClient). Name decision pending your call.",
+    children:[
+      { c:"1.1", n:"Operational umbrella", kind:"leaf",
+        flow:["Deep Sigma <b>\u2192</b> Coherence Ops <b>\u2192</b> CERPA <b>\u2192</b> Playbooks <b>\u2192</b> Runtime Governance"] },
+      { c:"1.2", n:"Purpose", kind:"leaf",
+        note:"Make institutional reasoning observable, retrievable, challengeable, and correctable while operations are occurring \u2014 not months afterward." },
+      { c:"1.3", n:"Foundational operating loop", kind:"leaf",
+        flow:["Truth <b>\u2192</b> Decision <b>\u2192</b> Outcome <b>\u2192</b> Drift <b>\u2192</b> Reflection <b>\u2192</b> Patch <b>\u2192</b> Memory"] },
+      { c:"1.4", n:"Three control domains (Coherence Ops)", kind:"leaf", children:[
+        { c:"1.4.1", n:"IntelOps", dom:"intel", kind:"leaf", note:"What do we believe?" },
+        { c:"1.4.2", n:"ReOps", dom:"reops", kind:"leaf", note:"What did we decide, and why?" },
+        { c:"1.4.3", n:"FranOps", dom:"fran", kind:"leaf", note:"What do we officially say and remember?" },
+      ]},
+    ]},
+
+  /* 2 — CAPABILITY TARGETS */
+  { c:"2.0", n:"Primary Capability Targets", kind:"sec", children:[
+    { c:"2.1", n:"CERPA", status:"Core foundation", dom:"cross", flag:"gap",
+      note:"Runtime structure for claims, evidence, reviews, patches, authority, lineage. GAP: surface the atomic loop Claim \u2192 Event \u2192 Review \u2192 Patch \u2192 Apply \u2014 and the autonomy wall (Apply is always human-confirmed)." },
+    { c:"2.2", n:"RDF Navigator / TripleOps", status:"Active production", dom:"cross",
+      note:"Universal relationship management across people, organizations, policy, programs, outcomes." },
+    { c:"2.3", n:"Playbooks", status:"Model locked",
+      note:"Package a repeatable operational doctrine around a real mission problem." },
+    { c:"2.4", n:"DKO", status:"Defined", note:"Portable unit of operational knowledge." },
+    { c:"2.5", n:"DSAL", status:"Production spec underway", flag:"gap",
+      note:"Machine language inside the DKO. GAP: \u03C9 conformance is specified but not yet enforced by the reference validator (\u03C9\u25CB\u25CB\u25CB) \u2014 \u201Cexecutable through DSAL\u201D proof point depends on enforcement that isn\u2019t built." },
+    { c:"2.6", n:"EDGE Files", status:"Established", note:"Portable interactive execution and visualization layer." },
+    { c:"2.7", n:"AltCogOps", status:"Playbook nearly complete", dom:"intel",
+      note:"Discover, test, and preserve alternative models." },
+    { c:"2.8", n:"ReflexOps", status:"Model established",
+      note:"Detect operational conditions and trigger governed responses." },
+    { c:"2.9", n:"Coherence Index", status:"Defined \u00B7 not broadly deployed",
+      note:"Quantify whether the organization is drifting." },
+    { c:"2.10", n:"Memory Graph", status:"Architecture defined", dom:"fran",
+      note:"Preserve the organization\u2019s judgment and decision lineage." },
+    { c:"2.\u2605", n:"Operating spine", kind:"leaf",
+      flow:["<b>Deep Sigma</b> defines coherence","<b>DKOs</b> package coherence","<b>DSAL</b> makes coherence machine-operable"] },
+  ]},
+
+  /* 3 — PLAYBOOK TARGETS */
+  { c:"3.0", n:"Phase II Playbook Targets", kind:"sec", children:[
+    { c:"3.1", n:"Locked or Mature", kind:"leaf",
+      note:"OTI (Organizational Trust Infrastructure) \u00B7 CRADA \u00B7 TripleOps \u00B7 ReflexOps \u00B7 AltCog Operational Discovery \u00B7 DKO with DSAL \u00B7 Post-Taylorism \u00B7 Coherence Ops \u00B7 National Laboratory self-reflective reasoning." },
+    { c:"3.2", n:"Immediate Expansions", kind:"leaf",
+      note:"AuthorityOps \u00B7 Institutional Memory Operations \u00B7 Narrative Reliability Engineering \u00B7 Decision Lineage Operations \u00B7 Assumption Lifecycle Operations \u00B7 Drift Response Operations \u00B7 AI Portfolio Discovery \u00B7 Workforce-to-Mission Coherence \u00B7 Program-to-Policy Coherence \u00B7 Standards & Compliance Operations." },
+    { c:"3.3", n:"Activation rule", kind:"leaf",
+      note:"No new playbook is just another name. Each must activate a distinct operational loop, artifact set, trigger model, and measurable outcome." },
+  ]},
+
+  /* 4 — ALTCOG DISCOVERY */
+  { c:"4.0", n:"Most Important Active Target \u2014 AltCog Discovery", kind:"sec", dom:"intel", children:[
+    { c:"4.1", n:"Discovery front end", kind:"leaf",
+      flow:["Friction <b>\u2192</b> Anomaly <b>\u2192</b> Weak Signal <b>\u2192</b> Cluster <b>\u2192</b> Hypothesis <b>\u2192</b> Test <b>\u2192</b> AltCog <b>\u2192</b> Monitor <b>\u2192</b> Promote"] },
+    { c:"4.2", n:"Operational target", kind:"leaf",
+      note:"Convert unexplained friction into a testable alternative before the dominant model causes damage." },
+    { c:"4.3", n:"Proposed additions", kind:"leaf",
+      note:"Friction capture \u00B7 residual detection \u00B7 exception clustering \u00B7 candidate promotion \u00B7 discriminating-evidence planning \u00B7 dormant-alternative monitoring." },
+  ]},
+
+  /* 5 — DEPLOYMENT TARGETS */
+  { c:"5.0", n:"Deployment Targets", kind:"sec", children:[
+    { c:"5.A", n:"A real operational thread", flag:"gap",
+      note:"GAP: open-loop. Thread ends at Outcome; the foundational loop continues Outcome \u2192 Drift \u2192 Reflection \u2192 Patch \u2192 Memory. \u201CFirst complete spine\u201D isn\u2019t complete without loop closure \u2014 the exact thing Phase II claims to prove.",
+      flow:["Person <b>\u2192</b> Organization <b>\u2192</b> Duty <b>\u2192</b> Policy <b>\u2192</b> Program <b>\u2192</b> Benchmark <b>\u2192</b> Assessment <b>\u2192</b> Claim <b>\u2192</b> Decision <b>\u2192</b> Outcome"] },
+    { c:"5.B", n:"A working TripleStore", flag:"gap",
+      note:"Not merely an RDF viewer: governed relationships, profiles/grouping, provenance, incoming/outgoing relationships, CERPA linkage, change history, bulk import/export, AI-assisted relationship proposals, human authority over enterprise truth. GAP: this is server-grade; current RDF Navigator is an operator-driven EDGE surface (localStorage, not server-side reasoning). Substrate decision (Postgres-first vs Temporal) is still open and gates DLR + ALS emission." },
+    { c:"5.C", n:"A minimum Coherence Runtime", flag:"gap",
+      note:"Minimum set: (1) DLR (2) Reflection Summary (3) Drift Signature (4) Memory Graph (5) Claim/evidence provenance (6) Patch workflow (7) Why-retrieval under 60s. Progression: DLR \u2192 reflection \u2192 drift cadence \u2192 Memory Graph. GAP: omits ALS (Authority Ledger Slices) and TS (Truth Snapshots) \u2014 inconsistent with the locked customer build order DLR \u2192 ALS \u2192 TS \u2192 DS \u2192 MG \u2192 Patch. Authority lineage is core to the leadership demo but ALS isn\u2019t in the runtime minimum." },
+    { c:"5.D", n:"A leadership demonstration", flag:"gap",
+      note:"One question: \u201CWhen this decision, assumption, person or policy changes, what else is affected \u2014 and can we explain why?\u201D Unifies CERPA, triples, APPA-style assessments, decision lineage, blast radius, institutional memory. GAP: \u201CAPPA\u201D is undefined in the capability set \u2014 define or drop." },
+  ]},
+
+  /* 6 — SUCCESS MEASURES */
+  { c:"6.0", n:"Phase II Success Measures", kind:"sec", children:[
+    { c:"6.1", n:"Coherence Index spine", kind:"leaf",
+      note:"Drift velocity \u00B7 decision coverage \u00B7 assumption health \u00B7 contradiction rate \u00B7 provenance coverage \u00B7 loop closure \u00B7 patch latency \u00B7 confidence calibration." },
+    { c:"6.2", n:"Seven executive proof points", flag:"gap",
+      note:"GAP: traceability from the 8 index metrics \u2192 the 7 proof points isn\u2019t explicit.", children:[
+      { c:"6.2.1", n:"Decision rationale retrieval", kind:"leaf", note:"\u2264 60 seconds" },
+      { c:"6.2.2", n:"Significant claims with provenance", kind:"leaf", note:"\u2265 95%" },
+      { c:"6.2.3", n:"Decisions with documented assumptions", kind:"leaf", note:"\u2265 90%" },
+      { c:"6.2.4", n:"Critical assumptions with review dates", kind:"leaf", note:"100%" },
+      { c:"6.2.5", n:"Operational threads as governed relationships", kind:"leaf", note:"\u2265 3 complete chains" },
+      { c:"6.2.6", n:"Detected drift resolved through a patch", kind:"leaf", note:"\u2265 1 demonstrated case" },
+      { c:"6.2.7", n:"Playbooks executable through artifacts + DSAL", kind:"leaf", note:"\u2265 3 validated playbooks" },
+    ]},
+  ]},
+
+  /* 7 — ASSESSMENT / SEQUENCE */
+  { c:"7.0", n:"Assessment \u2014 Highest-Value Sequence", kind:"sec", children:[
+    { c:"7.1", n:"No new conceptual layer", kind:"leaf",
+      note:"Stop adding architecture. Make the existing architecture visible and operational." },
+    { c:"7.2", n:"Phase II target restated", kind:"leaf",
+      note:"Turn a complete intellectual architecture into a visible operational system that manages relationships, judgment, drift and correction around a real enterprise mission thread." },
+    { c:"7.3", n:"Sequence", kind:"leaf",
+      flow:["TripleStore <b>\u2192</b> CERPA linkage <b>\u2192</b> operational thread <b>\u2192</b> Coherence runtime <b>\u2192</b> leadership demo <b>\u2192</b> reusable DKO/playbook library"] },
+  ]},
+
+  /* 8 — OPEN / GAPS */
+  { c:"8.0", n:"Open Items & Gaps (consolidated)", kind:"sec", flag:"gap", children:[
+    { c:"8.1", n:"\u201COverwatch\u201D naming collision", kind:"leaf", flag:"conflict",
+      note:"Core-target name collides with the frozen Phase I runtime namespace. Must resolve before it propagates into the public repo, a graphic, or LinkedIn material." },
+    { c:"8.2", n:"Open-loop operational thread (5A)", kind:"leaf", flag:"gap",
+      note:"Extend the spine through Drift \u2192 Reflection \u2192 Patch \u2192 Memory." },
+    { c:"8.3", n:"Runtime omits ALS + TS (5C)", kind:"leaf", flag:"gap",
+      note:"Reconcile minimum runtime with the locked build order DLR \u2192 ALS \u2192 TS \u2192 DS \u2192 MG \u2192 Patch." },
+    { c:"8.4", n:"TripleStore substrate undecided (5B)", kind:"leaf", flag:"gap",
+      note:"Postgres-first vs Temporal decision gates DLR + ALS; also resolves the EDGE-surface vs server-store tension." },
+    { c:"8.5", n:"DSAL validator not enforcing \u03C9 (2.5 / 6.2.7)", kind:"leaf", flag:"gap",
+      note:"\u201CExecutable through DSAL\u201D overstates current capability until the reference validator enforces conformance." },
+    { c:"8.6", n:"Public vs Private layer split absent", kind:"leaf", flag:"gap",
+      note:"Deployment targets don\u2019t mark what is PUBLIC reference layer vs PRIVATE reactor core \u2014 directly tied to the open ARA-proprietary / non-public question." },
+    { c:"8.7", n:"APPA undefined (5D)", kind:"leaf", flag:"gap",
+      note:"Define APPA-style assessment, or remove the reference." },
+    { c:"8.8", n:"Five-layer hierarchy unused as spine", kind:"leaf", flag:"gap",
+      note:"Capabilities listed flat; anchoring each to the locked five layers makes the map self-consistent with doctrine." },
+  ]},
+
+  /* 9 — CANON ANCHORS */
+  { c:"9.0", n:"Canon Anchors (locked doctrine \u2014 reference)", kind:"sec", dom:"canon", children:[
+    { c:"9.1", n:"Five-layer hierarchy", dom:"canon", kind:"leaf",
+      flow:["Organizational Coherence <b>\u2192</b> Operational Doctrine <b>\u2192</b> Deep Sigma <b>\u2192</b> Operational Mechanics <b>\u2192</b> CERPA"] },
+    { c:"9.2", n:"Operational Mechanics", dom:"canon", kind:"leaf",
+      note:"DLR (Decision Lineage Records) \u00B7 DS (Drift Signatures) \u00B7 MG (Memory Graphs) \u00B7 TS (Truth Snapshots) \u00B7 ALS (Authority Ledger Slices) \u00B7 Patch Systems." },
+    { c:"9.3", n:"Graph primitive convergence set", dom:"canon", kind:"leaf",
+      note:"Truth \u00B7 Reasoning \u00B7 Memory \u00B7 Drift \u00B7 Patch \u00B7 Authority \u00B7 Continuity \u00B7 Reconstruction \u00B7 Coherence. New work reinforces these; parallel vocabulary is rejected." },
+    { c:"9.4", n:"Autonomy wall", dom:"canon", kind:"leaf",
+      note:"AI proposes / detects. Human determines / authorizes / patches. Apply is always human-confirmed." },
+    { c:"9.5", n:"Two-layer strategy", dom:"canon", kind:"leaf",
+      note:"PUBLIC reference/ecosystem layer (normalizes primitives, builds gravity) vs PRIVATE reactor core (operational cognition infrastructure, authority inference, predictive drift)." },
+    { c:"9.6", n:"Measurement guardrails", dom:"canon", kind:"leaf",
+      note:"Trust is a derived metric, never a primitive. No person-scoring or guilt scores anywhere. Hard-requirement metrics held to 100%, never averaged." },
+  ]},
+
+]};
+
+/* ---- renderer ---- */
+const tree = document.getElementById('tree');
+let nodeCount=0, gapCount=0, conflictCount=0;
+
+function hasFlaggedDescendant(node){
+  if(node.flag) return true;
+  if(node.children) return node.children.some(hasFlaggedDescendant);
+  return false;
+}
+
+function render(node, depth){
+  nodeCount++;
+  if(node.flag==='gap') gapCount++;
+  if(node.flag==='conflict') conflictCount++;
+
+  const wrap=document.createElement('div');
+  wrap.className='node '+(node.kind||'leaf');
+  wrap.dataset.flagged = node.flag?'1':'0';
+  wrap.dataset.subflag = hasFlaggedDescendant(node)?'1':'0';
+
+  const row=document.createElement('div'); row.className='row';
+  const car=document.createElement('div'); car.className='car';
+  const hasKids = node.children && node.children.length;
+  car.textContent = hasKids ? '\u25BE' : '\u2022';
+  if(!hasKids) car.classList.add('empty');
+  row.appendChild(car);
+
+  const card=document.createElement('div');
+  card.className='card';
+  if(node.flag==='conflict') card.classList.add('has-conflict');
+  else if(node.flag==='gap') card.classList.add('has-gap');
+
+  const lbl=document.createElement('div'); lbl.className='lbl';
+  if(node.c){ const c=document.createElement('span'); c.className='code'; c.textContent=node.c; lbl.appendChild(c); }
+  const nm=document.createElement('span'); nm.className='name'; nm.textContent=node.n; lbl.appendChild(nm);
+  if(node.dom){ const p=document.createElement('span'); p.className='pill dom '+node.dom;
+    p.textContent={intel:'IntelOps',fran:'FranOps',reops:'ReOps',cross:'Cross',sys:'System',canon:'Canon'}[node.dom]||node.dom; lbl.appendChild(p); }
+  if(node.status){ const s=document.createElement('span'); s.className='pill status'; s.textContent=node.status; lbl.appendChild(s); }
+  if(node.flag){ const f=document.createElement('span'); f.className='flag '+node.flag; f.textContent=node.flag.toUpperCase(); lbl.appendChild(f); }
+  card.appendChild(lbl);
+
+  if(node.note){ const n=document.createElement('div'); n.className='note'; n.textContent=node.note; card.appendChild(n); }
+  if(node.flow){ const fl=document.createElement('div'); fl.className='flow'; fl.innerHTML=node.flow.join('<br>'); card.appendChild(fl); }
+
+  row.appendChild(card);
+  wrap.appendChild(row);
+
+  if(hasKids){
+    const kids=document.createElement('div'); kids.className='children';
+    node.children.forEach(ch=>kids.appendChild(render(ch, depth+1)));
+    wrap.appendChild(kids);
+    car.addEventListener('click',()=>{
+      const c=kids.classList.toggle('collapsed');
+      car.textContent = c ? '\u25B8' : '\u25BE';
+    });
+  }
+  return wrap;
+}
+
+tree.appendChild(render(DATA,0));
+
+/* counts + meta */
+document.getElementById('count').innerHTML =
+  `<b>${nodeCount}</b> nodes · <span class="cg">${gapCount}</span> gaps · <span class="cf">${conflictCount}</span> conflict`;
+document.getElementById('foot').textContent =
+  `Deep Sigma · Phase II Target Review · mind map v0.2 · grep note: the term "Overwatch" appears here only as the flagged naming conflict per source — not as an operational build artifact.`;
+
+/* controls */
+function setAll(collapsed){
+  document.querySelectorAll('.children').forEach(k=>{
+    k.classList.toggle('collapsed', collapsed);
+  });
+  document.querySelectorAll('.car:not(.empty)').forEach(c=>{
+    c.textContent = collapsed ? '\u25B8' : '\u25BE';
+  });
+}
+document.getElementById('expand').onclick=()=>setAll(false);
+document.getElementById('collapse').onclick=()=>setAll(true);
+
+const gb=document.getElementById('gapsOnly');
+let gapsMode=false;
+gb.onclick=()=>{
+  gapsMode=!gapsMode; gb.classList.toggle('active',gapsMode);
+  document.querySelectorAll('.node').forEach(n=>{
+    if(n.classList.contains('root')) return;
+    const keep = !gapsMode || n.dataset.flagged==='1' || n.dataset.subflag==='1';
+    n.classList.toggle('hidden', !keep);
+  });
+  if(gapsMode) setAll(false);
+};
+</script>
+</body>
+</html>

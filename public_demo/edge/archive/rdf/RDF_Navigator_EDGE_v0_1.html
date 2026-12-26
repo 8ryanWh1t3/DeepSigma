@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RDF Navigator — EDGE v0.1</title>
+<style>
+/* ============================================================
+   RDF Navigator — EDGE v0.1
+   Coherence Ops / Deep Sigma dark tactical interface
+   Single file. No backend. No dependencies. localStorage.
+   Users manage sentences + profiles. System manages triples.
+   ============================================================ */
+:root{
+  --bg:#0a0e1a; --bg2:#0d1322; --panel:#111827; --panel2:#161f33;
+  --line:#1f2b45; --line2:#2a3a5c; --ink:#e6edf7; --ink-dim:#8aa0c0; --ink-faint:#5d7193;
+  --intel:#22d3ee;   /* cyan   */
+  --fran:#a78bfa;    /* purple */
+  --reops:#facc15;   /* yellow */
+  --patch:#4ade80;   /* green  */
+  --drift:#f87171;   /* red    */
+  --auth:#60a5fa;    /* blue   */
+  --orphan:#6b7689;  /* gray   */
+  --accent:#4ade80;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+  --radius:10px; --radius-sm:6px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(1200px 600px at 82% -10%, rgba(34,211,238,.06), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(167,139,250,.06), transparent 60%),
+    var(--bg);
+  color:var(--ink); font-family:var(--sans); font-size:13px; line-height:1.45;
+}
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:9999;
+  background:repeating-linear-gradient(180deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px);
+  mix-blend-mode:overlay; opacity:.5;
+}
+button,input,select,textarea{font-family:var(--mono); font-size:12px; color:var(--ink)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:#3a517d}
+
+/* ---------- Shell ---------- */
+#app{display:grid;grid-template-columns:230px 1fr;height:100vh;min-height:0}
+aside.nav{
+  background:linear-gradient(180deg,var(--bg2),rgba(13,19,34,.4));
+  border-right:1px solid var(--line2); display:flex; flex-direction:column; min-height:0;
+}
+.brand{padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.brand .ring{
+  width:30px;height:30px;border-radius:50%;border:2px solid var(--intel);
+  box-shadow:0 0 14px rgba(34,211,238,.5), inset 0 0 8px rgba(34,211,238,.25);
+  display:inline-block;vertical-align:middle;position:relative;
+}
+.brand .ring::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--drift);box-shadow:0 0 8px var(--drift)}
+.brand .txt{display:inline-block;vertical-align:middle;margin-left:10px;font-family:var(--mono)}
+.brand .txt b{display:block;font-size:14px;letter-spacing:.5px;color:var(--ink)}
+.brand .txt span{font-size:10px;letter-spacing:1.5px;color:var(--ink-faint);text-transform:uppercase}
+nav.menu{flex:1;overflow:auto;padding:8px 8px}
+nav.menu a{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:8px;cursor:pointer;
+  color:var(--ink-dim);font-size:12.5px;border-left:2px solid transparent;margin-bottom:1px;transition:.12s;
+}
+nav.menu a:hover{background:rgba(255,255,255,.03);color:var(--ink)}
+nav.menu a.active{background:rgba(74,222,128,.08);color:var(--accent);border-left-color:var(--accent)}
+nav.menu a .ic{width:18px;text-align:center;opacity:.9}
+nav.menu a .badge{margin-left:auto;font-family:var(--mono);font-size:9px;background:rgba(248,113,113,.18);color:var(--drift);border-radius:10px;padding:1px 6px}
+.navfoot{padding:10px 14px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+.navfoot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);margin-right:6px}
+
+main{overflow:auto;min-height:0;padding:18px 22px}
+.screenhead{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+.screenhead h1{font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:.5px;margin:0}
+.screenhead .crumb{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--ink-faint);text-transform:uppercase}
+.screenhead .sub{margin-left:auto;font-size:11px;color:var(--ink-dim)}
+
+/* ---------- Cards / primitives ---------- */
+.card{background:linear-gradient(180deg,var(--panel),rgba(17,24,39,.6));border:1px solid var(--line2);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px}
+.card h2{font-family:var(--mono);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-faint);margin:0 0 12px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(4,1fr)}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.kpi .v{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--ink);line-height:1}
+.kpi .l{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin-top:6px}
+.kpi.accent .v{color:var(--accent);text-shadow:0 0 16px rgba(74,222,128,.35)}
+.kpi.intel .v{color:var(--intel)}
+.kpi.warn .v{color:var(--reops)}
+.kpi.bad .v{color:var(--drift)}
+
+.btn{background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:var(--radius-sm);padding:8px 14px;cursor:pointer;font-size:12px;letter-spacing:.3px;transition:.12s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:rgba(74,222,128,.12);border-color:rgba(74,222,128,.4);color:var(--accent)}
+.btn.primary:hover{background:rgba(74,222,128,.22)}
+.btn.danger{color:var(--drift);border-color:rgba(248,113,113,.3)}
+.btn.danger:hover{background:rgba(248,113,113,.14)}
+.btn.sm{padding:4px 9px;font-size:10px}
+.btn.ghost{background:none}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lbl{display:block;font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:0 0 5px}
+input.txt,select.sel,textarea.area{
+  background:var(--bg);border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--ink);padding:9px 11px;width:100%;font-size:13px;
+}
+input.txt:focus,select.sel:focus,textarea.area:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(74,222,128,.12)}
+textarea.area{font-family:var(--mono);font-size:11px;line-height:1.5;resize:vertical}
+.field{margin-bottom:14px}
+.muted{color:var(--ink-faint)}
+.pill{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:.5px;text-transform:uppercase;padding:2px 8px;border-radius:20px;border:1px solid var(--line2)}
+.pill.green{color:var(--patch);border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.08)}
+.pill.yellow{color:var(--reops);border-color:rgba(250,204,21,.35);background:rgba(250,204,21,.08)}
+.pill.red{color:var(--drift);border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08)}
+.pill.blue{color:var(--auth);border-color:rgba(96,165,250,.35);background:rgba(96,165,250,.08)}
+
+/* tabs */
+.tabbar{display:flex;gap:2px;border-bottom:1px solid var(--line2);margin-bottom:14px}
+.tabbar button{background:none;border:none;border-bottom:2px solid transparent;color:var(--ink-dim);padding:9px 16px;cursor:pointer;font-size:12px;letter-spacing:.3px}
+.tabbar button:hover{color:var(--ink)}
+.tabbar button.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* tables */
+table.tbl{width:100%;border-collapse:collapse;font-size:12px}
+table.tbl th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);padding:8px 10px;border-bottom:1px solid var(--line2)}
+table.tbl td{padding:8px 10px;border-bottom:1px solid var(--line)}
+table.tbl tr:hover td{background:rgba(255,255,255,.02)}
+table.tbl tr.sel td{background:rgba(74,222,128,.07)}
+.predtag{font-family:var(--mono);color:var(--intel)}
+.ent{font-family:var(--mono)}
+
+/* advanced disclosure */
+details.adv{border:1px solid var(--line);border-radius:var(--radius-sm);margin-top:6px;background:var(--bg2)}
+details.adv summary{cursor:pointer;padding:9px 12px;font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-faint);list-style:none}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary::before{content:"▸ ";color:var(--accent)}
+details.adv[open] summary::before{content:"▾ "}
+details.adv .advbody{padding:0 12px 12px}
+code.cb{display:block;background:#070b14;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-family:var(--mono);font-size:11px;color:var(--patch);white-space:pre-wrap;margin-top:6px}
+
+/* QA issue cards */
+.issue{border:1px solid var(--line2);border-left-width:3px;border-radius:var(--radius-sm);padding:11px 13px;margin-bottom:10px;background:var(--panel2)}
+.issue.red{border-left-color:var(--drift)}
+.issue.yellow{border-left-color:var(--reops)}
+.issue.blue{border-left-color:var(--auth)}
+.issue.green{border-left-color:var(--patch)}
+.issue .ih{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.issue .ih .ty{font-family:var(--mono);font-size:11px;letter-spacing:.5px;color:var(--ink)}
+.issue .trip{font-family:var(--mono);font-size:12px;color:var(--intel);margin:4px 0}
+.issue .det{font-size:11.5px;color:var(--ink-dim);margin-bottom:8px}
+.issue .fix{font-size:11px;color:var(--patch);margin-bottom:8px}
+.issue .acts{display:flex;gap:8px}
+
+/* profiles */
+.proflist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.profcard{background:var(--panel2);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:12px 13px;cursor:pointer;transition:.12s}
+.profcard:hover{border-color:var(--accent)}
+.profcard .pn{font-family:var(--mono);font-size:14px;color:var(--ink)}
+.profcard .pt{font-size:10px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+.profcard .pc{font-family:var(--mono);font-size:10px;color:var(--ink-faint);margin-top:8px}
+.profdetail .seg{margin-bottom:14px}
+.profdetail .seg h3{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin:0 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.kv{display:flex;gap:8px;font-size:12px;padding:3px 0}
+.kv .k{font-family:var(--mono);color:var(--ink-faint);min-width:120px}
+
+/* graph */
+.graphwrap{position:relative;background:#070b14;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
+.graphwrap svg{display:block;width:100%;height:460px}
+.legend{position:absolute;top:10px;right:12px;background:rgba(7,11,20,.8);border:1px solid var(--line2);border-radius:6px;padding:8px 10px;font-family:var(--mono);font-size:10px}
+.legend .li{display:flex;align-items:center;gap:7px;margin:3px 0;color:var(--ink-dim)}
+.legend .sw{width:9px;height:9px;border-radius:50%}
+.ghint{position:absolute;left:12px;bottom:10px;font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+
+/* matrix */
+.mtxwrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius-sm)}
+table.mtx{border-collapse:collapse;font-size:10px}
+table.mtx th,table.mtx td{border:1px solid var(--line);padding:5px 7px;text-align:center;white-space:nowrap}
+table.mtx th{font-family:var(--mono);background:var(--panel2);color:var(--ink-dim);position:sticky;top:0}
+table.mtx th.rowh{position:sticky;left:0;text-align:right;z-index:2}
+table.mtx td.cell{color:var(--intel);font-family:var(--mono)}
+table.mtx td.diag{background:rgba(255,255,255,.03)}
+
+/* path results */
+.path{display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px}
+.pnode{font-family:var(--mono);font-size:12px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.3);color:var(--intel);border-radius:20px;padding:3px 11px}
+.parrow{color:var(--ink-faint);font-family:var(--mono)}
+.parrow small{color:var(--ink-faint);font-size:9px}
+
+/* toast */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);color:var(--ink);padding:10px 18px;border-radius:8px;font-family:var(--mono);font-size:12px;z-index:10000;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#toast.show{opacity:1}
+
+.flexcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:980px){.flexcols{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}#app{grid-template-columns:60px 1fr}.brand .txt,nav.menu a span.t{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="nav">
+    <div class="brand">
+      <span class="ring"></span>
+      <span class="txt"><b>COHERENCE OPS</b><span>RDF Navigator</span></span>
+    </div>
+    <nav class="menu" id="menu"></nav>
+    <div class="navfoot"><span class="dot"></span>OPERATIONAL · EDGE v0.1</div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   1. PREDICATE REGISTRY — friendly label <-> RDF name + semantics
+   ============================================================ */
+const PREDS = {
+  reportsTo:      {label:"reports to",        single:true,  inverse:"commands",  cat:"hierarchy"},
+  commands:       {label:"commands",          single:false, inverse:"reportsTo", cat:"hierarchy"},
+  belongsTo:      {label:"belongs to",        single:false, cat:"org"},
+  contains:       {label:"contains",          single:false, inverse:"partOf",    cat:"org"},
+  locatedAt:      {label:"is located at",     single:true,  cat:"location"},
+  supports:       {label:"supports",          single:false, cat:"support"},
+  responsibleFor: {label:"is responsible for",single:false, cat:"responsibility"},
+  dependsOn:      {label:"depends on",        single:false, cat:"org"},
+  replaces:       {label:"replaces",          single:false, cat:"temporal"},
+  partOf:         {label:"part of",           single:true,  inverse:"contains",  cat:"org"},
+  type:           {label:"is a",              single:false, cat:"meta"},
+  hasCommander:   {label:"has commander",     single:true,  cat:"meta"}
+};
+// only these predicates participate in friendly dropdown (per spec, 10)
+const DROPDOWN_PREDS = ["reportsTo","commands","belongsTo","contains","locatedAt","supports","responsibleFor","dependsOn","replaces","partOf"];
+const NS = "urn:ds:org:";
+const labelOf = p => (PREDS[p] ? PREDS[p].label : p);
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+
+/* ============================================================
+   2. EMBEDDED SAMPLE DATA — ~32 triples, deliberate QA defects
+   ============================================================ */
+const SEED = [
+  // --- clean Army hierarchy (all inverse pairs complete) ---
+  ["Army","partOf","DoD","Manual","2026-05-02"],
+  ["DoD","contains","Army","Manual","2026-05-02"],
+  ["Army","commands","FORSCOM","Manual","2026-05-01"],
+  ["FORSCOM","reportsTo","Army","Manual","2026-05-01"],
+  ["Army","commands","TRADOC","Manual","2026-05-01"],
+  ["TRADOC","reportsTo","Army","Manual","2026-05-01"],
+  ["Army","commands","AMC","Manual","2026-05-02"],
+  ["AMC","reportsTo","Army","Manual","2026-05-02"],
+  ["AMC","supports","Army","Manual","2026-05-02"],
+  ["Army","contains","HQDA","Manual","2026-05-03"],
+  ["HQDA","partOf","Army","Manual","2026-05-03"],
+  ["HQDA","responsibleFor","Army","Manual","2026-05-03"],
+  ["FORSCOM","commands","III Corps","Import","2026-04-28"],
+  ["III Corps","reportsTo","FORSCOM","Import","2026-04-28"],
+  ["FORSCOM","contains","III Corps","Import","2026-04-28"],
+  ["III Corps","partOf","FORSCOM","Import","2026-04-28"],
+  ["FORSCOM","commands","XVIII Airborne Corps","Import","2026-04-28"],
+  ["XVIII Airborne Corps","reportsTo","FORSCOM","Import","2026-04-28"],
+  ["FORSCOM","contains","XVIII Airborne Corps","Import","2026-04-28"],
+  ["XVIII Airborne Corps","partOf","FORSCOM","Import","2026-04-28"],
+  ["III Corps","locatedAt","Fort Liberty","Manual","2026-05-04"],
+  ["XVIII Airborne Corps","locatedAt","Fort Liberty","Manual","2026-05-04"],
+  ["Fort Liberty","locatedAt","North Carolina","Manual","2026-05-04"],
+  ["US Army","partOf","DoD","Manual","2026-05-02"],
+  ["DoD","contains","US Army","Manual","2026-05-02"],
+  ["US Army","belongsTo","DoD","Manual","2026-05-02"],
+
+  // --- DELIBERATE QA DEFECTS ---
+  // collision: Army located in two single-value places
+  ["Army","locatedAt","Pentagon","Manual","2026-05-02"],
+  ["Army","locatedAt","Fort Liberty","Manual","2026-05-05"],
+  // duplicate: exact same triple twice
+  ["Army","commands","TRADOC","Manual","2026-05-06"],
+  // missing inverse: Army commands USACE with no "USACE reportsTo Army"
+  ["Army","commands","USACE","Manual","2026-05-06"],
+  // missing inverse: TRADOC contains CAC with no "CAC partOf TRADOC"
+  ["TRADOC","contains","CAC","Manual","2026-05-06"],
+  // orphan + missing inverse: USARCYBER single dangling relationship
+  ["USARCYBER","reportsTo","Army","Manual","2026-05-06"],
+  // predicate drift: located_at (non-canonical) vs canonical locatedAt
+  ["TRADOC","located_at","Fort Eisenhower","Import","2026-04-30"]
+];
+
+const SEED_META = {
+  "Army":{type:"Service"}, "DoD":{type:"Department"}, "US Army":{type:"Service"},
+  "HQDA":{type:"Headquarters"}, "FORSCOM":{type:"Command"}, "TRADOC":{type:"Command"},
+  "AMC":{type:"Command"}, "III Corps":{type:"Corps"}, "XVIII Airborne Corps":{type:"Corps"},
+  "Fort Liberty":{type:"Installation"}, "Fort Eisenhower":{type:"Installation"},
+  "North Carolina":{type:"Location"}, "Pentagon":{type:"Location"},
+  "USARCYBER":{type:"Command"}, "USACE":{type:"Command"}, "CAC":{type:"Center"}
+};
+
+/* ============================================================
+   3. STATE + PERSISTENCE
+   ============================================================ */
+const LS_KEY = "rdfnav_edge_v0_1";
+let STATE = load();
+
+function freshState(){
+  return {
+    triples: SEED.map((t,i)=>({id:"t"+(i+1), s:t[0], p:t[1], o:t[2], src:t[3], date:t[4]})),
+    meta: JSON.parse(JSON.stringify(SEED_META)),
+    ignored: [],          // issue signatures the user chose to ignore
+    lastImport: "2026-05-06",
+    seq: SEED.length
+  };
+}
+function load(){
+  try{const raw=localStorage.getItem(LS_KEY); if(raw) return JSON.parse(raw);}catch(e){}
+  return freshState();
+}
+function save(){ try{localStorage.setItem(LS_KEY, JSON.stringify(STATE));}catch(e){} }
+function resetData(){ if(confirm("Reset to embedded sample data? This clears local changes.")){STATE=freshState();save();render();toast("Sample data restored");} }
+
+function newId(){ STATE.seq++; return "t"+STATE.seq; }
+function entities(){
+  const set=new Set();
+  STATE.triples.forEach(t=>{set.add(t.s); set.add(t.o);});
+  return [...set].sort();
+}
+function metaType(e){ return (STATE.meta[e] && STATE.meta[e].type) || "Entity"; }
+
+/* mutation helpers — every change re-runs QA via render() */
+function addTriple(s,p,o,src){
+  s=s.trim(); o=o.trim(); if(!s||!o||!p){toast("Subject, predicate and object required");return false;}
+  STATE.triples.push({id:newId(), s, p, o, src:src||"Manual", date:today()});
+  if(!STATE.meta[s]) STATE.meta[s]={type:"Entity"};
+  if(!STATE.meta[o]) STATE.meta[o]={type:"Entity"};
+  save(); return true;
+}
+function deleteTriple(id){ STATE.triples=STATE.triples.filter(t=>t.id!==id); save(); }
+function today(){ return new Date().toISOString().slice(0,10); }
+
+/* ============================================================
+   4. QA / QC ENGINE
+   returns array of {sig,type,severity,color,trips,detail,fix,fixable,fn}
+   ============================================================ */
+function runQA(){
+  const T = STATE.triples, issues=[];
+  const push=o=>{ if(!STATE.ignored.includes(o.sig)) issues.push(o); };
+
+  // commanders (objects of hasCommander) — excluded from org inverse checks
+  const commanders = new Set(T.filter(t=>t.p==="hasCommander").map(t=>t.o));
+
+  // --- duplicates: identical s+p+o ---
+  const seen={};
+  T.forEach(t=>{ const k=t.s+"|"+t.p+"|"+t.o; (seen[k]=seen[k]||[]).push(t); });
+  Object.values(seen).filter(g=>g.length>1).forEach(g=>{
+    push({sig:"dup:"+g[0].s+g[0].p+g[0].o, type:"Duplicate", severity:"HIGH", color:"red",
+      trips:[g[0]], detail:`Identical triple stored ${g.length} times (${g.length-1} redundant).`,
+      fix:`Remove ${g.length-1} duplicate row(s), keep one.`, fixable:true,
+      fn:()=>{ g.slice(1).forEach(t=>deleteTriple(t.id)); }});
+  });
+
+  // --- collisions: single-value predicate, >1 distinct object ---
+  const bySP={};
+  T.forEach(t=>{ if(PREDS[t.p]&&PREDS[t.p].single){ const k=t.s+"|"+t.p; (bySP[k]=bySP[k]||new Map()).set(t.o,t); }});
+  Object.entries(bySP).forEach(([k,m])=>{
+    if(m.size>1){ const arr=[...m.values()];
+      push({sig:"col:"+k, type:"Collision", severity:"HIGH", color:"red",
+        trips:arr, detail:`"${arr[0].s}" ${labelOf(arr[0].p)} ${m.size} different objects: ${[...m.keys()].join(", ")}. Single-value predicate must resolve to one.`,
+        fix:`Pick the correct object and remove the rest. Opens Add/Edit for "${arr[0].s}".`, fixable:false,
+        fn:()=>{ go("addedit"); }});
+    }
+  });
+
+  // --- predicate drift: non-canonical predicate normalizing onto a canonical one ---
+  const canon=new Set(Object.keys(PREDS).map(norm));
+  const driftMap={};
+  T.forEach(t=>{ if(!PREDS[t.p]){ const n=norm(t.p); if(canon.has(n)){ (driftMap[n]=driftMap[n]||[]).push(t); }}});
+  Object.entries(driftMap).forEach(([n,arr])=>{
+    const target=Object.keys(PREDS).find(p=>norm(p)===n);
+    arr.forEach(t=>{
+      push({sig:"drift:"+t.id, type:"Predicate Drift", severity:"MEDIUM", color:"yellow",
+        trips:[t], detail:`Predicate "${t.p}" is a non-canonical variant of "${target}" (${labelOf(target)}).`,
+        fix:`Normalize "${t.p}" → "${target}".`, fixable:true,
+        fn:()=>{ const x=STATE.triples.find(z=>z.id===t.id); if(x){x.p=target; save();} }});
+    });
+  });
+
+  // --- missing inverses: inverse pair present one direction only ---
+  const has=(s,p,o)=>T.some(t=>t.s===s&&t.p===p&&t.o===o);
+  T.forEach(t=>{
+    const inv=PREDS[t.p]&&PREDS[t.p].inverse;
+    if(!inv) return;
+    // skip commander-driven commands (person->org), not an org hierarchy edge
+    if(t.p==="commands" && commanders.has(t.s)) return;
+    if(!has(t.o, inv, t.s)){
+      push({sig:"inv:"+t.s+t.p+t.o, type:"Missing Inverse", severity:"MEDIUM", color:"yellow",
+        trips:[t], detail:`"${t.s}" ${labelOf(t.p)} "${t.o}" has no reciprocal "${t.o}" ${labelOf(inv)} "${t.s}".`,
+        fix:`Add inverse: ${t.o} ${labelOf(inv)} ${t.s}.`, fixable:true,
+        fn:()=>{ addTriple(t.o, inv, t.s, "QA-Fix"); }});
+    }
+  });
+
+  // --- orphans: weakly connected entity that asserts a link but nothing connects back ---
+  const deg={}, isSubj={};
+  T.forEach(t=>{ if(t.p==="type") return; deg[t.s]=(deg[t.s]||0)+1; deg[t.o]=(deg[t.o]||0)+1; isSubj[t.s]=true; });
+  Object.entries(deg).forEach(([e,d])=>{
+    // only flag nodes that point outward (are a subject) — terminal locations/objects are expected leaves
+    if(d<=1 && isSubj[e]){
+      const tr=T.find(t=>t.s===e||t.o===e);
+      push({sig:"orph:"+e, type:"Orphan", severity:"LOW", color:"blue",
+        trips:tr?[tr]:[], detail:`"${e}" participates in only ${d} relationship — weakly connected to the graph with no reciprocal link.`,
+        fix:`Add a reciprocal or contextual link for "${e}".`, fixable:false,
+        fn:()=>{ go("addedit"); }});
+    }
+  });
+
+  return issues;
+}
+function qaBuckets(){
+  const issues=runQA();
+  const total=STATE.triples.length;
+  const flagged=new Set();
+  issues.forEach(i=>i.trips.forEach(t=>flagged.add(t.id)));
+  const clean=total-flagged.size;
+  return {
+    issues, total, clean,
+    red:issues.filter(i=>i.color==="red").length,
+    yellow:issues.filter(i=>i.color==="yellow").length,
+    blue:issues.filter(i=>i.color==="blue").length,
+    health: total? Math.round(clean/total*100):100
+  };
+}
+
+/* ============================================================
+   5. EXPORTERS
+   ============================================================ */
+function expCSV(){
+  const rows=[["subject","predicate","object","source","date"]];
+  STATE.triples.forEach(t=>rows.push([t.s,t.p,t.o,t.src,t.date]));
+  return rows.map(r=>r.map(c=>/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c).join(",")).join("\n");
+}
+function expJSON(){ return JSON.stringify(STATE.triples.map(t=>({subject:t.s,predicate:t.p,object:t.o,source:t.src,date:t.date})),null,2); }
+function uri(e){ return NS+encodeURIComponent(e.replace(/\s+/g,"_")); }
+function expTTL(){
+  let s='@prefix ds: <'+NS+'> .\n@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n\n';
+  const byS={}; STATE.triples.forEach(t=>{(byS[t.s]=byS[t.s]||[]).push(t);});
+  Object.entries(byS).forEach(([subj,arr])=>{
+    s+='ds:'+subj.replace(/\s+/g,"_")+'\n';
+    s+=arr.map(t=>'    ds:'+t.p+' ds:'+t.o.replace(/\s+/g,"_")).join(' ;\n')+' .\n\n';
+  });
+  return s;
+}
+function expJSONLD(){
+  const ctx={}; Object.keys(PREDS).forEach(p=>ctx[p]={"@id":"ds:"+p}); ctx.ds=NS;
+  const nodes={};
+  STATE.triples.forEach(t=>{
+    const id="ds:"+t.s.replace(/\s+/g,"_");
+    nodes[id]=nodes[id]||{"@id":id};
+    (nodes[id][t.p]=nodes[id][t.p]||[]).push({"@id":"ds:"+t.o.replace(/\s+/g,"_")});
+  });
+  return JSON.stringify({"@context":ctx,"@graph":Object.values(nodes)},null,2);
+}
+function expCypher(){
+  const ents=entities();
+  let s=ents.map(e=>`MERGE (\`${e}\`:Entity {name:"${e}", type:"${metaType(e)}"})`).join("\n")+"\n\n";
+  s+=STATE.triples.map(t=>`MATCH (a {name:"${t.s}"}),(b {name:"${t.o}"}) MERGE (a)-[:${t.p.toUpperCase()}]->(b);`).join("\n");
+  return s;
+}
+
+/* ============================================================
+   6. IMPORT PARSERS
+   ============================================================ */
+function importCSV(text){
+  const lines=text.trim().split(/\r?\n/).filter(Boolean); let n=0, start=0;
+  if(/subject/i.test(lines[0])) start=1;
+  for(let i=start;i<lines.length;i++){
+    const c=splitCSV(lines[i]); if(c.length<3) continue;
+    if(addTriple(c[0],c[1],c[2],c[3]||"Import")) n++;
+  }
+  STATE.lastImport=today(); save(); return n;
+}
+function splitCSV(line){
+  const out=[];let cur="",q=false;
+  for(let i=0;i<line.length;i++){const ch=line[i];
+    if(q){ if(ch==='"'){ if(line[i+1]==='"'){cur+='"';i++;}else q=false;} else cur+=ch; }
+    else{ if(ch===','){out.push(cur);cur="";} else if(ch==='"')q=true; else cur+=ch; }
+  }
+  out.push(cur); return out.map(x=>x.trim());
+}
+function importJSON(text){
+  let data; try{data=JSON.parse(text);}catch(e){toast("Invalid JSON");return 0;}
+  let arr = Array.isArray(data)?data:(data.triples||data["@graph"]||[]); let n=0;
+  arr.forEach(r=>{
+    const s=r.subject||r.s, p=r.predicate||r.p, o=r.object||r.o;
+    if(s&&p&&o&&addTriple(s,p,o,r.source||"Import")) n++;
+  });
+  STATE.lastImport=today(); save(); return n;
+}
+
+/* ============================================================
+   7. ROUTER / NAV
+   ============================================================ */
+const SCREENS=[
+  {id:"home",     ic:"⌂", t:"Home"},
+  {id:"addedit",  ic:"✎", t:"Add / Edit / Delete"},
+  {id:"view",     ic:"◉", t:"View"},
+  {id:"qa",       ic:"⛨", t:"QA / QC"},
+  {id:"profiles", ic:"⛗", t:"Group Profiles"},
+  {id:"link",     ic:"⤳", t:"Link / Connect"},
+  {id:"io",       ic:"⇅", t:"Import / Export"},
+  {id:"builder",  ic:"✦", t:"Profile Builder"}
+];
+let CUR="home";
+let UI={ viewTab:"graph", graphCenter:"Army", profile:null, sel:null, edit:null };
+
+function go(id){ CUR=id; render(); document.getElementById("main").scrollTop=0; }
+
+function renderNav(){
+  const q=qaBuckets();
+  document.getElementById("menu").innerHTML=SCREENS.map(s=>{
+    const badge=(s.id==="qa"&&q.issues.length)?`<span class="badge">${q.issues.length}</span>`:"";
+    return `<a class="${s.id===CUR?'active':''}" onclick="go('${s.id}')"><span class="ic">${s.ic}</span><span class="t">${s.t}</span>${badge}</a>`;
+  }).join("");
+}
+
+/* ============================================================
+   8. SCREEN RENDERERS
+   ============================================================ */
+function render(){
+  renderNav();
+  const m=document.getElementById("main");
+  ({home:scHome,addedit:scAddEdit,view:scView,qa:scQA,profiles:scProfiles,link:scLink,io:scIO,builder:scBuilder}[CUR])(m);
+}
+
+/* ---- HOME ---- */
+function scHome(m){
+  const q=qaBuckets();
+  const subs=new Set(STATE.triples.map(t=>t.s)).size;
+  const preds=new Set(STATE.triples.map(t=>t.p)).size;
+  const objs=new Set(STATE.triples.map(t=>t.o)).size;
+  const profiles=entities().filter(e=>STATE.meta[e]).length;
+  const hcolor=q.health>=95?"accent":q.health>=80?"warn":"bad";
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">01 · Dashboard</span><h1>RDF Navigator Overview</h1>
+    <span class="sub">You manage sentences &amp; profiles — the system manages the triples.</span></div>
+  <div class="grid kpis">
+    ${kpi("accent",fmt(q.total),"Total Triples")}
+    ${kpi("intel",fmt(subs),"Subjects")}
+    ${kpi("",fmt(preds),"Predicates")}
+    ${kpi("",fmt(objs),"Objects")}
+  </div>
+  <div class="grid kpis" style="margin-top:12px">
+    ${kpi("",fmt(profiles),"Group Profiles")}
+    ${kpi(q.issues.length?"bad":"accent",fmt(q.issues.length),"QA Issues")}
+    ${kpi("",STATE.lastImport,"Last Import")}
+    ${kpi(hcolor,q.health+"%","Health Score")}
+  </div>
+  <div class="flexcols" style="margin-top:14px">
+    <div class="card">
+      <h2>System Health</h2>
+      <div class="row" style="gap:18px">
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Clean</div><div style="font-family:var(--mono);font-size:22px;color:var(--patch)">${fmt(q.clean)}</div></div>
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Issues</div><div style="font-family:var(--mono);font-size:22px;color:var(--drift)">${q.red}</div></div>
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Review</div><div style="font-family:var(--mono);font-size:22px;color:var(--reops)">${q.yellow}</div></div>
+        <div><div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:1px">Info</div><div style="font-family:var(--mono);font-size:22px;color:var(--auth)">${q.blue}</div></div>
+      </div>
+      <div style="height:8px;border-radius:6px;background:var(--bg);margin-top:14px;overflow:hidden;border:1px solid var(--line)">
+        <div style="height:100%;width:${q.health}%;background:linear-gradient(90deg,var(--patch),var(--intel))"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Quick Actions</h2>
+      <div class="row">
+        <button class="btn primary" onclick="go('addedit')">+ Add Triple</button>
+        <button class="btn" onclick="go('builder')">✦ Build Profile</button>
+        <button class="btn" onclick="go('qa')">⛨ Review QA (${q.issues.length})</button>
+        <button class="btn" onclick="go('io')">⇅ Import / Export</button>
+        <button class="btn ghost" onclick="resetData()">↺ Reset Sample Data</button>
+      </div>
+      <p class="muted" style="font-size:11px;margin-top:14px">Embedded sample: U.S. Army org graph with deliberate QA test cases (1 duplicate, 1 collision, missing inverses, 1 orphan, 1 predicate drift).</p>
+    </div>
+  </div>`;
+}
+function kpi(c,v,l){ return `<div class="kpi ${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`; }
+function fmt(n){ return typeof n==="number"? n.toLocaleString():n; }
+
+/* ---- ADD / EDIT / DELETE ---- */
+function scAddEdit(m){
+  const ed=UI.edit;
+  const s = ed? ed.s:"", o=ed? ed.o:"", p=ed? ed.p:"reportsTo";
+  const opts=DROPDOWN_PREDS.map(k=>`<option value="${k}" ${k===p?'selected':''}>${PREDS[k].label}</option>`).join("");
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">02 · Triple Editor</span><h1>${ed?"Edit Triple":"Add Triple"}</h1>
+    <span class="sub">Write a sentence. The RDF is generated for you.</span></div>
+  <div class="flexcols">
+    <div class="card">
+      <h2>${ed?"Edit Selected":"New Sentence"}</h2>
+      <div class="field"><label class="lbl">Subject — who or what?</label>
+        <input class="txt" id="f_s" list="entlist" placeholder="e.g. FORSCOM" value="${esc(s)}" oninput="previewAdv()"></div>
+      <div class="field"><label class="lbl">Predicate — how are they related?</label>
+        <select class="sel" id="f_p" onchange="previewAdv()">${opts}</select></div>
+      <div class="field"><label class="lbl">Object — who or what is the target?</label>
+        <input class="txt" id="f_o" list="entlist" placeholder="e.g. III Corps" value="${esc(o)}" oninput="previewAdv()"></div>
+      <datalist id="entlist">${entities().map(e=>`<option value="${esc(e)}">`).join("")}</datalist>
+      <div class="row" style="margin-top:6px">
+        <button class="btn primary" onclick="saveTripleUI()">${ed?"💾 Update Triple":"💾 Save Triple"}</button>
+        <button class="btn" onclick="clearForm()">Clear</button>
+        ${UI.sel?`<button class="btn danger" onclick="deleteSelUI()">🗑 Delete Selected</button>`:``}
+        ${ed?`<button class="btn ghost" onclick="UI.edit=null;render()">Cancel Edit</button>`:``}
+      </div>
+      <details class="adv"><summary>Advanced — RDF / Turtle / JSON-LD</summary>
+        <div class="advbody" id="advbody"></div>
+      </details>
+    </div>
+    <div class="card">
+      <h2>All Triples (${STATE.triples.length})</h2>
+      <div style="max-height:520px;overflow:auto">
+        <table class="tbl"><thead><tr><th>Subject</th><th>Predicate</th><th>Object</th><th></th></tr></thead>
+        <tbody>${STATE.triples.map(t=>`
+          <tr class="${UI.sel===t.id?'sel':''}" onclick="selectTriple('${t.id}')">
+            <td class="ent">${esc(t.s)}</td><td class="predtag">${esc(labelOf(t.p))}</td><td class="ent">${esc(t.o)}</td>
+            <td style="text-align:right"><button class="btn sm" onclick="event.stopPropagation();editTriple('${t.id}')">edit</button></td>
+          </tr>`).join("")}</tbody></table>
+      </div>
+    </div>
+  </div>`;
+  previewAdv();
+}
+function previewAdv(){
+  const s=val("f_s")||"?", p=val("f_p"), o=val("f_o")||"?";
+  const b=document.getElementById("advbody"); if(!b) return;
+  b.innerHTML=`
+    <div class="kv"><span class="k">RDF predicate</span><span class="predtag">:${p}</span></div>
+    <div class="kv"><span class="k">Subject URI</span><span class="muted">${uri(s)}</span></div>
+    <div class="kv"><span class="k">Object URI</span><span class="muted">${uri(o)}</span></div>
+    <label class="lbl" style="margin-top:8px">Turtle</label>
+    <code class="cb">ds:${s.replace(/\s+/g,"_")} ds:${p} ds:${o.replace(/\s+/g,"_")} .</code>
+    <label class="lbl" style="margin-top:8px">JSON-LD</label>
+    <code class="cb">{ "@id": "ds:${s.replace(/\s+/g,"_")}",\n  "${p}": { "@id": "ds:${o.replace(/\s+/g,"_")}" } }</code>`;
+}
+function saveTripleUI(){
+  const s=val("f_s"),p=val("f_p"),o=val("f_o");
+  if(UI.edit){ const t=STATE.triples.find(z=>z.id===UI.edit.id); if(t){t.s=s.trim();t.p=p;t.o=o.trim();save();} UI.edit=null; toast("Triple updated"); }
+  else{ if(!addTriple(s,p,o,"Manual")) return; toast("Triple saved"); }
+  render();
+}
+function clearForm(){ setVal("f_s","");setVal("f_o","");UI.edit=null;previewAdv(); }
+function selectTriple(id){ UI.sel=(UI.sel===id?null:id); render(); }
+function editTriple(id){ UI.edit=STATE.triples.find(t=>t.id===id); UI.sel=id; render(); }
+function deleteSelUI(){ if(UI.sel){deleteTriple(UI.sel);UI.sel=null;toast("Triple deleted");render();} }
+
+/* ---- VIEW ---- */
+function scView(m){
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">03 · View</span><h1>Graph · Table · Matrix</h1></div>
+  <div class="tabbar">
+    <button class="${UI.viewTab==='graph'?'active':''}" onclick="UI.viewTab='graph';render()">Graph</button>
+    <button class="${UI.viewTab==='table'?'active':''}" onclick="UI.viewTab='table';render()">Table</button>
+    <button class="${UI.viewTab==='matrix'?'active':''}" onclick="UI.viewTab='matrix';render()">Matrix</button>
+  </div>
+  <div class="card" id="viewbody"></div>`;
+  const b=document.getElementById("viewbody");
+  if(UI.viewTab==="graph") b.innerHTML=graphHTML();
+  else if(UI.viewTab==="table") b.innerHTML=tableHTML();
+  else b.innerHTML=matrixHTML();
+}
+const ENTCOLOR={Service:"#60a5fa",Department:"#60a5fa",Headquarters:"#a78bfa",Command:"#a78bfa",Corps:"#f59e0b",Installation:"#4ade80",Location:"#4ade80",Center:"#22d3ee",Entity:"#6b7689"};
+function colorFor(e){ return ENTCOLOR[metaType(e)]||"#6b7689"; }
+function graphHTML(){
+  const center=UI.graphCenter;
+  const nbrs=[];
+  STATE.triples.forEach(t=>{
+    if(t.p==="type") return;
+    if(t.s===center) nbrs.push({n:t.o,label:labelOf(t.p),dir:"out"});
+    else if(t.o===center) nbrs.push({n:t.s,label:labelOf(t.p),dir:"in"});
+  });
+  // dedupe neighbors keeping first label
+  const seen={}; const list=[];
+  nbrs.forEach(x=>{ if(!seen[x.n]){seen[x.n]=1;list.push(x);} });
+  const W=820,H=460,cx=W/2,cy=H/2,R=165;
+  let svg=`<svg viewBox="0 0 ${W} ${H}">`;
+  svg+=`<defs><marker id="arr" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#5d7193"/></marker></defs>`;
+  const pts=list.map((x,i)=>{const a=(i/list.length)*2*Math.PI-Math.PI/2;return{...x,x:cx+R*Math.cos(a),y:cy+R*Math.sin(a)};});
+  // edges
+  pts.forEach(p=>{
+    const x1=cx,y1=cy,x2=p.x,y2=p.y;
+    const mx=(x1+x2)/2,my=(y1+y2)/2;
+    svg+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2a3a5c" stroke-width="1.5" marker-end="url(#arr)"/>`;
+    svg+=`<rect x="${mx-p.label.length*3.1-4}" y="${my-8}" width="${p.label.length*6.2+8}" height="15" rx="3" fill="#0d1322" stroke="#1f2b45"/>`;
+    svg+=`<text x="${mx}" y="${my+3}" fill="#8aa0c0" font-size="9" font-family="monospace" text-anchor="middle">${esc(p.label)}</text>`;
+  });
+  // neighbor nodes (clickable to recenter)
+  pts.forEach(p=>{
+    svg+=`<g style="cursor:pointer" onclick="UI.graphCenter='${jsesc(p.n)}';render()">
+      <circle cx="${p.x}" cy="${p.y}" r="30" fill="${colorFor(p.n)}" fill-opacity="0.18" stroke="${colorFor(p.n)}" stroke-width="1.5"/>
+      <text x="${p.x}" y="${p.y+3}" fill="#e6edf7" font-size="9.5" font-family="monospace" text-anchor="middle">${esc(short(p.n))}</text></g>`;
+  });
+  // center
+  svg+=`<circle cx="${cx}" cy="${cy}" r="40" fill="${colorFor(center)}" fill-opacity="0.25" stroke="${colorFor(center)}" stroke-width="2"/>`;
+  svg+=`<text x="${cx}" y="${cy+4}" fill="#fff" font-size="13" font-weight="700" font-family="monospace" text-anchor="middle">${esc(short(center))}</text>`;
+  svg+=`</svg>`;
+  const legend=`<div class="legend">
+    <div class="li"><span class="sw" style="background:#60a5fa"></span>Organization</div>
+    <div class="li"><span class="sw" style="background:#a78bfa"></span>Command</div>
+    <div class="li"><span class="sw" style="background:#f59e0b"></span>Corps / Unit</div>
+    <div class="li"><span class="sw" style="background:#4ade80"></span>Location</div>
+  </div>`;
+  const picker=entities().map(e=>`<option value="${esc(e)}" ${e===center?'selected':''}>${esc(e)}</option>`).join("");
+  return `<div class="row" style="margin-bottom:10px"><span class="lbl" style="margin:0">Center node</span>
+    <select class="sel" style="width:auto" onchange="UI.graphCenter=this.value;render()">${picker}</select>
+    <span class="muted" style="font-size:11px">Click any node to re-center.</span></div>
+    <div class="graphwrap">${svg}${legend}<span class="ghint">${list.length} direct relationships · ${esc(center)}</span></div>`;
+}
+function short(s){ return s.length>14? s.slice(0,12)+"…":s; }
+
+function tableHTML(){
+  const rows=STATE.triples.map(t=>`<tr>
+    <td class="ent">${esc(t.s)}</td><td class="predtag">${esc(labelOf(t.p))}</td>
+    <td class="ent">${esc(t.o)}</td><td class="muted">${esc(t.src)}</td><td class="muted">${esc(t.date)}</td></tr>`).join("");
+  return `<table class="tbl"><thead><tr><th>Subject</th><th>Predicate</th><th>Object</th><th>Source</th><th>Date</th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+function matrixHTML(){
+  const ents=entities().filter(e=>e!=="DoD"||true); // keep all
+  const list=ents.slice(0,20); // cap width for readability
+  const cell={};
+  STATE.triples.forEach(t=>{ if(t.p==="type")return; (cell[t.s+"|"+t.o]=cell[t.s+"|"+t.o]||[]).push(labelOf(t.p)); });
+  let h=`<p class="muted" style="font-size:11px;margin:0 0 10px">Rows = subject, columns = object. Cells show the predicate label.</p><div class="mtxwrap"><table class="mtx"><thead><tr><th class="rowh">subj \\ obj</th>${list.map(e=>`<th>${esc(short(e))}</th>`).join("")}</tr></thead><tbody>`;
+  list.forEach(r=>{
+    h+=`<tr><th class="rowh">${esc(short(r))}</th>`;
+    list.forEach(c=>{
+      if(r===c){h+=`<td class="diag"></td>`;return;}
+      const v=cell[r+"|"+c];
+      h+= v? `<td class="cell">${v.map(esc).join(", ")}</td>`:`<td></td>`;
+    });
+    h+=`</tr>`;
+  });
+  h+=`</tbody></table></div>`;
+  return h;
+}
+
+/* ---- QA / QC ---- */
+function scQA(m){
+  const q=qaBuckets();
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">04 · Integrity</span><h1>QA / QC Results</h1>
+    <span class="sub">Auto-run on every change.</span></div>
+  <div class="grid kpis">
+    ${kpi("accent",fmt(q.clean),"Clean")}
+    ${kpi("warn",fmt(q.yellow),"Review")}
+    ${kpi("bad",fmt(q.red),"Issues")}
+    ${kpi("intel",fmt(q.blue),"Info")}
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="row" style="margin-bottom:10px">
+      <h2 style="margin:0">Issue Queue (${q.issues.length})</h2>
+      <span style="margin-left:auto"></span>
+      ${q.issues.filter(i=>i.fixable).length?`<button class="btn primary" onclick="fixAll()">⚡ Fix all auto-fixable (${q.issues.filter(i=>i.fixable).length})</button>`:``}
+      ${STATE.ignored.length?`<button class="btn ghost" onclick="STATE.ignored=[];save();render()">Restore ${STATE.ignored.length} ignored</button>`:``}
+    </div>
+    ${q.issues.length? q.issues.map(issueCard).join("") : `<div class="issue green"><div class="ih"><span class="pill green">Clean</span><span class="ty">No outstanding integrity issues.</span></div></div>`}
+  </div>`;
+}
+function issueCard(i){
+  const tline=i.trips.map(t=>`${t.s} <span style="color:var(--ink-faint)">${labelOf(t.p)}</span> ${t.o}`).join("  ·  ");
+  return `<div class="issue ${i.color}">
+    <div class="ih"><span class="pill ${i.color}">${i.severity}</span><span class="ty">${i.type}</span></div>
+    <div class="trip">${esc2(tline)}</div>
+    <div class="det">${esc(i.detail)}</div>
+    <div class="fix">↳ Suggested fix: ${esc(i.fix)}</div>
+    <div class="acts">
+      <button class="btn ${i.fixable?'primary':''} sm" onclick="fixIssue('${i.sig}')">${i.fixable?'⚡ Fix':'↗ Open'}</button>
+      <button class="btn sm ghost" onclick="ignoreIssue('${jsesc(i.sig)}')">Ignore</button>
+    </div></div>`;
+}
+function fixIssue(sig){ const i=runQA().find(x=>x.sig===sig); if(i){i.fn(); toast(i.fixable?"Issue fixed":"Opened for review"); render();} }
+function ignoreIssue(sig){ if(!STATE.ignored.includes(sig))STATE.ignored.push(sig); save(); toast("Issue ignored"); render(); }
+function fixAll(){ runQA().filter(i=>i.fixable).forEach(i=>i.fn()); save(); toast("Auto-fixes applied"); render(); }
+
+/* ---- GROUP PROFILES ---- */
+function scProfiles(m){
+  if(UI.profile){ return profileDetail(m, UI.profile); }
+  const list=entities();
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">05 · Profiles</span><h1>Group Profiles</h1>
+    <span class="sub">Think in profiles, not triples.</span></div>
+  <div class="card"><div class="proflist">
+    ${list.map(e=>{const n=STATE.triples.filter(t=>t.s===e||t.o===e).length;
+      return `<div class="profcard" onclick="UI.profile='${jsesc(e)}';render()">
+        <div class="pn">${esc(e)}</div><div class="pt">${esc(metaType(e))}</div>
+        <div class="pc">${n} triple${n!==1?'s':''}</div></div>`;}).join("")}
+  </div></div>`;
+}
+function profileDetail(m,e){
+  const T=STATE.triples;
+  const asSubj=T.filter(t=>t.s===e);
+  const asObj=T.filter(t=>t.o===e);
+  const props=asSubj.filter(t=>["type"].includes(t.p));
+  const locs=asSubj.filter(t=>t.p==="locatedAt").map(t=>t.o);
+  const subs=asObj.filter(t=>t.p==="commands"||t.p==="contains").map(t=>t.s)
+            .concat(asSubj.filter(t=>t.p==="commands"||t.p==="contains").map(t=>t.o));
+  const rels=asSubj.filter(t=>!["type","locatedAt"].includes(t.p));
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">05 · Profile</span><h1>${esc(e)}</h1>
+    <span class="sub"><button class="btn sm" onclick="UI.profile=null;render()">← All Profiles</button></span></div>
+  <div class="flexcols">
+    <div class="card profdetail">
+      <div class="seg"><h3>Properties</h3>
+        <div class="kv"><span class="k">Type</span><span>${esc(metaType(e))}</span></div>
+        ${props.map(t=>`<div class="kv"><span class="k">is a</span><span>${esc(t.o)}</span></div>`).join("")}
+      </div>
+      <div class="seg"><h3>Relationships (${rels.length})</h3>
+        ${rels.length?rels.map(t=>`<div class="kv"><span class="k">${esc(labelOf(t.p))}</span><span class="ent">${esc(t.o)}</span></div>`).join(""):'<span class="muted">none</span>'}
+      </div>
+      <div class="seg"><h3>Subordinates</h3>
+        ${subs.length?[...new Set(subs)].map(s=>`<div class="kv"><span class="k">unit</span><span class="ent">${esc(s)}</span></div>`).join(""):'<span class="muted">none</span>'}
+      </div>
+      <div class="seg"><h3>Locations</h3>
+        ${locs.length?locs.map(l=>`<div class="kv"><span class="k">located at</span><span class="ent">${esc(l)}</span></div>`).join(""):'<span class="muted">none</span>'}
+      </div>
+      <div class="seg"><h3>Notes</h3>
+        <span class="muted">${esc((STATE.meta[e]&&STATE.meta[e].notes)||"—")}</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>All Triples touching "${esc(e)}" (${asSubj.length+asObj.length})</h2>
+      <div style="max-height:520px;overflow:auto"><table class="tbl"><thead><tr><th>Subject</th><th>Predicate</th><th>Object</th></tr></thead><tbody>
+      ${[...asSubj,...asObj].map(t=>`<tr><td class="ent">${esc(t.s)}</td><td class="predtag">${esc(labelOf(t.p))}</td><td class="ent">${esc(t.o)}</td></tr>`).join("")}
+      </tbody></table></div>
+    </div>
+  </div>`;
+}
+
+/* ---- LINK / CONNECT ---- */
+function scLink(m){
+  const ents=entities();
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">06 · Link</span><h1>Link / Connect</h1>
+    <span class="sub">Find relationship paths between entities.</span></div>
+  <div class="card">
+    <div class="row" style="align-items:flex-end">
+      <div style="min-width:200px"><label class="lbl">Start node</label>
+        <select class="sel" id="l_start">${ents.map(e=>`<option ${e==='Army'?'selected':''}>${esc(e)}</option>`).join("")}</select></div>
+      <div style="min-width:200px"><label class="lbl">End node (optional)</label>
+        <select class="sel" id="l_end"><option value="">— any —</option>${ents.map(e=>`<option ${e==='Fort Liberty'?'selected':''}>${esc(e)}</option>`).join("")}</select></div>
+      <div><label class="lbl">Max hops</label>
+        <select class="sel" id="l_hops"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+      <button class="btn primary" onclick="runLink()">⤳ Analyze</button>
+    </div>
+    <div id="linkout" style="margin-top:16px"></div>
+  </div>`;
+  runLink();
+}
+function adj(){
+  const a={}; STATE.triples.forEach(t=>{ if(t.p==="type")return; (a[t.s]=a[t.s]||[]).push({n:t.o,p:t.p}); });
+  return a;
+}
+function runLink(){
+  const start=val("l_start"), end=val("l_end"), hops=+val("l_hops");
+  const A=adj(); const paths=[];
+  const dfs=(node,trail,edges,depth)=>{
+    if(depth>hops) return;
+    if(node!==start && (!end || node===end)) paths.push({trail:[...trail],edges:[...edges]});
+    if(depth===hops) return;
+    (A[node]||[]).forEach(nx=>{ if(!trail.includes(nx.n)){ dfs(nx.n,[...trail,nx.n],[...edges,nx.p],depth+1);} });
+  };
+  dfs(start,[start],[],0);
+  // if end specified keep only those reaching end
+  let res = end? paths.filter(p=>p.trail[p.trail.length-1]===end):paths;
+  res.sort((a,b)=>a.trail.length-b.trail.length);
+  res=res.slice(0,25);
+  const out=document.getElementById("linkout"); if(!out)return;
+  out.innerHTML = res.length?
+    `<div class="muted" style="font-size:11px;margin-bottom:8px">${res.length} path${res.length!==1?'s':''} found${end?` to ${esc(end)}`:""} within ${hops} hop(s).</div>`+
+    res.map(p=>`<div class="path">${p.trail.map((n,i)=>
+      (i? `<span class="parrow">→ <small>${esc(labelOf(p.edges[i-1]))}</small> →</span>`:"")+`<span class="pnode">${esc(n)}</span>`
+    ).join("")}</div>`).join("")
+    : `<div class="muted">No paths found within ${hops} hop(s).</div>`;
+}
+
+/* ---- IMPORT / EXPORT ---- */
+function scIO(m){
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">07 · Data</span><h1>Import / Export</h1></div>
+  <div class="flexcols">
+    <div class="card">
+      <h2>Import</h2>
+      <label class="lbl">Paste CSV  <span class="muted">(subject,predicate,object,source)</span></label>
+      <textarea class="area" id="imp_csv" rows="5" placeholder="Army,reportsTo,DoD,Manual"></textarea>
+      <div class="row" style="margin:6px 0 14px"><button class="btn primary" onclick="doImport('csv')">Import CSV</button></div>
+      <label class="lbl">Paste JSON  <span class="muted">([{subject,predicate,object}])</span></label>
+      <textarea class="area" id="imp_json" rows="5" placeholder='[{"subject":"AMC","predicate":"supports","object":"Army"}]'></textarea>
+      <div class="row" style="margin:6px 0 14px"><button class="btn primary" onclick="doImport('json')">Import JSON</button></div>
+      <label class="lbl">Or upload a file (.csv / .json)</label>
+      <input class="txt" type="file" id="imp_file" accept=".csv,.json" onchange="importFile(event)">
+    </div>
+    <div class="card">
+      <h2>Export</h2>
+      <div class="tabbar" id="exptabs">
+        ${["CSV","JSON","Turtle","JSON-LD","Cypher"].map((x,i)=>`<button class="${i===0?'active':''}" onclick="setExp('${x}',this)">${x}</button>`).join("")}
+      </div>
+      <textarea class="area" id="exp_out" rows="18" readonly></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" onclick="copyExp()">⧉ Copy to clipboard</button></div>
+    </div>
+  </div>`;
+  setExp("CSV", document.querySelector("#exptabs button"));
+}
+let EXPFMT="CSV";
+function setExp(fmt,btn){
+  EXPFMT=fmt;
+  document.querySelectorAll("#exptabs button").forEach(b=>b.classList.remove("active"));
+  if(btn)btn.classList.add("active");
+  const map={CSV:expCSV,JSON:expJSON,Turtle:expTTL,"JSON-LD":expJSONLD,Cypher:expCypher};
+  document.getElementById("exp_out").value=map[fmt]();
+}
+function copyExp(){ const t=document.getElementById("exp_out"); t.select(); try{document.execCommand("copy");toast("Copied "+EXPFMT);}catch(e){navigator.clipboard&&navigator.clipboard.writeText(t.value);toast("Copied");} }
+function doImport(kind){
+  const txt=val(kind==="csv"?"imp_csv":"imp_json"); if(!txt.trim()){toast("Nothing to import");return;}
+  const n = kind==="csv"? importCSV(txt):importJSON(txt);
+  toast(`Imported ${n} triple(s)`); render();
+}
+function importFile(ev){
+  const f=ev.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{ const txt=r.result; const n=/\.json$/i.test(f.name)?importJSON(txt):importCSV(txt); toast(`Imported ${n} triple(s) from ${f.name}`); render(); };
+  r.readAsText(f);
+}
+
+/* ---- PROFILE BUILDER ---- */
+function scBuilder(m){
+  m.innerHTML=`
+  <div class="screenhead"><span class="crumb">08 · Builder</span><h1>Profile Builder</h1>
+    <span class="sub">One form → multiple triples, auto-validated.</span></div>
+  <div class="flexcols">
+    <div class="card">
+      <h2>New Profile</h2>
+      <div class="field"><label class="lbl">Name *</label><input class="txt" id="b_name" placeholder="e.g. 1st Cavalry Division"></div>
+      <div class="field"><label class="lbl">Type</label><input class="txt" id="b_type" list="typelist" placeholder="Division"><datalist id="typelist"><option>Service</option><option>Command</option><option>Corps</option><option>Division</option><option>Installation</option><option>Location</option></datalist></div>
+      <div class="field"><label class="lbl">Parent Organization</label><input class="txt" id="b_parent" list="entlist2" placeholder="III Corps"><datalist id="entlist2">${entities().map(e=>`<option value="${esc(e)}">`).join("")}</datalist></div>
+      <div class="field"><label class="lbl">Location</label><input class="txt" id="b_loc" placeholder="Fort Hood"></div>
+      <div class="field"><label class="lbl">Commander</label><input class="txt" id="b_cmd" placeholder="MG Example"></div>
+      <div class="field"><label class="lbl">Notes</label><textarea class="area" id="b_notes" rows="2"></textarea></div>
+      <button class="btn primary" onclick="buildProfile()">✦ Generate Profile Triples</button>
+    </div>
+    <div class="card">
+      <h2>Generated Triples</h2>
+      <div id="b_out"><p class="muted" style="font-size:11px">Fill the form and generate. The system will create the RDF triples and re-run QA automatically.</p></div>
+    </div>
+  </div>`;
+}
+function buildProfile(){
+  const name=val("b_name").trim(); if(!name){toast("Name is required");return;}
+  const type=val("b_type").trim(), parent=val("b_parent").trim(), loc=val("b_loc").trim(), cmd=val("b_cmd").trim(), notes=val("b_notes").trim();
+  const made=[];
+  const A=(s,p,o)=>{ if(s&&o){ addTriple(s,p,o,"Builder"); made.push([s,p,o]); } };
+  STATE.meta[name]={type:type||"Entity", notes};
+  if(type) A(name,"type",type);
+  A(name,"partOf",parent);
+  A(parent,"contains",name);
+  A(name,"locatedAt",loc);
+  if(cmd){ STATE.meta[cmd]={type:"Person"}; A(name,"hasCommander",cmd); A(cmd,"commands",name); }
+  save();
+  const q=qaBuckets();
+  document.getElementById("b_out").innerHTML=`
+    <p class="pill green" style="margin-bottom:10px">Profile created · ${made.length} triples generated</p>
+    <table class="tbl"><thead><tr><th>Subject</th><th>Predicate</th><th>Object</th></tr></thead><tbody>
+    ${made.map(t=>`<tr><td class="ent">${esc(t[0])}</td><td class="predtag">${esc(labelOf(t[1]))}</td><td class="ent">${esc(t[2])}</td></tr>`).join("")}
+    </tbody></table>
+    <p style="margin-top:12px;font-size:11px">QA re-run automatically → <b style="color:var(--patch)">${q.health}%</b> health · ${q.issues.length} open issue(s).
+    <button class="btn sm" onclick="go('qa')">Review QA</button> <button class="btn sm" onclick="UI.profile='${jsesc(name)}';go('profiles')">View Profile</button></p>`;
+  renderNav();
+  toast(`Generated ${made.length} triples for ${name}`);
+}
+
+/* ============================================================
+   9. UTIL
+   ============================================================ */
+function val(id){ const e=document.getElementById(id); return e? e.value:""; }
+function setVal(id,v){ const e=document.getElementById(id); if(e)e.value=v; }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function esc2(s){ return s.replace(/&(?!amp;|lt;|gt;|quot;)/g,"&amp;"); } // for pre-built spans
+function jsesc(s){ return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
+let toastT;
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2200); }
+
+/* boot */
+render();
+</script>
+</body>
+</html>

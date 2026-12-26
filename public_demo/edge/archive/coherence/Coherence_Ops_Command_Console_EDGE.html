@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operational Coherence Command Console — Deep Sigma</title>
+<style>
+/* ===================== EDGE ROOT — all scoped ===================== */
+#edge-root *{box-sizing:border-box!important;margin:0;padding:0}
+#edge-root{
+  --bg:#070512; --bg2:#0c0820; --grid:rgba(123,47,247,.16);
+  --pink:#ff2e97; --cyan:#2de2e6; --green:#4ade80; --purple:#b14aed;
+  --amber:#ffd23f; --red:#ff3b6b; --ink:#ece9ff; --mute:#8e88c4;
+  --panel:rgba(18,12,40,.72); --line:rgba(123,47,247,.40);
+  --mono:ui-monospace,"Cascadia Code","Courier New",monospace;
+  position:relative; min-height:100vh; width:100%;
+  background:var(--bg); color:var(--ink);
+  font-family:var(--mono)!important; font-size:14px; line-height:1.45;
+  overflow-x:hidden; isolation:isolate;
+}
+/* synthwave atmosphere */
+#edge-root::before{ /* sun glow + vignette */
+  content:""; position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(60% 45% at 50% 30%, rgba(255,46,151,.18), transparent 70%),
+    radial-gradient(50% 40% at 50% 36%, rgba(45,226,230,.12), transparent 70%),
+    linear-gradient(180deg,#070512 0%,#0c0820 55%,#150a2e 100%);
+}
+#edge-root::after{ /* perspective grid floor */
+  content:""; position:fixed; left:-20%; right:-20%; bottom:-10%; height:55vh; z-index:-1; pointer-events:none;
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:46px 46px;
+  transform:perspective(340px) rotateX(64deg); transform-origin:bottom center;
+  mask-image:linear-gradient(180deg,transparent,#000 38%,#000);
+  opacity:.7;
+}
+#edge-root .scan{position:fixed;inset:0;z-index:60;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 3px);mix-blend-mode:overlay;opacity:.35}
+
+#edge-root .wrap{max-width:1280px;margin:0 auto;padding:18px 22px 60px;position:relative;z-index:1}
+
+/* ===================== header ===================== */
+#edge-root .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+#edge-root .brand{font-weight:800;letter-spacing:3px;font-size:12px;color:var(--cyan);
+  text-shadow:0 0 10px rgba(45,226,230,.7)}
+#edge-root .brand b{color:var(--pink);text-shadow:0 0 10px rgba(255,46,151,.7)}
+#edge-root .clk{margin-left:auto;font-size:12px;color:var(--mute);letter-spacing:2px}
+#edge-root .live{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-size:11px;letter-spacing:2px}
+#edge-root .live i{width:8px;height:8px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 10px var(--green);animation:blink 1.6s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+#edge-root h1{font-size:27px;font-weight:800;letter-spacing:5px;line-height:1.05;margin:8px 0 2px;
+  background:linear-gradient(90deg,#fff,#ffd9f0 30%,var(--pink) 55%,var(--cyan) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(255,46,151,.35))}
+#edge-root .sub{color:var(--mute);letter-spacing:3px;font-size:11px;text-transform:uppercase}
+
+/* tabs */
+#edge-root .tabs{display:flex;gap:8px;margin:16px 0 12px;flex-wrap:wrap}
+#edge-root .tab{font-family:var(--mono);font-size:12px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  padding:9px 16px;cursor:pointer;transition:.25s;backdrop-filter:blur(6px)}
+#edge-root .tab:hover{color:var(--ink);border-color:var(--cyan)}
+#edge-root .tab.on{color:#0a0716;background:linear-gradient(90deg,var(--cyan),var(--pink));
+  border-color:transparent;font-weight:800;box-shadow:0 0 22px rgba(255,46,151,.45)}
+#edge-root .tab:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* exec landing strip */
+#edge-root .exec{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 18px}
+#edge-root .exec .chip{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink);
+  border:1px solid var(--line);border-radius:20px;padding:6px 13px;background:rgba(123,47,247,.10)}
+#edge-root .exec .chip b{color:var(--cyan)}
+#edge-root .exec .chip.k{border-color:rgba(255,46,151,.5);color:#ffd9f0}
+
+/* views */
+#edge-root .view{display:none;animation:fade .5s ease}
+#edge-root[data-view="operational"] .view.operational,
+#edge-root[data-view="architecture"] .view.architecture,
+#edge-root[data-view="post"] .view.post{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* panels */
+#edge-root .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:16px 17px;backdrop-filter:blur(8px);position:relative;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(255,255,255,.02),0 18px 50px rgba(0,0,0,.5);
+  animation:rise .6s both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#edge-root .panel::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan),var(--pink),transparent);opacity:.6}
+#edge-root .ptitle{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--mute);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+#edge-root .ptitle::before{content:"◢";color:var(--pink)}
+
+#edge-root .grid{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:16px;align-items:start}
+#edge-root .col{display:flex;flex-direction:column;gap:16px}
+@media(max-width:1000px){#edge-root .grid{grid-template-columns:1fr}}
+
+/* ===================== coherence loop ===================== */
+#edge-root .loopwrap{position:relative;display:flex;align-items:center;justify-content:center;padding:6px}
+#edge-root svg.loop{width:100%;max-width:460px;height:auto;overflow:visible}
+#edge-root .hub{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+#edge-root .hub .lbl{font-size:10px;letter-spacing:3px;color:var(--mute);text-transform:uppercase}
+#edge-root .hub .score{font-size:54px;font-weight:800;line-height:1;
+  background:linear-gradient(180deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 16px rgba(45,226,230,.6))}
+#edge-root .hub .score span{font-size:24px;color:var(--cyan)}
+
+/* ===================== why retrieval KPI ===================== */
+#edge-root .why .big{font-size:46px;font-weight:800;letter-spacing:1px;color:var(--green);
+  text-shadow:0 0 22px rgba(74,222,128,.55);line-height:1}
+#edge-root .why .big small{font-size:18px;color:var(--green);opacity:.8}
+#edge-root .why .cap{color:var(--mute);font-size:11px;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+#edge-root .thr{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+#edge-root .thr span{font-size:10px;letter-spacing:1px;padding:4px 8px;border-radius:6px;border:1px solid}
+#edge-root .thr .g{color:var(--green);border-color:rgba(74,222,128,.5)}
+#edge-root .thr .y{color:var(--amber);border-color:rgba(255,210,63,.5)}
+#edge-root .thr .r{color:var(--red);border-color:rgba(255,59,107,.5)}
+#edge-root .why{position:relative}
+#edge-root .tip{position:absolute;left:0;right:0;bottom:calc(100% + 8px);background:#160c2e;border:1px solid var(--pink);
+  border-radius:10px;padding:10px 12px;font-size:12px;color:#ffd9f0;letter-spacing:.5px;line-height:1.4;
+  opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none;box-shadow:0 0 24px rgba(255,46,151,.4);z-index:5}
+#edge-root .why:hover .tip,#edge-root .why:focus-within .tip{opacity:1;transform:none}
+
+/* ===================== drift ===================== */
+#edge-root .drift{display:flex;flex-direction:column;gap:10px}
+#edge-root .drow{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:rgba(123,47,247,.07);
+  cursor:default;transition:.2s}
+#edge-root .drow:hover,#edge-root .drow:focus-within{border-color:var(--cyan);transform:translateX(3px)}
+#edge-root .drow .h{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:1px;font-size:13px}
+#edge-root .dot{width:10px;height:10px;border-radius:50%}
+#edge-root .dot.g{background:var(--green);box-shadow:0 0 10px var(--green)}
+#edge-root .dot.y{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+#edge-root .dot.r{background:var(--red);box-shadow:0 0 12px var(--red);animation:blink 1.2s infinite}
+#edge-root .drow .meta{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin-top:7px;font-size:11px;color:var(--mute)}
+#edge-root .drow .meta b{color:var(--ink);font-weight:600}
+
+/* ===================== patch queue ===================== */
+#edge-root .pq{display:flex;gap:10px;margin-bottom:14px}
+#edge-root .pq .stat{flex:1;text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px 4px;background:rgba(123,47,247,.07)}
+#edge-root .pq .stat .n{font-size:26px;font-weight:800;line-height:1}
+#edge-root .pq .stat .l{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute);margin-top:4px}
+#edge-root .pq .pend .n{color:var(--amber)} #edge-root .pq .rev .n{color:var(--cyan)} #edge-root .pq .done .n{color:var(--green)}
+#edge-root .life{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#edge-root .life .step{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--mute);
+  border:1px solid var(--line);border-radius:6px;padding:5px 8px;position:relative}
+#edge-root .life .step.x{color:var(--green);border-color:rgba(74,222,128,.6);background:rgba(74,222,128,.08)}
+#edge-root .life .arr{color:var(--pink);font-size:11px}
+#edge-root .pnote{margin-top:10px;font-size:11px;letter-spacing:1px;color:var(--pink);text-transform:uppercase}
+
+/* ===================== maturity ===================== */
+#edge-root .mat{position:relative}
+#edge-root .mtrack{display:flex;gap:4px;margin:10px 0}
+#edge-root .mseg{flex:1;height:10px;border-radius:4px;background:rgba(123,47,247,.18);position:relative}
+#edge-root .mseg.fill{background:linear-gradient(90deg,var(--cyan),var(--pink))}
+#edge-root .mseg.cur{box-shadow:0 0 16px rgba(255,46,151,.7)}
+#edge-root .mlabels{display:flex;gap:4px}
+#edge-root .mlabels span{flex:1;font-size:8.5px;letter-spacing:.3px;text-transform:uppercase;color:var(--mute);text-align:center;line-height:1.15}
+#edge-root .mlabels span.cur{color:var(--cyan);font-weight:700;text-shadow:0 0 10px rgba(45,226,230,.6)}
+#edge-root .mcur{margin-top:10px;font-size:12px;letter-spacing:1px}
+#edge-root .mcur b{color:var(--cyan)}
+
+/* ===================== timeline ===================== */
+#edge-root .tl{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;position:relative;padding:18px 4px 4px}
+#edge-root .tl::before{content:"";position:absolute;left:2%;right:2%;top:24px;height:2px;
+  background:linear-gradient(90deg,var(--cyan),var(--purple),var(--green))}
+#edge-root .tl-node{flex:1;text-align:center;position:relative;z-index:1}
+#edge-root .tl-node i{display:block;width:13px;height:13px;border-radius:50%;margin:0 auto 8px;
+  background:var(--bg2);border:2px solid var(--cyan);transition:.3s}
+#edge-root .tl-node.dl i{border-color:var(--amber)} #edge-root .tl-node.px i{border-color:var(--green)}
+#edge-root .tl-node.live i{box-shadow:0 0 16px currentColor;transform:scale(1.5)}
+#edge-root .tl-node .t{font-size:11px;font-weight:700;color:var(--ink)}
+#edge-root .tl-node .e{font-size:9.5px;letter-spacing:.4px;color:var(--mute);text-transform:uppercase;margin-top:2px}
+@media(max-width:680px){#edge-root .tl{flex-direction:column;align-items:flex-start}#edge-root .tl::before{display:none}}
+
+/* ===================== architecture / domain map ===================== */
+#edge-root .dmap{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:900px){#edge-root .dmap{grid-template-columns:1fr}}
+#edge-root .dom{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);position:relative}
+#edge-root .dom h3{font-size:18px;letter-spacing:2px;margin-bottom:2px}
+#edge-root .dom .pil{font-size:10px;letter-spacing:2px;color:var(--mute);text-transform:uppercase;margin-bottom:12px}
+#edge-root .dom.intel{box-shadow:0 0 30px rgba(45,226,230,.12)} #edge-root .dom.intel h3{color:var(--cyan)}
+#edge-root .dom.re h3{color:var(--pink)} #edge-root .dom.re{box-shadow:0 0 30px rgba(255,46,151,.12)}
+#edge-root .dom.fran h3{color:var(--purple)} #edge-root .dom.fran{box-shadow:0 0 30px rgba(177,74,237,.12)}
+#edge-root .dom .out{font-size:9px;letter-spacing:1.5px;color:var(--mute);text-transform:uppercase;margin:10px 0 4px}
+#edge-root .dom ul{list-style:none}
+#edge-root .dom li{font-size:12px;padding:3px 0 3px 16px;position:relative}
+#edge-root .dom li::before{content:"▸";position:absolute;left:0;color:var(--green)}
+#edge-root .feed{text-align:center;color:var(--pink);font-size:11px;letter-spacing:2px;margin:6px 0;text-transform:uppercase}
+#edge-root .flowback{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+#edge-root .flowback .b{border:1px solid var(--line);border-radius:10px;padding:10px 16px;letter-spacing:2px;font-size:12px;text-transform:uppercase}
+#edge-root .flowback .b.dr{color:var(--amber);border-color:rgba(255,210,63,.5)}
+#edge-root .flowback .b.pa{color:var(--green);border-color:rgba(74,222,128,.5)}
+#edge-root .flowback .a{color:var(--pink)}
+#edge-root .dashflow{stroke-dasharray:6 6;animation:march 1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-12}}
+
+/* ===================== post-taylorism ===================== */
+#edge-root .post .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){#edge-root .post .pgrid{grid-template-columns:1fr}}
+#edge-root .pcard{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--panel);
+  display:flex;align-items:center;gap:14px;position:relative;overflow:hidden;animation:rise .6s both}
+#edge-root .pcard .from{font-size:18px;font-weight:800;letter-spacing:1px;color:var(--mute);text-decoration:line-through;text-decoration-color:rgba(255,59,107,.6)}
+#edge-root .pcard .to{font-size:20px;font-weight:800;letter-spacing:1px;
+  background:linear-gradient(90deg,var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+#edge-root .pcard .ar{font-size:22px;color:var(--pink);animation:slide 1.8s ease-in-out infinite}
+@keyframes slide{0%,100%{transform:translateX(0);opacity:.6}50%{transform:translateX(6px);opacity:1}}
+#edge-root .pcard .gloss{position:absolute;left:20px;right:20px;bottom:8px;font-size:10px;color:var(--mute);letter-spacing:.5px}
+#edge-root .pcard{padding-bottom:30px}
+
+#edge-root .foot{margin-top:30px;text-align:center;color:var(--mute);font-size:11px;letter-spacing:2px}
+#edge-root .foot b{color:var(--pink)}
+</style>
+</head>
+<body>
+<div id="edge-root" data-view="operational">
+<div class="scan"></div>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">◢ DEEP SIGMA <b>·</b> COHERENCE OPS</div>
+    <div class="live"><i></i>LIVE</div>
+    <div class="clk" id="clk">00:00:00</div>
+  </div>
+  <h1>OPERATIONAL COHERENCE COMMAND CONSOLE</h1>
+  <div class="sub">Truth → Reasoning → Memory → Drift → Patch → Truth · the Coherence Ops operating cycle</div>
+
+  <div class="tabs" role="tablist" aria-label="Console views">
+    <button class="tab" role="tab" data-viewtab="operational" aria-selected="true">Operational View</button>
+    <button class="tab" role="tab" data-viewtab="architecture" aria-selected="false">Architecture View</button>
+    <button class="tab" role="tab" data-viewtab="post" aria-selected="false">Post-Taylorism View</button>
+  </div>
+
+  <!-- ================= OPERATIONAL ================= -->
+  <div class="view operational">
+    <div class="exec">
+      <div class="chip">Measures <b>coherence</b></div>
+      <div class="chip">Detects <b>drift</b></div>
+      <div class="chip">Patches <b>drift</b></div>
+      <div class="chip k">Preserves <b>WHY</b></div>
+      <div class="chip">Keeps <b>Truth · Reasoning · Memory</b> aligned</div>
+    </div>
+
+    <div class="grid">
+      <!-- left col -->
+      <div class="col">
+        <div class="panel why" tabindex="0" aria-label="Why Retrieval KPI">
+          <div class="ptitle">Why Retrieval</div>
+          <div class="cap">Current median</div>
+          <div class="big">42<small> sec</small></div>
+          <div class="thr"><span class="g">GREEN &lt;60s</span><span class="y">YELLOW 60–120s</span><span class="r">RED &gt;120s</span></div>
+          <div class="tip">If you cannot retrieve <b>WHY</b> quickly, organizational drift has already begun.</div>
+        </div>
+
+        <div class="panel mat">
+          <div class="ptitle">Coherence Maturity</div>
+          <div class="mtrack">
+            <div class="mseg fill"></div><div class="mseg fill"></div><div class="mseg fill cur"></div>
+            <div class="mseg"></div><div class="mseg"></div><div class="mseg"></div>
+          </div>
+          <div class="mlabels">
+            <span>Museum</span><span>Pilot</span><span class="cur">Network Effect</span>
+            <span>Escape Velocity</span><span>Institutional Nervous System</span><span>Category Leader</span>
+          </div>
+          <div class="mcur">Current level: <b>Network Effect</b></div>
+        </div>
+      </div>
+
+      <!-- center: loop + scorecard -->
+      <div class="col">
+        <div class="panel">
+          <div class="ptitle">Coherence Loop · Live Operating Cycle</div>
+          <div class="loopwrap">
+            <svg class="loop" viewBox="0 0 460 460" role="img" aria-label="Coherence operating loop: Truth, Reasoning, Memory, Drift, Patch">
+              <defs>
+                <filter id="g" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#2de2e6"/><stop offset="1" stop-color="#ff2e97"/>
+                </linearGradient>
+              </defs>
+              <!-- loop path -->
+              <circle cx="230" cy="230" r="165" fill="none" stroke="url(#ring)" stroke-width="2.5"
+                      stroke-dasharray="7 9" opacity=".55" filter="url(#g)">
+                <animate attributeName="stroke-dashoffset" from="0" to="-160" dur="6s" repeatCount="indefinite"/>
+              </circle>
+              <!-- center score ring -->
+              <circle cx="230" cy="230" r="72" fill="none" stroke="rgba(123,47,247,.25)" stroke-width="9"/>
+              <circle cx="230" cy="230" r="72" fill="none" stroke="url(#ring)" stroke-width="9" stroke-linecap="round"
+                      transform="rotate(-90 230 230)" stroke-dasharray="452" stroke-dashoffset="59" filter="url(#g)"/>
+              <!-- traveling pulse -->
+              <circle r="7" fill="#fff" filter="url(#g)">
+                <animateMotion dur="6s" repeatCount="indefinite" rotate="auto"
+                  path="M230,65 A165,165 0 1,1 229.99,65"/>
+              </circle>
+              <!-- nodes -->
+              <g font-family="ui-monospace,monospace" text-anchor="middle">
+                <!-- TRUTH top -->
+                <g filter="url(#g)"><circle cx="230" cy="65" r="30" fill="#0c0820" stroke="#2de2e6" stroke-width="2.5"/></g>
+                <text x="230" y="60" fill="#2de2e6" font-size="13" font-weight="700">TRUTH</text>
+                <text x="230" y="73" fill="#8e88c4" font-size="8">IntelOps</text>
+                <text x="230" y="20" fill="#2de2e6" font-size="15" font-weight="800">91</text>
+                <!-- REASONING right -->
+                <g filter="url(#g)"><circle cx="387" cy="179" r="30" fill="#0c0820" stroke="#ff2e97" stroke-width="2.5"/></g>
+                <text x="387" y="175" fill="#ff2e97" font-size="11" font-weight="700">REASON</text>
+                <text x="387" y="188" fill="#8e88c4" font-size="8">ReOps</text>
+                <text x="438" y="183" fill="#ff2e97" font-size="15" font-weight="800">84</text>
+                <!-- MEMORY bottom right -->
+                <g filter="url(#g)"><circle cx="327" cy="364" r="30" fill="#0c0820" stroke="#b14aed" stroke-width="2.5"/></g>
+                <text x="327" y="360" fill="#b14aed" font-size="12" font-weight="700">MEMORY</text>
+                <text x="327" y="373" fill="#8e88c4" font-size="8">FranOps</text>
+                <text x="327" y="414" fill="#b14aed" font-size="15" font-weight="800">86</text>
+                <!-- DRIFT bottom left -->
+                <g filter="url(#g)"><circle cx="133" cy="364" r="30" fill="#0c0820" stroke="#ffd23f" stroke-width="2.5"/></g>
+                <text x="133" y="368" fill="#ffd23f" font-size="13" font-weight="700">DRIFT</text>
+                <text x="133" y="414" fill="#8e88c4" font-size="8">detect</text>
+                <!-- PATCH left -->
+                <g filter="url(#g)"><circle cx="73" cy="179" r="30" fill="#0c0820" stroke="#4ade80" stroke-width="2.5"/></g>
+                <text x="73" y="183" fill="#4ade80" font-size="13" font-weight="700">PATCH</text>
+                <text x="22" y="183" fill="#4ade80" font-size="9">seal</text>
+              </g>
+            </svg>
+            <div class="hub">
+              <div class="lbl">Coherence Score</div>
+              <div class="score">87<span>%</span></div>
+              <div class="lbl" style="margin-top:4px;color:#4ade80">aligned</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- right col -->
+      <div class="col">
+        <div class="panel">
+          <div class="ptitle">Active Drift</div>
+          <div class="drift">
+            <div class="drow" tabindex="0">
+              <div class="h"><span class="dot y"></span>Truth Drift <span style="margin-left:auto;font-size:10px;color:var(--amber)">YELLOW</span></div>
+              <div class="meta"><div>Owner <b>IntelOps Lead</b></div><div>Age <b>3d</b></div><div>Severity <b>Yellow</b></div><div>Patch <b>In Review</b></div></div>
+            </div>
+            <div class="drow" tabindex="0">
+              <div class="h"><span class="dot g"></span>Reasoning Drift <span style="margin-left:auto;font-size:10px;color:var(--green)">GREEN</span></div>
+              <div class="meta"><div>Owner <b>ReOps Lead</b></div><div>Age <b>1d</b></div><div>Severity <b>Green</b></div><div>Patch <b>Monitoring</b></div></div>
+            </div>
+            <div class="drow" tabindex="0">
+              <div class="h"><span class="dot r"></span>Memory Drift <span style="margin-left:auto;font-size:10px;color:var(--red)">RED</span></div>
+              <div class="meta"><div>Owner <b>FranOps Lead</b></div><div>Age <b>9d</b></div><div>Severity <b>Red</b></div><div>Patch <b>Pending</b></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="ptitle">Patch Queue</div>
+          <div class="pq">
+            <div class="stat pend"><div class="n">3</div><div class="l">Pending</div></div>
+            <div class="stat rev"><div class="n">2</div><div class="l">In Review</div></div>
+            <div class="stat done"><div class="n">18</div><div class="l">Completed</div></div>
+          </div>
+          <div class="life">
+            <span class="step x">Detected</span><span class="arr">→</span>
+            <span class="step x">Validated</span><span class="arr">→</span>
+            <span class="step x">Approved</span><span class="arr">→</span>
+            <span class="step">Patched</span><span class="arr">→</span>
+            <span class="step">Sealed</span>
+          </div>
+          <div class="pnote">⟳ Patch — not overwrite</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- timeline full width -->
+    <div class="panel" style="margin-top:16px">
+      <div class="ptitle">Event Timeline · System Operating</div>
+      <div class="tl">
+        <div class="tl-node"><i></i><div class="t">09:01</div><div class="e">Claim Created</div></div>
+        <div class="tl-node"><i></i><div class="t">09:05</div><div class="e">Evidence Added</div></div>
+        <div class="tl-node"><i></i><div class="t">09:12</div><div class="e">Decision Committed</div></div>
+        <div class="tl-node dl"><i></i><div class="t">09:45</div><div class="e">Drift Detected</div></div>
+        <div class="tl-node px"><i></i><div class="t">10:01</div><div class="e">Patch Issued</div></div>
+        <div class="tl-node"><i></i><div class="t">10:08</div><div class="e">Memory Graph Updated</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ARCHITECTURE ================= -->
+  <div class="view architecture">
+    <div class="panel">
+      <div class="ptitle">Domain Interaction Map · Dependencies Made Visible</div>
+      <div class="dmap">
+        <div class="dom intel">
+          <h3>IntelOps</h3><div class="pil">Truth</div>
+          <div class="out">Outputs ▸ feed ReOps</div>
+          <ul><li>Claims</li><li>Assumptions</li><li>Evidence</li></ul>
+        </div>
+        <div class="dom re">
+          <h3>ReOps</h3><div class="pil">Reasoning</div>
+          <div class="out">Outputs ▸ feed FranOps</div>
+          <ul><li>Decisions</li><li>DLRs</li><li>Review Sessions</li></ul>
+        </div>
+        <div class="dom fran">
+          <h3>FranOps</h3><div class="pil">Memory</div>
+          <div class="out">Outputs ▸ feed Drift Detection</div>
+          <ul><li>Canon</li><li>Narrative</li><li>Memory</li></ul>
+        </div>
+      </div>
+      <div class="flowback">
+        <span class="b">FranOps</span><span class="a">→</span>
+        <span class="b dr">Drift Detection</span><span class="a">→</span>
+        <span class="b pa">Patch</span><span class="a">⟳</span>
+        <span class="b" style="color:var(--cyan);border-color:rgba(45,226,230,.5)">IntelOps</span>
+      </div>
+      <div class="feed" style="margin-top:14px">Patch closes the loop — Truth is re-established, not overwritten</div>
+    </div>
+  </div>
+
+  <!-- ================= POST-TAYLORISM ================= -->
+  <div class="view post">
+    <div class="panel" style="background:transparent;border:none;box-shadow:none;padding:0">
+      <div class="ptitle">Post-Taylorism · The Deep Sigma Differentiator</div>
+      <div class="pgrid">
+        <div class="pcard"><span class="from">Control</span><span class="ar">→</span><span class="to">Latency</span><span class="gloss">Top-down control injects decision latency.</span></div>
+        <div class="pcard"><span class="from">Local</span><span class="ar">→</span><span class="to">System</span><span class="gloss">Local optimization gives way to system-level coherence.</span></div>
+        <div class="pcard"><span class="from">Measurement</span><span class="ar">→</span><span class="to">Meaning</span><span class="gloss">Metrics alone become measurement with retained WHY.</span></div>
+        <div class="pcard"><span class="from">Standard</span><span class="ar">→</span><span class="to">Versioned</span><span class="gloss">Frozen standards become versioned, patchable doctrine.</span></div>
+        <div class="pcard"><span class="from">Control</span><span class="ar">→</span><span class="to">Drift</span><span class="gloss">Illusory control becomes managed, measured drift.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">Deep Sigma is <b>Amplified Coherence</b> · This is not documentation — it is a Decision Operating System</div>
+</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var root=document.getElementById('edge-root');
+  if(!root) return;
+  var tabs=Array.prototype.slice.call(root.querySelectorAll('[data-viewtab]'));
+  function setView(v){
+    root.setAttribute('data-view',v);
+    tabs.forEach(function(t){var on=t.getAttribute('data-viewtab')===v;t.setAttribute('aria-selected',on?'true':'false');t.classList.toggle('on',on);});
+  }
+  tabs.forEach(function(t,i){
+    t.addEventListener('click',function(){setView(t.getAttribute('data-viewtab'));});
+    t.addEventListener('keydown',function(e){
+      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+        e.preventDefault();
+        var d=e.key==='ArrowRight'?1:-1, n=(i+d+tabs.length)%tabs.length;
+        tabs[n].focus(); setView(tabs[n].getAttribute('data-viewtab'));
+      }
+    });
+  });
+  setView('operational');
+
+  var clk=root.querySelector('#clk');
+  function tick(){ if(clk){clk.textContent=new Date().toTimeString().slice(0,8);} }
+  tick(); setInterval(tick,1000);
+
+  // living timeline cursor
+  var ev=Array.prototype.slice.call(root.querySelectorAll('.tl-node'));
+  var ei=ev.length-1;
+  function step(){ ev.forEach(function(n){n.classList.remove('live');}); if(ev[ei]) ev[ei].classList.add('live'); ei=(ei+1)%ev.length; }
+  step(); setInterval(step,2300);
+})();
+</script>
+</body>
+</html>

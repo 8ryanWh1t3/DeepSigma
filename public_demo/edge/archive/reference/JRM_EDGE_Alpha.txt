@@ -1,0 +1,132 @@
+You are building a single-file, no-dependencies, enterprise-clean HTML demo:
+srm_snort_ai_resilience_demo.html
+
+MISSION
+Demonstrate SRM Level 4 (“Structured Refinement”) for AI-era detection resilience:
+- Ingest Snort 2.x .rules (lossless)
+- Ingest Snort fast.log style alerts (lossless)
+- Normalize into a structured model (rules + alerts)
+- Run a SNORT-like console (alerts + priority/classtype + actions)
+- Emit drift signals (FP spike, rule conflict, stale rule, assumption expiry)
+- Apply patch via rev++ without overwrite, preserving lineage
+- Provide instant WHY retrieval on any alert (rule→evidence→assumptions→decision→patch history)
+
+CONSTRAINTS
+- Single HTML file only (no CDN, no backend)
+- Enterprise-clean UI: dark neutral, subtle cyan/amber accents, minimal motion
+- Deterministic: no randomness unless a toggle is enabled
+- LOSSLESS ingest: preserve raw lines exactly (raw_rule_line, raw_log_line)
+- Never overwrite artifacts: patches create new version objects; keep old ones
+- Use WebCrypto to compute SHA-256 hashes for provenance
+
+INPUT FORMATS
+A) RULES: Snort 2.x .rules, examples:
+alert tcp $HOME_NET any -> $EXTERNAL_NET 80 (msg:"Test"; sid:1001; rev:1; classtype:web-application-attack; priority:1; content:"/admin";)
+B) LOGS: Snort fast.log style (support multiple common variants). Example patterns include:
+[**] [1:1001:1] Test [**] [Classification: Web Application Attack] [Priority: 1] {TCP} 10.0.0.5:54321 -> 93.184.216.34:80
+or
+02/28-15:10:12.345678 [**] [1:1001:1] Test [**] [Classification: X] [Priority: 2] {UDP} 10.0.0.1:53 -> 8.8.8.8:53
+Do best-effort parse; if fields missing, store null but keep raw.
+
+UI LAYOUT (4 panels)
+1) LEFT TOP: Rules Input
+   - textarea + file upload (.rules/.txt)
+   - buttons: Load Example Rules, Parse Rules, Clear
+   - stats: total lines, parsed rules, skipped, errors
+
+2) LEFT BOTTOM: Log Input
+   - textarea + file upload (.log/.txt)
+   - buttons: Load Example Logs, Parse Logs, Clear
+   - stats: total lines, parsed alerts, skipped, errors
+
+3) CENTER: SRM Normalized Model
+   - tabs: Rules | Alerts | Drift | Patch Ledger
+   - Rules list shows: msg, sid, rev, classtype, priority, rule_hash
+   - Alerts list shows: ts, sid, rev, src, dst, proto, priority, raw_log_line hash
+   - click any item → JSON detail viewer (pretty print)
+   - export buttons: normalized_rules.json, normalized_alerts.json, drift_events.json, patch_ledger.json
+
+4) RIGHT: “Judgment IDS Console”
+   - SNORT-like table: time | sid:rev | priority | classtype | message | action | WHY
+   - action lanes: LOG_ONLY, NOTIFY, QUEUE_PATCH, REQUIRE_REVIEW
+   - controls: Run (process all), Step (one alert), Replay (last N), Reset
+   - toggles: Deterministic Mode (default ON), Randomize confidence shifts (default OFF)
+
+DATA MODELS (LOSSLESS)
+Rule object normalized as:
+{
+  id: "SNORT:<sid>:<rev>",
+  sid, rev, msg, classtype, priority,
+  header: {action, proto, src, src_port, direction, dst, dst_port},
+  options_known: {flow, content[], pcre[], metadata[], reference[]},
+  options_unknown: [{key, value, raw_segment, order_index}],   // preserve order
+  assumptions: [
+    {id:"ASM-1", text:"Network vars reflect intended trust boundaries", half_life_days:180, created_at, expires_at},
+    {id:"ASM-2", text:"Rule pack freshness affects fidelity", half_life_days:90, created_at, expires_at}
+  ],
+  drift_monitors: [
+    {id:"DRIFT-FP-SPIKE", trigger:"alerts_per_5m > threshold"},
+    {id:"DRIFT-CONFLICT", trigger:"same sid different rule_hash"},
+    {id:"DRIFT-STALE", trigger:"rule_age_days > 180"},
+    {id:"DRIFT-ASSUMPTION-EXPIRED", trigger:"any assumption expired"}
+  ],
+  provenance: {source_name, source_hash, ingested_at_iso, rule_hash},
+  raw: {raw_rule_line, raw_comment}
+}
+
+Alert (log) object normalized as:
+{
+  alert_id: "ALERT:<sha256(raw_log_line)>",
+  ts, gid, sid, rev, msg, classtype, priority, proto,
+  src_ip, src_port, dst_ip, dst_port,
+  provenance: {source_name, source_hash, ingested_at_iso, log_hash},
+  raw: {raw_log_line}
+}
+
+MATCHING / JOIN
+- Join alerts to rules by sid (and prefer exact rev match; if rev mismatch choose highest rev ≤ alert rev if exists; else closest sid match).
+- If no rule found for sid: emit drift event DRIFT-MISSING-RULE (SEV-2) and action REQUIRE_REVIEW.
+
+DRIFT ENGINE (SRM L4)
+Compute and emit drift events:
+1) FP Spike:
+   - For each sid, count alerts in a sliding 5-minute window (use parsed ts; if ts missing, fall back to line order time buckets).
+   - If count exceeds threshold (default 50/5m), emit DRIFT-FP-SPIKE (SEV-2) and action QUEUE_PATCH.
+2) Conflict:
+   - If multiple rules share same sid with different rule_hash, emit DRIFT-CONFLICT (SEV-2) and action QUEUE_PATCH.
+3) Stale:
+   - If rule ingested_at older than 180 days (simulate by allowing a “set rule age” control), emit DRIFT-STALE (SEV-3) and action QUEUE_PATCH.
+4) Assumption Expired:
+   - If now > expires_at for ASM-2, emit DRIFT-ASSUMPTION-EXPIRED (SEV-1) and action REQUIRE_REVIEW.
+
+PATCH MECHANISM (NO OVERWRITE)
+- “Apply Patch” action creates a new rule version:
+  - rev = old.rev + 1
+  - new id SNORT:<sid>:<rev>
+  - preserves old rule in ledger
+  - new rule includes: supersedes: old_id, patch_reason, patch_created_at
+  - optionally adds a refinement note (e.g., add thresholding metadata) but do NOT change raw_rule_line; instead store refined_rule_line in patch artifact if needed.
+
+WHY RETRIEVAL (MODAL)
+Click WHY on any console row. Show:
+- Linked rule: msg, sid, rev, classtype, priority
+- Raw log line (evidence)
+- Raw rule line (source)
+- Assumptions + expiry dates
+- Drift events related to this sid
+- Patch lineage chain (v1 → v2 → v3)
+- Provenance hashes (source_hash, rule_hash, log_hash)
+
+EXAMPLE DATA
+Include “Load Example Rules” and “Load Example Logs” with:
+- at least 6 rules
+- at least 40 log lines
+- ensure one sid generates FP spike
+- ensure one sid has conflicting rule hashes
+- ensure one sid appears in logs with missing rule
+- ensure one assumption expiry can be triggered
+
+DELIVERABLE
+Return the complete HTML content for srm_snort_ai_resilience_demo.html.
+Make it run standalone in a browser.
+Include clear inline comments explaining parser logic and drift engine.

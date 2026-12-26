@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Sigma · Phase II Mind Map · CERPA</title>
+<style>
+  :root{
+    --bg:#0B1220;
+    --panel:#0f1829;
+    --panel-2:#111d33;
+    --line:#1e2c47;
+    --ink:#e6edf6;
+    --muted:#8b97ad;
+    --faint:#5b6781;
+    --green:#4ADE80;
+    --strategic:#60a5fa;
+    --cognitive:#a78bfa;
+    --operational:#facc15;
+    --mono:"JetBrains Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+    --sans:"IBM Plex Sans","Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 700px at 22% -10%, rgba(74,222,128,.06), transparent 60%),
+      radial-gradient(900px 600px at 110% 120%, rgba(96,165,250,.05), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  .wrap{max-width:1280px;margin:0 auto;padding:28px 24px 40px}
+
+  /* Header */
+  .eyebrow{
+    font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--green);display:flex;align-items:center;gap:10px;margin:0 0 10px;
+  }
+  .eyebrow::before{content:"";width:26px;height:1px;background:var(--green);opacity:.7}
+  h1{font-size:30px;line-height:1.15;margin:0 0 8px;font-weight:600;letter-spacing:-.01em}
+  h1 .accent{color:var(--green)}
+  .sub{color:var(--muted);font-size:15px;max-width:760px;margin:0}
+  .sub b{color:var(--ink);font-weight:600}
+
+  /* Layer legend */
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0 4px;font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .legend span{display:inline-flex;align-items:center;gap:7px;color:var(--muted)}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
+  .dot.s{background:var(--strategic);color:var(--strategic)}
+  .dot.c{background:var(--cognitive);color:var(--cognitive)}
+  .dot.o{background:var(--operational);color:var(--operational)}
+
+  /* Main grid */
+  .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:22px;margin-top:18px;align-items:stretch}
+
+  /* Map */
+  .mapcard{background:linear-gradient(180deg,var(--panel),#0c1526);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .map{position:relative;width:100%;aspect-ratio:1/1;max-width:640px;margin:0 auto}
+  .links{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .links line{stroke:var(--line);stroke-width:1.4;vector-effect:non-scaling-stroke;transition:stroke .2s,stroke-width .2s}
+  .links line.lit{stroke:var(--green);stroke-width:2;filter:drop-shadow(0 0 4px rgba(74,222,128,.5))}
+
+  .node{
+    position:absolute;transform:translate(-50%,-50%);
+    width:23.5%;min-height:64px;padding:9px 10px;border-radius:11px;
+    background:var(--panel-2);border:1px solid var(--line);
+    display:flex;flex-direction:column;justify-content:center;gap:5px;cursor:pointer;
+    transition:border-color .18s,box-shadow .18s,background .18s,transform .12s;
+    text-align:left;
+  }
+  .node:hover,.node:focus-visible{outline:none;border-color:var(--green);box-shadow:0 0 0 1px rgba(74,222,128,.35),0 8px 24px rgba(0,0,0,.4);transform:translate(-50%,-50%) scale(1.03)}
+  .node.active{border-color:var(--green);background:#10233a;box-shadow:0 0 0 1px var(--green),0 0 22px rgba(74,222,128,.18)}
+  .node .tag{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+  .node[data-layer="s"] .tag{color:var(--strategic)}
+  .node[data-layer="c"] .tag{color:var(--cognitive)}
+  .node[data-layer="o"] .tag{color:var(--operational)}
+  .node .nm{font-size:12.5px;font-weight:600;line-height:1.25;color:var(--ink)}
+
+  /* Center hub */
+  .hub{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:31%;aspect-ratio:1/1;border-radius:50%;
+    background:radial-gradient(circle at 50% 38%, #16321f, #0c1d14 70%);
+    border:1.5px solid var(--green);
+    box-shadow:0 0 0 6px rgba(74,222,128,.06),0 0 38px rgba(74,222,128,.22), inset 0 0 30px rgba(74,222,128,.08);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;
+  }
+  .hub .k{font-family:var(--mono);font-size:clamp(18px,3.4vw,30px);font-weight:700;letter-spacing:.14em;color:var(--green)}
+  .hub .d{font-size:clamp(9px,1.4vw,11px);color:var(--muted);margin-top:5px;line-height:1.3;max-width:140px}
+
+  /* Detail panel */
+  .detail{background:linear-gradient(180deg,var(--panel),#0c1526);border:1px solid var(--line);border-radius:16px;padding:20px 20px 18px;display:flex;flex-direction:column}
+  .detail .dtag{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;margin:0 0 8px}
+  .detail[data-layer="s"] .dtag{color:var(--strategic)}
+  .detail[data-layer="c"] .dtag{color:var(--cognitive)}
+  .detail[data-layer="o"] .dtag{color:var(--operational)}
+  .detail h2{font-size:20px;margin:0 0 16px;font-weight:600;line-height:1.2}
+  .rows{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line)}
+  .row{display:grid;grid-template-columns:78px 1fr;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line);align-items:start}
+  .row .key{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--green);padding-top:2px}
+  .row .val{font-size:13.5px;color:var(--ink)}
+  .row.apply .val{color:var(--green)}
+  .detail .foot{margin-top:14px;font-size:12px;color:var(--faint);font-family:var(--mono);letter-spacing:.03em;display:flex;align-items:center;gap:8px}
+  .detail .foot::before{content:"›";color:var(--green)}
+
+  /* CERPA loop strip */
+  .loop{margin-top:22px;background:linear-gradient(180deg,#0c1526,#0a1322);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .loop .lh{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+  .chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+  .beat{flex:1 1 150px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+  .beat .v{font-family:var(--mono);font-weight:700;letter-spacing:.08em;color:var(--green);font-size:13px;margin-bottom:4px}
+  .beat .q{font-size:12.5px;color:var(--muted)}
+  .arrow{align-self:center;color:var(--faint);font-family:var(--mono);font-size:16px;flex:0 0 auto}
+
+  /* Bottom line */
+  .bottom{margin-top:20px;padding:16px 20px;border-left:2px solid var(--green);background:rgba(74,222,128,.04);border-radius:0 10px 10px 0}
+  .bottom p{margin:0;font-size:14px;color:var(--ink)}
+  .bottom p b{color:var(--green);font-weight:600}
+  .flag{margin-top:16px;font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.02em}
+  .flag b{color:var(--operational);font-weight:600}
+
+  @media (max-width:900px){
+    .grid{grid-template-columns:1fr}
+    .map{max-width:520px}
+    .arrow{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .node,.links line{transition:none}
+    .node:hover,.node:focus-visible,.node.active{transform:translate(-50%,-50%)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Deep Sigma · Phase II</div>
+  <h1>The eight capability domains, resolved through <span class="accent">CERPA</span></h1>
+  <p class="sub">Phase II names eight operating domains. Each one becomes operational, reviewable, correctable, and auditable only when it runs as a governed loop — <b>Claim → Event → Review → Patch → Apply</b>. Select a domain to see how it maps.</p>
+
+  <div class="legend" aria-hidden="true">
+    <span><i class="dot s"></i>Strategic Layer</span>
+    <span><i class="dot c"></i>Cognitive Layer</span>
+    <span><i class="dot o"></i>Operational Layer</span>
+  </div>
+
+  <div class="grid">
+    <!-- MAP -->
+    <div class="mapcard">
+      <div class="map" id="map">
+        <svg class="links" id="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="hub" aria-hidden="true">
+          <div class="k">CERPA</div>
+          <div class="d">Runtime chain of custody for institutional judgment</div>
+        </div>
+        <!-- nodes injected -->
+      </div>
+    </div>
+
+    <!-- DETAIL -->
+    <div class="detail" id="detail" data-layer="s" aria-live="polite">
+      <div class="dtag" id="d-tag"><i class="dot s"></i><span id="d-layer">Strategic Layer</span></div>
+      <h2 id="d-name">Strategic Reasoning Infrastructure</h2>
+      <div class="rows" id="d-rows"></div>
+      <div class="foot">Same five-beat chain. Different governed assertion.</div>
+    </div>
+  </div>
+
+  <!-- CERPA LOOP -->
+  <div class="loop">
+    <p class="lh">CERPA execution loop</p>
+    <div class="chain" id="chain"></div>
+  </div>
+
+  <!-- BOTTOM LINE -->
+  <div class="bottom">
+    <p>Phase II defines the eight capability domains. <b>CERPA makes each one operational, reviewable, correctable, and auditable.</b></p>
+  </div>
+  <div class="flag"><b>NAMING:</b> Phase II operational umbrella unnamed pending Boss's call — Phase&nbsp;I runtime-collision name excluded.</div>
+
+</div>
+
+<script>
+const DOMAINS = [
+  { layer:"s", name:"Strategic Reasoning Infrastructure",
+    cerpa:["What strategic conclusion is being asserted?",
+           "New scenario, threat, opportunity, or assumption change.",
+           "What alternatives, risks, and rejected options exist?",
+           "Update strategy logic, assumptions, or COA ranking.",
+           "Refresh strategic decision packet."] },
+  { layer:"s", name:"Authority Frameworks",
+    cerpa:["Who has authority over this truth, decision, or patch?",
+           "Approval, challenge, conflict, delegation, override.",
+           "Was authority valid and traceable?",
+           "Reassign owner, gate, escalation, or approval rule.",
+           "Update authority model and provenance."] },
+  { layer:"s", name:"Adaptive Governance",
+    cerpa:["What rule, policy, or control applies?",
+           "Drift, exception, failure, threshold breach.",
+           "Did governance protect the mission or create latency?",
+           "Adjust control, cadence, threshold, or review lane.",
+           "Version governance without losing lineage."] },
+  { layer:"c", name:"Institution Cognition Engines",
+    cerpa:["What does the institution believe, decide, or remember?",
+           "New evidence, contradiction, or decision.",
+           "Was reasoning valid?",
+           "Correct belief, rationale, or memory graph.",
+           "Update institutional cognition state."] },
+  { layer:"c", name:"Mission Reconstruction Systems",
+    cerpa:["What happened, why, and under what assumptions?",
+           "Mission action, decision, failure, success, anomaly.",
+           "Can we reconstruct the episode end-to-end?",
+           "Fill missing rationale, evidence, or timeline gaps.",
+           "Produce replayable mission memory."] },
+  { layer:"c", name:"Proprietary Coherence Telemetry",
+    cerpa:["What coherence signal matters?",
+           "Drift velocity, contradiction spike, assumption expiry, patch delay.",
+           "Is the telemetry detecting real degradation?",
+           "Tune metric, threshold, alert, or dashboard.",
+           "Update Coherence Index / runtime signal layer."] },
+  { layer:"o", name:"Operational Models",
+    cerpa:["What operating model is being used?",
+           "What changed in the mission/workflow?",
+           "Did the model explain the outcome?",
+           "What operating adjustment is required?",
+           "Update playbook, workflow, DKO, or EDGE runtime."] },
+  { layer:"o", name:"Operational Graph Intelligence",
+    cerpa:["What relationship is true?",
+           "New edge, changed edge, disputed edge, broken dependency.",
+           "Is the relationship governed, sourced, and current?",
+           "Correct edge, owner, provenance, or blast radius.",
+           "Update RDF / TripleStore / Memory Graph."] },
+];
+
+const LAYER_NAME = { s:"Strategic Layer", c:"Cognitive Layer", o:"Operational Layer" };
+const KEYS = ["CLAIM","EVENT","REVIEW","PATCH","APPLY"];
+
+const map = document.getElementById("map");
+const svg = document.getElementById("links");
+const N = DOMAINS.length;
+const R = 39; // % radius
+
+DOMAINS.forEach((d, i) => {
+  const ang = (-90 + i * (360 / N)) * Math.PI / 180;
+  const x = 50 + R * Math.cos(ang);
+  const y = 50 + R * Math.sin(ang);
+
+  // link
+  const ln = document.createElementNS("http://www.w3.org/2000/svg","line");
+  ln.setAttribute("x1","50"); ln.setAttribute("y1","50");
+  ln.setAttribute("x2", x.toFixed(2)); ln.setAttribute("y2", y.toFixed(2));
+  ln.dataset.i = i;
+  svg.appendChild(ln);
+
+  // node
+  const el = document.createElement("button");
+  el.className = "node";
+  el.type = "button";
+  el.dataset.layer = d.layer;
+  el.dataset.i = i;
+  el.style.left = x + "%";
+  el.style.top = y + "%";
+  el.innerHTML = `<span class="tag"><i class="dot ${d.layer}"></i>${LAYER_NAME[d.layer].split(" ")[0]}</span><span class="nm">${d.name}</span>`;
+  el.addEventListener("click", () => select(i));
+  el.addEventListener("mouseenter", () => lightLink(i, true));
+  el.addEventListener("mouseleave", () => lightLink(activeIndex, false, true));
+  el.addEventListener("focus", () => lightLink(i, true));
+  map.appendChild(el);
+});
+
+const nodes = [...document.querySelectorAll(".node")];
+const lines = [...svg.querySelectorAll("line")];
+let activeIndex = 0;
+
+function lightLink(i, on, restore){
+  lines.forEach(l => l.classList.remove("lit"));
+  if (restore){ if (lines[activeIndex]) lines[activeIndex].classList.add("lit"); return; }
+  if (on && lines[i]) lines[i].classList.add("lit");
+}
+
+function select(i){
+  activeIndex = i;
+  const d = DOMAINS[i];
+  nodes.forEach(n => n.classList.toggle("active", +n.dataset.i === i));
+  lightLink(i, true);
+
+  const detail = document.getElementById("detail");
+  detail.dataset.layer = d.layer;
+  document.getElementById("d-tag").innerHTML = `<i class="dot ${d.layer}"></i><span id="d-layer">${LAYER_NAME[d.layer]}</span>`;
+  document.getElementById("d-name").textContent = d.name;
+
+  const rows = document.getElementById("d-rows");
+  rows.innerHTML = "";
+  d.cerpa.forEach((txt, k) => {
+    const r = document.createElement("div");
+    r.className = "row" + (k === 4 ? " apply" : "");
+    r.innerHTML = `<div class="key">${KEYS[k]}</div><div class="val">${txt}</div>`;
+    rows.appendChild(r);
+  });
+}
+
+// CERPA loop strip
+const CHAIN = [
+  ["CLAIM","What is asserted?"],
+  ["EVENT","What changed?"],
+  ["REVIEW","What did we learn?"],
+  ["PATCH","What correction is authorized?"],
+  ["APPLY","What changes in the system?"],
+];
+const chain = document.getElementById("chain");
+CHAIN.forEach(([v,q], idx) => {
+  const b = document.createElement("div");
+  b.className = "beat";
+  b.innerHTML = `<div class="v">${v}</div><div class="q">${q}</div>`;
+  chain.appendChild(b);
+  if (idx < CHAIN.length - 1){
+    const a = document.createElement("div");
+    a.className = "arrow"; a.textContent = "→";
+    chain.appendChild(a);
+  }
+});
+
+select(0);
+</script>
+</body>
+</html>

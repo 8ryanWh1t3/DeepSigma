@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Sigma · Decision Record (Entry Console) v1.1.0</title>
+<style>
+/* ============================================================
+   DEEP SIGMA — DECISION RECORD / ENTRY CONSOLE  v1.1.0
+   Plain-language data-entry EDGE for a general user. Single file.
+   Offline. localStorage (shared key "dsedge.v1"). No backend, no deps.
+
+   The surface is plain English. The DATA stays canonical CERPA —
+   a hidden schemaMap maps every visible field to its cerpa:* type,
+   so records written here are byte-compatible with the Coherence Ops
+   console (same record/event schema, same hash-chained ledger).
+
+   v1.1.0 (FRIDAY cycle 1): machinery hidden under a plain surface.
+   - Visible workflow: Capture > Support > Decide > Watch > Review >
+     Correct > Remember. CERPA is no longer the navigation.
+   - 7-step entry wizard (What happened / Main statement / Support /
+     Assumptions / Decision-or-action / Watch / Owner).
+   - Home dashboard (New Entry / Needs Review / Recently Updated /
+     Why Finder). Review Queue grouped by reason. Why Finder search.
+   - Assumptions to recheck, full decision/owner model, watch items.
+   - Hidden schemaMap (plain -> cerpa). 12px minimum type everywhere.
+   - Responsive: top nav, wrapping stepper, no fixed rail, no h-scroll.
+   - Exports: CERPA JSON / Leadership Summary / Review Packet /
+     Memory Record / CSV. Independent dual-review logic preserved.
+   Sample data is SYNTHETIC & ILLUSTRATIVE.
+   ============================================================ */
+:root{
+  --bg:#0B1220; --bg2:#0E1626; --panel:#111c30; --panel2:#16223a;
+  --line:#1f2b45; --line2:#2a3a5c;
+  --ink:#E6EDF7; --ink-dim:#8AA0C0; --ink-faint:#5D7193;
+  --intel:#22d3ee; --reops:#facc15; --fran:#a78bfa; --org:#60a5fa;
+  --patch:#4ade80; --drift:#f87171; --gray:#6b7689; --accent:#4ADE80;
+  --mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --radius:10px; --radius-sm:7px; --fs:12px; /* floor */
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45}
+.app{display:flex;flex-direction:column;min-height:100vh}
+
+/* ---------- header / top nav ---------- */
+.head{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:13px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(11,18,32,.96)}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand .sig{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--intel)}
+.brand .nm{font-family:var(--mono);font-size:14px;letter-spacing:1px;color:var(--ink)}
+.brand .nm b{color:var(--accent)}
+.brand .ver{font-family:var(--mono);font-size:12px;color:var(--ink-faint)}
+.synth{font-family:var(--mono);font-size:12px;color:var(--reops);border:1px solid rgba(250,204,21,.3);border-radius:20px;padding:3px 8px;letter-spacing:.5px}
+.head .spacer{flex:1}
+.who{font-family:var(--mono);font-size:12px;color:var(--ink-dim);border:1px solid var(--line2);border-radius:20px;padding:5px 11px;cursor:pointer;white-space:nowrap}
+.who b{color:var(--accent)}
+.tbtn{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--line2);color:var(--ink);border-radius:var(--radius-sm);padding:7px 11px;cursor:pointer;transition:.12s;white-space:nowrap}
+.tbtn:hover{border-color:var(--ink-faint);background:var(--panel2)}
+.savetag{font-family:var(--mono);font-size:12px;color:var(--ink-faint)} .savetag b{color:var(--patch)}
+
+.nav{display:flex;gap:6px;flex-wrap:wrap;padding:9px 16px;border-bottom:1px solid var(--line);background:rgba(13,19,34,.35);position:sticky;top:53px;z-index:19}
+.navbtn{font-family:var(--mono);font-size:13px;background:transparent;border:1px solid transparent;color:var(--ink-dim);border-radius:var(--radius-sm);padding:7px 13px;cursor:pointer;transition:.1s;display:flex;align-items:center;gap:7px}
+.navbtn:hover{background:var(--panel);color:var(--ink)}
+.navbtn.active{background:var(--panel2);color:var(--ink);border-color:var(--line2)}
+.navbtn .badge{font-family:var(--mono);font-size:12px;background:rgba(248,113,113,.18);color:var(--drift);border-radius:10px;padding:1px 7px}
+
+.wrap{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:18px 18px 40px}
+
+/* ---------- lifecycle banner ---------- */
+.flow{display:flex;gap:7px;flex-wrap:wrap;align-items:center;font-family:var(--mono);font-size:12px;color:var(--ink-faint);margin-bottom:16px}
+.flow b{color:var(--ink-dim);font-weight:600}
+.flow .arr{color:var(--line2)}
+
+/* ---------- dashboard cards ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px}
+.dcard{border:1px solid var(--line);border-radius:var(--radius);padding:17px;background:var(--panel);cursor:pointer;transition:.12s;display:flex;flex-direction:column;gap:7px;min-height:128px}
+.dcard:hover{border-color:var(--line2);background:var(--panel2);transform:translateY(-1px)}
+.dcard .dic{font-size:22px}
+.dcard .dt{font-family:var(--mono);font-size:15px;letter-spacing:.5px;color:var(--ink)}
+.dcard .dd{font-size:13px;color:var(--ink-dim);line-height:1.45}
+.dcard .dn{margin-top:auto;font-family:var(--mono);font-size:13px;color:var(--accent)}
+.dcard .dn.warn{color:var(--reops)} .dcard .dn.bad{color:var(--drift)}
+.dcard.accent{border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.07)}
+
+.sectionttl{font-family:var(--mono);font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:26px 0 11px}
+
+/* ---------- entry list ---------- */
+.elist{display:flex;flex-direction:column;gap:9px}
+.eitem{border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 15px;cursor:pointer;transition:.1s;background:var(--panel);display:flex;gap:13px;align-items:center}
+.eitem:hover{border-color:var(--line2);background:var(--panel2)}
+.eitem .em{flex:1;min-width:0}
+.eitem .et{font-size:14px;color:var(--ink);margin-bottom:6px}
+.eitem .es{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.prog{display:flex;gap:3px;align-items:center}
+.seg{width:20px;height:6px;border-radius:3px;background:var(--line2)}
+.seg.on{background:var(--accent)} .seg.part{background:var(--reops)}
+.eitem .estate{font-family:var(--mono);font-size:12px;color:var(--ink-faint);white-space:nowrap}
+.eitem .ego{font-family:var(--mono);font-size:13px;color:var(--intel);white-space:nowrap}
+.empty{color:var(--ink-faint);font-size:13px;padding:20px;text-align:center;border:1px dashed var(--line);border-radius:var(--radius)}
+
+.tag{font-family:var(--mono);font-size:12px;border-radius:14px;padding:3px 9px;border:1px solid var(--line2);color:var(--ink-dim)}
+.tag.dom{color:var(--intel);border-color:rgba(34,211,238,.35)}
+.tag.conf{color:var(--reops);border-color:rgba(250,204,21,.3)}
+.tag.st{color:var(--accent);border-color:rgba(74,222,128,.3)}
+.tag.bad{color:var(--drift);border-color:rgba(248,113,113,.3)}
+.tag.id{color:var(--ink-faint)}
+.tag.owner{color:var(--org);border-color:rgba(96,165,250,.3)}
+
+/* ---------- entry detail ---------- */
+.crumb{font-family:var(--mono);font-size:13px;color:var(--intel);cursor:pointer;margin-bottom:12px;display:inline-block}
+.ehdr{border:1px solid var(--line);border-radius:var(--radius);padding:15px 17px;background:var(--panel);margin-bottom:14px}
+.ehdr .ettl{font-size:17px;color:var(--ink);margin:0 0 9px;line-height:1.4}
+.ehdr .emeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.stepper{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.step{flex:1 1 132px;min-width:132px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 11px;background:var(--panel);cursor:pointer;transition:.1s;position:relative}
+.step:hover{border-color:var(--line2)}
+.step.cur{border-color:var(--intel);background:var(--panel2)}
+.step .snum{font-family:var(--mono);font-size:12px;color:var(--ink-faint)}
+.step .slbl{font-size:13px;color:var(--ink-dim);margin-top:3px;line-height:1.3}
+.step.done .snum{color:var(--accent)} .step.part .snum{color:var(--reops)}
+.step .chk{position:absolute;top:8px;right:10px;font-size:13px;color:var(--accent)}
+.step .chk.part{color:var(--reops)}
+.chainsay{font-size:13px;color:var(--ink-dim);background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--intel);border-radius:6px;padding:11px 13px;margin:8px 0 16px;line-height:1.55}
+.chainsay b{color:var(--ink)}
+
+.panel{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);overflow:hidden;margin-bottom:14px}
+.panel .ph{padding:13px 16px;border-bottom:1px solid var(--line);background:rgba(13,19,34,.4)}
+.panel .ph .h{font-family:var(--mono);font-size:14px;letter-spacing:.4px;color:var(--ink);display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.panel .ph .q{color:var(--ink-dim);font-size:13px;margin-top:5px}
+.panel .ph .why{color:var(--ink-faint);font-size:12px;margin-top:5px;font-style:italic}
+.panel .pb{padding:15px 16px}
+
+label{display:block;font-family:var(--mono);font-size:12px;letter-spacing:.3px;color:var(--ink-dim);margin:0 0 5px;text-transform:uppercase}
+.hint{font-size:12px;color:var(--ink-faint);margin:-1px 0 9px;font-style:italic}
+textarea,input[type=text],input[type=date],select{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--ink);padding:9px 10px;font-size:14px;font-family:var(--sans);margin-bottom:13px}
+textarea{min-height:68px;resize:vertical;line-height:1.5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}
+.opt{font-family:var(--mono);font-size:12px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink-dim);border-radius:var(--radius-sm);padding:8px 12px;cursor:pointer;transition:.1s;display:flex;flex-direction:column;gap:2px;min-width:96px}
+.opt:hover{border-color:var(--ink-faint)}
+.opt.sel{border-color:var(--accent);background:rgba(74,222,128,.1);color:var(--ink)}
+.opt small{font-size:12px;color:var(--ink-faint);font-weight:400}
+.opt.sel small{color:var(--ink-dim)}
+.act{font-family:var(--mono);font-size:13px;background:rgba(74,222,128,.12);border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius-sm);padding:9px 15px;cursor:pointer}
+.act:hover{background:rgba(74,222,128,.2)}
+.act.sec{background:var(--panel2);border-color:var(--line2);color:var(--ink)}
+.act:disabled{opacity:.4;cursor:not-allowed}
+.actrow{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:3px}
+.wizbar{display:flex;justify-content:space-between;gap:9px;margin-top:6px}
+
+.subhead{font-family:var(--mono);font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:6px 0 9px}
+.rec{border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 13px;margin-bottom:8px;background:var(--bg2)}
+.rec .rt{font-size:13px;color:var(--ink);margin-bottom:5px;line-height:1.45}
+.rec .rm{display:flex;gap:7px;flex-wrap:wrap}
+.pill{font-family:var(--mono);font-size:12px;border-radius:12px;padding:2px 8px;border:1px solid var(--line2);color:var(--ink-faint)}
+.pill.sup{color:var(--patch);border-color:rgba(74,222,128,.3)}
+.pill.con{color:var(--drift);border-color:rgba(248,113,113,.3)}
+.pill.strong{color:var(--patch)} .pill.weak{color:var(--drift)} .pill.moderate{color:var(--reops)}
+.pill.role{color:var(--org);border-color:rgba(96,165,250,.3)}
+.pill.warn{color:var(--reops);border-color:rgba(250,204,21,.3)}
+.divider{height:1px;background:var(--line);margin:14px 0}
+
+/* operate panel */
+.opgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.opbox{border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px;background:var(--bg2)}
+.opbox h4{font-family:var(--mono);font-size:13px;margin:0 0 8px;color:var(--ink);letter-spacing:.3px}
+.opbox .od{font-size:12px;color:var(--ink-faint);margin-bottom:9px;line-height:1.45}
+
+/* why panel / finder */
+.why-panel{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin-bottom:16px}
+.why-panel .wh{padding:12px 16px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:13px;letter-spacing:.4px;color:var(--org);display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.why-panel .wh small{margin-left:auto;color:var(--ink-faint);font-weight:400;font-family:var(--sans);font-size:12px;letter-spacing:0}
+.why-body{padding:14px 16px;font-size:13px;line-height:1.6;color:var(--ink-dim)}
+.why-line{display:flex;gap:11px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.why-line:last-child{border-bottom:none}
+.why-line .wt{font-family:var(--mono);font-size:12px;color:var(--ink-faint);min-width:138px}
+.why-line .wd{flex:1}
+.why-line .wd b{color:var(--ink)}
+.finder{display:flex;gap:9px;margin-bottom:16px;flex-wrap:wrap}
+.finder input{flex:1;min-width:220px;margin:0}
+.validity{font-family:var(--mono);font-size:12px;border-radius:12px;padding:3px 10px;border:1px solid var(--line2)}
+.validity.ok{color:var(--patch);border-color:rgba(74,222,128,.3)}
+.validity.q{color:var(--reops);border-color:rgba(250,204,21,.3)}
+.validity.no{color:var(--drift);border-color:rgba(248,113,113,.3)}
+
+/* review queue */
+.qgroup{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin-bottom:12px;overflow:hidden}
+.qgroup .qh{padding:12px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;background:rgba(13,19,34,.4)}
+.qgroup .qh .qn{font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.3px}
+.qgroup .qh .qc{font-family:var(--mono);font-size:12px;color:var(--ink-faint);margin-left:auto}
+.qgroup .qh .qdesc{font-size:12px;color:var(--ink-faint);width:100%;margin-top:4px;font-style:italic}
+.qgroup .qb{padding:9px 12px;display:flex;flex-direction:column;gap:7px}
+.qrow{display:flex;gap:11px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg2);cursor:pointer}
+.qrow:hover{border-color:var(--line2)}
+.qrow .qt{flex:1;min-width:0;font-size:13px;color:var(--ink-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qrow .qgo{font-family:var(--mono);font-size:12px;color:var(--intel)}
+
+/* coverage strip */
+.cov{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px}
+.covc{flex:1 1 150px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 14px;background:var(--panel)}
+.covc .cv{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--ink)}
+.covc .cl{font-size:12px;color:var(--ink-faint);margin-top:2px}
+.cv.good{color:var(--patch)} .cv.warn{color:var(--reops)} .cv.bad{color:var(--drift)}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(5,9,17,.74);display:none;align-items:center;justify-content:center;z-index:40;padding:22px}
+.scrim.open{display:flex}
+.modal{width:560px;max-width:96vw;max-height:88vh;overflow:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius);box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.modal .mh{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal .mh h3{font-family:var(--mono);font-size:15px;margin:0;letter-spacing:.4px}
+.modal .mh .x{margin-left:auto;cursor:pointer;color:var(--ink-faint);font-size:21px;line-height:1}
+.modal .mb{padding:16px 18px}
+.modal .mb p{font-size:13px;color:var(--ink-dim);line-height:1.6;margin:0 0 12px}
+.modal .mb .opt2{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;margin-bottom:9px;cursor:pointer;background:var(--panel)}
+.modal .mb .opt2:hover{border-color:var(--line2);background:var(--panel2)}
+.modal .mb .opt2 .oi{font-size:18px}
+.modal .mb .opt2 .ot{font-family:var(--mono);font-size:13px;color:var(--ink);margin-bottom:3px}
+.modal .mb .opt2 .od{font-size:12px;color:var(--ink-faint);line-height:1.45}
+.modal .mf{padding:13px 18px;border-top:1px solid var(--line);display:flex;gap:9px;justify-content:flex-end}
+
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);color:var(--ink);font-family:var(--mono);font-size:13px;padding:9px 16px;border-radius:20px;display:none;z-index:60;box-shadow:0 8px 28px rgba(0,0,0,.4)}
+
+.foot{padding:9px 16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink-faint);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.foot .spacer{flex:1}
+.foot a{color:var(--intel);cursor:pointer}
+
+/* ---------- responsive ---------- */
+@media (max-width:1024px){
+  .wrap{padding:16px 14px 36px}
+  .opgrid{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .head{gap:9px;padding:9px 12px}
+  .brand .nm{font-size:13px}
+  .nav{top:50px;padding:8px 12px;gap:5px;overflow-x:auto}
+  .navbtn{padding:7px 10px}
+  .row2{grid-template-columns:1fr}
+  .step{flex-basis:100%;min-width:0}
+  .why-line{flex-direction:column;gap:3px}
+  .why-line .wt{min-width:0}
+  .savetag{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <div class="brand">
+      <span class="sig">&Sigma;</span>
+      <span class="nm">DEEP SIGMA &middot; <b>DECISION RECORD</b></span>
+      <span class="ver">v1.1.0</span>
+    </div>
+    <span class="synth">SYNTHETIC &middot; ILLUSTRATIVE</span>
+    <div class="spacer"></div>
+    <span class="who" id="whoBtn">You: <b id="whoName">set identity</b></span>
+    <button class="tbtn" id="aboutBtn">How this works</button>
+    <button class="tbtn" id="exportBtn">Export</button>
+    <button class="tbtn" id="importBtn">Import</button>
+    <span class="savetag" id="saveTag">saved</span>
+  </div>
+
+  <div class="nav" id="nav"></div>
+
+  <div class="wrap" id="wrap"></div>
+
+  <div class="foot">
+    <span>Offline &middot; nothing leaves this browser</span>
+    <span class="spacer"></span>
+    <span><a id="seedFoot">load sample</a> &middot; <a id="clearFoot" style="color:var(--ink-faint)">clear all</a></span>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"><div class="modal" id="modal"></div></div>
+<div id="toast"></div>
+<input type="file" id="fileIn" accept="application/json,.json" style="display:none">
+
+<script>
+/* ===================== HELPERS ===================== */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const pad=n=>String(n).padStart(3,"0");
+const nowISO=()=>new Date().toISOString();
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function fnv1a(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193);} return ("0000000"+(h>>>0).toString(16)).slice(-8); }
+function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.display="none",2000); }
+function fmtDate(iso){ try{ return new Date(iso).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); }catch(e){ return iso; } }
+function daysUntil(v){ if(!v)return Infinity; const s=String(v); const e=(s.indexOf("T")>=0?new Date(s):new Date(s+"T23:59:59")).getTime(); return (e-Date.now())/864e5; }
+
+/* ===================== HIDDEN SCHEMA MAP (plain surface -> canonical CERPA) ===================== */
+/* The UI speaks plain English; the stored data stays CERPA. This object is the single
+   source of truth for that mapping and is emitted in the CERPA JSON export. */
+const schemaMap={
+  mainStatement:      "cerpa:Claim",            // the entry's core statement
+  whatHappened:       "cerpa:Context",          // situational frame, stored on the claim
+  support:            "cerpa:Evidence",         // supporting / conflicting evidence
+  sourceTrail:        "cerpa:ProvenanceLink",   // where the support came from
+  assumptionsToRecheck:"cerpa:Assumption",      // assumptions that can age out
+  decisionAction:     "cerpa:DecisionLineageRecord", // decision + why + owners
+  watchItem:          "cerpa:DriftSignal",      // what to watch for drift
+  correction:         "cerpa:Patch",            // a recorded change to the entry
+  owner:              "cerpa:Authority",        // who owns review / correction
+  memoryRecord:       "cerpa:MemoryGraphNode",  // the remembered lesson
+  outcome:            "cerpa:Outcome"           // what actually happened
+};
+/* plain field -> stored record type (the console's own type registry) */
+const TYPEMAP={ mainStatement:"claim", support:"evidence", assumptionsToRecheck:"assumption",
+  decisionAction:"decision", watchItem:"drift", correction:"patch", owner:"als",
+  memoryRecord:"memory", outcome:"outcome" };
+
+/* ===================== STORE (shared schema with the console) ===================== */
+const LS_KEY="dsedge.v1";
+const PREFIX={claim:"C",evidence:"E",patch:"P",memory:"MEM",als:"ALS",drift:"DS",decision:"D",dlr:"DLR",contradiction:"X",assumption:"A",source:"S",outcome:"OUT"};
+let DB={records:[],events:[],meta:{created:nowISO(),indexBaseline:60,waivers:[]}};
+let SETTINGS={actor:"",program:""};
+
+function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const o=JSON.parse(raw); if(o&&Array.isArray(o.records)){ DB=o; } } }catch(e){}
+  DB.records=DB.records||[]; DB.events=DB.events||[]; DB.meta=DB.meta||{}; if(DB.meta.indexBaseline==null)DB.meta.indexBaseline=60; if(!Array.isArray(DB.meta.waivers))DB.meta.waivers=[];
+  DB.meta.entrySettings=DB.meta.entrySettings||{actor:"",program:""}; SETTINGS=DB.meta.entrySettings;
+}
+function save(){ try{ DB.meta=DB.meta||{}; DB.meta.saved=nowISO(); DB.meta.entrySettings=SETTINGS; localStorage.setItem(LS_KEY,JSON.stringify(DB)); }catch(e){} markSaved(); }
+function markSaved(){ const t=$("#saveTag"); if(t)t.innerHTML="saved <b>&#10003;</b> &middot; "+DB.records.length+" rec &middot; "+DB.events.length+" events"; }
+const byId=id=>DB.records.find(r=>r.id===id);
+function nextId(type){ const pre=PREFIX[type]||"R"; let m=0; DB.records.forEach(r=>{ if(r.type===type){ const x=String(r.id).match(/(\d+)$/); if(x)m=Math.max(m,+x[1]); } }); return pre+"-"+pad(m+1); }
+
+function logEvent(o){
+  const prev=DB.events.length?DB.events[DB.events.length-1]:null; const prevHash=prev?prev.hash:"GENESIS";
+  const id="EVT-"+pad(DB.events.length+1); const ts=nowISO();
+  const base={id,ts,actor:o.actor||"operator",action:o.action,object:o.object||"",prev:o.prev||"",next:o.next||"",authority:o.authority||"",reason:o.reason||"",prevHash};
+  base.hash=fnv1a(JSON.stringify(base));
+  if(o.x)base.x=o.x;
+  DB.events.push(base); return base;
+}
+function eventsFor(id){ return DB.events.filter(e=>e.object===id); }
+function revOf(rec){ return rec?fnv1a(JSON.stringify({l:rec.label,f:rec.fields,k:(rec.links||[]).map(x=>x.predicate+">"+x.target).slice().sort()})):""; }
+
+function mkRecord(type,label,fields,links){
+  const r={id:nextId(type),type,label:label||"",fields:fields||{},links:links||[],state:"active",created:nowISO(),updated:nowISO()};
+  if(SETTINGS.program)r.program=SETTINGS.program;
+  if(type==="patch")r.state="proposed";
+  if(type==="decision")r.state="draft";
+  if(type==="assumption")r.state="healthy";
+  if(type==="drift")r.state="active";
+  DB.records.push(r); return r;
+}
+function touch(r){ if(r)r.updated=nowISO(); }
+function actor(){ return SETTINGS.actor||"operator"; }
+
+/* ===================== ENTRY (claim) ACCESSORS ===================== */
+function entries(){ return DB.records.filter(r=>r.type==="claim"); }
+function linkRecs(c,preds){ return (c.links||[]).filter(l=>preds.includes(l.predicate)).map(l=>byId(l.target)).filter(Boolean); }
+function support(c){ return (c.links||[]).filter(l=>l.predicate==="supported-by"||l.predicate==="conflicts").map(l=>({rel:l.predicate,ev:byId(l.target)})).filter(x=>x.ev); }
+function assumptionsOf(c){ return linkRecs(c,["assumes"]); }
+function decisionOf(c){ return linkRecs(c,["decided-by"])[0]||null; }
+function dlrOf(dec){ if(!dec)return null; return DB.records.find(r=>r.type==="dlr"&&(r.links||[]).some(l=>l.target===dec.id))||null; }
+function watchItems(c){ return linkRecs(c,["watches"]); }
+function ownerOf(c){ return DB.records.find(r=>r.type==="als"&&(r.links||[]).some(l=>l.predicate==="governs"&&l.target===c.id))||null; }
+function correctionsOf(c){ return DB.records.filter(r=>r.type==="patch"&&(r.links||[]).some(l=>l.target===c.id)); }
+function memoriesOf(c){ return DB.records.filter(r=>r.type==="memory"&&(r.links||[]).some(l=>l.target===c.id)); }
+function outcomesOf(c){ return DB.records.filter(r=>r.type==="outcome"&&(r.links||[]).some(l=>l.target===c.id)); }
+function reviewsOf(c){ const cur=revOf(c); return DB.events.filter(e=>e.object===c.id&&e.action==="approve"&&e.x).map(e=>({actor:e.actor,role:e.x.role,ts:e.ts,reason:e.reason,current:e.x.rev===cur})); }
+function reviewComplete(c){ const r=reviewsOf(c).filter(x=>x.current); const sub=r.filter(x=>x.role==="substantive"), aut=r.filter(x=>x.role==="authority"); return sub.length>0&&aut.length>0&&sub.some(s=>aut.some(a=>a.actor!==s.actor)); }
+function patchApplied(p){ return eventsFor(p.id).some(e=>e.action==="apply"); }
+function lastReviewTs(c){ const r=reviewsOf(c); return r.length?r.map(x=>x.ts).sort().slice(-1)[0]:null; }
+function confidenceChanged(c){ const ev=eventsFor(c.id).filter(e=>e.action==="confidence-changed"); if(!ev.length)return false; const last=ev.slice(-1)[0].ts; const lr=lastReviewTs(c); return !lr||last>lr; }
+
+/* ----- domains / confidence (plain) ----- */
+const DOMAINS=[["IntelOps","What we believe"],["ReOps","What we decided & why"],["FranOps","What we officially say"],["OrgOps","How we run"]];
+const DOMAIN_LABEL=d=>{ const m=DOMAINS.find(x=>x[0]===d); return m?m[1]:(d||"—"); };
+const CONF=[["high","High","very confident","0.85"],["med","Medium","reasonably confident","0.6"],["low","Low","tentative","0.35"]];
+function confBand(v){ const n=parseFloat(v); if(isNaN(n))return null; return n>=0.75?"high":(n>=0.45?"med":"low"); }
+function confLabel(v){ const b=confBand(v); const m=CONF.find(x=>x[0]===b); return m?m[1]:"—"; }
+const WATCH_LEVELS=[["Monitor","contained"],["Notify","contained"],["Escalate","large"],["Intervene","critical"]];
+function watchMag(lvl){ const m=WATCH_LEVELS.find(x=>x[0]===lvl); return m?m[1]:"contained"; }
+
+/* ===================== 7-STEP WIZARD MODEL ===================== */
+const STEPS=[
+  {k:1,short:"What happened",q:"What happened?",
+   why:"The situation that prompted this entry. Sets the frame everything else hangs on."},
+  {k:2,short:"Main statement",q:"What are we saying is true?",
+   why:"The one thing the organization will be held to. Make it specific and checkable."},
+  {k:3,short:"Support",q:"What supports it?",
+   why:"What backs the statement — or argues against it. Conflicting support is recorded, never dropped."},
+  {k:4,short:"Assumptions",q:"What are we assuming?",
+   why:"Assumptions age out quietly. Writing them down with a review date is how drift gets caught early."},
+  {k:5,short:"Decision / action",q:"What decision or action is tied to this?",
+   why:"Preserve the full 'why we did this' — options weighed, what was rejected, who owns it, when it's done."},
+  {k:6,short:"Watch for",q:"What should we watch for?",
+   why:"Name the signal that would tell you this is drifting before it causes damage."},
+  {k:7,short:"Owner",q:"Who owns review or correction?",
+   why:"An entry with no owner is an entry no one will fix. Assign the person accountable for keeping it true."}
+];
+const STEP_BY={}; STEPS.forEach(s=>STEP_BY[s.k]=s);
+
+function stepStatus(c){
+  const st={1:"empty",2:"empty",3:"empty",4:"empty",5:"empty",6:"empty",7:"empty"};
+  if((c.fields.event||"").trim())st[1]="done";
+  if((c.fields.statement||"").trim())st[2]="done";
+  if(support(c).length)st[3]="done";
+  if(assumptionsOf(c).length)st[4]="done";
+  if(decisionOf(c))st[5]="done";
+  if(watchItems(c).length)st[6]="done";
+  if(ownerOf(c))st[7]="done";
+  // review is an overlay: if support exists but not reviewed, mark step 3 partial
+  if(st[3]==="done"&&!reviewComplete(c)&&reviewsOf(c).length)st[3]="part";
+  return st;
+}
+function chainSentence(c){
+  const sup=support(c); const s=sup.filter(x=>x.rel==="supported-by").length, con=sup.filter(x=>x.rel==="conflicts").length;
+  const parts=["This entry is <b>stated</b>"];
+  if(!sup.length)parts.push("but has <b>no support on file yet</b>");
+  else{ let e="backed by <b>"+s+"</b> supporting"; if(con)e+=" and <b>"+con+"</b> conflicting"; e+=" item"+((s+con)===1?"":"s"); parts.push(e); }
+  if(reviewComplete(c))parts.push("and has been <b>independently reviewed</b>");
+  else if(reviewsOf(c).length)parts.push("but is <b>not yet independently reviewed</b> (needs a content check and a separate authority sign-off, by two people)");
+  else parts.push("and <b>no one has reviewed it</b>");
+  const dec=decisionOf(c); if(dec)parts.push("with a decision on record");
+  const ow=ownerOf(c); parts.push(ow?("owned by <b>"+esc((ow.fields||{}).heldBy||"someone")+"</b>"):"but <b>no owner is assigned</b>");
+  return parts.join(", ")+".";
+}
+function entryStateWord(c){
+  if(correctionsOf(c).some(p=>!patchApplied(p)))return "Correction pending";
+  if(confidenceChanged(c))return "Confidence changed";
+  if(reviewComplete(c))return "Reviewed";
+  if(reviewsOf(c).length)return "In review";
+  if(support(c).length)return "Has support";
+  if((c.fields.statement||"").trim())return "Drafting";
+  return "New";
+}
+
+/* ===================== VIEW STATE / ROUTER ===================== */
+let VIEW={screen:"home",sel:null,step:1};
+let DRAFT={};
+let FINDQ="";
+
+const NAV=[["home","&#9632;","Home"],["wizard","&#43;","New Entry"],["entries","&#9776;","Entries"],["review","&#9888;","Review Queue"],["why","&#9201;","Why Finder"]];
+function go(screen,sel){ VIEW.screen=screen; if(sel!==undefined)VIEW.sel=sel; if(screen==="wizard")VIEW.step=firstOpenStep(byId(VIEW.sel)); DRAFT={}; render(); window.scrollTo(0,0); }
+
+function renderNav(){
+  const qn=reviewQueueCount();
+  $("#nav").innerHTML=NAV.map(n=>{ const badge=(n[0]==="review"&&qn)?'<span class="badge">'+qn+'</span>':""; return '<button class="navbtn '+(VIEW.screen===n[0]?"active":"")+'" data-nav="'+n[0]+'"><span>'+n[1]+'</span>'+n[2]+badge+'</button>'; }).join("");
+  $$("#nav .navbtn").forEach(el=>el.onclick=()=>go(el.dataset.nav, el.dataset.nav==="wizard"?null:VIEW.sel));
+}
+function renderWho(){ $("#whoName").textContent=SETTINGS.actor?SETTINGS.actor:"set identity"; }
+function render(){ renderNav(); renderWho(); markSaved();
+  const w=$("#wrap");
+  if(VIEW.screen==="home")w.innerHTML=viewHome();
+  else if(VIEW.screen==="wizard")w.innerHTML=viewEntry(true);
+  else if(VIEW.screen==="entry")w.innerHTML=viewEntry(false);
+  else if(VIEW.screen==="entries")w.innerHTML=viewEntries();
+  else if(VIEW.screen==="review")w.innerHTML=viewReview();
+  else if(VIEW.screen==="why")w.innerHTML=viewWhy();
+  wireScreen();
+}
+
+/* ===================== HOME ===================== */
+function viewHome(){
+  const cov=coverage();
+  const qn=reviewQueueCount();
+  const recent=entries().slice().sort((a,b)=>(b.updated||"").localeCompare(a.updated||"")).slice(0,4);
+  const flow=["Capture","Support","Decide","Watch","Review","Correct","Remember"];
+  return '<div class="flow">'+flow.map((f,i)=>'<b>'+f+'</b>'+(i<flow.length-1?' <span class="arr">&rarr;</span>':"")).join(" ")+'</div>'+
+   '<div class="cov">'+
+      covc(cov.n,"Entries on record","")+
+      covc(cov.evPct+"%","Backed by support",cov.n?band(cov.evPct):"")+
+      covc(cov.revPct+"%","Independently reviewed",cov.n?band(cov.revPct):"")+
+      covc(cov.ownPct+"%","Have an owner",cov.n?band(cov.ownPct):"")+
+   '</div>'+
+   '<div class="cards">'+
+     dcard("newentry","&#43;","New Entry","Walk a situation through seven plain questions into a defensible record.","Start an entry &rarr;","accent","")+
+     dcard("needsreview","&#9888;","Needs Review",(qn?qn+" entr"+(qn===1?"y needs":"ies need")+" attention right now.":"Nothing is waiting on you."),(qn?"Open review queue &rarr;":"Queue is clear"),"",(qn?"warn":""))+
+     dcard("recent","&#8635;","Recently Updated",(recent.length?"Pick up where you left off.":"No entries yet."),(recent.length?recent.length+" recent &rarr;":"&mdash;"),"","")+
+     dcard("whyfinder","&#9201;","Why Finder","Search any decision, person, program or policy and get the straight story.","Search the record &rarr;","","")+
+   '</div>'+
+   (recent.length?('<div class="sectionttl">Recently updated</div><div class="elist">'+recent.map(entryRow).join("")+'</div>'):'')+
+   (cov.n===0?'<div class="empty" style="margin-top:18px">No entries yet. Start your first one, or <a id="seedInline" style="color:var(--intel);cursor:pointer">load a sample thread</a> to see a worked example.</div>':'');
+  function covc(v,l,cls){ return '<div class="covc"><div class="cv '+cls+'">'+v+'</div><div class="cl">'+l+'</div></div>'; }
+  function dcard(act,ic,t,d,n,cls,ncls){ return '<div class="dcard '+cls+'" data-card="'+act+'"><div class="dic">'+ic+'</div><div class="dt">'+t+'</div><div class="dd">'+d+'</div><div class="dn '+ncls+'">'+n+'</div></div>'; }
+}
+function band(p){ return p>=90?"good":(p>=60?"warn":"bad"); }
+
+function entryRow(c){
+  const st=stepStatus(c);
+  const segs=STEPS.map(s=>{ const v=st[s.k]; return '<span class="seg '+(v==="done"?"on":(v==="part"?"part":""))+'"></span>'; }).join("");
+  const ow=ownerOf(c); const sw=entryStateWord(c);
+  const swcls=/pending|changed/i.test(sw)?'style="color:var(--reops)"':'';
+  return '<div class="eitem" data-open="'+c.id+'"><div class="em"><div class="et">'+esc(c.fields.statement||c.fields.event||"(untitled entry)")+'</div>'+
+    '<div class="es"><div class="prog">'+segs+'</div>'+
+    '<span class="tag dom">'+esc(DOMAIN_LABEL(c.fields.domain))+'</span>'+
+    (c.fields.confidence?'<span class="tag conf">'+confLabel(c.fields.confidence)+' confidence</span>':"")+
+    (ow?'<span class="tag owner">'+esc((ow.fields||{}).heldBy||"owned")+'</span>':'<span class="tag bad">no owner</span>')+
+    '</div></div>'+
+    '<span class="estate" '+swcls+'>'+sw+'</span><span class="ego">Open &rarr;</span></div>';
+}
+
+/* ===================== ENTRIES LIST ===================== */
+function viewEntries(){
+  const list=entries().slice().sort((a,b)=>(b.updated||"").localeCompare(a.updated||""));
+  return '<div class="sectionttl">Entries on record</div>'+
+    '<div class="finder"><input type="text" id="entrySearch" placeholder="Filter entries…" value="'+esc(DRAFT.esearch||"")+'"><button class="act" id="newFromList">+ Start a new entry</button></div>'+
+    (list.length?('<div class="elist" id="elist">'+list.filter(c=>matchEntry(c,DRAFT.esearch)).map(entryRow).join("")+'</div>'):'<div class="empty">No entries yet. Start one above.</div>');
+}
+function matchEntry(c,q){ if(!q)return true; return (c.id+" "+JSON.stringify(c.fields)).toLowerCase().includes(q.toLowerCase()); }
+
+/* ===================== ENTRY DETAIL / WIZARD ===================== */
+function firstOpenStep(c){ if(!c)return 1; const st=stepStatus(c); for(const s of STEPS){ if(st[s.k]!=="done")return s.k; } return 1; }
+
+function viewEntry(isWizard){
+  const c=byId(VIEW.sel);
+  if(!c){ // wizard with no entry yet -> start one
+    return '<div class="empty">No entry selected. <a id="startNew" style="color:var(--intel);cursor:pointer">Start a new entry</a>.</div>';
+  }
+  const st=stepStatus(c);
+  const steps=STEPS.map(s=>{ const v=st[s.k]; const cls=(v==="done"?"done":(v==="part"?"part":""))+(VIEW.step===s.k?" cur":"");
+    const chk=v==="done"?'<span class="chk">&#10003;</span>':(v==="part"?'<span class="chk part">&#9679;</span>':"");
+    return '<div class="step '+cls+'" data-step="'+s.k+'">'+chk+'<div class="snum">Step '+s.k+'</div><div class="slbl">'+esc(s.short)+'</div></div>'; }).join("");
+  const ow=ownerOf(c);
+  return '<div class="crumb" id="toBack">&larr; '+(isWizard?"Cancel to home":"All entries")+'</div>'+
+    '<div class="ehdr"><div class="ettl">'+esc(c.fields.statement||c.fields.event||"(new entry — fill in the steps)")+'</div>'+
+      '<div class="emeta"><span class="tag id">'+c.id+'</span>'+
+        '<span class="tag dom">'+esc(DOMAIN_LABEL(c.fields.domain))+'</span>'+
+        (c.fields.confidence?'<span class="tag conf">'+confLabel(c.fields.confidence)+' confidence</span>':"")+
+        '<span class="tag st">'+entryStateWord(c)+'</span>'+
+        (ow?'<span class="tag owner">Owner: '+esc((ow.fields||{}).heldBy||"set")+'</span>':'<span class="tag bad">No owner</span>')+
+      '</div></div>'+
+    '<div class="stepper">'+steps+'</div>'+
+    '<div class="chainsay">'+chainSentence(c)+'</div>'+
+    '<div id="stepHost"></div>'+
+    operatePanel(c)+
+    whyPanel(c);
+}
+
+function renderStep(){
+  const c=byId(VIEW.sel); if(!c)return;
+  $$("#wrap .step").forEach(el=>el.classList.toggle("cur",+el.dataset.step===VIEW.step));
+  const s=STEP_BY[VIEW.step]; let inner="";
+  if(VIEW.step===1)inner=stepHappened(c);
+  else if(VIEW.step===2)inner=stepStatement(c);
+  else if(VIEW.step===3)inner=stepSupport(c);
+  else if(VIEW.step===4)inner=stepAssumptions(c);
+  else if(VIEW.step===5)inner=stepDecision(c);
+  else if(VIEW.step===6)inner=stepWatch(c);
+  else if(VIEW.step===7)inner=stepOwner(c);
+  $("#stepHost").innerHTML='<div class="panel"><div class="ph"><div class="h"><span style="color:var(--accent)">'+VIEW.step+'.</span> '+esc(s.q)+'</div><div class="why">Why this step: '+esc(s.why)+'</div></div><div class="pb">'+inner+'</div></div>';
+  wireStep(c);
+}
+function stepNav(){ const prev=VIEW.step>1?'<button class="act sec" id="stepPrev">&larr; Back</button>':'<span></span>'; const next=VIEW.step<7?'<button class="act" id="stepNext">Next &rarr;</button>':'<button class="act" id="stepDone">Finish</button>'; return '<div class="wizbar">'+prev+next+'</div>'; }
+
+/* Step 1 — What happened */
+function stepHappened(c){
+  return '<label>The situation, in plain words</label>'+
+    '<div class="hint">What prompted this? A report, an order, an event, a change on the ground.</div>'+
+    '<textarea id="fEvent" placeholder="e.g. Resupply planning for the upcoming operation; route status is in question after recent activity.">'+esc(c.fields.event||"")+'</textarea>'+
+    stepNav();
+}
+/* Step 2 — Main statement */
+function stepStatement(c){
+  const cb=confBand(c.fields.confidence);
+  const dom=DOMAINS.map(d=>'<div class="opt'+(c.fields.domain===d[0]?" sel":"")+'" data-dom="'+d[0]+'"><span>'+d[1]+'</span><small>'+d[0]+'</small></div>').join("");
+  const conf=CONF.map(x=>'<div class="opt'+(cb===x[0]?" sel":"")+'" data-conf="'+x[3]+'"><span>'+x[1]+'</span><small>'+x[2]+'</small></div>').join("");
+  return '<label>The main statement — one plain sentence</label>'+
+    '<div class="hint">Say it the way you would to a commander: specific, checkable, time-bounded if it matters.</div>'+
+    '<textarea id="fStmt" placeholder="e.g. The northern resupply route will stay open through the operation.">'+esc(c.fields.statement||"")+'</textarea>'+
+    '<label>Which kind of statement is this?</label><div class="choice">'+dom+'</div>'+
+    '<label>How sure are we right now?</label>'+
+    '<div class="hint">Honest confidence up front makes later drift visible. "High" is one you\'d act on without hedging.</div>'+
+    '<div class="choice">'+conf+'</div>'+
+    stepNav();
+}
+/* Step 3 — Support */
+function stepSupport(c){
+  const sup=support(c);
+  const list=sup.length?sup.map(x=>{ const f=x.ev.fields||{}; const rel=x.rel==="supported-by"?'<span class="pill sup">Supports</span>':'<span class="pill con">Argues against</span>'; const str=f.strength?'<span class="pill '+f.strength+'">'+f.strength+'</span>':""; const src=f.source?'<span class="pill">source: '+esc(f.source)+'</span>':""; return '<div class="rec"><div class="rt">'+esc(f.statement||x.ev.label)+'</div><div class="rm">'+rel+str+src+'<span class="pill">'+x.ev.id+'</span></div></div>'; }).join(""):'<div class="hint">No support attached yet. A statement stands or falls on what backs it.</div>';
+  return '<div class="subhead">Support on file</div>'+list+'<div class="divider"></div>'+
+    '<div class="subhead">Add support</div>'+
+    '<label>What does the support say?</label>'+
+    '<textarea id="sStmt" placeholder="e.g. Engineer survey 14 JUN confirms both bridges load-rated and intact."></textarea>'+
+    '<div class="row2"><div><label>Where did it come from? (source trail)</label><input type="text" id="sSrc" placeholder="e.g. Engineer survey, 14 JUN"></div>'+
+    '<div><label>Does it support or argue against?</label><select id="sRel"><option value="supported-by">Supports the statement</option><option value="conflicts">Argues against it</option></select></div></div>'+
+    '<label>How strong is it?</label><div class="choice" id="sStrChoice">'+
+      '<div class="opt sel" data-str="strong"><span>Strong</span><small>direct, reliable</small></div>'+
+      '<div class="opt" data-str="moderate"><span>Moderate</span><small>indirect / partial</small></div>'+
+      '<div class="opt" data-str="weak"><span>Weak</span><small>thin / unconfirmed</small></div></div>'+
+    '<div class="actrow"><button class="act" id="addSup">Attach support</button></div>'+
+    stepNav();
+}
+/* Step 4 — Assumptions */
+function stepAssumptions(c){
+  const as=assumptionsOf(c);
+  const list=as.length?as.map(a=>{ const f=a.fields||{}; const due=f.reviewDate?('<span class="pill '+(daysUntil(f.reviewDate)<=0?"con":(daysUntil(f.reviewDate)<=14?"warn":""))+'">review '+fmtDate(f.reviewDate)+'</span>'):""; const risk=f.riskIfWrong?'<span class="pill con">risk: '+esc(f.riskIfWrong.slice(0,28))+'</span>':""; return '<div class="rec"><div class="rt">'+esc(f.statement||a.label)+'</div>'+(f.whyMatters?'<div class="hint" style="margin:0 0 6px">Why it matters: '+esc(f.whyMatters)+'</div>':"")+(f.disconfirmer?'<div class="hint" style="margin:0 0 6px">Proven wrong if: '+esc(f.disconfirmer)+'</div>':"")+'<div class="rm">'+due+risk+'<span class="pill">'+a.id+'</span></div></div>'; }).join(""):'<div class="hint">No assumptions written down. Assumptions that age out silently are a top cause of drift.</div>';
+  return '<div class="subhead">Assumptions to recheck</div>'+list+'<div class="divider"></div>'+
+    '<div class="subhead">Add an assumption</div>'+
+    '<label>What are we assuming?</label><textarea id="aStmt" placeholder="e.g. The southern crossing stays usable as a fallback."></textarea>'+
+    '<label>Why does it matter?</label><input type="text" id="aWhy" placeholder="e.g. The whole reroute plan depends on it.">'+
+    '<div class="row2"><div><label>Recheck by (date)</label><input type="date" id="aDate"></div>'+
+    '<div><label>Risk if it\'s wrong</label><input type="text" id="aRisk" placeholder="e.g. No fallback; resupply stalls."></div></div>'+
+    '<label>What would prove it wrong?</label><input type="text" id="aDis" placeholder="e.g. Recon shows the southern crossing damaged or contested.">'+
+    '<div class="actrow"><button class="act" id="addAsm">Add assumption</button></div>'+
+    stepNav();
+}
+/* Step 5 — Decision / action */
+function stepDecision(c){
+  const dec=decisionOf(c); const f=dec?(dec.fields||{}):{};
+  const made=f.decisionMade||"Pending";
+  const madeOpts=["Yes","No","Pending"].map(o=>'<div class="opt'+(made===o?" sel":"")+'" data-made="'+o+'"><span>'+o+'</span></div>').join("");
+  return '<label>Has a decision been made?</label><div class="choice" id="madeChoice">'+madeOpts+'</div>'+
+    '<label>Decision or action (summary)</label><textarea id="dSum" placeholder="e.g. Plan resupply on the northern route, with the southern crossing held as fallback.">'+esc(f.statement||"")+'</textarea>'+
+    '<div class="row2"><div><label>Options considered</label><textarea id="dOpts" placeholder="e.g. North route / South route / Air resupply.">'+esc(f.optionsConsidered||"")+'</textarea></div>'+
+    '<div><label>Option rejected &mdash; and why</label><textarea id="dRej" placeholder="e.g. Air resupply rejected: weather window too narrow.">'+esc(f.optionRejected||"")+'</textarea></div></div>'+
+    '<div class="row2"><div><label>Decision owner</label><input type="text" id="dOwner" placeholder="e.g. LTC Hale" value="'+esc(f.decisionOwner||"")+'"></div>'+
+    '<div><label>Action owner</label><input type="text" id="dAction" placeholder="e.g. MAJ Reyes" value="'+esc(f.actionOwner||"")+'"></div></div>'+
+    '<div class="row2"><div><label>Due date</label><input type="date" id="dDue" value="'+esc(f.dueDate||"")+'"></div>'+
+    '<div><label>Approval level</label><input type="text" id="dApp" placeholder="e.g. Battalion" value="'+esc(f.approvalLevel||"")+'"></div></div>'+
+    '<label>Done when… (how we\'ll know it\'s complete)</label><input type="text" id="dDone" placeholder="e.g. First three resupply convoys complete without diversion." value="'+esc(f.doneWhen||"")+'">'+
+    '<div class="actrow"><button class="act" id="saveDec">'+(dec?"Update decision":"Record decision")+'</button></div>'+
+    stepNav();
+}
+/* Step 6 — Watch */
+function stepWatch(c){
+  const ws=watchItems(c);
+  const list=ws.length?ws.map(w=>{ const f=w.fields||{}; return '<div class="rec"><div class="rt">'+esc(f.statement||w.label)+'</div>'+(f.signal?'<div class="hint" style="margin:0 0 6px">Signal: '+esc(f.signal)+'</div>':"")+'<div class="rm">'+(f.watchLevel?'<span class="pill warn">'+esc(f.watchLevel)+'</span>':"")+(f.metric?'<span class="pill">'+esc(f.metric)+'</span>':"")+(f.reviewFrequency?'<span class="pill">every '+esc(f.reviewFrequency)+'</span>':"")+'<span class="pill">'+w.id+'</span></div></div>'; }).join(""):'<div class="hint">No watch items. Name the early signal now, while you can still act on it.</div>';
+  const lvlOpts=WATCH_LEVELS.map((l,i)=>'<div class="opt'+(i===0?" sel":"")+'" data-lvl="'+l[0]+'"><span>'+l[0]+'</span></div>').join("");
+  return '<div class="subhead">Watch items</div>'+list+'<div class="divider"></div>'+
+    '<div class="subhead">Add a watch item</div>'+
+    '<label>What could change?</label><textarea id="wStmt" placeholder="e.g. The northern route could be cut by new obstacles."></textarea>'+
+    '<label>What signal tells us it\'s drifting?</label><input type="text" id="wSig" placeholder="e.g. ISR reports of activity near either crossing.">'+
+    '<div class="row2"><div><label>Metric to watch</label><input type="text" id="wMetric" placeholder="e.g. Route-open status, daily."></div>'+
+    '<div><label>Review frequency</label><input type="text" id="wFreq" placeholder="e.g. daily"></div></div>'+
+    '<label>Watch level</label><div class="hint">How hard should the signal hit? Monitor (note it) &rarr; Notify &rarr; Escalate &rarr; Intervene (act now).</div>'+
+    '<div class="choice" id="lvlChoice">'+lvlOpts+'</div>'+
+    '<div class="actrow"><button class="act" id="addWatch">Add watch item</button></div>'+
+    stepNav();
+}
+/* Step 7 — Owner */
+function stepOwner(c){
+  const ow=ownerOf(c); const f=ow?(ow.fields||{}):{};
+  return '<div class="hint">The owner is the person accountable for keeping this entry true — reviewing it and correcting it when things change.</div>'+
+    '<div class="row2"><div><label>Owner name</label><input type="text" id="oName" placeholder="'+esc(SETTINGS.actor||"e.g. MAJ Reyes")+'" value="'+esc(f.heldBy||"")+'"></div>'+
+    '<div><label>Their role / title</label><input type="text" id="oRole" placeholder="e.g. Operations Officer" value="'+esc(f.authorityName||"")+'"></div></div>'+
+    '<div class="row2"><div><label>What do they own?</label><select id="oActs"><option value="review correct">Review and correction</option><option value="review">Review only</option><option value="correct">Correction only</option></select></div>'+
+    '<div><label>Recheck owner by (date)</label><input type="date" id="oDate" value="'+esc(f.reviewDate||"")+'"></div></div>'+
+    '<div class="actrow"><button class="act" id="saveOwner">'+(ow?"Update owner":"Assign owner")+'</button>'+
+    (VIEW.screen==="wizard"?'<button class="act sec" id="finishWiz">Finish &amp; view entry</button>':"")+'</div>'+
+    stepNav();
+}
+
+/* ===================== OPERATE PANEL (Review / Correct / Remember / Outcome) ===================== */
+function operatePanel(c){
+  const revs=reviewsOf(c); const ok=reviewComplete(c);
+  const revStatus=ok?'<span class="pill sup">Independently reviewed</span>':(revs.length?'<span class="pill warn">'+revs.filter(x=>x.current).length+' review(s) &middot; not yet independent</span>':'<span class="pill con">Not reviewed</span>');
+  const corr=correctionsOf(c); const pending=corr.filter(p=>!patchApplied(p));
+  const mems=memoriesOf(c); const outs=outcomesOf(c);
+  return '<div class="panel"><div class="ph"><div class="h">Manage this entry &mdash; review, correct, remember</div><div class="q">The capture above is the record. These are the things you do to it over time as the situation moves.</div></div><div class="pb">'+
+    '<div class="opgrid">'+
+      // Review
+      '<div class="opbox"><h4>Independent review '+revStatus+'</h4>'+
+        '<div class="od">A statement carries weight only after two different people sign off: one checks the content, one with authority approves. Editing the statement or its support resets this.</div>'+
+        '<input type="text" id="revName" placeholder="'+esc(SETTINGS.actor||"reviewer name")+'" value="'+esc(SETTINGS.actor||"")+'">'+
+        '<input type="text" id="revReason" placeholder="One-line conclusion (optional)">'+
+        '<div class="actrow"><button class="act sec" id="revSub">Record content check</button><button class="act sec" id="revAut">Record authority sign-off</button></div></div>'+
+      // Correct
+      '<div class="opbox"><h4>Correction'+(pending.length?' <span class="pill warn">'+pending.length+' pending</span>':"")+'</h4>'+
+        '<div class="od">When the facts move, record the change here instead of editing silently. The original stays in history.</div>'+
+        '<input type="text" id="corrText" placeholder="What changed, and what\'s the fix?">'+
+        '<div class="actrow"><button class="act sec" id="addCorr">Record a correction</button>'+
+        (pending.length?'<button class="act" id="applyCorr">Put correction in force</button>':"")+'</div>'+
+        (mems.length?'<div class="hint" style="margin-top:9px">Remembered: '+mems.length+' lesson(s) on file.</div>':"")+'</div>'+
+      // Outcome
+      '<div class="opbox"><h4>What actually happened</h4>'+
+        '<div class="od">Record the outcome when you know it. An outcome puts the entry back in the queue so someone confirms the statement still holds.</div>'+
+        '<input type="text" id="outText" placeholder="What was the result?">'+
+        '<div class="choice" style="margin-bottom:9px"><div class="opt sel" data-oc="yes"><span>As expected</span></div><div class="opt" data-oc="no"><span>Not as expected</span></div></div>'+
+        '<div class="actrow"><button class="act sec" id="addOut">Record outcome</button></div>'+
+        (outs.length?'<div class="hint" style="margin-top:9px">'+outs.length+' outcome(s) recorded.</div>':"")+'</div>'+
+      // Remember (close)
+      '<div class="opbox"><h4>Close the loop</h4>'+
+        '<div class="od">When a correction is in force, write the lesson so the next person inherits it instead of relearning it.</div>'+
+        '<input type="text" id="memText" placeholder="The lesson worth remembering">'+
+        '<div class="actrow"><button class="act sec" id="addMem">Write to memory</button></div></div>'+
+    '</div></div></div>';
+}
+
+/* ===================== WHY PANEL + WHY FINDER ===================== */
+function whyPanel(c){
+  return '<div class="why-panel"><div class="wh">&#9201; Why this stands<small>plain-English lineage &middot; the straight story</small></div><div class="why-body">'+whyLines(c)+'</div></div>';
+}
+function whyLines(c){
+  const L=[]; const line=(t,d)=>'<div class="why-line"><div class="wt">'+t+'</div><div class="wd">'+d+'</div></div>';
+  if(c.fields.event)L.push(line("WHAT HAPPENED",esc(c.fields.event)));
+  L.push(line("WHAT WE'RE SAYING","<b>"+esc(c.fields.statement||"(not stated yet)")+"</b> — "+esc(DOMAIN_LABEL(c.fields.domain))+(c.fields.confidence?(", "+confLabel(c.fields.confidence).toLowerCase()+" confidence"):"")+"."));
+  const sup=support(c);
+  if(sup.length)sup.forEach(x=>{ const f=x.ev.fields||{}; L.push(line(x.rel==="supported-by"?"SUPPORTED BY":"CHALLENGED BY",esc(f.statement||x.ev.label)+(f.strength?(" ("+f.strength+")"):"")+(f.source?(" &middot; "+esc(f.source)):""))); });
+  else L.push(line("SUPPORT","None on file yet."));
+  const dec=decisionOf(c);
+  if(dec){ const f=dec.fields||{}; L.push(line("WHAT WAS DECIDED",esc(f.statement||"(decision recorded)")+(f.decisionMade?(" &middot; "+f.decisionMade):""))); if(f.optionRejected)L.push(line("WHY (REJECTED)",esc(f.optionRejected))); if(f.decisionOwner||f.actionOwner)L.push(line("WHO OWNED IT",[f.decisionOwner,f.actionOwner].filter(Boolean).join(" / "))); }
+  else L.push(line("DECISION","None tied to this yet."));
+  const ow=ownerOf(c); if(ow)L.push(line("OWNER",esc((ow.fields||{}).heldBy||"assigned")+((ow.fields||{}).authorityName?(" &middot; "+esc(ow.fields.authorityName)):"")));
+  const revs=reviewsOf(c); if(revs.length)revs.forEach(r=>L.push(line(r.role==="substantive"?"CONTENT CHECKED BY":"AUTHORITY SIGN-OFF",esc(r.actor)+" on "+fmtDate(r.ts)+(r.current?"":" &middot; (changed since)"))));
+  correctionsOf(c).forEach(p=>L.push(line(patchApplied(p)?"CHANGED AFTERWARD (in force)":"CHANGE PROPOSED",esc(p.fields.primary||p.label))));
+  outcomesOf(c).forEach(o=>L.push(line("WHAT HAPPENED NEXT",esc(o.fields.statement||o.label)+(o.fields.correct?(" &middot; "+(o.fields.correct==="yes"?"as expected":"not as expected")):""))));
+  memoriesOf(c).forEach(m=>L.push(line("REMEMBERED",esc(m.fields.statement||m.label))));
+  L.push(line("STILL VALID?",validityChip(c)));
+  return L.join("");
+}
+function validity(c){
+  if(correctionsOf(c).some(p=>!patchApplied(p)))return["q","Under correction"];
+  if(confidenceChanged(c))return["q","Confidence changed — re-review"];
+  if(assumptionsOf(c).some(a=>daysUntil((a.fields||{}).reviewDate)<=0))return["q","Assumption overdue"];
+  if(support(c).some(x=>x.rel==="conflicts")&&!reviewComplete(c))return["q","Conflicting support, unreviewed"];
+  if(reviewComplete(c)&&support(c).length&&ownerOf(c))return["ok","Holding"];
+  if(!support(c).length)return["no","Unsupported"];
+  return["q","Needs review"];
+}
+function validityChip(c){ const v=validity(c); return '<span class="validity '+v[0]+'">'+esc(v[1])+'</span>'; }
+
+function viewWhy(){
+  const q=(FINDQ||"").toLowerCase().trim();
+  const hits=q?entries().filter(c=>{ const dec=decisionOf(c); const ow=ownerOf(c); const hay=[c.fields.statement,c.fields.event,c.fields.domain,(dec&&dec.fields.statement),(dec&&dec.fields.decisionOwner),(dec&&dec.fields.actionOwner),(ow&&ow.fields.heldBy),...support(c).map(x=>x.ev.fields.statement)].filter(Boolean).join(" ").toLowerCase(); return hay.includes(q); }):[];
+  const cards=hits.length?hits.map(c=>{ const v=validity(c); return '<div class="why-panel"><div class="wh" data-open="'+c.id+'" style="cursor:pointer">'+esc(c.fields.statement||c.fields.event||c.id)+'<small>'+c.id+' &middot; open &rarr;</small></div><div class="why-body">'+whyLines(c)+'</div></div>'; }).join(""):(q?'<div class="empty">Nothing matches &ldquo;'+esc(FINDQ)+'&rdquo;.</div>':'<div class="empty">Search a decision, person, program, policy, or event — get back what was decided, why, what supported it, who owned it, what changed, and whether it still holds.</div>');
+  return '<div class="sectionttl">Why Finder</div>'+
+    '<div class="finder"><input type="text" id="findInput" placeholder="Search a decision, person, program, policy or event…" value="'+esc(FINDQ||"")+'"><button class="act" id="findBtn">Find</button></div>'+
+    cards;
+}
+
+/* ===================== REVIEW QUEUE ===================== */
+const QDEFS=[
+  ["missing_support","Missing support","Entries with a statement but nothing backing it.",c=>(c.fields.statement||"").trim()&&!support(c).length],
+  ["assumption_due","Assumption review due","An assumption is at or past its recheck date.",c=>assumptionsOf(c).some(a=>{ const d=(a.fields||{}).reviewDate; return d&&daysUntil(d)<=7; })],
+  ["confidence_changed","Confidence changed","Confidence moved since the last review — re-check it.",c=>confidenceChanged(c)],
+  ["outcome_added","Outcome added","A result came in — confirm the statement still holds.",c=>{ const o=outcomesOf(c); if(!o.length)return false; const lo=o.map(x=>x.created).sort().slice(-1)[0]; const lr=lastReviewTs(c); return !lr||lo>lr; }],
+  ["correction_needed","Correction needed","Conflicting support, an overdue assumption, or a high watch level, with no fix recorded.",c=>{ const hasFix=correctionsOf(c).length>0; if(hasFix)return false; const conflict=support(c).some(x=>x.rel==="conflicts"); const overdue=assumptionsOf(c).some(a=>daysUntil((a.fields||{}).reviewDate)<=0&&(a.fields||{}).reviewDate); const hot=watchItems(c).some(w=>["Escalate","Intervene"].includes((w.fields||{}).watchLevel)); return conflict||overdue||hot; }],
+  ["owner_missing","Owner missing","No one is accountable for keeping this entry true.",c=>(c.fields.statement||"").trim()&&!ownerOf(c)],
+  ["ready_close","Ready to close","Reviewed, supported, owned, nothing pending — safe to lock.",c=>reviewComplete(c)&&support(c).length>0&&ownerOf(c)&&!correctionsOf(c).some(p=>!patchApplied(p))&&!assumptionsOf(c).some(a=>daysUntil((a.fields||{}).reviewDate)<=0&&(a.fields||{}).reviewDate)]
+];
+function reviewQueueCount(){ const seen=new Set(); QDEFS.forEach(q=>{ if(q[0]==="ready_close")return; entries().forEach(c=>{ if(q[3](c))seen.add(c.id); }); }); return seen.size; }
+function viewReview(){
+  let html='<div class="sectionttl">Review Queue</div>';
+  let any=false;
+  QDEFS.forEach(q=>{ const items=entries().filter(q[3]); if(!items.length)return; any=true;
+    html+='<div class="qgroup"><div class="qh"><span class="qn">'+esc(q[1])+'</span><span class="qc">'+items.length+'</span><span class="qdesc">'+esc(q[2])+'</span></div><div class="qb">'+
+      items.map(c=>'<div class="qrow" data-open="'+c.id+'"><span class="qt">'+esc(c.fields.statement||c.fields.event||c.id)+'</span><span class="qgo">open &rarr;</span></div>').join("")+'</div></div>';
+  });
+  if(!any)html+='<div class="empty">Queue is clear — nothing needs attention right now.</div>';
+  return html;
+}
+
+/* ===================== COVERAGE ===================== */
+function coverage(){ const cs=entries(); const n=cs.length; const ev=cs.filter(c=>support(c).length).length; const rv=cs.filter(reviewComplete).length; const ow=cs.filter(c=>ownerOf(c)).length; return {n,evPct:n?Math.round(ev/n*100):0,revPct:n?Math.round(rv/n*100):0,ownPct:n?Math.round(ow/n*100):0}; }
+
+/* ===================== WIRING ===================== */
+function wireScreen(){
+  // home
+  $$("#wrap .dcard[data-card]").forEach(el=>el.onclick=()=>{ const a=el.dataset.card; if(a==="newentry")startNewEntry(); else if(a==="needsreview")go("review"); else if(a==="recent")go("entries"); else if(a==="whyfinder")go("why"); });
+  const si=$("#seedInline"); if(si)si.onclick=seedSample;
+  // entries
+  const es=$("#entrySearch"); if(es)es.oninput=e=>{ DRAFT.esearch=e.target.value; const l=$("#elist"); const list=entries().slice().sort((a,b)=>(b.updated||"").localeCompare(a.updated||"")); if(l)l.innerHTML=list.filter(c=>matchEntry(c,DRAFT.esearch)).map(entryRow).join("")||'<div class="empty">No matches.</div>'; wireOpens(); };
+  const nf=$("#newFromList"); if(nf)nf.onclick=startNewEntry;
+  const sn=$("#startNew"); if(sn)sn.onclick=startNewEntry;
+  // entry/wizard
+  if(VIEW.screen==="entry"||VIEW.screen==="wizard"){
+    const tb=$("#toBack"); if(tb)tb.onclick=()=>go(VIEW.screen==="wizard"?"home":"entries");
+    $$("#wrap .step").forEach(el=>el.onclick=()=>{ VIEW.step=+el.dataset.step; DRAFT={}; renderStep(); });
+    renderStep();
+    wireOperate(byId(VIEW.sel));
+  }
+  // why finder
+  const fb=$("#findBtn"); if(fb)fb.onclick=()=>{ FINDQ=($("#findInput").value||""); render(); };
+  const fi=$("#findInput"); if(fi)fi.onkeydown=e=>{ if(e.key==="Enter"){ FINDQ=fi.value; render(); } };
+  wireOpens();
+}
+function wireOpens(){ $$("#wrap [data-open]").forEach(el=>el.onclick=()=>{ if(byId(el.dataset.open))go("entry",el.dataset.open); }); }
+
+function wireStep(c){
+  const nav=()=>{ const p=$("#stepPrev"); if(p)p.onclick=()=>{ VIEW.step=Math.max(1,VIEW.step-1); DRAFT={}; renderStep(); }; const n=$("#stepNext"); if(n)n.onclick=()=>{ saveCurrentStep(c); VIEW.step=Math.min(7,VIEW.step+1); DRAFT={}; renderStep(); }; const d=$("#stepDone"); if(d)d.onclick=()=>{ saveCurrentStep(c); go(VIEW.screen==="wizard"?"entry":"entry",c.id); toast("Entry saved."); }; };
+  if(VIEW.step===1){ }
+  if(VIEW.step===2){ $$("#stepHost .opt[data-dom]").forEach(el=>el.onclick=()=>{ $$("#stepHost .opt[data-dom]").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); DRAFT.dom=el.dataset.dom; }); $$("#stepHost .opt[data-conf]").forEach(el=>el.onclick=()=>{ $$("#stepHost .opt[data-conf]").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); DRAFT.conf=el.dataset.conf; }); }
+  if(VIEW.step===3){ DRAFT.str="strong"; $$("#stepHost .opt[data-str]").forEach(el=>el.onclick=()=>{ $$("#stepHost .opt[data-str]").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); DRAFT.str=el.dataset.str; }); const b=$("#addSup"); if(b)b.onclick=()=>addSupport(c); }
+  if(VIEW.step===4){ const b=$("#addAsm"); if(b)b.onclick=()=>addAssumption(c); }
+  if(VIEW.step===5){ DRAFT.made=(decisionOf(c)&&decisionOf(c).fields.decisionMade)||"Pending"; $$("#stepHost .opt[data-made]").forEach(el=>el.onclick=()=>{ $$("#stepHost .opt[data-made]").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); DRAFT.made=el.dataset.made; }); const b=$("#saveDec"); if(b)b.onclick=()=>saveDecision(c); }
+  if(VIEW.step===6){ DRAFT.lvl="Monitor"; $$("#stepHost .opt[data-lvl]").forEach(el=>el.onclick=()=>{ $$("#stepHost .opt[data-lvl]").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); DRAFT.lvl=el.dataset.lvl; }); const b=$("#addWatch"); if(b)b.onclick=()=>addWatch(c); }
+  if(VIEW.step===7){ const b=$("#saveOwner"); if(b)b.onclick=()=>saveOwner(c); const fw=$("#finishWiz"); if(fw)fw.onclick=()=>{ saveOwner(c,true); go("entry",c.id); }; }
+  nav();
+}
+function saveCurrentStep(c){ // persist text-only steps when navigating
+  if(VIEW.step===1){ const v=($("#fEvent")||{}).value; if(v!=null){ c.fields.event=v.trim(); touch(c); } }
+  if(VIEW.step===2)saveStatement(c,true);
+  refreshHeader();
+}
+function refreshHeader(){ save(); }
+
+function wireOperate(c){
+  if(!c)return;
+  const sub=$("#revSub"); if(sub)sub.onclick=()=>addReview(c,"substantive");
+  const aut=$("#revAut"); if(aut)aut.onclick=()=>addReview(c,"authority");
+  const ac=$("#addCorr"); if(ac)ac.onclick=()=>addCorrection(c);
+  const apc=$("#applyCorr"); if(apc)apc.onclick=()=>applyCorrection(c);
+  const am=$("#addMem"); if(am)am.onclick=()=>addMemory(c);
+  const ao=$("#addOut"); if(ao)ao.onclick=()=>addOutcome(c);
+  DRAFT.oc="yes"; $$("#wrap .opt[data-oc]").forEach(el=>el.onclick=()=>{ $$("#wrap .opt[data-oc]").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); DRAFT.oc=el.dataset.oc; });
+}
+
+/* ===================== ACTIONS ===================== */
+function startNewEntry(){
+  const c=mkRecord("claim","",{event:"",statement:"",confidence:"",domain:"IntelOps"},[]); c.state="active";
+  logEvent({actor:actor(),action:"create",object:c.id,next:"active",reason:"new entry opened"});
+  VIEW.sel=c.id; VIEW.step=1; DRAFT={}; save(); go("wizard",c.id); toast("New entry "+c.id+" started.");
+}
+function saveStatement(c,silent){
+  const stmt=(($("#fStmt")||{}).value||"").trim();
+  if(stmt!=null)c.fields.statement=stmt;
+  if(DRAFT.dom)c.fields.domain=DRAFT.dom;
+  if(DRAFT.conf){ const old=c.fields.confidence; if(old&&old!==DRAFT.conf)logEvent({actor:actor(),action:"confidence-changed",object:c.id,reason:confLabel(old)+" -> "+confLabel(DRAFT.conf)}); c.fields.confidence=DRAFT.conf; }
+  c.label=(c.fields.statement||"").slice(0,90)||c.label; touch(c); save();
+  if(!silent){ toast("Statement saved."); }
+}
+function addSupport(c){
+  const stmt=(($("#sStmt")||{}).value||"").trim(); if(!stmt){ toast("Write what the support says first."); return; }
+  const rel=($("#sRel")||{}).value||"supported-by"; const str=DRAFT.str||"strong"; const src=(($("#sSrc")||{}).value||"").trim();
+  const e=mkRecord("evidence",stmt.slice(0,90),{statement:stmt,strength:str,domain:c.fields.domain||"IntelOps",source:src},[]);
+  c.links.push({predicate:rel,target:e.id}); touch(c);
+  logEvent({actor:actor(),action:"create",object:e.id,next:"active",reason:"support captured"});
+  logEvent({actor:actor(),action:(rel==="conflicts"?"conflicts":"weighed"),object:c.id,reason:(rel==="conflicts"?"conflicting ":"supporting ")+e.id});
+  save(); renderStep(); refreshOpenViews(); toast("Support "+e.id+" attached.");
+}
+function addAssumption(c){
+  const stmt=(($("#aStmt")||{}).value||"").trim(); if(!stmt){ toast("Write the assumption first."); return; }
+  const f={statement:stmt,loadBearing:"yes",reviewDate:($("#aDate")||{}).value||"",whyMatters:(($("#aWhy")||{}).value||"").trim(),disconfirmer:(($("#aDis")||{}).value||"").trim(),riskIfWrong:(($("#aRisk")||{}).value||"").trim()};
+  const a=mkRecord("assumption",stmt.slice(0,90),f,[]); c.links.push({predicate:"assumes",target:a.id}); touch(c);
+  logEvent({actor:actor(),action:"create",object:a.id,next:"healthy",reason:"assumption recorded"});
+  save(); renderStep(); refreshOpenViews(); toast("Assumption "+a.id+" added.");
+}
+function saveDecision(c){
+  let dec=decisionOf(c);
+  const f={statement:(($("#dSum")||{}).value||"").trim(),confidence:c.fields.confidence||"0.6",decisionMade:DRAFT.made||"Pending",optionsConsidered:(($("#dOpts")||{}).value||"").trim(),optionRejected:(($("#dRej")||{}).value||"").trim(),decisionOwner:(($("#dOwner")||{}).value||"").trim(),actionOwner:(($("#dAction")||{}).value||"").trim(),dueDate:($("#dDue")||{}).value||"",approvalLevel:(($("#dApp")||{}).value||"").trim(),doneWhen:(($("#dDone")||{}).value||"").trim()};
+  if(!f.statement){ toast("Write the decision summary first."); return; }
+  if(dec){ dec.fields=Object.assign(dec.fields,f); dec.label=f.statement.slice(0,90); touch(dec); logEvent({actor:actor(),action:"update",object:dec.id,reason:"decision updated"}); }
+  else{ dec=mkRecord("decision",f.statement.slice(0,90),f,[]); c.links.push({predicate:"decided-by",target:dec.id}); logEvent({actor:actor(),action:"create",object:dec.id,next:"draft",reason:"decision recorded"});
+    // emit a Decision Lineage Record (cerpa:DecisionLineageRecord) for the lineage
+    const dlr=mkRecord("dlr","DLR for "+dec.id,{owner:f.decisionOwner||actor(),reviewers:f.approvalLevel||"",killSwitch:"",hash:fnv1a(dec.id+f.statement),prevHash:""},[{predicate:"records",target:dec.id},{predicate:"records",target:c.id}]);
+    logEvent({actor:actor(),action:"create",object:dlr.id,reason:"decision lineage record created"}); }
+  touch(c); save(); renderStep(); refreshOpenViews(); toast("Decision saved.");
+}
+function addWatch(c){
+  const stmt=(($("#wStmt")||{}).value||"").trim(); if(!stmt){ toast("Describe what could change first."); return; }
+  const lvl=DRAFT.lvl||"Monitor";
+  const f={statement:stmt,magnitude:watchMag(lvl),signal:(($("#wSig")||{}).value||"").trim(),metric:(($("#wMetric")||{}).value||"").trim(),watchLevel:lvl,reviewFrequency:(($("#wFreq")||{}).value||"").trim()};
+  const w=mkRecord("drift",stmt.slice(0,90),f,[]); c.links.push({predicate:"watches",target:w.id}); touch(c);
+  logEvent({actor:actor(),action:"create",object:w.id,next:"active",reason:"watch item recorded"});
+  save(); renderStep(); refreshOpenViews(); toast("Watch item "+w.id+" added.");
+}
+function saveOwner(c,silent){
+  const name=(($("#oName")||{}).value||"").trim(); if(!name){ if(!silent)toast("Enter an owner name."); return; }
+  let ow=ownerOf(c);
+  const f={authorityName:(($("#oRole")||{}).value||"").trim(),heldBy:name,actions:($("#oActs")||{}).value||"review correct",program:c.program||"*",scope:"owns review/correction for "+c.id,reviewDate:($("#oDate")||{}).value||""};
+  if(ow){ ow.fields=Object.assign(ow.fields,f); touch(ow); logEvent({actor:actor(),action:"update",object:ow.id,reason:"owner updated"}); }
+  else{ ow=mkRecord("als","Owner of "+c.id,f,[{predicate:"governs",target:c.id}]); logEvent({actor:actor(),action:"create",object:ow.id,reason:"owner assigned"}); }
+  touch(c); save(); renderStep(); refreshOpenViews(); if(!silent)toast("Owner saved.");
+}
+function addReview(c,role){
+  const a=(($("#revName")||{}).value||SETTINGS.actor||"").trim(); if(!a){ toast("Enter the reviewer's name."); return; }
+  const reason=(($("#revReason")||{}).value||"").trim();
+  const other=role==="substantive"?"authority":"substantive";
+  if(reviewsOf(c).some(r=>r.current&&r.role===other&&r.actor===a)){ toast("Independent review means a different person — "+a+" already holds the other role here."); return; }
+  logEvent({actor:a,action:"approve",object:c.id,reason:reason||(role==="substantive"?"content check":"authority sign-off"),x:{role,rev:revOf(c),viaWaiver:false}});
+  touch(c); save(); render(); toast((role==="substantive"?"Content check":"Authority sign-off")+" recorded.");
+}
+function addCorrection(c){
+  const t=(($("#corrText")||{}).value||"").trim(); if(!t){ toast("Describe the correction first."); return; }
+  const p=mkRecord("patch",t.slice(0,90),{primary:t,supporting:""},[{predicate:"addresses",target:c.id}]);
+  logEvent({actor:actor(),action:"create",object:p.id,next:"proposed",reason:"correction proposed"});
+  logEvent({actor:actor(),action:"patch",object:c.id,reason:"correction "+p.id});
+  touch(c); save(); render(); toast("Correction "+p.id+" recorded.");
+}
+function applyCorrection(c){
+  const p=correctionsOf(c).filter(x=>!patchApplied(x))[0]; if(!p){ toast("No pending correction to put in force."); return; }
+  p.state="applied"; touch(p);
+  logEvent({actor:actor(),action:"apply",object:p.id,prev:"proposed",next:"applied",reason:"correction put in force"});
+  touch(c); save(); render(); toast("Correction in force.");
+}
+function addMemory(c){
+  const t=(($("#memText")||{}).value||"").trim(); if(!t){ toast("Write the lesson first."); return; }
+  const m=mkRecord("memory",t.slice(0,90),{statement:t,kind:"lesson"},[{predicate:"records",target:c.id}]);
+  logEvent({actor:actor(),action:"record",object:m.id,reason:"lesson written to memory"});
+  touch(c); save(); render(); toast("Remembered.");
+}
+function addOutcome(c){
+  const t=(($("#outText")||{}).value||"").trim(); if(!t){ toast("Describe the outcome first."); return; }
+  const o=mkRecord("outcome",t.slice(0,90),{statement:t,correct:DRAFT.oc||"yes"},[{predicate:"outcome-of",target:c.id}]);
+  logEvent({actor:actor(),action:"create",object:o.id,reason:"outcome recorded"});
+  touch(c); save(); render(); toast("Outcome recorded.");
+}
+function refreshOpenViews(){ /* keep operate/why panels live without losing step focus */ if(VIEW.screen==="entry"||VIEW.screen==="wizard"){ const host=$("#wrap"); /* re-render whole entry to refresh chain + why + operate */ const step=VIEW.step; $("#wrap").innerHTML=viewEntry(VIEW.screen==="wizard"); VIEW.step=step; wireScreen(); } }
+
+/* ===================== EXPORT / IMPORT / SEED / CLEAR ===================== */
+function download(name,mime,content){ const blob=new Blob([content],{type:mime}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1500); }
+function stamp(){ return new Date().toISOString().slice(0,10); }
+function openExport(){
+  $("#modal").innerHTML='<div class="mh"><h3>Export</h3><span class="x" id="mx">&times;</span></div><div class="mb">'+
+    opt2("cerpa","&#128190;","CERPA JSON","Full dataset with the hidden plain&rarr;CERPA schema map. Re-imports here and into the Coherence Ops console.")+
+    opt2("leader","&#128196;","Leadership Summary","One readable page: each entry, what was decided, who owns it, and whether it still holds.")+
+    opt2("packet","&#9888;","Review Packet","Everything in the review queue, grouped by reason, ready to work.")+
+    opt2("memory","&#129504;","Memory Record","The lessons remembered across all entries.")+
+    opt2("csv","&#128202;","CSV (flat)","One row per entry for a spreadsheet.")+
+    '</div>';
+  $("#scrim").classList.add("open"); $("#mx").onclick=closeModal;
+  $$("#modal .opt2").forEach(el=>el.onclick=()=>{ doExport(el.dataset.x); closeModal(); });
+  function opt2(x,ic,t,d){ return '<div class="opt2" data-x="'+x+'"><div class="oi">'+ic+'</div><div><div class="ot">'+t+'</div><div class="od">'+d+'</div></div></div>'; }
+}
+function doExport(kind){
+  if(kind==="cerpa"){ download("deep_sigma_cerpa_"+stamp()+".json","application/json",JSON.stringify(Object.assign({schemaMap},DB),null,2)); toast("CERPA JSON exported."); return; }
+  if(kind==="csv"){
+    const head=["id","statement","kind","confidence","support_items","reviewed","owner","decision","open_corrections","still_valid","updated"];
+    const rows=entries().map(c=>{ const dec=decisionOf(c); const ow=ownerOf(c); const v=validity(c); return [c.id,c.fields.statement||"",DOMAIN_LABEL(c.fields.domain),confLabel(c.fields.confidence),support(c).length,reviewComplete(c)?"yes":"no",(ow&&ow.fields.heldBy)||"",(dec&&dec.fields.statement)||"",correctionsOf(c).filter(p=>!patchApplied(p)).length,v[1],fmtDate(c.updated)].map(csvCell).join(","); });
+    download("deep_sigma_entries_"+stamp()+".csv","text/csv",[head.join(","),...rows].join("\n")); toast("CSV exported."); return;
+  }
+  if(kind==="leader"){
+    let t="DEEP SIGMA — LEADERSHIP SUMMARY ("+stamp()+")  [SYNTHETIC/ILLUSTRATIVE]\n"+"=".repeat(64)+"\n\n";
+    entries().forEach(c=>{ const dec=decisionOf(c); const ow=ownerOf(c); const v=validity(c);
+      t+="• "+(c.fields.statement||c.fields.event||c.id)+"\n";
+      t+="   Kind: "+DOMAIN_LABEL(c.fields.domain)+"   Confidence: "+confLabel(c.fields.confidence)+"   Status: "+v[1]+"\n";
+      if(dec)t+="   Decided: "+(dec.fields.statement||"")+" ("+(dec.fields.decisionMade||"")+")\n";
+      if(ow)t+="   Owner: "+(ow.fields.heldBy||"")+(ow.fields.authorityName?(" — "+ow.fields.authorityName):"")+"\n";
+      t+="   Support: "+support(c).length+" item(s); independently reviewed: "+(reviewComplete(c)?"yes":"no")+"\n";
+      const pend=correctionsOf(c).filter(p=>!patchApplied(p)).length; if(pend)t+="   ⚠ "+pend+" correction(s) pending\n";
+      t+="\n";
+    });
+    if(!entries().length)t+="(no entries)\n";
+    download("deep_sigma_leadership_summary_"+stamp()+".txt","text/plain",t); toast("Leadership summary exported."); return;
+  }
+  if(kind==="packet"){
+    let t="DEEP SIGMA — REVIEW PACKET ("+stamp()+")  [SYNTHETIC/ILLUSTRATIVE]\n"+"=".repeat(64)+"\n\n";
+    QDEFS.forEach(q=>{ const items=entries().filter(q[3]); if(!items.length)return; t+="["+q[1].toUpperCase()+"] — "+q[2]+"\n"; items.forEach(c=>{ t+="   • "+(c.fields.statement||c.fields.event||c.id)+"  ("+c.id+")\n"; }); t+="\n"; });
+    if(!t.includes("•"))t+="Queue is clear.\n";
+    download("deep_sigma_review_packet_"+stamp()+".txt","text/plain",t); toast("Review packet exported."); return;
+  }
+  if(kind==="memory"){
+    let t="DEEP SIGMA — MEMORY RECORD ("+stamp()+")  [SYNTHETIC/ILLUSTRATIVE]\n"+"=".repeat(64)+"\n\n";
+    const mems=DB.records.filter(r=>r.type==="memory");
+    mems.forEach(m=>{ const c=DB.records.find(r=>(m.links||[]).some(l=>l.target===r.id)&&r.type==="claim"); t+="• "+(m.fields.statement||m.label)+"\n"+(c?("   From entry: "+(c.fields.statement||c.id)+"\n"):"")+"\n"; });
+    if(!mems.length)t+="(no lessons remembered yet)\n";
+    download("deep_sigma_memory_record_"+stamp()+".txt","text/plain",t); toast("Memory record exported."); return;
+  }
+}
+function csvCell(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function doImport(file){ const r=new FileReader(); r.onload=()=>{ try{ const o=JSON.parse(r.result); if(o&&Array.isArray(o.records)){ if(!confirm("Import replaces everything currently stored in this browser. Continue?"))return; DB=o; load(); VIEW={screen:"home",sel:null,step:1}; save(); render(); toast("Imported "+DB.records.length+" records."); } else toast("That file isn't a Deep Sigma dataset."); }catch(e){ toast("Couldn't read that file."); } }; r.readAsText(file); }
+function clearAll(){ if(!confirm("Clear ALL records and history from this browser? This cannot be undone."))return; DB={records:[],events:[],meta:{created:nowISO(),indexBaseline:60,waivers:[],entrySettings:SETTINGS}}; VIEW={screen:"home",sel:null,step:1}; save(); render(); toast("Cleared."); }
+
+function seedSample(){
+  if(DB.records.length&&!confirm("Load the sample thread on top of what's already here?"))return;
+  SETTINGS.actor=SETTINGS.actor||"MAJ Reyes"; SETTINGS.program=SETTINGS.program||"Sentinel";
+  const c=mkRecord("claim","The northern resupply route will stay open through the operation.",{event:"Resupply planning for the upcoming operation; route status in question after recent activity.",statement:"The northern resupply route will stay open through the operation.",confidence:"0.85",domain:"ReOps"},[]);
+  logEvent({actor:"MAJ Reyes",action:"create",object:c.id,next:"active",reason:"new entry (SYNTHETIC)"});
+  const e1=mkRecord("evidence","Engineer survey 14 JUN: both bridges load-rated and intact.",{statement:"Engineer survey 14 JUN: both bridges load-rated and intact.",strength:"strong",domain:"IntelOps",source:"Engineer survey 14 JUN"},[]);
+  const e2=mkRecord("evidence","ISR flag 15 JUN: increased activity near the eastern crossing.",{statement:"ISR flag 15 JUN: increased activity near the eastern crossing.",strength:"moderate",domain:"IntelOps",source:"ISR brief 15 JUN"},[]);
+  c.links.push({predicate:"supported-by",target:e1.id},{predicate:"conflicts",target:e2.id});
+  [e1,e2].forEach(e=>logEvent({actor:"MAJ Reyes",action:"create",object:e.id,next:"active",reason:"support captured"}));
+  logEvent({actor:"MAJ Reyes",action:"weighed",object:c.id,reason:"supporting "+e1.id});
+  logEvent({actor:"MAJ Reyes",action:"conflicts",object:c.id,reason:"conflicting "+e2.id});
+  const a=mkRecord("assumption","The southern crossing stays usable as a fallback.",{statement:"The southern crossing stays usable as a fallback.",loadBearing:"yes",reviewDate:new Date(Date.now()-864e5).toISOString().slice(0,10),whyMatters:"The reroute plan depends on it.",disconfirmer:"Recon shows the southern crossing damaged or contested.",riskIfWrong:"No fallback; resupply stalls."},[]);
+  c.links.push({predicate:"assumes",target:a.id}); logEvent({actor:"MAJ Reyes",action:"create",object:a.id,next:"healthy",reason:"assumption recorded"});
+  const dec=mkRecord("decision","Plan resupply on the northern route; hold the southern crossing as fallback.",{statement:"Plan resupply on the northern route; hold the southern crossing as fallback.",confidence:"0.8",decisionMade:"Yes",optionsConsidered:"North route / South route / Air resupply",optionRejected:"Air resupply — weather window too narrow",decisionOwner:"LTC Hale",actionOwner:"MAJ Reyes",dueDate:new Date(Date.now()+5*864e5).toISOString().slice(0,10),approvalLevel:"Battalion",doneWhen:"First three convoys complete without diversion."},[]);
+  c.links.push({predicate:"decided-by",target:dec.id}); logEvent({actor:"LTC Hale",action:"create",object:dec.id,next:"draft",reason:"decision recorded"});
+  const dlr=mkRecord("dlr","DLR for "+dec.id,{owner:"LTC Hale",reviewers:"Battalion",killSwitch:"",hash:fnv1a(dec.id+dec.fields.statement),prevHash:""},[{predicate:"records",target:dec.id},{predicate:"records",target:c.id}]);
+  logEvent({actor:"LTC Hale",action:"create",object:dlr.id,reason:"decision lineage record created"});
+  const w=mkRecord("drift","The northern route could be cut by new obstacles.",{statement:"The northern route could be cut by new obstacles.",magnitude:"large",signal:"ISR reports of activity near either crossing.",metric:"Route-open status, daily.",watchLevel:"Escalate",reviewFrequency:"daily"},[]);
+  c.links.push({predicate:"watches",target:w.id}); logEvent({actor:"MAJ Reyes",action:"create",object:w.id,next:"active",reason:"watch item recorded"});
+  const ow=mkRecord("als","Owner of "+c.id,{authorityName:"Operations Officer",heldBy:"MAJ Reyes",actions:"review correct",program:"Sentinel",scope:"owns review/correction for "+c.id,reviewDate:new Date(Date.now()+7*864e5).toISOString().slice(0,10)},[{predicate:"governs",target:c.id}]);
+  logEvent({actor:"MAJ Reyes",action:"create",object:ow.id,reason:"owner assigned"});
+  logEvent({actor:"SFC Doyle",action:"approve",object:c.id,reason:"Survey and ISR reconcile; route open with watch on the east.",x:{role:"substantive",rev:revOf(c),viaWaiver:false}});
+  logEvent({actor:"LTC Hale",action:"approve",object:c.id,reason:"Cleared to carry weight for planning.",x:{role:"authority",rev:revOf(c),viaWaiver:false}});
+  VIEW={screen:"entry",sel:c.id,step:1}; save(); render(); toast("Sample thread loaded (SYNTHETIC).");
+}
+
+/* ===================== MODALS ===================== */
+function openAbout(){
+  const steps=STEPS.map(s=>'<div class="opt2"><div class="oi" style="color:var(--accent);font-family:var(--mono)">'+s.k+'</div><div><div class="ot">'+esc(s.q)+'</div><div class="od">'+esc(s.why)+'</div></div></div>').join("");
+  $("#modal").innerHTML='<div class="mh"><h3>How this works</h3><span class="x" id="mx">&times;</span></div><div class="mb">'+
+    '<p>This is a place to record a decision <b>the way you\'d have to defend it later</b>. You answer seven plain questions; the tool keeps a tamper-evident, time-stamped trail so anyone can later ask <i>"why does this stand?"</i> and get a straight answer.</p>'+
+    '<p>The workflow: <b>Capture &rarr; Support &rarr; Decide &rarr; Watch &rarr; Review &rarr; Correct &rarr; Remember.</b></p>'+
+    steps+
+    '<p style="margin-top:12px">Under the hood this is a CERPA record, so the same entries flow into the Coherence Ops console for the people who operate on them. You don\'t have to think about that — just answer the questions.</p>'+
+    '</div><div class="mf"><button class="act" id="mok">Got it</button></div>';
+  $("#scrim").classList.add("open"); $("#mx").onclick=closeModal; $("#mok").onclick=closeModal;
+}
+function openWho(){
+  $("#modal").innerHTML='<div class="mh"><h3>Your identity</h3><span class="x" id="mx">&times;</span></div><div class="mb">'+
+    '<p>Used to stamp the steps you record and to pre-fill your name on reviews.</p>'+
+    '<label>Your name / role</label><input type="text" id="wActor" value="'+esc(SETTINGS.actor||"")+'" placeholder="e.g. MAJ Reyes">'+
+    '<label>Default program (optional)</label><input type="text" id="wProg" value="'+esc(SETTINGS.program||"")+'" placeholder="e.g. Sentinel"></div>'+
+    '<div class="mf"><button class="act sec" id="mcancel">Cancel</button><button class="act" id="msave">Save</button></div>';
+  $("#scrim").classList.add("open"); $("#mx").onclick=closeModal; $("#mcancel").onclick=closeModal;
+  $("#msave").onclick=()=>{ SETTINGS.actor=($("#wActor").value||"").trim(); SETTINGS.program=($("#wProg").value||"").trim(); save(); render(); closeModal(); toast("Identity saved."); };
+}
+function closeModal(){ $("#scrim").classList.remove("open"); }
+
+/* ===================== TOP-LEVEL WIRING ===================== */
+$("#aboutBtn").onclick=openAbout;
+$("#whoBtn").onclick=openWho;
+$("#exportBtn").onclick=openExport;
+$("#importBtn").onclick=()=>$("#fileIn").click();
+$("#fileIn").onchange=e=>{ if(e.target.files[0])doImport(e.target.files[0]); e.target.value=""; };
+$("#seedFoot").onclick=seedSample;
+$("#clearFoot").onclick=clearAll;
+$("#scrim").onclick=e=>{ if(e.target===$("#scrim"))closeModal(); };
+document.addEventListener("keydown",e=>{ if(e.key==="Escape")closeModal(); });
+
+/* ===================== BOOT ===================== */
+load(); render();
+</script>
+</body>
+</html>

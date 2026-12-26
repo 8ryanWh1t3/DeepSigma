@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coherence Ops - 6 Lenses Operating UX</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1a 100%);
+            min-height: 100vh;
+            padding: 40px;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            color: #fff;
+            text-align: center;
+        }
+        .subtitle {
+            color: #7f8c8d;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        
+        /* Wheel Container */
+        .wheel-container {
+            position: relative;
+            width: 550px;
+            height: 550px;
+            margin-bottom: 40px;
+        }
+        
+        /* Center Circle */
+        .center-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 180px;
+            height: 180px;
+            background: linear-gradient(135deg, #2c3e50, #1a252f);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid #5d6d7e;
+            z-index: 10;
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+        }
+        .center-title {
+            font-size: 1rem;
+            color: #95a5a6;
+            margin-bottom: 5px;
+        }
+        .center-main {
+            font-size: 0.85rem;
+            color: #ecf0f1;
+            text-align: center;
+            line-height: 1.3;
+        }
+        .center-buckets {
+            margin-top: 10px;
+            font-size: 1.5rem;
+        }
+        
+        /* Lens Segments */
+        .lens {
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            padding: 15px;
+        }
+        .lens:hover {
+            transform: scale(1.08);
+            z-index: 5;
+        }
+        .lens-icon {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+        }
+        .lens-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .lens-desc {
+            font-size: 0.75rem;
+            opacity: 0.8;
+        }
+        
+        /* Lens Positions (hexagon layout) */
+        .lens.prime {
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, rgba(52,152,219,0.3), rgba(52,152,219,0.1));
+            border: 2px solid #3498db;
+        }
+        .lens.prime:hover { transform: translateX(-50%) scale(1.08); }
+        .lens.prime .lens-name { color: #3498db; }
+        
+        .lens.exec {
+            top: 120px;
+            right: 30px;
+            background: linear-gradient(135deg, rgba(231,76,60,0.3), rgba(231,76,60,0.1));
+            border: 2px solid #e74c3c;
+        }
+        .lens.exec .lens-name { color: #e74c3c; }
+        
+        .lens.ops {
+            bottom: 120px;
+            right: 30px;
+            background: linear-gradient(135deg, rgba(241,196,15,0.3), rgba(241,196,15,0.1));
+            border: 2px solid #f1c40f;
+        }
+        .lens.ops .lens-name { color: #f1c40f; }
+        
+        .lens.tech {
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, rgba(46,204,113,0.3), rgba(46,204,113,0.1));
+            border: 2px solid #2ecc71;
+        }
+        .lens.tech:hover { transform: translateX(-50%) scale(1.08); }
+        .lens.tech .lens-name { color: #2ecc71; }
+        
+        .lens.human {
+            bottom: 120px;
+            left: 30px;
+            background: linear-gradient(135deg, rgba(155,89,182,0.3), rgba(155,89,182,0.1));
+            border: 2px solid #9b59b6;
+        }
+        .lens.human .lens-name { color: #9b59b6; }
+        
+        .lens.icon-lens {
+            top: 120px;
+            left: 30px;
+            background: linear-gradient(135deg, rgba(149,165,166,0.3), rgba(149,165,166,0.1));
+            border: 2px solid #95a5a6;
+        }
+        .lens.icon-lens .lens-name { color: #bdc3c7; }
+        
+        /* Connecting Lines */
+        .connector {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transform-origin: left center;
+        }
+        
+        /* Key Insight */
+        .insight {
+            max-width: 700px;
+            text-align: center;
+            padding: 25px 40px;
+            background: linear-gradient(135deg, rgba(52,152,219,0.1), rgba(155,89,182,0.1));
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        .insight .main {
+            font-size: 1.3rem;
+            color: #ecf0f1;
+            margin-bottom: 10px;
+        }
+        .insight .highlight {
+            color: #00d9ff;
+            font-weight: 600;
+        }
+        .insight .sub {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+        
+        /* Details Grid */
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            max-width: 900px;
+        }
+        .detail-card {
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .detail-card .icon { font-size: 1.5rem; margin-bottom: 10px; }
+        .detail-card .name { font-weight: 600; margin-bottom: 8px; }
+        .detail-card .desc { font-size: 0.8rem; color: #95a5a6; }
+        
+        .detail-card.prime { border-top: 3px solid #3498db; }
+        .detail-card.prime .name { color: #3498db; }
+        .detail-card.exec { border-top: 3px solid #e74c3c; }
+        .detail-card.exec .name { color: #e74c3c; }
+        .detail-card.ops { border-top: 3px solid #f1c40f; }
+        .detail-card.ops .name { color: #f1c40f; }
+        .detail-card.tech { border-top: 3px solid #2ecc71; }
+        .detail-card.tech .name { color: #2ecc71; }
+        .detail-card.human { border-top: 3px solid #9b59b6; }
+        .detail-card.human .name { color: #9b59b6; }
+        .detail-card.icon-card { border-top: 3px solid #95a5a6; }
+        .detail-card.icon-card .name { color: #bdc3c7; }
+        
+        @media (max-width: 600px) {
+            .wheel-container { transform: scale(0.7); }
+            .details-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <h1>The 6 Lenses Operating UX</h1>
+    <p class="subtitle">View layer for organizational coherence — works in plain text and scales across users</p>
+    
+    <div class="wheel-container">
+        <!-- Center -->
+        <div class="center-circle">
+            <div class="center-title">Data Buckets</div>
+            <div class="center-main">Truth · Reasoning · Memory</div>
+            <div class="center-buckets">🔍 🧠 📖</div>
+        </div>
+        
+        <!-- Lenses -->
+        <div class="lens prime">
+            <div class="lens-icon">🟦</div>
+            <div class="lens-name">PRIME</div>
+            <div class="lens-desc">Rules & Invariants</div>
+        </div>
+        
+        <div class="lens exec">
+            <div class="lens-icon">🟥</div>
+            <div class="lens-name">EXEC</div>
+            <div class="lens-desc">Decision-Ready</div>
+        </div>
+        
+        <div class="lens ops">
+            <div class="lens-icon">🟨</div>
+            <div class="lens-name">OPS</div>
+            <div class="lens-desc">Loop & Cadence</div>
+        </div>
+        
+        <div class="lens tech">
+            <div class="lens-icon">🟩</div>
+            <div class="lens-name">TECH</div>
+            <div class="lens-desc">Automation & Scoring</div>
+        </div>
+        
+        <div class="lens human">
+            <div class="lens-icon">🟪</div>
+            <div class="lens-name">HUMAN</div>
+            <div class="lens-desc">Adoption & Trust</div>
+        </div>
+        
+        <div class="lens icon-lens">
+            <div class="lens-icon">⚫</div>
+            <div class="lens-name">ICON</div>
+            <div class="lens-desc">Badges & Rituals</div>
+        </div>
+    </div>
+    
+    <div class="insight">
+        <div class="main"><span class="highlight">Buckets decide what exists.</span> Lenses decide <span class="highlight">how it's seen.</span></div>
+        <div class="sub">Lenses are downstream views — they don't store data, they present it for different audiences and contexts.</div>
+    </div>
+    
+    <div class="details-grid">
+        <div class="detail-card prime">
+            <div class="icon">🟦</div>
+            <div class="name">PRIME</div>
+            <div class="desc">Constitutional rules, hard invariants, non-negotiable constraints that govern the system</div>
+        </div>
+        <div class="detail-card exec">
+            <div class="icon">🟥</div>
+            <div class="name">EXEC</div>
+            <div class="desc">Executive summaries, decision briefs, risk assessments ready for leadership action</div>
+        </div>
+        <div class="detail-card ops">
+            <div class="icon">🟨</div>
+            <div class="name">OPS</div>
+            <div class="desc">Operational cadences, review cycles, drift monitoring, routine maintenance loops</div>
+        </div>
+        <div class="detail-card tech">
+            <div class="icon">🟩</div>
+            <div class="name">TECH</div>
+            <div class="desc">Automation triggers, confidence scores, AI/ML integrations, system health metrics</div>
+        </div>
+        <div class="detail-card human">
+            <div class="icon">🟪</div>
+            <div class="name">HUMAN</div>
+            <div class="desc">Change management, training needs, trust signals, adoption friction points</div>
+        </div>
+        <div class="detail-card icon-card">
+            <div class="icon">⚫</div>
+            <div class="name">ICON</div>
+            <div class="desc">Visual badges, status indicators, ritual markers, gamification elements</div>
+        </div>
+    </div>
+</body>
+</html>

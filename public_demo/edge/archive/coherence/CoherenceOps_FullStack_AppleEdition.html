@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coherence Ops — Full Stack Edition for Apple</title>
+  <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&family=SF+Pro+Text:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --apple-black: #1d1d1f;
+      --apple-gray-dark: #86868b;
+      --apple-gray-light: #f5f5f7;
+      --apple-white: #fbfbfd;
+      
+      --intel-blue: #0071e3;
+      --re-orange: #ff9500;
+      --fran-purple: #af52de;
+      
+      --coherence-cyan: #00d4aa;
+      --coherence-magenta: #ff2d55;
+      --coherence-gold: #ffcc00;
+      
+      --truth-color: #30d158;
+      --reasoning-color: #0a84ff;
+      --memory-color: #bf5af2;
+      
+      --bg-gradient: linear-gradient(180deg, #000000 0%, #1a1a1a 100%);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--apple-black);
+      color: var(--apple-white);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Presentation Container */
+    .presentation {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Ambient Background Effects */
+    .ambient-glow {
+      position: fixed;
+      width: 800px;
+      height: 800px;
+      border-radius: 50%;
+      filter: blur(150px);
+      opacity: 0.15;
+      pointer-events: none;
+      z-index: 0;
+      transition: all 1.5s ease;
+    }
+
+    .glow-1 {
+      top: -200px;
+      right: -200px;
+      background: var(--coherence-cyan);
+    }
+
+    .glow-2 {
+      bottom: -300px;
+      left: -200px;
+      background: var(--coherence-magenta);
+    }
+
+    /* Slide Base */
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 60px 80px;
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+      transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 1;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .slide.prev {
+      opacity: 0;
+      transform: scale(1.05);
+    }
+
+    /* Typography */
+    .slide-number {
+      position: absolute;
+      top: 40px;
+      left: 60px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 2px;
+      color: var(--apple-gray-dark);
+      text-transform: uppercase;
+    }
+
+    .slide-icon {
+      font-size: 3rem;
+      margin-bottom: 1.5rem;
+      filter: drop-shadow(0 0 30px currentColor);
+    }
+
+    .slide-title {
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 1rem;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .slide-subtitle {
+      font-size: clamp(1rem, 2vw, 1.5rem);
+      font-weight: 400;
+      color: var(--apple-gray-dark);
+      text-align: center;
+      max-width: 700px;
+      line-height: 1.6;
+    }
+
+    /* Gradient Text */
+    .gradient-text {
+      background: linear-gradient(135deg, var(--coherence-cyan) 0%, var(--coherence-magenta) 50%, var(--coherence-gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .truth-text { color: var(--truth-color); }
+    .reasoning-text { color: var(--reasoning-color); }
+    .memory-text { color: var(--memory-color); }
+
+    /* Metric Badge */
+    .metric-badge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 100px;
+      padding: 12px 28px;
+      margin-top: 2rem;
+      font-size: 1.1rem;
+      font-weight: 500;
+    }
+
+    .metric-badge .label {
+      color: var(--apple-gray-dark);
+    }
+
+    .metric-badge .value {
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .metric-badge .arrow {
+      color: var(--coherence-cyan);
+      font-size: 1.3rem;
+    }
+
+    /* Cover Slide */
+    .cover-logo {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--apple-gray-dark);
+      margin-bottom: 3rem;
+    }
+
+    .cover-title {
+      font-size: clamp(3rem, 7vw, 6rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+    }
+
+    .cover-subtitle {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 300;
+      color: var(--apple-gray-dark);
+      letter-spacing: 0.1em;
+    }
+
+    /* Failure Slide Cards */
+    .failure-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      margin-top: 2rem;
+      max-width: 800px;
+    }
+
+    .failure-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+      background: rgba(255,255,255,0.03);
+      border-left: 3px solid var(--coherence-magenta);
+      border-radius: 0 12px 12px 0;
+    }
+
+    .failure-item .bullet {
+      color: var(--coherence-magenta);
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .failure-item .text {
+      font-size: 1.1rem;
+      line-height: 1.5;
+      color: rgba(255,255,255,0.9);
+    }
+
+    .failure-item .highlight {
+      color: var(--coherence-magenta);
+      font-weight: 600;
+    }
+
+    /* Full Stack Map */
+    .stack-flow {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      margin: 2rem 0;
+    }
+
+    .stack-block {
+      padding: 1.5rem 2.5rem;
+      border-radius: 16px;
+      text-align: center;
+      position: relative;
+    }
+
+    .stack-block.intel {
+      background: linear-gradient(135deg, rgba(0,113,227,0.2), rgba(0,113,227,0.05));
+      border: 1px solid rgba(0,113,227,0.3);
+    }
+
+    .stack-block.re {
+      background: linear-gradient(135deg, rgba(255,149,0,0.2), rgba(255,149,0,0.05));
+      border: 1px solid rgba(255,149,0,0.3);
+    }
+
+    .stack-block.fran {
+      background: linear-gradient(135deg, rgba(175,82,222,0.2), rgba(175,82,222,0.05));
+      border: 1px solid rgba(175,82,222,0.3);
+    }
+
+    .stack-block .name {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .stack-block .role {
+      font-size: 0.9rem;
+      color: var(--apple-gray-dark);
+    }
+
+    .stack-arrow {
+      font-size: 2rem;
+      color: var(--apple-gray-dark);
+    }
+
+    /* Drift Anatomy Grid */
+    .drift-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+      margin-top: 3rem;
+      max-width: 1000px;
+    }
+
+    .drift-card {
+      padding: 2rem;
+      border-radius: 20px;
+      text-align: center;
+      transition: all 0.4s ease;
+    }
+
+    .drift-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .drift-card.truth {
+      background: linear-gradient(180deg, rgba(48,209,88,0.15) 0%, rgba(48,209,88,0.02) 100%);
+      border: 1px solid rgba(48,209,88,0.2);
+    }
+
+    .drift-card.reasoning {
+      background: linear-gradient(180deg, rgba(10,132,255,0.15) 0%, rgba(10,132,255,0.02) 100%);
+      border: 1px solid rgba(10,132,255,0.2);
+    }
+
+    .drift-card.memory {
+      background: linear-gradient(180deg, rgba(191,90,242,0.15) 0%, rgba(191,90,242,0.02) 100%);
+      border: 1px solid rgba(191,90,242,0.2);
+    }
+
+    .drift-card .icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .drift-card .name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .drift-card .desc {
+      font-size: 0.95rem;
+      color: var(--apple-gray-dark);
+      line-height: 1.5;
+    }
+
+    /* Coherence Loop */
+    .loop-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      margin: 2rem 0;
+      max-width: 900px;
+    }
+
+    .loop-step {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .loop-node {
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: all 0.3s ease;
+    }
+
+    .loop-node:hover {
+      background: rgba(255,255,255,0.1);
+      transform: scale(1.05);
+    }
+
+    .loop-arrow {
+      color: var(--apple-gray-dark);
+      font-size: 1.2rem;
+    }
+
+    /* Prime Lens Grid */
+    .prime-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      margin-top: 2rem;
+      max-width: 900px;
+    }
+
+    .prime-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1.25rem 1.5rem;
+      background: rgba(255,255,255,0.03);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .prime-item .icon {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .prime-item .content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .prime-item .label {
+      font-size: 0.85rem;
+      color: var(--apple-gray-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .prime-item .rule {
+      font-size: 1rem;
+      font-weight: 500;
+    }
+
+    /* Executive Lens */
+    .packet-structure {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 2rem;
+      max-width: 600px;
+      width: 100%;
+    }
+
+    .packet-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+      background: rgba(255,255,255,0.03);
+      border-radius: 10px;
+      border-left: 3px solid var(--intel-blue);
+    }
+
+    .packet-row .icon {
+      font-size: 1.25rem;
+      width: 30px;
+      text-align: center;
+    }
+
+    .packet-row .text {
+      font-size: 1rem;
+      color: rgba(255,255,255,0.9);
+    }
+
+    .outcome-badge {
+      margin-top: 2rem;
+      padding: 1rem 2rem;
+      background: linear-gradient(135deg, rgba(0,113,227,0.2), rgba(0,113,227,0.05));
+      border: 1px solid rgba(0,113,227,0.3);
+      border-radius: 100px;
+      font-size: 1rem;
+    }
+
+    .outcome-badge .label {
+      color: var(--apple-gray-dark);
+    }
+
+    .outcome-badge .value {
+      color: var(--intel-blue);
+      font-weight: 700;
+    }
+
+    /* Operations Cadence */
+    .cadence-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      margin-top: 2rem;
+      max-width: 700px;
+    }
+
+    .cadence-item {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .cadence-freq {
+      width: 100px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--re-orange);
+      text-align: right;
+    }
+
+    .cadence-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--re-orange);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .cadence-dot::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255,149,0,0.2);
+    }
+
+    .cadence-content {
+      flex: 1;
+      padding: 1rem 1.5rem;
+      background: rgba(255,255,255,0.03);
+      border-radius: 10px;
+    }
+
+    .cadence-content .name {
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .cadence-content .desc {
+      font-size: 0.9rem;
+      color: var(--apple-gray-dark);
+    }
+
+    /* AI/Tech Slide */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      margin-top: 2rem;
+      max-width: 900px;
+    }
+
+    .tech-column .header {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--truth-color);
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(48,209,88,0.3);
+    }
+
+    .tech-column.outputs .header {
+      color: var(--reasoning-color);
+      border-color: rgba(10,132,255,0.3);
+    }
+
+    .tech-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      font-size: 0.95rem;
+      color: rgba(255,255,255,0.85);
+    }
+
+    .tech-item .bullet {
+      color: var(--apple-gray-dark);
+    }
+
+    /* Human Lens */
+    .human-principles {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      margin-top: 2rem;
+      max-width: 700px;
+    }
+
+    .human-item {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1.25rem 1.5rem;
+      background: rgba(255,255,255,0.03);
+      border-radius: 14px;
+      transition: all 0.3s ease;
+    }
+
+    .human-item:hover {
+      background: rgba(255,255,255,0.06);
+      transform: translateX(5px);
+    }
+
+    .human-item .icon {
+      font-size: 1.75rem;
+      flex-shrink: 0;
+    }
+
+    .human-item .content .name {
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .human-item .content .desc {
+      font-size: 0.9rem;
+      color: var(--apple-gray-dark);
+    }
+
+    .failure-callout {
+      margin-top: 2rem;
+      padding: 1rem 1.5rem;
+      background: rgba(255,45,85,0.1);
+      border: 1px solid rgba(255,45,85,0.3);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .failure-callout .icon {
+      font-size: 1.5rem;
+    }
+
+    .failure-callout .text {
+      font-size: 0.95rem;
+    }
+
+    .failure-callout .highlight {
+      color: var(--coherence-magenta);
+      font-weight: 600;
+    }
+
+    /* Canon Objects */
+    .canon-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      margin-top: 2rem;
+      max-width: 800px;
+    }
+
+    .canon-card {
+      padding: 1.5rem;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: all 0.3s ease;
+    }
+
+    .canon-card:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    .canon-card .header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .canon-card .icon {
+      font-size: 1.5rem;
+    }
+
+    .canon-card .abbr {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--coherence-cyan);
+    }
+
+    .canon-card .name {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .canon-card .desc {
+      font-size: 0.85rem;
+      color: var(--apple-gray-dark);
+    }
+
+    .canon-link {
+      margin-top: 2rem;
+      padding: 1rem 2rem;
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--apple-gray-dark);
+    }
+
+    .canon-link span {
+      color: var(--coherence-cyan);
+    }
+
+    /* ROI Slide */
+    .roi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+      margin: 2rem 0;
+      max-width: 900px;
+    }
+
+    .roi-card {
+      padding: 1.5rem;
+      text-align: center;
+      background: rgba(255,255,255,0.03);
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .roi-card .icon {
+      font-size: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .roi-card .metric {
+      font-size: 0.85rem;
+      color: var(--apple-gray-dark);
+      margin-bottom: 0.5rem;
+    }
+
+    .roi-card .values {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .roi-card .before {
+      color: var(--apple-gray-dark);
+      font-size: 1.1rem;
+    }
+
+    .roi-card .arrow {
+      color: var(--coherence-cyan);
+    }
+
+    .roi-card .after {
+      color: var(--coherence-cyan);
+      font-weight: 700;
+      font-size: 1.3rem;
+    }
+
+    .roi-benefits {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      margin: 1.5rem 0;
+    }
+
+    .roi-tag {
+      padding: 0.5rem 1rem;
+      background: rgba(255,255,255,0.05);
+      border-radius: 100px;
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.8);
+    }
+
+    .close-question {
+      margin-top: 2rem;
+      padding: 1.5rem 2.5rem;
+      background: linear-gradient(135deg, rgba(0,212,170,0.1), rgba(255,45,85,0.1));
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      font-size: 1.15rem;
+      font-weight: 500;
+      text-align: center;
+      max-width: 600px;
+    }
+
+    /* Navigation */
+    .nav-controls {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      z-index: 100;
+    }
+
+    .nav-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      font-size: 1.25rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255,255,255,0.2);
+      transform: scale(1.1);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .slide-indicator {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--apple-gray-dark);
+    }
+
+    .slide-indicator .current {
+      color: white;
+      font-weight: 700;
+    }
+
+    /* Progress Bar */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--coherence-cyan), var(--coherence-magenta));
+      transition: width 0.4s ease;
+      z-index: 101;
+    }
+
+    /* Keyboard hint */
+    .keyboard-hint {
+      position: fixed;
+      bottom: 40px;
+      right: 40px;
+      font-size: 0.75rem;
+      color: var(--apple-gray-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .key {
+      padding: 0.25rem 0.5rem;
+      background: rgba(255,255,255,0.1);
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Animations */
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .float { animation: float 4s ease-in-out infinite; }
+    .pulse { animation: pulse 2s ease-in-out infinite; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .slide {
+        padding: 40px 30px;
+      }
+
+      .drift-grid,
+      .prime-grid,
+      .canon-grid,
+      .roi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stack-flow {
+        flex-direction: column;
+      }
+
+      .stack-arrow {
+        transform: rotate(90deg);
+      }
+
+      .tech-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="presentation">
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+    <div class="progress-bar" id="progress"></div>
+
+    <!-- SLIDE 1: COVER -->
+    <div class="slide active" data-slide="1">
+      <div class="cover-logo">Coherence Ops</div>
+      <h1 class="cover-title">
+        <span class="gradient-text">Full Stack Edition</span>
+      </h1>
+      <p class="cover-subtitle">for Apple</p>
+      
+      <div style="display: flex; gap: 2rem; margin-top: 3rem;">
+        <span class="truth-text" style="font-weight: 500;">Truth</span>
+        <span style="color: var(--apple-gray-dark);">·</span>
+        <span class="reasoning-text" style="font-weight: 500;">Reasoning</span>
+        <span style="color: var(--apple-gray-dark);">·</span>
+        <span class="memory-text" style="font-weight: 500;">Memory</span>
+      </div>
+
+      <div class="metric-badge">
+        <span class="label">Coherence Index</span>
+        <span class="value" style="color: var(--apple-gray-dark);">42</span>
+        <span class="arrow">→</span>
+        <span class="value" style="color: var(--coherence-cyan);">78</span>
+      </div>
+    </div>
+
+    <!-- SLIDE 2: THE FAILURE -->
+    <div class="slide" data-slide="2">
+      <div class="slide-number">02 / 12</div>
+      <div class="slide-icon" style="color: var(--coherence-magenta);">🛑</div>
+      <h1 class="slide-title">The Failure</h1>
+      <p class="slide-subtitle">When a decision ships faster than its "why"</p>
+
+      <div class="failure-grid">
+        <div class="failure-item">
+          <span class="bullet">▸</span>
+          <span class="text">Hardware / OS / Services align <span class="highlight">late</span></span>
+        </div>
+        <div class="failure-item">
+          <span class="bullet">▸</span>
+          <span class="text">"Correct" locally → <span class="highlight">wrong</span> at system level</span>
+        </div>
+        <div class="failure-item">
+          <span class="bullet">▸</span>
+          <span class="text">Drift shows up as: <span class="highlight">bugs, reversals, reputation risk</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 3: FULL STACK MAP -->
+    <div class="slide" data-slide="3">
+      <div class="slide-number">03 / 12</div>
+      <div class="slide-icon">🧩</div>
+      <h1 class="slide-title">The Full Stack</h1>
+      <p class="slide-subtitle">No decision without a retrievable why.</p>
+
+      <div class="stack-flow">
+        <div class="stack-block intel">
+          <div class="name" style="color: var(--intel-blue);">IntelOps</div>
+          <div class="role">Truth</div>
+        </div>
+        <span class="stack-arrow">→</span>
+        <div class="stack-block re">
+          <div class="name" style="color: var(--re-orange);">ReOps</div>
+          <div class="role">Reasoning</div>
+        </div>
+        <span class="stack-arrow">→</span>
+        <div class="stack-block fran">
+          <div class="name" style="color: var(--fran-purple);">FranOps</div>
+          <div class="role">Memory</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 4: DRIFT ANATOMY -->
+    <div class="slide" data-slide="4">
+      <div class="slide-number">04 / 12</div>
+      <div class="slide-icon">🔍</div>
+      <h1 class="slide-title">Drift Anatomy</h1>
+      <p class="slide-subtitle">Three Apple-shaped failures</p>
+
+      <div class="drift-grid">
+        <div class="drift-card truth">
+          <div class="icon">🧠</div>
+          <div class="name truth-text">Truth Rot</div>
+          <div class="desc">Requirements detach from test reality</div>
+        </div>
+        <div class="drift-card reasoning">
+          <div class="icon">⚙️</div>
+          <div class="name reasoning-text">Reasoning Loss</div>
+          <div class="desc">Tradeoffs disappear after meetings</div>
+        </div>
+        <div class="drift-card memory">
+          <div class="icon">🧱</div>
+          <div class="name memory-text">Memory Fracture</div>
+          <div class="desc">Postmortems don't route forward into design rules</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 5: COHERENCE LOOP -->
+    <div class="slide" data-slide="5">
+      <div class="slide-number">05 / 12</div>
+      <div class="slide-icon">🔁</div>
+      <h1 class="slide-title">The Coherence Loop</h1>
+      <p class="slide-subtitle">Make this loop as refined as industrial design.</p>
+
+      <div class="loop-container">
+        <div class="loop-step">
+          <div class="loop-node" style="border-color: var(--truth-color);">Truth</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node" style="border-color: var(--reasoning-color);">Reasoning</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node">Decision</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node">Outcome</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node" style="border-color: var(--coherence-magenta);">Drift</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node" style="border-color: var(--coherence-cyan);">Patch</div>
+          <span class="loop-arrow">→</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-node" style="border-color: var(--memory-color);">Memory</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 6: PRIME LENS -->
+    <div class="slide" data-slide="6">
+      <div class="slide-number">06 / 12</div>
+      <div class="slide-icon" style="color: var(--coherence-gold);">🧠</div>
+      <h1 class="slide-title">Prime Lens</h1>
+      <p class="slide-subtitle">The Constitution — Non-negotiables</p>
+
+      <div class="prime-grid">
+        <div class="prime-item">
+          <div class="icon">🔐</div>
+          <div class="content">
+            <div class="label">Version Control</div>
+            <div class="rule">Seal → Version → Patch (no silent overwrite)</div>
+          </div>
+        </div>
+        <div class="prime-item">
+          <div class="icon">📎</div>
+          <div class="content">
+            <div class="label">Provenance</div>
+            <div class="rule">Claim → Evidence → Source (required)</div>
+          </div>
+        </div>
+        <div class="prime-item">
+          <div class="icon">⏳</div>
+          <div class="content">
+            <div class="label">Decay</div>
+            <div class="rule">Assumptions expire (half-life)</div>
+          </div>
+        </div>
+        <div class="prime-item">
+          <div class="icon">⚖️</div>
+          <div class="content">
+            <div class="label">Precedence</div>
+            <div class="rule">Customer safety > Brand risk > Schedule</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 7: EXECUTIVE LENS -->
+    <div class="slide" data-slide="7">
+      <div class="slide-number">07 / 12</div>
+      <div class="slide-icon" style="color: var(--intel-blue);">👔</div>
+      <h1 class="slide-title">Executive Lens</h1>
+      <p class="slide-subtitle">Every major decision gets a Prime Packet</p>
+
+      <div class="packet-structure">
+        <div class="packet-row">
+          <span class="icon">👤</span>
+          <span class="text">Owner / DRI</span>
+        </div>
+        <div class="packet-row">
+          <span class="icon">⚖️</span>
+          <span class="text">Options + Rationale</span>
+        </div>
+        <div class="packet-row">
+          <span class="icon">🛑</span>
+          <span class="text">Kill switch + Blast radius</span>
+        </div>
+        <div class="packet-row">
+          <span class="icon">⏱️</span>
+          <span class="text">Assumption set + Expiry</span>
+        </div>
+      </div>
+
+      <div class="outcome-badge">
+        <span class="label">Exec outcome: </span>
+        <span class="value">Fewer "re-decisions"</span>
+      </div>
+    </div>
+
+    <!-- SLIDE 8: OPERATIONS LENS -->
+    <div class="slide" data-slide="8">
+      <div class="slide-number">08 / 12</div>
+      <div class="slide-icon" style="color: var(--re-orange);">🛠️</div>
+      <h1 class="slide-title">Operations Lens</h1>
+      <p class="slide-subtitle">"SOPs ship like software."</p>
+
+      <div class="cadence-timeline">
+        <div class="cadence-item">
+          <div class="cadence-freq">Daily</div>
+          <div class="cadence-dot"></div>
+          <div class="cadence-content">
+            <div class="name">DLR Seals</div>
+            <div class="desc">Decisions locked with rationale</div>
+          </div>
+        </div>
+        <div class="cadence-item">
+          <div class="cadence-freq">Weekly</div>
+          <div class="cadence-dot"></div>
+          <div class="cadence-content">
+            <div class="name">Drift Triage</div>
+            <div class="desc">DS review and prioritization</div>
+          </div>
+        </div>
+        <div class="cadence-item">
+          <div class="cadence-freq">Monthly</div>
+          <div class="cadence-dot"></div>
+          <div class="cadence-content">
+            <div class="name">Patch Release</div>
+            <div class="desc">Policy + design rules + playbooks</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 9: AI/TECH LENS -->
+    <div class="slide" data-slide="9">
+      <div class="slide-number">09 / 12</div>
+      <div class="slide-icon" style="color: var(--truth-color);">🤖</div>
+      <h1 class="slide-title">AI / Tech Lens</h1>
+      <p class="slide-subtitle">Instrumentation layer</p>
+
+      <div class="tech-grid">
+        <div class="tech-column inputs">
+          <div class="header">Telemetry Captures</div>
+          <div class="tech-item"><span class="bullet">◦</span> Decisions, owners, assumptions</div>
+          <div class="tech-item"><span class="bullet">◦</span> Evidence links + confidence</div>
+          <div class="tech-item"><span class="bullet">◦</span> Drift fingerprints (what recurs)</div>
+        </div>
+        <div class="tech-column outputs">
+          <div class="header">Outputs</div>
+          <div class="tech-item"><span class="bullet">◦</span> "Why retrieval" search</div>
+          <div class="tech-item"><span class="bullet">◦</span> Auto-dossiers per decision thread</div>
+          <div class="tech-item"><span class="bullet">◦</span> Patch suggestions (human-approved)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 10: HUMAN LENS -->
+    <div class="slide" data-slide="10">
+      <div class="slide-number">10 / 12</div>
+      <div class="slide-icon" style="color: var(--fran-purple);">🫀</div>
+      <h1 class="slide-title">Human Lens</h1>
+      <p class="slide-subtitle">Adoption isn't training. It's design.</p>
+
+      <div class="human-principles">
+        <div class="human-item">
+          <span class="icon">🎨</span>
+          <div class="content">
+            <div class="name">Default Templates</div>
+            <div class="desc">Beautiful + minimal</div>
+          </div>
+        </div>
+        <div class="human-item">
+          <span class="icon">🚦</span>
+          <div class="content">
+            <div class="name">Status Signals</div>
+            <div class="desc">Green / Yellow / Red coherence</div>
+          </div>
+        </div>
+        <div class="human-item">
+          <span class="icon">🏆</span>
+          <div class="content">
+            <div class="name">Incentives</div>
+            <div class="desc">"Fix drift fast" > "Look compliant"</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="failure-callout">
+        <span class="icon">⚠️</span>
+        <span class="text">Failure mode to crush: <span class="highlight">compliance theater</span></span>
+      </div>
+    </div>
+
+    <!-- SLIDE 11: CANON OBJECTS -->
+    <div class="slide" data-slide="11">
+      <div class="slide-number">11 / 12</div>
+      <div class="slide-icon" style="color: var(--coherence-cyan);">🧱</div>
+      <h1 class="slide-title">The 4 Canon Objects</h1>
+      <p class="slide-subtitle">The product</p>
+
+      <div class="canon-grid">
+        <div class="canon-card">
+          <div class="header">
+            <span class="icon">📜</span>
+            <span class="abbr">DLR</span>
+          </div>
+          <div class="name">Decision Log Record</div>
+          <div class="desc">Sealed "why" with provenance</div>
+        </div>
+        <div class="canon-card">
+          <div class="header">
+            <span class="icon">🪞</span>
+            <span class="abbr">RS</span>
+          </div>
+          <div class="name">Reflection Session</div>
+          <div class="desc">Learning extraction</div>
+        </div>
+        <div class="canon-card">
+          <div class="header">
+            <span class="icon">🛑</span>
+            <span class="abbr">DS</span>
+          </div>
+          <div class="name">Drift Signal</div>
+          <div class="desc">Divergence detected</div>
+        </div>
+        <div class="canon-card">
+          <div class="header">
+            <span class="icon">🕸️</span>
+            <span class="abbr">MG</span>
+          </div>
+          <div class="name">Memory Graph</div>
+          <div class="desc">Recall engine</div>
+        </div>
+      </div>
+
+      <div class="canon-link">
+        <span>DLR</span> → <span>MG</span> ← <span>RS</span> &nbsp;|&nbsp; DS drives patching
+      </div>
+    </div>
+
+    <!-- SLIDE 12: ROI + CLOSE -->
+    <div class="slide" data-slide="12">
+      <div class="slide-number">12 / 12</div>
+      <div class="slide-icon" style="color: var(--coherence-gold);">💰</div>
+      <h1 class="slide-title">ROI + Close</h1>
+
+      <div class="roi-grid">
+        <div class="roi-card">
+          <div class="icon">⏱️</div>
+          <div class="metric">Why retrieval ≤60s</div>
+          <div class="values">
+            <span class="before">20%</span>
+            <span class="arrow">→</span>
+            <span class="after">80%</span>
+          </div>
+        </div>
+        <div class="roi-card">
+          <div class="icon">🛠️</div>
+          <div class="metric">Patch latency</div>
+          <div class="values">
+            <span class="before">30d</span>
+            <span class="arrow">→</span>
+            <span class="after">7d</span>
+          </div>
+        </div>
+        <div class="roi-card">
+          <div class="icon">⌛</div>
+          <div class="metric">Assumption expiry compliance</div>
+          <div class="values">
+            <span class="before">10%</span>
+            <span class="arrow">→</span>
+            <span class="after">70%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="roi-benefits">
+        <span class="roi-tag">Less rework</span>
+        <span class="roi-tag">Faster alignment</span>
+        <span class="roi-tag">Fewer repeat incidents</span>
+      </div>
+
+      <div class="close-question">
+        If your lead left tomorrow…<br>
+        <strong style="color: var(--coherence-cyan);">what decision breaks first?</strong>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-controls">
+      <button class="nav-btn" id="prevBtn" onclick="prevSlide()">←</button>
+      <div class="slide-indicator">
+        <span class="current" id="currentSlide">1</span>
+        <span>/</span>
+        <span>12</span>
+      </div>
+      <button class="nav-btn" id="nextBtn" onclick="nextSlide()">→</button>
+    </div>
+
+    <div class="keyboard-hint">
+      <span class="key">←</span>
+      <span class="key">→</span>
+      <span>or</span>
+      <span class="key">Space</span>
+    </div>
+  </div>
+
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 12;
+
+    function showSlide(n) {
+      if (n < 1 || n > totalSlides) return;
+      
+      const slides = document.querySelectorAll('.slide');
+      const prevSlide = document.querySelector('.slide.active');
+      
+      if (prevSlide) {
+        prevSlide.classList.remove('active');
+        prevSlide.classList.add('prev');
+        setTimeout(() => prevSlide.classList.remove('prev'), 300);
+      }
+      
+      slides[n - 1].classList.add('active');
+      currentSlide = n;
+      
+      // Update indicator
+      document.getElementById('currentSlide').textContent = n;
+      
+      // Update progress bar
+      const progress = ((n - 1) / (totalSlides - 1)) * 100;
+      document.getElementById('progress').style.width = progress + '%';
+      
+      // Update nav buttons
+      document.getElementById('prevBtn').disabled = n === 1;
+      document.getElementById('nextBtn').disabled = n === totalSlides;
+
+      // Shift ambient glows based on slide
+      const glow1 = document.querySelector('.glow-1');
+      const glow2 = document.querySelector('.glow-2');
+      glow1.style.transform = `translate(${Math.sin(n) * 50}px, ${Math.cos(n) * 30}px)`;
+      glow2.style.transform = `translate(${Math.cos(n) * 40}px, ${Math.sin(n) * 50}px)`;
+    }
+
+    function nextSlide() {
+      showSlide(currentSlide + 1);
+    }
+
+    function prevSlide() {
+      showSlide(currentSlide - 1);
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    // Touch/swipe support
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+    });
+
+    document.addEventListener('touchend', (e) => {
+      const touchEndX = e.changedTouches[0].clientX;
+      const diff = touchStartX - touchEndX;
+      if (Math.abs(diff) > 50) {
+        if (diff > 0) nextSlide();
+        else prevSlide();
+      }
+    });
+
+    // Initialize
+    showSlide(1);
+  </script>
+</body>
+</html>

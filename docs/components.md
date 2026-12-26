@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Repository map](README.md) · [Verification evidence](evidence.md)
 
-**32 components.** [Active (8)](#active) · [Reference (13)](#reference) · [Candidate (1)](#candidate) · [Required inputs (2)](#required-inputs) · [Archive (8)](#archive)
+**35 components.** [Active (8)](#active) · [Reference (16)](#reference) · [Candidate (1)](#candidate) · [Required inputs (2)](#required-inputs) · [Archive (8)](#archive)
 
 Choose by role first. A passing check does not approve a release. The [decision replay](../README.md#run-the-example) works on its own.
 
@@ -18,8 +18,8 @@ Start here for maintained source and examples. For the Python libraries, use eac
 | [pyDOGE](../pyDOGE) | 0.1.1 | Trace work to policies, owners and dependencies while preserving the evidence behind each decision. | All three | Tested | [MIT](../pyDOGE/LICENSE) |
 | [pyONTOLOGY](../pyONTOLOGY) | 0.1.2 | Register vocabulary modules, detect ambiguous terms and propose mappings for review. | Structure, Physics | Tested | [MIT](../pyONTOLOGY/LICENSE) |
 | [Deep Sigma Core with OpenShell](../OPENSHELL) | 2.1.2+reconciled.2 | Rebuild Core, check policy changes and compile mission contracts into OpenShell policies. | All three | Tested | [MIT](../OPENSHELL/LICENSE) |
-| [Ontology Workbench](../WORKBENCH.html) | 0.10.0 | Inspect graphs, query relationships and check supported constraints in a browser. | Structure, Physics | Tested | Unspecified |
-| [NAT LAB simulation](../Deep_Sigma_NAT_LAB_SIM_v0_4_1.html) | 0.4.1 | Explore competing explanations, correction choices and their effects on a simulated decision history. | Activity, Physics | Tested | Unspecified |
+| [Ontology Workbench](../public_demo/edge/workbench.html) | 0.10.0 | Inspect graphs, query relationships and check supported constraints in a browser. | Structure, Physics | Tested | Unspecified |
+| [NAT LAB simulation](../public_demo/edge/nat-lab.html) | 0.4.1 | Explore competing explanations, correction choices and their effects on a simulated decision history. | Activity, Physics | Tested | Unspecified |
 
 ## Reference
 
@@ -37,8 +37,11 @@ Use these tools, prototypes and vocabularies for specific tasks. Test coverage a
 | [Gray Zone](../pyGreyZone) | 0.1.0 | Compare observations across channels, preserve source lineage and surface alternative explanations. | All three | Manual | [MIT](../pyGreyZone/LICENSE) |
 | [Liddell Lens](../WK38%20LIDDELL%20LENS/DEEP_SIGMA_Liddell_Lens_v1_0_0) | 1.0.0 | Compare effort and elapsed time across paired workflows, including preparation and review. | Activity, Physics | Tested | Unspecified |
 | [Zipf Compensator](../WK38_DEEP_SIGMA_ZIPF_COMPENSATOR) | 1.0.0 | Compare review priorities before and after a bounded adjustment for rare evidence. | Activity, Physics | Manual | Unspecified |
-| [Genesis Coherence Operations EDGE](../Deep_Sigma_Genesis_Demonstration_EDGE_v1_0_0_RC7_1.html) | 1.0.0 RC7 | Explore how a proposed change to a scientific model affects related claims and decisions. | All three | Unverified | Unspecified |
-| [MP Action Doctrine Runtime Canvas](../MP_Action_Doctrine_Runtime_Canvas_v0_9_0_38.html) | 0.9.0 RC38 | Inspect synthetic doctrine objects and their relationships on an interactive canvas. | Activity, Structure | Unverified | Unspecified |
+| [Policy Fence](../public_demo/edge/policy-fence.html) | 1.0.0 | Compare a draft with the source and check who can approve the exact version. | All three | Tested | Unspecified |
+| [Decision Memory Register](../public_demo/edge/decision-memory.html) | 1.0.0 | Trace the original rationale, evidence and lesson after a museum decision changes. | All three | Tested | Unspecified |
+| [Coherence Operations](../public_demo/edge/coherence-ops.html) | 1.0.0 | Replay a correction and test how authority, inspection and a retained lesson affect closure. | All three | Tested | Unspecified |
+| [Genesis EDGE](../public_demo/edge/genesis.html) | 1.0.0 RC8 | Test a lab restriction, independent observation and lesson. Revised evidence reopens verification. | All three | Tested | Unspecified |
+| [MP Action Doctrine Runtime Canvas](../public_demo/edge/doctrine-canvas.html) | 0.9.0 RC38 | Inspect synthetic doctrine objects and their relationships on an interactive canvas. | Activity, Structure | Unverified | Unspecified |
 | [VINCULUM Folding](../VINCULUM_FOLDING_ADDON_v0.1.0) | 0.1.0 | Summarize an episode while retaining the evidence needed to reconstruct each finding. | All three | Tested | [Unspecified](../VINCULUM_FOLDING_ADDON_v0.1.0/NOTICE.md) |
 
 ## Candidate
@@ -75,10 +78,10 @@ See the [archive index](../archive/README.md) for former locations and current a
 
 ## Reading the checks
 
-- **Tested (13)** — The repository runner exercises selected behavior.
+- **Tested (17)** — The repository runner exercises selected behavior.
 - **Dependency (2)** — The runner uses this input while checking another component.
 - **Manual (7)** — A separate command is documented. Follow the component setup instructions first.
-- **Unverified (10)** — The repository runner provides no behavioral check for this entry.
+- **Unverified (9)** — The repository runner provides no behavioral check for this entry.
 
 See the [three layers](decision-replay.md) for the architecture. Each component has its own terms. An unspecified license leaves reuse rights unresolved.
 

@@ -1,0 +1,137 @@
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">An interactive trace of one decision through the CERPA pilot: Asset Y receives 250 thousand dollars of restoration funding and its mission readiness moves from degraded to current, stepping through each operational stop with its authority holder and CERPA stage.</h2>
+<style>
+.tr{padding:1rem 0 0}
+.trh{padding-bottom:10px;border-bottom:0.5px solid var(--border-strong);margin-bottom:12px}
+.ctl{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.ctl button{font-size:12.5px;padding:6px 12px;border-radius:var(--radius);border:0.5px solid var(--border-strong);background:transparent;color:var(--text-primary);cursor:pointer;display:flex;align-items:center;gap:5px}
+.ctl button:hover{background:var(--surface-1)}
+.ctl button:active{transform:scale(.98)}
+.prog{flex:1;min-width:80px;height:4px;background:var(--surface-1);border-radius:2px;overflow:hidden}
+.prog>div{height:100%;background:var(--text-accent);width:0;transition:width .3s}
+.spine{display:flex;flex-direction:column;gap:0;margin-bottom:12px}
+.node{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;cursor:pointer;opacity:.4;transition:opacity .2s}
+.node.lit{opacity:1}
+.node.active .nb{border-color:var(--border-accent);background:var(--bg-accent)}
+.rail{display:flex;flex-direction:column;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--border-strong);background:var(--surface-2);margin-top:12px;transition:all .2s;flex:none}
+.node.lit .dot{border-color:var(--text-accent);background:var(--text-accent)}
+.node.open .dot{border-color:var(--text-warning);background:var(--surface-2)}
+.node.lit.open .dot{background:var(--text-warning)}
+.line{width:2px;flex:1;background:var(--border);min-height:14px}
+.node:last-child .line{display:none}
+.nb{border:0.5px solid var(--border);border-radius:10px;padding:9px 12px;margin:6px 0}
+.nt{font-size:13px;font-weight:500;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.tag{font-size:10.5px;padding:2px 7px;border-radius:20px;font-weight:500;letter-spacing:.02em}
+.tag.c{background:var(--bg-accent);color:var(--text-accent)}
+.tag.o{background:var(--bg-warning);color:var(--text-warning)}
+.nau{font-size:11.5px;color:var(--text-muted);margin-top:3px}
+.nau b{color:var(--text-secondary);font-weight:500}
+.detail{background:var(--surface-1);border-radius:var(--radius);padding:12px 14px;font-size:13px;line-height:1.62;color:var(--text-secondary);min-height:70px;margin-bottom:12px}
+.detail b{color:var(--text-primary);font-weight:500}
+.detail .why{color:var(--text-accent)}
+.payoff{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:14px 16px}
+.payoff .h{font-size:13px;font-weight:500;margin:0 0 10px;display:flex;align-items:center;gap:7px}
+.rd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pill{font-size:13px;font-weight:500;padding:6px 14px;border-radius:20px}
+.pill.deg{background:var(--bg-danger);color:var(--text-danger)}
+.pill.cur{background:var(--bg-success);color:var(--text-success)}
+.pill.mut{background:var(--surface-1);color:var(--text-muted)}
+.dollar{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--text-secondary)}
+.dollar output{font-size:15px;font-weight:500;color:var(--text-primary);min-width:64px}
+.note{font-size:11.5px;color:var(--text-muted);margin-top:10px;line-height:1.5}
+</style>
+
+<div class="tr">
+<div class="trh">
+<div style="font-size:17px;font-weight:500">Trace one decision — Asset Y</div>
+<div style="font-size:12px;color:var(--text-secondary);margin-top:2px">$250K restoration funding · readiness degraded → current · the source's own worked example</div>
+</div>
+
+<div class="ctl">
+<button id="prev"><i class="ti ti-chevron-left" style="font-size:15px" aria-hidden="true"></i>Back</button>
+<button id="play"><i class="ti ti-player-play" style="font-size:15px" aria-hidden="true"></i>Play</button>
+<button id="next">Next<i class="ti ti-chevron-right" style="font-size:15px" aria-hidden="true"></i></button>
+<div class="prog"><div id="pbar"></div></div>
+<button id="reset" aria-label="Reset"><i class="ti ti-refresh" style="font-size:15px" aria-hidden="true"></i></button>
+</div>
+
+<div class="spine" id="spine"></div>
+<div class="detail" id="detail"></div>
+
+<div class="payoff">
+<p class="h"><i class="ti ti-gauge" style="font-size:16px;color:#378ADD" aria-hidden="true"></i>Readiness outcome</p>
+<div class="rd" id="rd">
+<span class="pill mut" id="rdpill">awaiting apply</span>
+</div>
+<div class="dollar">
+<span>R&amp;M applied to Asset Y</span>
+<input type="range" id="dol" min="0" max="400" value="250" step="10" style="flex:1" disabled>
+<output id="dolout">$250K</output>
+</div>
+<p class="note" id="rdnote">Step to <b>Apply</b> to release the funding. The source predicts $250K resolves the critical power vulnerability and flips the standing.</p>
+</div>
+</div>
+
+<script>
+(function(){
+var N=[
+["Asset owner","ACOM / ASCC / DRU","Claim","c","<b>Asset owner nominates the TCA.</b> The ACOM, ASCC, or DRU holds PPBE responsibility for the physical asset. It nominates Asset Y as a Task Critical Asset and logs the unmitigated power vulnerability. <span class='why'>Why: the risk baseline enters the record as a claim, described before it is explained.</span>",false],
+["Senior commander","Title 10 authority","Claim","c","<b>Senior commander prioritizes.</b> Designated by Army senior leadership, the SC exercises Title 10 command authority and retains final authority to prioritize the assets facing greatest risk. Asset Y is ranked against competing demands. <span class='why'>Why: prioritization is an authority act — it must route to the named holder, not a queue.</span>",false],
+["Risk assessment","CIO validation","Event","c","<b>Risk and evidence bind.</b> The vulnerability, mission dependency, and cost estimate are entered and linked to the artifact — an EXORD or memo. Evidence binds here, at the Event stage. The CIO validates the data under RMF/ATO and zero trust. <span class='why'>Why: the why lives in the surrounding staff work, so CERPA binds it to the record.</span>",false],
+["Review","Working group, peer review","Review","c","<b>Working group reviews.</b> The stakeholder group, with CIO technical validation, decides by peer review whether the ledger and mitigation data are sufficient to act. <span class='why'>Why: review determines what the evidence permits the organization to say.</span>",false],
+["Program alignment","HQDA G-8","Review","c","<b>G-8 maps risk to dollars.</b> The G-8 reconciles the mitigation cost against the programming phase of PPBE and maps the risk to the Program Objective Memorandum. $250K of R&amp;M is identified for the fix. <span class='why'>Why: this is where DCI risk connects to actual dollars — the pilot's core end state.</span>",false],
+["Apply","Human-confirmed","Apply","c","<b>Funding applied, standing flips.</b> On human confirmation, the corrected ruleset goes live. The $250K resolves the critical power vulnerability and Asset Y's mission readiness transitions from degraded to current — exactly the prediction the pilot commits to. <span class='why'>Why: Apply is always human-confirmed. AI proposes and detects; a human authorizes.</span>",false],
+["Owner notification","Asset owner","Apply","o","<b>Notify the owner — unresolved.</b> The owner should be told the allocation was actioned so they can plan implementation; if declined, they and the SC know to continue local mitigation and accept risk. The source leaves an open question: can the system issue this notification? <span class='why'>Open: this decides whether notification is a CERPA Apply-stage effect or an out-of-band process.</span>",true]
+];
+
+var spine=document.getElementById('spine'),detail=document.getElementById('detail'),pbar=document.getElementById('pbar');
+var rdpill=document.getElementById('rdpill'),rdnote=document.getElementById('rdnote'),dol=document.getElementById('dol'),dolout=document.getElementById('dolout');
+var cur=-1,timer=null;
+
+N.forEach(function(n,i){
+var el=document.createElement('div');
+el.className='node'+(n[5]?' open':'');
+el.innerHTML='<div class="rail"><div class="dot"></div><div class="line"></div></div>'+
+'<div class="nb"><div class="nt">'+n[0]+'<span class="tag '+(n[5]?'o':'c')+'">'+n[2]+'</span></div>'+
+'<div class="nau"><b>'+n[1]+'</b></div></div>';
+el.onclick=function(){stop();go(i)};
+spine.appendChild(el);
+});
+
+function render(){
+var nodes=spine.children;
+for(var i=0;i<nodes.length;i++){
+nodes[i].classList.toggle('lit',i<=cur);
+nodes[i].classList.toggle('active',i===cur);
+}
+pbar.style.width=((cur+1)/N.length*100)+'%';
+if(cur<0){detail.innerHTML='<span style="color:var(--text-muted)">Press play, or click any stop, to trace the decision.</span>';setReady(null);return;}
+detail.innerHTML=N[cur][4];
+if(cur>=5)setReady(true);else setReady(false);
+}
+function setReady(applied){
+if(applied===null){rdpill.className='pill mut';rdpill.textContent='awaiting apply';dolout.textContent='$250K';rdnote.innerHTML='Step to <b>Apply</b> to release the funding. The source predicts $250K resolves the critical power vulnerability and flips the standing.';return;}
+if(applied){
+rdpill.className='pill cur';rdpill.textContent='current';dolout.textContent='$250K';
+rdnote.innerHTML='<b>Applied.</b> $250K resolved the critical power vulnerability on Asset Y; readiness moved from degraded to current, as predicted.';
+}else{
+rdpill.className='pill deg';rdpill.textContent='degraded';dolout.textContent='$0';
+rdnote.innerHTML='Not yet applied. Asset Y remains degraded until funding is human-confirmed at the Apply stage.';
+}
+}
+function go(i){cur=Math.max(-1,Math.min(N.length-1,i));render()}
+function stop(){if(timer){clearInterval(timer);timer=null;pbtn.innerHTML='<i class="ti ti-player-play" style="font-size:15px" aria-hidden="true"></i>Play'}}
+
+var pbtn=document.getElementById('play');
+document.getElementById('next').onclick=function(){stop();go(cur+1)};
+document.getElementById('prev').onclick=function(){stop();go(cur-1)};
+document.getElementById('reset').onclick=function(){stop();go(-1)};
+pbtn.onclick=function(){
+if(timer){stop();return;}
+if(cur>=N.length-1)cur=-1;
+pbtn.innerHTML='<i class="ti ti-player-pause" style="font-size:15px" aria-hidden="true"></i>Pause';
+timer=setInterval(function(){if(cur>=N.length-1){stop();return}go(cur+1)},1300);
+};
+render();
+})();
+</script>

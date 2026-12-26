@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coherence Ops for Power Platform — Implementation Guide</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: 'Segoe UI', -apple-system, sans-serif;
+      background: #f5f5f5;
+      color: #323130;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+    
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+    
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #0078d4 0%, #106ebe 100%);
+      color: white;
+      padding: 48px 32px;
+      border-radius: 8px;
+      margin-bottom: 32px;
+    }
+    
+    .header-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      opacity: 0.8;
+      margin-bottom: 8px;
+    }
+    
+    h1 {
+      font-size: 36px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    
+    .header-tagline {
+      font-size: 18px;
+      opacity: 0.9;
+    }
+    
+    .ms-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.15);
+      padding: 8px 16px;
+      border-radius: 4px;
+      margin-top: 16px;
+      font-size: 13px;
+    }
+    
+    /* Cards */
+    .card {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1.6px 3.6px rgba(0,0,0,0.13), 0 0.3px 0.9px rgba(0,0,0,0.1);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    
+    .card h2 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #0078d4;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #edebe9;
+    }
+    
+    .card h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #323130;
+      margin: 20px 0 12px 0;
+    }
+    
+    p { margin-bottom: 12px; }
+    
+    /* Architecture Grid */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 24px 0;
+    }
+    
+    .arch-item {
+      text-align: center;
+      padding: 20px 12px;
+      border-radius: 8px;
+      border: 1px solid #edebe9;
+    }
+    
+    .arch-item.dataverse { background: linear-gradient(180deg, #e8f4fc 0%, #fff 100%); border-color: #0078d4; }
+    .arch-item.automate { background: linear-gradient(180deg, #e8f8f0 0%, #fff 100%); border-color: #0b6a0b; }
+    .arch-item.apps { background: linear-gradient(180deg, #fdf4e8 0%, #fff 100%); border-color: #8c6200; }
+    .arch-item.bi { background: linear-gradient(180deg, #fef6e8 0%, #fff 100%); border-color: #e8a500; }
+    
+    .arch-icon {
+      font-size: 32px;
+      margin-bottom: 8px;
+    }
+    
+    .arch-name {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    
+    .arch-role {
+      font-size: 12px;
+      color: #605e5c;
+    }
+    
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    
+    th {
+      text-align: left;
+      padding: 12px;
+      background: #faf9f8;
+      border: 1px solid #edebe9;
+      font-weight: 600;
+      color: #323130;
+    }
+    
+    td {
+      padding: 12px;
+      border: 1px solid #edebe9;
+      color: #605e5c;
+    }
+    
+    td code {
+      background: #f3f2f1;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      color: #323130;
+    }
+    
+    /* Schema blocks */
+    .schema-block {
+      background: #faf9f8;
+      border: 1px solid #edebe9;
+      border-radius: 6px;
+      padding: 16px;
+      margin: 16px 0;
+    }
+    
+    .schema-title {
+      font-weight: 600;
+      color: #0078d4;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .schema-fields {
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      color: #323130;
+      line-height: 1.8;
+    }
+    
+    .field-name { color: #0078d4; }
+    .field-type { color: #8c6200; }
+    .field-note { color: #605e5c; font-style: italic; }
+    
+    /* Flow diagrams */
+    .flow-container {
+      background: #faf9f8;
+      border-radius: 8px;
+      padding: 24px;
+      margin: 16px 0;
+    }
+    
+    .flow-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 12px 0;
+      flex-wrap: wrap;
+    }
+    
+    .flow-step {
+      background: white;
+      border: 1px solid #edebe9;
+      border-radius: 6px;
+      padding: 12px 16px;
+      font-size: 13px;
+      text-align: center;
+      min-width: 140px;
+    }
+    
+    .flow-step.trigger { border-color: #0078d4; background: #e8f4fc; }
+    .flow-step.action { border-color: #0b6a0b; background: #e8f8f0; }
+    .flow-step.condition { border-color: #8c6200; background: #fdf4e8; border-radius: 20px; }
+    .flow-step.output { border-color: #5c2d91; background: #f3e8fc; }
+    
+    .flow-arrow {
+      color: #a19f9d;
+      font-size: 20px;
+    }
+    
+    /* Metrics */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 16px 0;
+    }
+    
+    .metric-card {
+      background: #faf9f8;
+      border-radius: 6px;
+      padding: 16px;
+      text-align: center;
+    }
+    
+    .metric-value {
+      font-size: 28px;
+      font-weight: 600;
+      color: #0078d4;
+    }
+    
+    .metric-label {
+      font-size: 12px;
+      color: #605e5c;
+      margin-top: 4px;
+    }
+    
+    /* Lists */
+    ul {
+      margin: 12px 0;
+      padding-left: 24px;
+    }
+    
+    li {
+      margin: 8px 0;
+      color: #605e5c;
+    }
+    
+    li strong {
+      color: #323130;
+    }
+    
+    /* Callouts */
+    .callout {
+      padding: 16px;
+      border-radius: 6px;
+      margin: 16px 0;
+      display: flex;
+      gap: 12px;
+    }
+    
+    .callout.info {
+      background: #e8f4fc;
+      border-left: 4px solid #0078d4;
+    }
+    
+    .callout.success {
+      background: #e8f8f0;
+      border-left: 4px solid #0b6a0b;
+    }
+    
+    .callout.warning {
+      background: #fef6e8;
+      border-left: 4px solid #e8a500;
+    }
+    
+    .callout-icon {
+      font-size: 20px;
+    }
+    
+    .callout-content {
+      flex: 1;
+    }
+    
+    .callout-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    
+    /* Phase timeline */
+    .phases {
+      display: flex;
+      gap: 16px;
+      margin: 24px 0;
+    }
+    
+    .phase {
+      flex: 1;
+      background: white;
+      border: 1px solid #edebe9;
+      border-radius: 8px;
+      padding: 20px;
+    }
+    
+    .phase-number {
+      width: 32px;
+      height: 32px;
+      background: #0078d4;
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    
+    .phase-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    
+    .phase-duration {
+      font-size: 12px;
+      color: #0078d4;
+      margin-bottom: 8px;
+    }
+    
+    .phase-items {
+      font-size: 13px;
+      color: #605e5c;
+    }
+    
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 32px;
+      color: #605e5c;
+      font-size: 13px;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      .arch-grid { grid-template-columns: repeat(2, 1fr); }
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .phases { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-eyebrow">Implementation Guide</div>
+      <h1>Coherence Ops for Power Platform</h1>
+      <p class="header-tagline">Knowledge Validity infrastructure on Microsoft's low-code platform</p>
+      <div class="ms-badge">
+        <span>⬛</span>
+        <span>Dataverse + Power Automate + Power Apps + Power BI + Copilot Studio</span>
+      </div>
+    </header>
+    
+    <!-- OVERVIEW -->
+    <div class="card">
+      <h2>Why Power Platform?</h2>
+      <p>Power Platform is the fastest path to Coherence Ops adoption in enterprises:</p>
+      <ul>
+        <li><strong>Already deployed</strong> — Comes with M365; no new procurement</li>
+        <li><strong>Low-code velocity</strong> — Days to deploy, not months</li>
+        <li><strong>Dataverse</strong> — Enterprise-grade relational store with audit history = natural Memory Graph home</li>
+        <li><strong>Power Automate</strong> — Workflow engine for drift detection → patch pipelines</li>
+        <li><strong>Power BI</strong> — CI dashboards with zero custom code</li>
+        <li><strong>Copilot Studio</strong> — Natural language WHY retrieval (&lt;60s target)</li>
+        <li><strong>Security</strong> — Inherits Azure AD, row-level security, DLP policies</li>
+      </ul>
+    </div>
+    
+    <!-- ARCHITECTURE -->
+    <div class="card">
+      <h2>Architecture Overview</h2>
+      
+      <div class="arch-grid">
+        <div class="arch-item dataverse">
+          <div class="arch-icon">🗄️</div>
+          <div class="arch-name">Dataverse</div>
+          <div class="arch-role">Memory Graph Storage</div>
+        </div>
+        <div class="arch-item automate">
+          <div class="arch-icon">⚡</div>
+          <div class="arch-name">Power Automate</div>
+          <div class="arch-role">Drift → Patch Workflows</div>
+        </div>
+        <div class="arch-item apps">
+          <div class="arch-icon">📱</div>
+          <div class="arch-name">Power Apps</div>
+          <div class="arch-role">Capture + Retrieval UI</div>
+        </div>
+        <div class="arch-item bi">
+          <div class="arch-icon">📊</div>
+          <div class="arch-name">Power BI</div>
+          <div class="arch-role">CI Dashboard</div>
+        </div>
+      </div>
+      
+      <h3>Component Mapping</h3>
+      <table>
+        <tr>
+          <th>Coherence Ops Concept</th>
+          <th>Power Platform Component</th>
+          <th>Implementation</th>
+        </tr>
+        <tr>
+          <td>Memory Graph (MG)</td>
+          <td>Dataverse Tables + Relationships</td>
+          <td>Claims, Decisions, Assumptions, DriftSignals tables with lookup relationships</td>
+        </tr>
+        <tr>
+          <td>Decision Log Record (DLR)</td>
+          <td>Dataverse Table + Power Apps Form</td>
+          <td><code>co_decision</code> table with structured fields + canvas app for capture</td>
+        </tr>
+        <tr>
+          <td>Drift Detection</td>
+          <td>Power Automate Scheduled Flows</td>
+          <td>Daily scans for assumption expiry, contradiction checks, staleness detection</td>
+        </tr>
+        <tr>
+          <td>Patch Pipeline</td>
+          <td>Power Automate Approval Flows</td>
+          <td>Drift signal → triage → approval → update → notification</td>
+        </tr>
+        <tr>
+          <td>WHY Retrieval</td>
+          <td>Copilot Studio + Dataverse Search</td>
+          <td>Natural language query → decision rationale in &lt;60s</td>
+        </tr>
+        <tr>
+          <td>Coherence Index (CI)</td>
+          <td>Power BI Dashboard</td>
+          <td>Real-time composite score from Dataverse metrics</td>
+        </tr>
+        <tr>
+          <td>Seal / Version</td>
+          <td>Dataverse Audit History</td>
+          <td>Immutable change tracking; no overwrites</td>
+        </tr>
+      </table>
+    </div>
+    
+    <!-- DATAVERSE SCHEMA -->
+    <div class="card">
+      <h2>Dataverse Schema</h2>
+      <p>Core tables for the Coherence Ops data model. All tables use the <code>co_</code> prefix.</p>
+      
+      <div class="schema-block">
+        <div class="schema-title">📋 co_decision (Decision Log Record)</div>
+        <div class="schema-fields">
+          <span class="field-name">co_decisionid</span> : <span class="field-type">Guid</span> <span class="field-note">// Primary key</span><br>
+          <span class="field-name">co_title</span> : <span class="field-type">Text(200)</span> <span class="field-note">// Decision title</span><br>
+          <span class="field-name">co_description</span> : <span class="field-type">Multiline</span> <span class="field-note">// What was decided</span><br>
+          <span class="field-name">co_rationale</span> : <span class="field-type">Multiline</span> <span class="field-note">// WHY (the critical field)</span><br>
+          <span class="field-name">co_options_considered</span> : <span class="field-type">Multiline</span> <span class="field-note">// Alternatives evaluated</span><br>
+          <span class="field-name">co_dri</span> : <span class="field-type">Lookup(User)</span> <span class="field-note">// Directly responsible individual</span><br>
+          <span class="field-name">co_approver</span> : <span class="field-type">Lookup(User)</span> <span class="field-note">// Authority who approved</span><br>
+          <span class="field-name">co_status</span> : <span class="field-type">Choice</span> <span class="field-note">// Draft | Sealed | Superseded | Revoked</span><br>
+          <span class="field-name">co_sealed_on</span> : <span class="field-type">DateTime</span> <span class="field-note">// Immutable timestamp</span><br>
+          <span class="field-name">co_review_date</span> : <span class="field-type">Date</span> <span class="field-note">// When to re-evaluate</span><br>
+          <span class="field-name">co_kill_switch</span> : <span class="field-type">Multiline</span> <span class="field-note">// Conditions that invalidate</span><br>
+        </div>
+      </div>
+      
+      <div class="schema-block">
+        <div class="schema-title">🎯 co_claim (Truth Claims)</div>
+        <div class="schema-fields">
+          <span class="field-name">co_claimid</span> : <span class="field-type">Guid</span><br>
+          <span class="field-name">co_statement</span> : <span class="field-type">Text(500)</span> <span class="field-note">// The claim itself</span><br>
+          <span class="field-name">co_confidence</span> : <span class="field-type">Decimal</span> <span class="field-note">// 0.0 - 1.0</span><br>
+          <span class="field-name">co_source</span> : <span class="field-type">Multiline</span> <span class="field-note">// Provenance</span><br>
+          <span class="field-name">co_source_url</span> : <span class="field-type">URL</span> <span class="field-note">// Link to evidence</span><br>
+          <span class="field-name">co_truth_owner</span> : <span class="field-type">Lookup(User)</span><br>
+          <span class="field-name">co_domain</span> : <span class="field-type">Choice</span> <span class="field-note">// IntelOps | ReOps | FranOps</span><br>
+          <span class="field-name">co_status</span> : <span class="field-type">Choice</span> <span class="field-note">// Active | Contested | Stale | Retracted</span><br>
+          <span class="field-name">co_last_validated</span> : <span class="field-type">DateTime</span><br>
+        </div>
+      </div>
+      
+      <div class="schema-block">
+        <div class="schema-title">⏱️ co_assumption (Tracked Assumptions)</div>
+        <div class="schema-fields">
+          <span class="field-name">co_assumptionid</span> : <span class="field-type">Guid</span><br>
+          <span class="field-name">co_statement</span> : <span class="field-type">Text(500)</span> <span class="field-note">// The assumption</span><br>
+          <span class="field-name">co_decision</span> : <span class="field-type">Lookup(co_decision)</span> <span class="field-note">// Parent decision</span><br>
+          <span class="field-name">co_halflife_days</span> : <span class="field-type">Integer</span> <span class="field-note">// Expected validity period</span><br>
+          <span class="field-name">co_created_on</span> : <span class="field-type">DateTime</span><br>
+          <span class="field-name">co_expires_on</span> : <span class="field-type">DateTime</span> <span class="field-note">// Calculated: created + halflife</span><br>
+          <span class="field-name">co_status</span> : <span class="field-type">Choice</span> <span class="field-note">// Valid | Warning | Expired | Invalidated</span><br>
+          <span class="field-name">co_risk_if_wrong</span> : <span class="field-type">Choice</span> <span class="field-note">// Low | Medium | High | Critical | Catastrophic</span><br>
+          <span class="field-name">co_kill_switch</span> : <span class="field-type">Text(200)</span> <span class="field-note">// What would prove this false</span><br>
+        </div>
+      </div>
+      
+      <div class="schema-block">
+        <div class="schema-title">🚨 co_driftsignal (Detected Drift)</div>
+        <div class="schema-fields">
+          <span class="field-name">co_driftsignalid</span> : <span class="field-type">Guid</span><br>
+          <span class="field-name">co_type</span> : <span class="field-type">Choice</span> <span class="field-note">// Assumption Expired | Contradiction | Staleness | Kill Switch</span><br>
+          <span class="field-name">co_severity</span> : <span class="field-type">Choice</span> <span class="field-note">// SEV-1 (4h) | SEV-2 (24h) | SEV-3 (72h)</span><br>
+          <span class="field-name">co_description</span> : <span class="field-type">Multiline</span><br>
+          <span class="field-name">co_detected_on</span> : <span class="field-type">DateTime</span><br>
+          <span class="field-name">co_related_decision</span> : <span class="field-type">Lookup(co_decision)</span><br>
+          <span class="field-name">co_related_claim</span> : <span class="field-type">Lookup(co_claim)</span><br>
+          <span class="field-name">co_related_assumption</span> : <span class="field-type">Lookup(co_assumption)</span><br>
+          <span class="field-name">co_status</span> : <span class="field-type">Choice</span> <span class="field-note">// Open | Triaged | In Progress | Resolved | Accepted</span><br>
+          <span class="field-name">co_assigned_to</span> : <span class="field-type">Lookup(User)</span><br>
+          <span class="field-name">co_resolved_on</span> : <span class="field-type">DateTime</span><br>
+          <span class="field-name">co_resolution_notes</span> : <span class="field-type">Multiline</span><br>
+        </div>
+      </div>
+      
+      <div class="schema-block">
+        <div class="schema-title">🔗 co_decision_claim (Junction: Decision ↔ Claim)</div>
+        <div class="schema-fields">
+          <span class="field-name">co_decision</span> : <span class="field-type">Lookup(co_decision)</span><br>
+          <span class="field-name">co_claim</span> : <span class="field-type">Lookup(co_claim)</span><br>
+          <span class="field-name">co_relationship</span> : <span class="field-type">Choice</span> <span class="field-note">// Supports | Depends On | Contradicts</span><br>
+        </div>
+      </div>
+    </div>
+    
+    <!-- POWER AUTOMATE FLOWS -->
+    <div class="card">
+      <h2>Power Automate Flows</h2>
+      
+      <h3>Flow 1: Assumption Expiry Scanner (Scheduled - Daily)</h3>
+      <div class="flow-container">
+        <div class="flow-row">
+          <div class="flow-step trigger">⏰ Recurrence<br><small>Daily 6:00 AM</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step action">📋 List Assumptions<br><small>Where expires_on ≤ today + 7d</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step condition">Status = Valid?</div>
+        </div>
+        <div class="flow-row">
+          <span class="flow-arrow">↓ Yes</span>
+        </div>
+        <div class="flow-row">
+          <div class="flow-step action">⚠️ Update Status<br><small>→ Warning</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step action">🚨 Create Drift Signal<br><small>Type: Assumption Expiry</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step output">📧 Notify DRI<br><small>Teams / Email</small></div>
+        </div>
+      </div>
+      
+      <h3>Flow 2: Decision Seal Workflow (Instant - Button Triggered)</h3>
+      <div class="flow-container">
+        <div class="flow-row">
+          <div class="flow-step trigger">🔘 Button Click<br><small>"Seal Decision"</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step condition">All required<br>fields complete?</div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step action">✅ Start Approval<br><small>Send to Approver</small></div>
+        </div>
+        <div class="flow-row">
+          <span class="flow-arrow">↓ Approved</span>
+        </div>
+        <div class="flow-row">
+          <div class="flow-step action">🔒 Update Status<br><small>→ Sealed</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step action">📅 Set sealed_on<br><small>utcNow()</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step output">📣 Notify Stakeholders<br><small>Adaptive Card</small></div>
+        </div>
+      </div>
+      
+      <h3>Flow 3: Drift Signal Triage (Automated - On Create)</h3>
+      <div class="flow-container">
+        <div class="flow-row">
+          <div class="flow-step trigger">➕ Drift Signal Created</div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step condition">Severity?</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-step action" style="border-color: #c50f1f; background: #fde7e9;">SEV-1<br><small>Immediate escalation</small></div>
+          <div class="flow-step action" style="border-color: #e8a500; background: #fef6e8;">SEV-2<br><small>Assign to Steward</small></div>
+          <div class="flow-step action">SEV-3<br><small>Add to backlog</small></div>
+        </div>
+        <div class="flow-row">
+          <span class="flow-arrow">↓</span>
+        </div>
+        <div class="flow-row">
+          <div class="flow-step output">📱 Post to Teams Channel<br><small>#coherence-ops</small></div>
+        </div>
+      </div>
+      
+      <h3>Flow 4: CI Recalculation (Scheduled - Hourly)</h3>
+      <div class="flow-container">
+        <div class="flow-row">
+          <div class="flow-step trigger">⏰ Recurrence<br><small>Hourly</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step action">📊 Query Metrics<br><small>Dataverse aggregations</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step action">🧮 Calculate CI<br><small>Weighted formula</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step output">💾 Update co_ci_snapshot<br><small>Time-series record</small></div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- POWER APPS -->
+    <div class="card">
+      <h2>Power Apps Interfaces</h2>
+      
+      <h3>App 1: Decision Capture (Canvas App)</h3>
+      <p>Used by DRIs to create and seal Decision Log Records.</p>
+      <ul>
+        <li><strong>Screen 1: New Decision</strong> — Form with title, description, rationale, options considered</li>
+        <li><strong>Screen 2: Assumptions</strong> — Add assumptions with half-life and kill-switch</li>
+        <li><strong>Screen 3: Link Claims</strong> — Search and attach supporting claims</li>
+        <li><strong>Screen 4: Review & Seal</strong> — Summary view with "Request Seal" button</li>
+      </ul>
+      
+      <h3>App 2: WHY Retrieval (Canvas App + Copilot)</h3>
+      <p>Used by anyone to find decision rationale in under 60 seconds.</p>
+      <ul>
+        <li><strong>Search bar</strong> — Natural language: "Why did we choose vendor X?"</li>
+        <li><strong>Results list</strong> — Matching decisions with confidence score</li>
+        <li><strong>Detail view</strong> — Full DLR with linked assumptions and claims</li>
+        <li><strong>Timer display</strong> — Shows retrieval time (target: &lt;60s)</li>
+      </ul>
+      
+      <h3>App 3: Drift Triage (Model-Driven App)</h3>
+      <p>Used by Coherence Stewards to manage drift signals.</p>
+      <ul>
+        <li><strong>Dashboard</strong> — Open signals by severity, age, assigned</li>
+        <li><strong>Signal detail</strong> — Full context with linked records</li>
+        <li><strong>Resolution form</strong> — Document fix, mark resolved</li>
+        <li><strong>Bulk actions</strong> — Assign, escalate, close multiple</li>
+      </ul>
+    </div>
+    
+    <!-- POWER BI DASHBOARD -->
+    <div class="card">
+      <h2>Power BI: Coherence Index Dashboard</h2>
+      
+      <h3>CI Components (Real-time from Dataverse)</h3>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-value">82%</div>
+          <div class="metric-label">Decision Coverage<br><small>Sealed / Total</small></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value">71%</div>
+          <div class="metric-label">Assumption Health<br><small>Valid / Total</small></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value">2.4/wk</div>
+          <div class="metric-label">Drift Velocity<br><small>New signals per week</small></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value">94%</div>
+          <div class="metric-label">Loop Closure<br><small>Resolved / Total</small></div>
+        </div>
+      </div>
+      
+      <h3>Dashboard Pages</h3>
+      <table>
+        <tr>
+          <th>Page</th>
+          <th>Visuals</th>
+          <th>Data Source</th>
+        </tr>
+        <tr>
+          <td>Executive Summary</td>
+          <td>CI gauge, trend line, component breakdown</td>
+          <td><code>co_ci_snapshot</code></td>
+        </tr>
+        <tr>
+          <td>Drift Analysis</td>
+          <td>Open signals by severity, age histogram, resolution time</td>
+          <td><code>co_driftsignal</code></td>
+        </tr>
+        <tr>
+          <td>Assumption Monitor</td>
+          <td>Expiry timeline, risk matrix, health by domain</td>
+          <td><code>co_assumption</code></td>
+        </tr>
+        <tr>
+          <td>Decision Inventory</td>
+          <td>Coverage by team, sealed vs draft, review calendar</td>
+          <td><code>co_decision</code></td>
+        </tr>
+        <tr>
+          <td>WHY Performance</td>
+          <td>Retrieval time distribution, search success rate</td>
+          <td><code>co_search_log</code></td>
+        </tr>
+      </table>
+    </div>
+    
+    <!-- COPILOT STUDIO -->
+    <div class="card">
+      <h2>Copilot Studio: WHY Retrieval Bot</h2>
+      
+      <div class="callout info">
+        <div class="callout-icon">💡</div>
+        <div class="callout-content">
+          <div class="callout-title">The 60-Second Test</div>
+          <p>Copilot Studio enables natural language search against the Memory Graph, hitting the WHY retrieval target.</p>
+        </div>
+      </div>
+      
+      <h3>Sample Intents</h3>
+      <table>
+        <tr>
+          <th>User Says</th>
+          <th>Bot Action</th>
+        </tr>
+        <tr>
+          <td>"Why did we choose AWS over Azure?"</td>
+          <td>Search <code>co_decision</code> for "AWS" + "Azure", return rationale</td>
+        </tr>
+        <tr>
+          <td>"What assumptions are expiring this week?"</td>
+          <td>Query <code>co_assumption</code> where <code>expires_on</code> ≤ 7 days</td>
+        </tr>
+        <tr>
+          <td>"Show me open drift signals"</td>
+          <td>List <code>co_driftsignal</code> where <code>status</code> = Open</td>
+        </tr>
+        <tr>
+          <td>"Who approved the pricing decision?"</td>
+          <td>Return <code>co_approver</code> from matching decision</td>
+        </tr>
+        <tr>
+          <td>"What's our current CI?"</td>
+          <td>Return latest <code>co_ci_snapshot</code> with component breakdown</td>
+        </tr>
+      </table>
+      
+      <h3>Integration</h3>
+      <ul>
+        <li>Embed in Teams as a bot</li>
+        <li>Add to SharePoint pages</li>
+        <li>Expose via Power Apps</li>
+        <li>Connect to Power Automate for actions</li>
+      </ul>
+    </div>
+    
+    <!-- IMPLEMENTATION PHASES -->
+    <div class="card">
+      <h2>Implementation Roadmap</h2>
+      
+      <div class="phases">
+        <div class="phase">
+          <div class="phase-number">1</div>
+          <div class="phase-title">Foundation</div>
+          <div class="phase-duration">Week 1-2</div>
+          <div class="phase-items">
+            • Deploy Dataverse tables<br>
+            • Configure security roles<br>
+            • Basic Decision Capture app<br>
+            • Seal workflow
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-number">2</div>
+          <div class="phase-title">Drift Detection</div>
+          <div class="phase-duration">Week 3-4</div>
+          <div class="phase-items">
+            • Assumption expiry flow<br>
+            • Drift signal creation<br>
+            • Triage app<br>
+            • Teams notifications
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-number">3</div>
+          <div class="phase-title">Visibility</div>
+          <div class="phase-duration">Week 5-6</div>
+          <div class="phase-items">
+            • Power BI dashboard<br>
+            • CI calculation flow<br>
+            • Executive reports<br>
+            • Embedding in Teams
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-number">4</div>
+          <div class="phase-title">AI Layer</div>
+          <div class="phase-duration">Week 7-8</div>
+          <div class="phase-items">
+            • Copilot Studio bot<br>
+            • WHY retrieval testing<br>
+            • Search optimization<br>
+            • User training
+          </div>
+        </div>
+      </div>
+      
+      <div class="callout success">
+        <div class="callout-icon">✅</div>
+        <div class="callout-content">
+          <div class="callout-title">8-Week Deployment</div>
+          <p>Full Coherence Ops infrastructure on Power Platform, from zero to production, with existing M365 licensing.</p>
+        </div>
+      </div>
+    </div>
+    
+    <!-- LICENSING -->
+    <div class="card">
+      <h2>Licensing Requirements</h2>
+      
+      <table>
+        <tr>
+          <th>Component</th>
+          <th>License Needed</th>
+          <th>Notes</th>
+        </tr>
+        <tr>
+          <td>Dataverse</td>
+          <td>Power Apps Premium or Per App</td>
+          <td>Required for custom tables</td>
+        </tr>
+        <tr>
+          <td>Power Automate</td>
+          <td>Per User or Per Flow</td>
+          <td>Premium connectors for Dataverse</td>
+        </tr>
+        <tr>
+          <td>Power Apps</td>
+          <td>Per User or Per App</td>
+          <td>Canvas + Model-driven apps</td>
+        </tr>
+        <tr>
+          <td>Power BI</td>
+          <td>Pro (included in M365 E5)</td>
+          <td>Dashboard sharing</td>
+        </tr>
+        <tr>
+          <td>Copilot Studio</td>
+          <td>Per User or Messages Pack</td>
+          <td>AI-powered retrieval</td>
+        </tr>
+      </table>
+      
+      <div class="callout warning">
+        <div class="callout-icon">💰</div>
+        <div class="callout-content">
+          <div class="callout-title">Cost Estimate</div>
+          <p>For a 50-user pilot: ~$2,000-3,000/month depending on existing licensing. Significantly lower than custom development.</p>
+        </div>
+      </div>
+    </div>
+    
+    <!-- NEXT STEPS -->
+    <div class="card">
+      <h2>Getting Started</h2>
+      
+      <ol style="padding-left: 24px;">
+        <li style="margin: 12px 0;"><strong>Environment setup</strong> — Create a dedicated Dataverse environment for Coherence Ops</li>
+        <li style="margin: 12px 0;"><strong>Import solution</strong> — Deploy tables, apps, and flows as a managed solution</li>
+        <li style="margin: 12px 0;"><strong>Configure security</strong> — Set up roles: DRI, Approver, Coherence Steward, Truth Owner</li>
+        <li style="margin: 12px 0;"><strong>Pilot team</strong> — Start with one team, 10-20 decisions, measure CI baseline</li>
+        <li style="margin: 12px 0;"><strong>Iterate</strong> — Refine flows and UI based on feedback</li>
+        <li style="margin: 12px 0;"><strong>Scale</strong> — Roll out org-wide with training and change management</li>
+      </ol>
+    </div>
+    
+    <footer>
+      Deep Sigma — Coherence Ops for Power Platform — v1.0 December 2025
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">A dependency graph for the Asset Y decision. Clicking any node highlights everything downstream that would change if it moves, and everything upstream it depends on, so leadership can see what a change to a decision, assumption, person, or policy affects and why.</h2>
+<style>
+.br{padding:1rem 0 0}
+.brh{padding-bottom:10px;border-bottom:0.5px solid var(--border-strong);margin-bottom:10px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--text-secondary);margin-bottom:10px}
+.leg span{display:flex;align-items:center;gap:5px}
+.sw{width:11px;height:11px;border-radius:3px;flex:none}
+.gwrap{background:var(--surface-1);border-radius:12px;padding:6px 4px 2px;margin-bottom:10px}
+.nrect{fill:var(--surface-2);stroke:var(--border);stroke-width:.5px;transition:opacity .15s}
+.node{cursor:pointer}
+.node .nt{font-size:12px;font-weight:500;fill:var(--text-primary)}
+.node .ntag{font-size:10px;fill:var(--text-muted)}
+.edge{stroke:var(--border);stroke-width:1;fill:none;transition:stroke .15s,stroke-width .15s;marker-end:url(#ar)}
+.detail{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:13px 15px;min-height:96px}
+.dttl{font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;margin:0 0 3px}
+.dtag{font-size:10px;padding:2px 8px;border-radius:20px;background:var(--surface-1);color:var(--text-secondary);font-weight:500}
+.dwhy{font-size:12.5px;color:var(--text-secondary);line-height:1.6;margin:6px 0 10px}
+.dsplit{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.dcol h4{font-size:11px;font-weight:500;margin:0 0 5px;display:flex;align-items:center;gap:6px}
+.dcol .cnt{font-family:var(--font-mono);font-size:11px}
+.dcol ul{margin:0;padding-left:15px}
+.dcol li{font-size:12px;line-height:1.5;color:var(--text-secondary);margin-bottom:2px}
+.dcol.dn h4{color:#1D9E75}.dcol.up h4{color:#7F77DD}
+.hint{font-size:11.5px;color:var(--text-muted)}
+</style>
+
+<div class="br">
+<div class="brh">
+<div style="font-size:17px;font-weight:500">Blast radius — Asset Y</div>
+<div style="font-size:12px;color:var(--text-secondary);margin-top:2px">When this changes, what else is affected — and can we explain why</div>
+</div>
+
+<div class="leg">
+<span><i class="sw" style="background:#378ADD"></i>selected</span>
+<span><i class="sw" style="background:#1D9E75"></i>affected downstream</span>
+<span><i class="sw" style="background:#7F77DD"></i>depends on upstream</span>
+</div>
+
+<div class="gwrap">
+<svg width="100%" viewBox="0 0 680 590" id="svg" role="img"><title>Asset Y dependency graph</title><desc>Interactive dependency graph.</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g id="edges"></g>
+<g id="nodes"></g>
+</svg>
+</div>
+
+<div class="detail" id="detail"><p class="hint">Click any node to trace its blast radius. Try <b style="color:var(--text-primary)">Power vuln</b> or <b style="color:var(--text-primary)">LTG Okafor</b> — both reach further than they look.</p></div>
+</div>
+
+<script>
+(function(){
+var W=132,H=42;
+var NODES={
+asset:{x:24,y:40,t:"Asset Y",tag:"TCA · entity",why:"The physical asset. Every claim, funding line, and readiness standing for Asset Y derives from this node."},
+assume:{x:24,y:250,t:"Power vuln",tag:"assumption",why:"The assumption that the power fault is a single point of failure. If it is wrong, the risk event, the funding rationale, and the readiness outcome all move — this is why critical assumptions carry review dates."},
+okafor:{x:24,y:470,t:"LTG Okafor",tag:"authority · Title 10",why:"The senior commander's authority slice authorizes both the priority ranking and the final apply. Change the holder and both decisions must re-route to the new valid authority."},
+n1:{x:190,y:40,t:"TCA nomination",tag:"Claim",why:"The owner nominates Asset Y and logs the unmitigated vulnerability. Feeds both the priority ranking and the risk event."},
+n3:{x:190,y:150,t:"Risk + cost",tag:"Event",why:"Vulnerability and $250K estimate bound to the artifact. Evidence binds here; the funding line and the review both depend on it."},
+n2:{x:190,y:360,t:"Priority ranking",tag:"Claim",why:"The senior commander ranks Asset Y against competing demands. Gates the apply."},
+n4:{x:356,y:90,t:"WG review",tag:"Review",why:"Peer review with CIO validation. Determines whether the evidence is sufficient to program funds."},
+fund:{x:356,y:210,t:"$250K R&M",tag:"resource",why:"The restoration funding line. Depends on the risk event; feeds the POM mapping."},
+n5:{x:356,y:330,t:"G-8 POM map",tag:"Review",why:"G-8 maps the risk to the POM. Where DCI risk connects to dollars — the pilot's core end state."},
+pom:{x:522,y:60,t:"POM-28-A114",tag:"resource",why:"The program reference the mapping produces."},
+n6:{x:522,y:230,t:"Apply",tag:"Apply · human",why:"Human-confirmed release of the $250K. The pivot: it drives both the readiness flip and the owner notification."},
+ready:{x:522,y:390,t:"Readiness",tag:"outcome",why:"Asset Y's standing. Flips degraded to current on apply — but also rides on the power-vulnerability assumption holding true."},
+notify:{x:522,y:500,t:"Owner notify",tag:"open",why:"Notification of the allocation. Unresolved in the source: the mechanism is undefined, so this dependency is real but unbuilt."}
+};
+var EDGES=[["asset","n1"],["asset","assume"],["assume","n2"],["assume","n3"],["assume","ready"],["okafor","n2"],["okafor","n6"],["n1","n2"],["n1","n3"],["n3","fund"],["n3","n4"],["fund","n5"],["n4","n5"],["n5","pom"],["n5","n6"],["n2","n6"],["n6","ready"],["n6","notify"]];
+
+var out={},inc={};
+Object.keys(NODES).forEach(function(k){out[k]=[];inc[k]=[]});
+EDGES.forEach(function(e){out[e[0]].push(e[1]);inc[e[1]].push(e[0])});
+function reach(start,adj){var seen={},st=[start];while(st.length){var c=st.pop();adj[c].forEach(function(n){if(!seen[n]){seen[n]=1;st.push(n)}})}return seen}
+
+var edgesG=document.getElementById('edges'),nodesG=document.getElementById('nodes'),detail=document.getElementById('detail');
+var SVGNS="http://www.w3.org/2000/svg";
+
+EDGES.forEach(function(e){
+var a=NODES[e[0]],b=NODES[e[1]],x1,y1,x2,y2;
+if(a.x===b.x){x1=a.x+W/2;y1=a.y+H;x2=b.x+W/2;y2=b.y-2}
+else{x1=a.x+W;y1=a.y+H/2;x2=b.x-2;y2=b.y+H/2}
+var ln=document.createElementNS(SVGNS,'line');
+ln.setAttribute('class','edge');ln.setAttribute('x1',x1);ln.setAttribute('y1',y1);ln.setAttribute('x2',x2);ln.setAttribute('y2',y2);
+ln.dataset.f=e[0];ln.dataset.t=e[1];
+edgesG.appendChild(ln);
+});
+
+Object.keys(NODES).forEach(function(k){
+var n=NODES[k];
+var g=document.createElementNS(SVGNS,'g');g.setAttribute('class','node');g.dataset.id=k;
+g.innerHTML='<rect class="nrect" x="'+n.x+'" y="'+n.y+'" width="'+W+'" height="'+H+'" rx="9"/>'+
+'<text class="nt" x="'+(n.x+12)+'" y="'+(n.y+18)+'">'+n.t+'</text>'+
+'<text class="ntag" x="'+(n.x+12)+'" y="'+(n.y+32)+'">'+n.tag+'</text>';
+g.onclick=function(){select(k)};
+nodesG.appendChild(g);
+});
+
+function select(id){
+var D=reach(id,out),U=reach(id,inc);
+Object.keys(NODES).forEach(function(k){
+var g=nodesG.querySelector('[data-id="'+k+'"]'),r=g.querySelector('.nrect');
+var op=1,stroke='var(--border)',sw='.5';
+if(k===id){stroke='#378ADD';sw='2'}
+else if(D[k]){stroke='#1D9E75';sw='1.5'}
+else if(U[k]){stroke='#7F77DD';sw='1.5'}
+else{op=.16}
+g.style.opacity=op;r.setAttribute('stroke',stroke);r.setAttribute('stroke-width',sw);
+});
+edgesG.querySelectorAll('.edge').forEach(function(e){
+var f=e.dataset.f,t=e.dataset.t,down=(f===id||D[f])&&D[t],up=(t===id||U[t])&&U[f];
+if(down){e.setAttribute('stroke','#1D9E75');e.setAttribute('stroke-width','2')}
+else if(up){e.setAttribute('stroke','#7F77DD');e.setAttribute('stroke-width','2')}
+else{e.setAttribute('stroke','var(--border)');e.setAttribute('stroke-width','1');e.style.opacity=.25}
+if(down||up)e.style.opacity=1;
+});
+var dn=Object.keys(D),up=Object.keys(U);
+var n=NODES[id];
+detail.innerHTML='<p class="dttl">'+n.t+'<span class="dtag">'+n.tag+'</span></p>'+
+'<p class="dwhy">'+n.why+'</p>'+
+'<div class="dsplit">'+
+'<div class="dcol dn"><h4><i class="ti ti-arrow-down-right" style="font-size:14px" aria-hidden="true"></i>Affects downstream <span class="cnt">('+dn.length+')</span></h4>'+
+(dn.length?'<ul>'+dn.map(function(k){return '<li>'+NODES[k].t+'</li>'}).join('')+'</ul>':'<p class="hint">Nothing downstream — this is a terminal node.</p>')+'</div>'+
+'<div class="dcol up"><h4><i class="ti ti-arrow-up-left" style="font-size:14px" aria-hidden="true"></i>Depends on upstream <span class="cnt">('+up.length+')</span></h4>'+
+(up.length?'<ul>'+up.map(function(k){return '<li>'+NODES[k].t+'</li>'}).join('')+'</ul>':'<p class="hint">Nothing upstream — this is a root input.</p>')+'</div>'+
+'</div>';
+}
+})();
+</script>

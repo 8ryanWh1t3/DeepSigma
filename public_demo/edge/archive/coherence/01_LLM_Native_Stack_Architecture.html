@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coherence Ops - LLM Native Stack Architecture</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0a1628 0%, #1a2d4a 100%);
+            min-height: 100vh;
+            padding: 40px;
+            color: #fff;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            color: #5dade2;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #85929e;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+        .diagram {
+            background: rgba(255,255,255,0.03);
+            border-radius: 20px;
+            padding: 40px;
+            border: 1px solid rgba(93, 173, 226, 0.2);
+        }
+        
+        /* Input Section */
+        .input-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .input-box {
+            display: inline-block;
+            background: linear-gradient(135deg, #2980b9, #1a5276);
+            padding: 20px 40px;
+            border-radius: 12px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            box-shadow: 0 8px 32px rgba(41, 128, 185, 0.3);
+            position: relative;
+        }
+        .input-label {
+            font-size: 0.8rem;
+            color: #aed6f1;
+            margin-top: 5px;
+        }
+        
+        /* Arrow */
+        .arrow-down {
+            text-align: center;
+            font-size: 2.5rem;
+            color: #5dade2;
+            margin: 20px 0;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: translateY(0); }
+            50% { opacity: 0.6; transform: translateY(5px); }
+        }
+        
+        /* Primary Data Buckets */
+        .buckets-label {
+            text-align: center;
+            font-size: 1rem;
+            color: #aed6f1;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .buckets-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .bucket {
+            background: linear-gradient(135deg, #1a5276, #154360);
+            border: 2px solid #3498db;
+            border-radius: 12px;
+            padding: 25px 35px;
+            text-align: center;
+            min-width: 160px;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .bucket:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(52, 152, 219, 0.4);
+            border-color: #5dade2;
+        }
+        .bucket-number {
+            position: absolute;
+            top: -12px;
+            left: -12px;
+            background: #e74c3c;
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .bucket-icon {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
+        .bucket-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #fff;
+        }
+        .bucket-desc {
+            font-size: 0.75rem;
+            color: #85c1e9;
+            margin-top: 5px;
+        }
+        .bucket-arrow {
+            font-size: 2rem;
+            color: #f39c12;
+            display: flex;
+            align-items: center;
+        }
+        
+        /* Layers Stack */
+        .layers-stack {
+            margin: 30px auto;
+            max-width: 700px;
+        }
+        .layer {
+            background: linear-gradient(90deg, rgba(52, 73, 94, 0.8), rgba(44, 62, 80, 0.8));
+            border: 1px solid rgba(93, 173, 226, 0.3);
+            border-radius: 8px;
+            padding: 18px 30px;
+            margin-bottom: 8px;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .layer:hover {
+            background: linear-gradient(90deg, rgba(52, 73, 94, 1), rgba(44, 62, 80, 1));
+            border-color: #5dade2;
+            transform: scale(1.02);
+        }
+        .layer.refinement { border-left: 4px solid #e74c3c; }
+        .layer.schema { border-left: 4px solid #f39c12; }
+        .layer.km { border-left: 4px solid #27ae60; }
+        
+        /* Lenses */
+        .lenses-section {
+            margin-top: 30px;
+        }
+        .lenses-label {
+            text-align: right;
+            color: #aed6f1;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            padding-right: 20px;
+        }
+        .lenses-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+        }
+        .lens {
+            flex: 1;
+            text-align: center;
+            padding: 15px 10px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .lens:hover {
+            transform: translateY(-3px);
+        }
+        .lens-arrow {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            color: #5dade2;
+        }
+        .lens-name {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+        .lens.exec { background: rgba(231, 76, 60, 0.2); border: 1px solid #e74c3c; }
+        .lens.exec .lens-name { color: #e74c3c; }
+        .lens.ops { background: rgba(241, 196, 15, 0.2); border: 1px solid #f1c40f; }
+        .lens.ops .lens-name { color: #f1c40f; }
+        .lens.prime { background: rgba(52, 152, 219, 0.2); border: 1px solid #3498db; }
+        .lens.prime .lens-name { color: #3498db; }
+        .lens.tech { background: rgba(46, 204, 113, 0.2); border: 1px solid #2ecc71; }
+        .lens.tech .lens-name { color: #2ecc71; }
+        .lens.human { background: rgba(155, 89, 182, 0.2); border: 1px solid #9b59b6; }
+        .lens.human .lens-name { color: #9b59b6; }
+        .lens.icon { background: rgba(149, 165, 166, 0.2); border: 1px solid #95a5a6; }
+        .lens.icon .lens-name { color: #bdc3c7; }
+        
+        /* IDRM Badge */
+        .idrm-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid #e74c3c;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(93, 173, 226, 0.2);
+            color: #5d6d7e;
+            font-size: 0.85rem;
+        }
+        .invariant {
+            font-style: italic;
+            color: #85929e;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>LLM Native Design</h1>
+        <p class="subtitle">Coherence Ops Architecture Stack</p>
+        
+        <div class="diagram" style="position: relative;">
+            <div class="idrm-badge">IDRM: Strict Order, No Bypass</div>
+            
+            <!-- Input -->
+            <div class="input-section">
+                <div class="input-box">
+                    User LLM I/O "Exhaust"
+                    <div class="input-label">Raw conversation capture</div>
+                </div>
+            </div>
+            
+            <div class="arrow-down">⬇</div>
+            
+            <!-- Primary Data Buckets -->
+            <div class="buckets-label">Initial Primary Data Buckets</div>
+            <div class="buckets-container">
+                <div class="bucket">
+                    <div class="bucket-number">1</div>
+                    <div class="bucket-icon">🔍</div>
+                    <div class="bucket-name">Truth</div>
+                    <div class="bucket-desc">What we assert</div>
+                </div>
+                <div class="bucket-arrow">→</div>
+                <div class="bucket">
+                    <div class="bucket-number">2</div>
+                    <div class="bucket-icon">🧠</div>
+                    <div class="bucket-name">Reasoning</div>
+                    <div class="bucket-desc">Why we decided</div>
+                </div>
+                <div class="bucket-arrow">→</div>
+                <div class="bucket">
+                    <div class="bucket-number">3</div>
+                    <div class="bucket-icon">📖</div>
+                    <div class="bucket-name">Memory</div>
+                    <div class="bucket-desc">What we stand by</div>
+                </div>
+            </div>
+            
+            <!-- Layers -->
+            <div class="layers-stack">
+                <div class="layer refinement">
+                    <strong>Data Refinement Layer</strong>
+                    <span style="color: #85929e; font-size: 0.85rem;"> — IDRM Processing</span>
+                </div>
+                <div class="layer schema">
+                    <strong>Organization Schema</strong>
+                    <span style="color: #85929e; font-size: 0.85rem;"> — Structure & Governance</span>
+                </div>
+                <div class="layer km">
+                    <strong>KM Convergence</strong>
+                    <span style="color: #85929e; font-size: 0.85rem;"> — Legacy Integration</span>
+                </div>
+            </div>
+            
+            <div class="arrow-down">⬇</div>
+            
+            <!-- Lenses -->
+            <div class="lenses-section">
+                <div class="lenses-label">Lenses (View Layer)</div>
+                <div class="lenses-container">
+                    <div class="lens exec">
+                        <div class="lens-arrow">↓</div>
+                        <div class="lens-name">EXEC</div>
+                    </div>
+                    <div class="lens ops">
+                        <div class="lens-arrow">↓</div>
+                        <div class="lens-name">OPS</div>
+                    </div>
+                    <div class="lens prime">
+                        <div class="lens-arrow">↓</div>
+                        <div class="lens-name">PRIME</div>
+                    </div>
+                    <div class="lens tech">
+                        <div class="lens-arrow">↓</div>
+                        <div class="lens-name">TECH</div>
+                    </div>
+                    <div class="lens human">
+                        <div class="lens-arrow">↓</div>
+                        <div class="lens-name">HUMAN</div>
+                    </div>
+                    <div class="lens icon">
+                        <div class="lens-arrow">↓</div>
+                        <div class="lens-name">ICON</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="footer">
+                <strong>Constitutional Rule:</strong> Nothing is remembered unless it is decided. Nothing is decided unless it is claimed.
+                <div class="invariant">"Buckets decide what exists. Lenses decide how it's seen."</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

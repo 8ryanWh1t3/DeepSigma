@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Sigma · Coherence Ops EDGE v1.0</title>
+<style>
+/* ============================================================
+   DEEP SIGMA — COHERENCE OPS EDGE v1.0
+   Operational governed-knowledge surface. Single file. Offline.
+   localStorage persistence. No backend, no external deps.
+   Typed records + triples (CERPA-aligned). Four graph views.
+   Full import/export (JSON, JSON-LD, CSV records, CSV triples).
+   NOT a simulation — an operator data tool seeded with sample data.
+   ============================================================ */
+:root{
+  --bg:#0B1220; --bg2:#0E1626; --panel:#111c30; --panel2:#16223a;
+  --line:#1f2b45; --line2:#2a3a5c;
+  --ink:#E6EDF7; --ink-dim:#8AA0C0; --ink-faint:#5D7193;
+  --intel:#22d3ee; --reops:#facc15; --fran:#a78bfa; --altcog:#fb923c;
+  --reflex:#f97316; --auth:#60a5fa; --patch:#4ade80; --drift:#f87171;
+  --gray:#6b7689; --accent:#4ADE80;
+  --mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --radius:10px; --radius-sm:7px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.4;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* header */
+.head{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(13,19,34,.6),transparent)}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand .sig{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--intel)}
+.brand .nm{font-family:var(--mono);font-size:14px;letter-spacing:1px;color:var(--ink)}
+.brand .nm b{color:var(--accent)}
+.statpill{font-family:var(--mono);font-size:10px;color:var(--ink-dim);border:1px solid var(--line2);border-radius:20px;padding:3px 9px;margin-left:4px}
+.head .spacer{flex:1}
+.savetag{font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+.savetag b{color:var(--patch)}
+.synth{font-family:var(--mono);font-size:9px;color:var(--reops);border:1px solid rgba(250,204,21,.3);border-radius:20px;padding:3px 8px;letter-spacing:.5px}
+
+/* toolbar */
+.toolbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line);background:rgba(13,19,34,.35)}
+.btn{font-family:var(--mono);font-size:11px;background:var(--panel);border:1px solid var(--line2);color:var(--ink);border-radius:var(--radius-sm);padding:6px 11px;cursor:pointer;transition:.12s;white-space:nowrap}
+.btn:hover{border-color:var(--ink-faint);background:var(--panel2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:rgba(74,222,128,.12);border-color:var(--accent);color:var(--accent)}
+.btn.danger{color:var(--drift);border-color:rgba(248,113,113,.35)}
+.btn.sm{font-size:10px;padding:4px 8px}
+.sep{width:1px;height:22px;background:var(--line2);margin:0 3px}
+.toolbar .grp{font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:1px;margin-left:4px}
+
+/* body */
+.body{display:flex;flex:1;min-height:0}
+.side{width:230px;border-right:1px solid var(--line);overflow:auto;padding:12px 10px;flex:0 0 auto}
+.side h5{font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:10px 4px 6px}
+.search{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--ink);padding:7px 9px;font-size:12px;font-family:var(--sans);margin-bottom:6px}
+.typef{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--radius-sm);cursor:pointer;font-size:12px;color:var(--ink-dim);transition:.1s}
+.typef:hover{background:var(--panel)}
+.typef.active{background:var(--panel2);color:var(--ink)}
+.typef .dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+.typef .ct{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.stats{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.stat{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--line2);border-radius:var(--radius-sm);padding:6px 11px;min-width:104px}
+.stat .v{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--ink);line-height:1.1}
+.stat .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);margin-top:2px}
+
+.tablewrap{flex:1;overflow:auto;padding:4px 0}
+table.recs{border-collapse:collapse;width:100%;font-size:12.5px}
+table.recs thead th{position:sticky;top:0;background:var(--bg2);text-align:left;font-family:var(--mono);font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);padding:8px 14px;border-bottom:1px solid var(--line);z-index:2}
+table.recs td{padding:8px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.recs tbody tr{cursor:pointer;transition:.08s}
+table.recs tbody tr:hover{background:var(--panel)}
+.tid{font-family:var(--mono);font-size:11px;color:var(--ink-dim)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9.5px;padding:2px 8px;border-radius:20px;border:1px solid var(--line2)}
+.chip .d{width:8px;height:8px;border-radius:2px}
+.lbl{color:var(--ink)}
+.lcount{font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+.rowact{display:flex;gap:5px}
+.miniact{font-family:var(--mono);font-size:9px;color:var(--ink-faint);border:1px solid var(--line);border-radius:5px;padding:2px 6px;cursor:pointer}
+.miniact:hover{color:var(--accent);border-color:var(--accent)}
+.emptynote{padding:30px;text-align:center;color:var(--ink-faint);font-family:var(--mono);font-size:12px}
+
+/* overlays / modals */
+.overlay{position:fixed;inset:0;background:rgba(4,8,16,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:22px}
+.overlay.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius);max-width:720px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 22px 60px rgba(0,0,0,.5)}
+.modal.wide{max-width:1180px}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.mhead .mt .sm{display:block;font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint)}
+.mhead .mt span:last-child{font-family:var(--mono);font-size:15px;color:var(--ink)}
+.x{font-family:var(--mono);font-size:11px;background:transparent;border:1px solid var(--line2);color:var(--ink-dim);border-radius:6px;padding:5px 10px;cursor:pointer}
+.x:hover{color:var(--ink);border-color:var(--ink-faint)}
+.mbody{padding:16px 18px;overflow:auto}
+
+/* editor form */
+.field{margin-bottom:11px}
+.field label{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--ink);padding:8px 10px;font-size:13px;font-family:var(--sans)}
+.field textarea{min-height:62px;resize:vertical}
+.field input.mono{font-family:var(--mono);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.links-hd{display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px}
+.links-hd h4{font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-dim);margin:0}
+.linkrow{display:grid;grid-template-columns:150px 1fr 28px;gap:7px;margin-bottom:6px}
+.linkrow input{background:var(--bg);border:1px solid var(--line2);border-radius:6px;color:var(--ink);padding:6px 8px;font-family:var(--mono);font-size:11px}
+.linkrow .rm{background:transparent;border:1px solid var(--line2);color:var(--drift);border-radius:6px;cursor:pointer}
+.editactions{display:flex;gap:8px;margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.warn-inline{font-family:var(--mono);font-size:10px;color:var(--reops);margin-top:4px}
+
+/* views: blast / graph / matrix / why (shared with operational data) */
+.view-split{display:grid;grid-template-columns:260px 1fr;gap:14px}
+.view-side{border-right:1px solid var(--line);padding-right:12px;max-height:60vh;overflow:auto}
+.view-side h5{font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:10px 0 6px}
+.node-pick{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);margin-bottom:5px;cursor:pointer;font-size:11px;background:var(--bg2)}
+.node-pick:hover{border-color:var(--line2);background:var(--panel2)}
+.node-pick.sel{border-color:var(--accent);background:rgba(74,222,128,.06)}
+.node-pick .nd{width:9px;height:9px;border-radius:2px;flex:0 0 auto}
+.node-pick .nid{font-family:var(--mono);font-size:9px;color:var(--ink-faint);margin-left:auto}
+.blast-narr{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;margin-top:10px;font-size:12px;color:var(--ink-dim);line-height:1.5}
+.blast-narr b{color:var(--ink)} .blast-narr .hit{color:var(--drift)}
+.affected-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.affected-chip{font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:20px;border:1px solid var(--line2);color:var(--ink-dim)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-family:var(--mono);font-size:9px;color:var(--ink-faint)}
+.legend span b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+#graphCanvas{width:100%;height:60vh;display:block;background:radial-gradient(900px 500px at 50% 30%,rgba(34,211,238,.04),transparent 60%),var(--bg);border:1px solid var(--line);border-radius:var(--radius)}
+.graph-ctrls{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.graph-hint{font-family:var(--mono);font-size:9px;color:var(--ink-faint);margin-left:auto}
+.mtx-ctrls{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.mtx-ctrls select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);border-radius:6px;padding:5px 8px;font-family:var(--mono);font-size:11px}
+.mtx-wrap{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:var(--radius)}
+table.mtx{border-collapse:collapse;font-family:var(--mono);font-size:10.5px}
+table.mtx th,table.mtx td{border:1px solid var(--line);padding:6px 9px;text-align:center;white-space:nowrap}
+table.mtx thead th{position:sticky;top:0;background:var(--panel);color:var(--ink-dim);font-size:9px;z-index:2}
+table.mtx tbody th{position:sticky;left:0;background:var(--panel);text-align:left;color:var(--ink);z-index:1}
+table.mtx td.on{color:var(--accent);background:rgba(74,222,128,.08)}
+table.mtx td.sup{color:var(--patch);background:rgba(74,222,128,.08)}
+table.mtx td.con{color:var(--drift);background:rgba(248,113,113,.08)}
+table.mtx td.non{color:var(--ink-faint)}
+.why-timer{font-family:var(--mono);font-size:26px;font-weight:800;color:var(--accent)}
+.why-gate{font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid rgba(74,222,128,.4);color:var(--patch);background:rgba(74,222,128,.08)}
+.why-step{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);opacity:0;transform:translateY(4px);transition:.18s}
+.why-step.in{opacity:1;transform:none}
+.why-step .wn{font-family:var(--mono);font-size:9px;color:var(--bg);background:var(--accent);border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-weight:700}
+.why-step .wt{font-size:12px;color:var(--ink-dim)} .why-step .wt b{color:var(--ink);font-family:var(--mono);font-size:11px}
+.rel-block{margin-top:12px}
+.rel-block h6{font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:0 0 6px}
+.rel-row{display:flex;flex-wrap:wrap;gap:6px}
+.rel{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;padding:4px 9px;border-radius:20px;border:1px solid var(--line2);color:var(--ink-dim);background:var(--bg2);cursor:pointer}
+.rel:hover{border-color:var(--accent);color:var(--accent)}
+.rel .rk{color:var(--ink-faint);font-size:8.5px}
+.rel .rd{width:8px;height:8px;border-radius:2px}
+.menu{position:relative;display:inline-block}
+.menu-pop{position:absolute;top:110%;left:0;background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:5px;display:none;flex-direction:column;gap:3px;z-index:30;min-width:180px}
+.menu-pop.show{display:flex}
+.menu-pop button{text-align:left}
+.dlr-field{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.dlr-field .k{font-family:var(--mono);font-size:10px;color:var(--ink-faint);width:130px;flex:0 0 auto}
+.dlr-field .v{font-size:12px;color:var(--ink)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);color:var(--ink);font-family:var(--mono);font-size:12px;padding:9px 16px;border-radius:8px;display:none;z-index:80}
+.foot{font-family:var(--mono);font-size:8.5px;color:var(--ink-faint);padding:6px 16px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <div class="brand"><span class="sig">&Sigma;</span><span class="nm">DEEP SIGMA &middot; <b>COHERENCE OPS EDGE</b></span><span class="statpill">v<b>1.0</b></span></div>
+    <span class="spacer"></span>
+    <span class="synth">SAMPLE DATA &middot; SYNTHETIC</span>
+    <span class="savetag" id="saveTag">&mdash;</span>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn primary" id="btnNew">&#43; New Record</button>
+    <span class="sep"></span>
+    <span class="grp">VIEWS</span>
+    <button class="btn" id="btnBlast">&#9678; Blast Radius</button>
+    <button class="btn" id="btnGraph">&#127760; Graph 3D</button>
+    <button class="btn" id="btnMatrix">&#9638; Matrix</button>
+    <button class="btn" id="btnWhy">&#9201; Why?</button>
+    <span class="sep"></span>
+    <span class="grp">DATA</span>
+    <label class="btn" for="importFile">&#11014; Import JSON</label>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    <div class="menu">
+      <button class="btn" id="btnExport">&#11015; Export &#9662;</button>
+      <div class="menu-pop" id="exportMenu">
+        <button class="btn sm" data-exp="json">JSON (full dataset)</button>
+        <button class="btn sm" data-exp="jsonld">JSON-LD (triples + @context)</button>
+        <button class="btn sm" data-exp="csv">CSV (records)</button>
+        <button class="btn sm" data-exp="triples">CSV (triples)</button>
+      </div>
+    </div>
+    <span class="sep"></span>
+    <button class="btn" id="btnSeed">&#8635; Load Sample (100)</button>
+    <button class="btn danger" id="btnClear">&#10005; Clear All</button>
+  </div>
+
+  <div class="body">
+    <div class="side">
+      <input class="search" id="search" placeholder="Search id / label / field…">
+      <h5>Record Types</h5>
+      <div id="typeNav"></div>
+    </div>
+    <div class="main">
+      <div class="stats" id="stats"></div>
+      <div class="tablewrap"><table class="recs"><thead><tr><th>ID</th><th>Type</th><th>Label</th><th>Links</th><th>Updated</th><th></th></tr></thead><tbody id="recBody"></tbody></table></div>
+    </div>
+  </div>
+  <div class="foot" id="foot">DEEP SIGMA COHERENCE OPS EDGE v1.0 &middot; operator-driven governed-knowledge surface &middot; localStorage only &middot; sample data is SYNTHETIC &amp; ILLUSTRATIVE</div>
+</div>
+
+<!-- EDITOR -->
+<div class="overlay" id="ovEdit"><div class="modal"><div class="mhead"><div class="mt"><span class="sm" id="edKind">Record</span><span id="edTitle">Edit record</span></div><button class="x" data-close="ovEdit">Close</button></div><div class="mbody" id="edBody"></div></div></div>
+
+<!-- BLAST -->
+<div class="overlay" id="ovBlast"><div class="modal wide"><div class="mhead"><div class="mt"><span class="sm">Reconstruction &middot; Impact Propagation</span><span>Blast Radius &mdash; what else is affected?</span></div><button class="x" data-close="ovBlast">Close</button></div><div class="mbody"><div class="view-split"><div class="view-side" id="blastPick"></div><div><svg id="blastSvg" viewBox="0 0 760 360" preserveAspectRatio="xMidYMid meet" style="width:100%;height:48vh;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg)"></svg><div class="blast-narr" id="blastNarr">Select a record to trace everything that depends on it.</div></div></div></div></div></div>
+
+<!-- GRAPH -->
+<div class="overlay" id="ovGraph"><div class="modal wide"><div class="mhead"><div class="mt"><span class="sm">Memory Graph &middot; navigable</span><span>Knowledge Graph &mdash; 3D</span></div><button class="x" data-close="ovGraph">Close</button></div><div class="mbody"><div class="graph-ctrls"><button class="btn sm" id="gphSpin">&#9210; Auto-rotate</button><button class="btn sm" id="gphZoomIn">+ Zoom</button><button class="btn sm" id="gphZoomOut">&minus; Zoom</button><button class="btn sm" id="gphReset">Reset</button><span class="graph-hint">drag rotate &middot; scroll zoom &middot; <b style="color:var(--accent)">click a node</b> for path &amp; details</span></div><canvas id="graphCanvas" width="1100" height="540"></canvas><div class="legend" id="graphLegend"></div></div></div></div>
+
+<!-- MATRIX -->
+<div class="overlay" id="ovMatrix"><div class="modal wide"><div class="mhead"><div class="mt"><span class="sm">TripleStore &middot; relationship adjacency</span><span>Matrix View</span></div><button class="x" data-close="ovMatrix">Close</button></div><div class="mbody"><div class="mtx-ctrls"><label style="font-family:var(--mono);font-size:10px;color:var(--ink-faint)">ROWS</label><select id="mtxRow"></select><label style="font-family:var(--mono);font-size:10px;color:var(--ink-faint)">COLS</label><select id="mtxCol"></select><span style="font-family:var(--mono);font-size:9px;color:var(--ink-faint)">cells show the predicate linking a row record to a column record</span></div><div id="matrixBody"></div></div></div></div>
+
+<!-- WHY -->
+<div class="overlay" id="ovWhy"><div class="modal"><div class="mhead"><div class="mt"><span class="sm">ReOps &middot; Reconstructable Reasoning</span><span>Why? &mdash; live lineage reconstruction</span></div><button class="x" data-close="ovWhy">Close</button></div><div class="mbody"><div id="whyPickWrap" style="margin-bottom:10px"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px"><div style="border:1px solid var(--line);border-radius:7px;padding:10px 12px;background:var(--bg2)"><div class="why-timer" id="whyTimer">&mdash;</div><div style="font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:1px">MACHINE LINEAGE RECONSTRUCTION TIME</div></div><div style="border:1px solid var(--line);border-radius:7px;padding:10px 12px;background:var(--bg2)"><div class="why-timer" id="whyHuman" style="color:var(--reops)">0.0s</div><div style="font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:1px">YOUR RETRIEVAL TIME</div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="btn sm primary" id="whyLocated">&#9745; Mark located</button><span id="whyGateWrap"></span></div></div></div><div id="whyChain"></div></div></div></div>
+
+<!-- NODE DETAIL -->
+<div class="overlay" id="ovNode"><div class="modal" style="max-width:640px"><div class="mhead"><div class="mt"><span class="sm" id="nodeKind">Graph node</span><span id="nodeTitle">Node</span></div><button class="x" data-close="ovNode">Close</button></div><div class="mbody" id="nodeBody"></div></div></div>
+
+<div class="toast" id="toast"></div>
+<datalist id="idList"></datalist>
+<datalist id="predList"></datalist>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const pad=n=>String(n).padStart(3,"0");
+const nowISO=()=>new Date().toISOString();
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function hash8(){ let s=""; for(let i=0;i<8;i++)s+="0123456789abcdef"[Math.floor(Math.random()*16)]; return s; }
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.display="none",1900); }
+
+/* ============================================================
+   TYPE REGISTRY — operational vocabulary (CERPA-aligned)
+   ============================================================ */
+const TYPES={
+  claim:      {name:"Claim",        color:"#22d3ee", prefix:"C",   fields:[["statement","Statement","textarea"],["confidence","Confidence (0–1)","number"],["domain","Domain","select:IntelOps,ReOps,FranOps,OrgOps"],["status","Status","select:active,retracted,superseded"]]},
+  evidence:   {name:"Evidence",     color:"#22d3ee", prefix:"E",   fields:[["statement","Statement","textarea"],["strength","Strength","select:strong,moderate,weak"],["domain","Domain","select:IntelOps,ReOps,FranOps,OrgOps"]]},
+  assumption: {name:"Assumption",   color:"#facc15", prefix:"A",   fields:[["statement","Statement","textarea"],["loadBearing","Load-bearing","select:yes,no"],["status","Status","select:healthy,expired,patched"],["reviewDate","Review date","date"]]},
+  source:     {name:"Source",       color:"#6b7689", prefix:"S",   fields:[["kind","Kind","text"],["reliability","Reliability","select:A,B,C,D,E,F"]]},
+  model:      {name:"Model",        color:"#22d3ee", prefix:"M",   fields:[["validity","Validity","select:dominant,candidate,challenged,falsified,superseded,promoted"],["retention","Retention","select:active,preserved"],["confidence","Confidence (0–1)","number"],["domain","Domain","select:IntelOps,ReOps,FranOps,OrgOps"]]},
+  contradiction:{name:"Contradiction",color:"#f87171",prefix:"X",  fields:[["statement","Statement","textarea"],["status","Status","select:open,resolved"],["resolution","Resolution","textarea"]]},
+  decision:   {name:"Decision",     color:"#facc15", prefix:"D",   fields:[["statement","Statement","textarea"],["sealed","Sealed","select:yes,no"],["confidence","Confidence (0–1)","number"]]},
+  dlr:        {name:"Decision Lineage Record",color:"#60a5fa",prefix:"DLR",fields:[["hash","Hash","text"],["prevHash","Prev hash","text"],["owner","Owner","text"],["killSwitch","Kill switch","text"],["reviewers","Reviewers","text"]]},
+  als:        {name:"Authority Ledger Slice",color:"#60a5fa",prefix:"ALS",fields:[["authority","Authority","text"],["scope","Scope","text"],["heldBy","Held by","text"],["action","Action","select:hold,delegate,bind,revoke"],["boundAt","Bound at","date"]]},
+  drift:      {name:"Drift Signature",color:"#f87171",prefix:"DS", fields:[["statement","Statement","textarea"],["magnitude","Magnitude","select:contained,large,critical"]]},
+  patch:      {name:"Coherence Patch",color:"#4ade80",prefix:"P",  fields:[["primary","Primary patch","text"],["supporting","Supporting","textarea"],["authority","Authority","text"],["status","Status","select:proposed,applied,reverted"]]},
+  memory:     {name:"Memory",       color:"#a78bfa", prefix:"MEM", fields:[["statement","Statement","textarea"],["kind","Kind","select:record,lesson,preserved"]]},
+  outcome:    {name:"Outcome",      color:"#e6edf7", prefix:"OUT", fields:[["statement","Statement","textarea"],["correct","Aligned with expectation","select:yes,no"]]}
+};
+const TYPE_ORDER=["claim","evidence","assumption","source","model","contradiction","decision","dlr","als","drift","patch","memory","outcome"];
+const PREDICATES=["uses","rests-on","supported-by","conflicts","sourced-from","weighed","favored","records","records-review","records-resolution","records-rejection","remembers","governs","bounds","preserves","acts-on","validates","reopens","between","results-from","measures","triggered-by","depends-on"];
+function typeColor(r){ if(r.type==="model"){ const v=(r.fields||{}).validity; return v==="promoted"?"#60a5fa":v==="falsified"?"#f87171":v==="superseded"?"#6b7689":v==="dominant"?"#4ade80":"#22d3ee"; } return (TYPES[r.type]||{}).color||"#8aa0c0"; }
+
+/* ============================================================
+   STORE — localStorage persistence
+   ============================================================ */
+const LS_KEY="dsedge.v1";
+let DB={records:[], meta:{created:nowISO()}};
+function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const o=JSON.parse(raw); if(o&&Array.isArray(o.records)){ DB=o; return true; } } }catch(e){} return false; }
+function save(){ try{ DB.meta=DB.meta||{}; DB.meta.saved=nowISO(); localStorage.setItem(LS_KEY,JSON.stringify(DB)); markSaved(); }catch(e){ $("#saveTag").innerHTML="save failed (storage)"; } }
+function markSaved(){ const n=DB.records.length; $("#saveTag").innerHTML="saved <b>&#10003;</b> &middot; "+n+" records"; }
+const byId=id=>DB.records.find(r=>r.id===id);
+function nextId(type){ const pre=TYPES[type].prefix; let max=0; DB.records.forEach(r=>{ if(r.type===type){ const m=String(r.id).match(/(\d+)$/); if(m)max=Math.max(max,+m[1]); } }); return pre+"-"+pad(max+1); }
+
+/* ============================================================
+   SAMPLE DATA — deterministic 100-record operational corpus
+   ============================================================ */
+function generateSeed(){
+  const R=[]; let t=Date.now()-100*60000;
+  const stamp=()=>new Date(t+=60000).toISOString();
+  const add=(id,type,label,fields,links,authority)=>R.push({id,type,label,fields:fields||{},links:links||[],authority:authority||"",created:stamp(),updated:stamp()});
+  const cf=(k)=>+(0.55+0.04*((k*7)%10)).toFixed(2);
+  const srcMeta=[["Materials Test Lab","A","laboratory"],["Field Telemetry Stream","B","sensor"],["Vendor Datasheet","C","vendor"],["Simulation Suite v4","B","model"],["Independent Peer Review","A","review"],["Program Audit Office","A","audit"],["Operator After-Action","C","field"],["Supplier QA Records","C","vendor"]];
+  srcMeta.forEach((s,i)=>add("S-"+pad(i+1),"source",s[0],{kind:s[2],reliability:s[1]}));
+  const programs=["Sentinel","Vanguard","Keystone"];
+  const evA=[7,7,7], asmA=[3,3,2], clA=[7,6,6], moA=[2,2,2], conA=[2,1,1], decA=[2,2,1], dlrA=[2,2,1], alsA=[2,1,1], outA=[2,1,1], dsA=[2,1,1], pA=[2,1,1], memA=[3,3,2];
+  let cE=0,cA=0,cC=0,cM=0,cX=0,cD=0,cL=0,cAL=0,cO=0,cDS=0,cP=0,cMem=0;
+  programs.forEach((prog,pi)=>{
+    const ev=[],asm=[],cl=[],mo=[],dec=[],out=[];
+    for(let k=0;k<evA[pi];k++){ cE++; const id="E-"+pad(cE); ev.push(id);
+      add(id,"evidence",prog+" — measured datum "+(k+1),{statement:prog+": measured datum #"+(k+1)+" bearing on the performance envelope.",strength:["strong","moderate","weak"][k%3],domain:"IntelOps"},[{predicate:"sourced-from",target:"S-"+pad(1+((cE-1)%8))}]); }
+    for(let k=0;k<asmA[pi];k++){ cA++; const id="A-"+pad(cA); asm.push(id);
+      add(id,"assumption",prog+" — operating assumption "+(k+1),{statement:prog+": operating assumption #"+(k+1)+(k===0?" (load-bearing).":"."),loadBearing:k===0?"yes":"no",status:k===0?"expired":"healthy",reviewDate:""},[]); }
+    for(let k=0;k<clA[pi];k++){ cC++; const id="C-"+pad(cC); cl.push(id);
+      add(id,"claim",prog+" — asserted condition "+(k+1),{statement:prog+": asserted performance/condition #"+(k+1)+".",confidence:cf(cC),domain:"IntelOps",status:"active"},
+        [{predicate:"uses",target:ev[k%ev.length]},{predicate:"uses",target:ev[(k+1)%ev.length]},{predicate:"rests-on",target:asm[k%asm.length]}],"Program Director"); }
+    for(let k=0;k<moA[pi];k++){ cM++; const id="M-"+pad(cM); mo.push(id);
+      add(id,"model",prog+" — Model "+String.fromCharCode(65+k),{validity:k===0?"dominant":"candidate",retention:"active",confidence:cf(cM),domain:"ReOps"},
+        [{predicate:"supported-by",target:ev[k%ev.length]},{predicate:"conflicts",target:ev[(k+2)%ev.length]}]); }
+    for(let k=0;k<conA[pi];k++){ cX++; const id="X-"+pad(cX);
+      add(id,"contradiction",prog+" — contradiction "+(k+1),{statement:prog+": two evidence items disagree on the envelope.",status:k%2?"resolved":"open",resolution:k%2?"Reconciled at review; bounded statement published.":""},
+        [{predicate:"between",target:ev[k%ev.length]},{predicate:"between",target:ev[(k+1)%ev.length]}]); }
+    for(let k=0;k<decA[pi];k++){ cD++; const id="D-"+pad(cD); dec.push(id);
+      const links=[{predicate:"favored",target:mo[k%mo.length]}]; cl.slice(0,2).forEach(c=>links.push({predicate:"weighed",target:c}));
+      add(id,"decision",prog+" — course of action "+(k+1),{statement:prog+": sealed course of action #"+(k+1)+".",sealed:"yes",confidence:cf(cD)},links,"Decision Authority"); }
+    for(let k=0;k<dlrA[pi];k++){ cL++; const id="DLR-"+pad(cL); const dtarget=dec[k%dec.length]||dec[0];
+      add(id,"dlr","DLR — "+dtarget,{hash:hash8(),prevHash:cL>1?("DLR-"+pad(cL-1)):"GENESIS",owner:"Program Director",killSwitch:"Revert on disconfirming evidence",reviewers:"Lead Scientist + Decision Authority"},
+        [{predicate:"records",target:dtarget}],"Decision Authority"); }
+    for(let k=0;k<alsA[pi];k++){ cAL++; const id="ALS-"+pad(cAL);
+      add(id,"als",prog+" — authority slice "+(k+1),{authority:"Program Director",scope:prog+" "+["model promotion","schedule baseline","budget line"][k%3],heldBy:"Dr. M. Vance",action:["hold","delegate","bind"][k%3],boundAt:""},
+        [{predicate:"governs",target:(dec[k%dec.length]||mo[0])}],"Program Director"); }
+    for(let k=0;k<outA[pi];k++){ cO++; const id="OUT-"+pad(cO); out.push(id);
+      add(id,"outcome",prog+" — observed result "+(k+1),{statement:prog+": observed result #"+(k+1)+".",correct:k%2?"yes":"no"},[{predicate:"results-from",target:dec[k%dec.length]||dec[0]}]); }
+    for(let k=0;k<dsA[pi];k++){ cDS++; const id="DS-"+pad(cDS);
+      add(id,"drift",prog+" — drift signature "+(k+1),{statement:prog+": belief-vs-reality gap on the operating envelope.",magnitude:["contained","large","critical"][k%3]},
+        [{predicate:"measures",target:out[k%out.length]||out[0]}]); }
+    for(let k=0;k<pA[pi];k++){ cP++; const id="P-"+pad(cP);
+      add(id,"patch",prog+" — coherence patch "+(k+1),{primary:"Revise "+mo[k%mo.length]+" scope; bound the dominant model.",supporting:"Update assumption "+asm[k%asm.length]+"; reconcile official position.",authority:"Lead Scientist / Program Director",status:"applied"},
+        [{predicate:"acts-on",target:mo[k%mo.length]},{predicate:"acts-on",target:asm[k%asm.length]}],"Program Director"); }
+    for(let k=0;k<memA[pi];k++){ cMem++; const id="MEM-"+pad(cMem);
+      const tgt=[cl[k%cl.length],dec[k%dec.length]||cl[0],mo[k%mo.length]][k%3];
+      const pred=["records","records","preserves"][k%3];
+      add(id,"memory",prog+" — institutional record "+(k+1),{statement:prog+": institutional memory #"+(k+1)+" — what changed and why.",kind:["record","lesson","preserved"][k%3]},
+        [{predicate:pred,target:tgt}]); }
+  });
+  return R;
+}
+function loadSeed(force){ if(!force && DB.records.length && !confirm("Replace the current dataset with the 100-record sample?"))return; DB={records:generateSeed(),meta:{created:nowISO(),sample:true}}; save(); renderAll(); toast("Sample dataset loaded ("+DB.records.length+" records)"); }
+
+/* ============================================================
+   GRAPH MODEL (over real records) — {from depends on to}
+   ============================================================ */
+function buildGraph(){
+  const nodes=DB.records.map(r=>({id:r.id,type:r.type,label:r.id,color:typeColor(r)}));
+  const seen={}; nodes.forEach(n=>seen[n.id]=true);
+  const edges=[];
+  DB.records.forEach(r=>(r.links||[]).forEach(l=>{ if(l&&l.target&&seen[l.target])edges.push({from:r.id,to:l.target,kind:l.predicate||"depends-on"}); }));
+  return {nodes,edges,seen};
+}
+function affectedBy(graph,startId){
+  const radj={}; graph.edges.forEach(e=>{ (radj[e.to]=radj[e.to]||[]).push(e.from); });
+  const out=[],q=[startId],vis={[startId]:1},paths={[startId]:[startId]};
+  while(q.length){ const c=q.shift(); (radj[c]||[]).forEach(n=>{ if(!vis[n]){vis[n]=1;paths[n]=paths[c].concat(n);out.push(n);q.push(n);} }); }
+  return {affected:out,paths};
+}
+function lineageSet(graph,id){
+  const fadj={},radj={}; graph.edges.forEach(e=>{ (fadj[e.from]=fadj[e.from]||[]).push(e.to); (radj[e.to]=radj[e.to]||[]).push(e.from); });
+  const set={[id]:1}; let q=[id];
+  while(q.length){ const c=q.shift(); (fadj[c]||[]).forEach(n=>{if(!set[n]){set[n]=1;q.push(n);}}); }
+  q=[id]; while(q.length){ const c=q.shift(); (radj[c]||[]).forEach(n=>{if(!set[n]){set[n]=1;q.push(n);}}); }
+  return set;
+}
+
+/* ============================================================
+   RENDER — type nav, stats, table
+   ============================================================ */
+let FILTER={type:null, q:""};
+function renderTypeNav(){
+  const nav=$("#typeNav"); const counts={}; DB.records.forEach(r=>counts[r.type]=(counts[r.type]||0)+1);
+  let h=`<div class="typef ${FILTER.type===null?'active':''}" data-type=""><span class="dot" style="background:var(--accent)"></span>All records<span class="ct">${DB.records.length}</span></div>`;
+  TYPE_ORDER.forEach(t=>{ if(!counts[t])return; h+=`<div class="typef ${FILTER.type===t?'active':''}" data-type="${t}"><span class="dot" style="background:${TYPES[t].color}"></span>${TYPES[t].name}<span class="ct">${counts[t]}</span></div>`; });
+  nav.innerHTML=h;
+  $$(".typef",nav).forEach(el=>el.addEventListener("click",()=>{ FILTER.type=el.dataset.type||null; renderTypeNav(); renderTable(); }));
+}
+function renderStats(){
+  const r=DB.records, n=r.length;
+  const claims=r.filter(x=>x.type==="claim");
+  const withProv=claims.filter(c=>(c.links||[]).some(l=>l.predicate==="uses"||l.predicate==="sourced-from")).length;
+  const prov=claims.length?Math.round(100*withProv/claims.length):0;
+  const openCon=r.filter(x=>x.type==="contradiction"&&(x.fields||{}).status==="open").length;
+  const dec=r.filter(x=>x.type==="decision"), dlrTargets=new Set(r.filter(x=>x.type==="dlr").flatMap(d=>(d.links||[]).filter(l=>l.predicate==="records").map(l=>l.target)));
+  const decWithDLR=dec.filter(d=>dlrTargets.has(d.id)).length;
+  const linkCount=r.reduce((s,x)=>s+(x.links||[]).length,0);
+  const drift=r.filter(x=>x.type==="drift").length;
+  const cards=[["Records",n,"--line2"],["Relationships",linkCount,"--intel"],["Claims",claims.length,"--intel"],["Claim provenance",prov+"%",prov>=90?"--patch":prov>=70?"--reops":"--drift"],["Open contradictions",openCon,openCon?"--drift":"--patch"],["Decisions w/ DLR",decWithDLR+"/"+dec.length,decWithDLR===dec.length&&dec.length?"--patch":"--reops"],["Drift signatures",drift,drift?"--reops":"--patch"]];
+  $("#stats").innerHTML=cards.map(c=>`<div class="stat" style="border-left-color:var(${c[2]})"><div class="v">${c[1]}</div><div class="k">${c[0]}</div></div>`).join("");
+}
+function renderTable(){
+  const tb=$("#recBody"); const q=FILTER.q.toLowerCase();
+  let rows=DB.records.slice().sort((a,b)=>a.id<b.id?-1:1);
+  if(FILTER.type)rows=rows.filter(r=>r.type===FILTER.type);
+  if(q)rows=rows.filter(r=>(r.id+" "+r.label+" "+JSON.stringify(r.fields)).toLowerCase().includes(q));
+  if(!rows.length){ tb.innerHTML=`<tr><td colspan="6"><div class="emptynote">No records.${DB.records.length?"":" Load the sample dataset or create a record."}</div></td></tr>`; return; }
+  tb.innerHTML=rows.map(r=>{ const c=typeColor(r); const u=(r.updated||"").slice(0,10);
+    return `<tr data-id="${r.id}"><td class="tid">${r.id}</td><td><span class="chip"><span class="d" style="background:${c}"></span>${TYPES[r.type]?TYPES[r.type].name:r.type}</span></td><td class="lbl">${esc(r.label)}</td><td class="lcount">${(r.links||[]).length}</td><td class="lcount">${u}</td><td><div class="rowact"><span class="miniact" data-act="why" data-id="${r.id}">why</span><span class="miniact" data-act="blast" data-id="${r.id}">blast</span></div></td></tr>`;
+  }).join("");
+  $$("#recBody tr[data-id]").forEach(tr=>tr.addEventListener("click",e=>{ if(e.target.classList.contains("miniact"))return; openEditor(tr.dataset.id); }));
+  $$("#recBody .miniact").forEach(m=>m.addEventListener("click",e=>{ e.stopPropagation(); const id=m.dataset.id; if(m.dataset.act==="why")openWhy(id); else openBlastFor(id); }));
+}
+function refreshDatalists(){
+  $("#idList").innerHTML=DB.records.map(r=>`<option value="${r.id}">${esc(r.label)}</option>`).join("");
+  $("#predList").innerHTML=PREDICATES.map(p=>`<option value="${p}">`).join("");
+}
+function renderAll(){ renderTypeNav(); renderStats(); renderTable(); refreshDatalists(); markSaved(); }
+
+/* ============================================================
+   EDITOR — create / edit / delete
+   ============================================================ */
+let _editId=null;
+function fieldInput(t,key,label,kind,val){
+  val=val==null?"":val;
+  if(kind==="textarea")return `<div class="field"><label>${label}</label><textarea data-f="${key}">${esc(val)}</textarea></div>`;
+  if(kind==="number")return `<div class="field"><label>${label}</label><input class="mono" type="number" step="0.01" data-f="${key}" value="${esc(val)}"></div>`;
+  if(kind==="date")return `<div class="field"><label>${label}</label><input type="date" data-f="${key}" value="${esc(val)}"></div>`;
+  if(kind&&kind.indexOf("select:")===0){ const opts=kind.slice(7).split(","); return `<div class="field"><label>${label}</label><select data-f="${key}">${opts.map(o=>`<option ${o===val?"selected":""}>${o}</option>`).join("")}</select></div>`; }
+  return `<div class="field"><label>${label}</label><input data-f="${key}" value="${esc(val)}"></div>`;
+}
+function openEditor(id){
+  const isNew=!id; _editId=id||null;
+  const rec = id? byId(id) : {type:FILTER.type||"claim",label:"",fields:{},links:[],authority:""};
+  $("#edKind").textContent=isNew?"New record":(TYPES[rec.type]?TYPES[rec.type].name:rec.type);
+  $("#edTitle").textContent=isNew?"Create record":rec.id;
+  const typeSel = isNew? `<div class="field"><label>Type</label><select id="edType">${TYPE_ORDER.map(t=>`<option value="${t}" ${t===rec.type?"selected":""}>${TYPES[t].name}</option>`).join("")}</select></div>` : "";
+  const flds=(TYPES[rec.type]||TYPES.claim).fields;
+  const body=`
+    ${typeSel}
+    <div class="field"><label>Label</label><input id="edLabel" value="${esc(rec.label)}"></div>
+    <div id="edFields">${flds.map(f=>fieldInput(rec.type,f[0],f[1],f[2],(rec.fields||{})[f[0]])).join("")}</div>
+    <div class="field"><label>Authority (governing)</label><input id="edAuth" value="${esc(rec.authority||"")}"></div>
+    <div class="links-hd"><h4>Relationships (triples)</h4><button class="btn sm" id="edAddLink">+ add link</button></div>
+    <div id="edLinks">${(rec.links||[]).map(l=>linkRow(l.predicate,l.target)).join("")}</div>
+    <div id="edWarn"></div>
+    <div class="editactions">
+      <button class="btn primary" id="edSave">&#128190; Save</button>
+      ${isNew?"":`<button class="btn danger" id="edDelete">&#10005; Delete</button>`}
+      <button class="btn" data-close="ovEdit">Cancel</button>
+      ${isNew?"":`<button class="btn" id="edWhy">&#9201; Why?</button><button class="btn" id="edBlast">&#9678; Blast</button>`}
+    </div>`;
+  $("#edBody").innerHTML=body;
+  if(isNew){ $("#edType").addEventListener("change",()=>{ const t=$("#edType").value; rec.type=t; const ff=TYPES[t].fields; $("#edFields").innerHTML=ff.map(f=>fieldInput(t,f[0],f[1],f[2],"")).join(""); $("#edKind").textContent="New record"; }); }
+  $("#edAddLink").addEventListener("click",()=>{ $("#edLinks").insertAdjacentHTML("beforeend",linkRow("","")); wireLinkRows(); });
+  wireLinkRows();
+  $("#edSave").addEventListener("click",()=>saveEditor(isNew, isNew?null:rec));
+  if(!isNew){ $("#edDelete").addEventListener("click",()=>{ if(confirm("Delete "+rec.id+"?")){ DB.records=DB.records.filter(r=>r.id!==rec.id); save(); hide("ovEdit"); renderAll(); toast("Deleted "+rec.id); } });
+    $("#edWhy").addEventListener("click",()=>{ hide("ovEdit"); openWhy(rec.id); });
+    $("#edBlast").addEventListener("click",()=>{ hide("ovEdit"); openBlastFor(rec.id); }); }
+  show("ovEdit");
+}
+function linkRow(pred,target){ return `<div class="linkrow"><input list="predList" placeholder="predicate" value="${esc(pred)}" data-lp><input list="idList" placeholder="target id" value="${esc(target)}" data-lt><button class="rm" data-rm>&times;</button></div>`; }
+function wireLinkRows(){ $$("#edLinks .rm").forEach(b=>b.onclick=()=>{ b.closest(".linkrow").remove(); }); }
+function saveEditor(isNew, rec){
+  const type = isNew? $("#edType").value : rec.type;
+  const label=$("#edLabel").value.trim();
+  const fields={}; $$("#edFields [data-f]").forEach(el=>{ let v=el.value; if(el.type==="number"&&v!=="")v=+v; fields[el.dataset.f]=v; });
+  const links=[]; $$("#edLinks .linkrow").forEach(row=>{ const p=row.querySelector("[data-lp]").value.trim(); const tg=row.querySelector("[data-lt]").value.trim(); if(p||tg)links.push({predicate:p||"depends-on",target:tg}); });
+  const auth=$("#edAuth").value.trim();
+  const missing=links.filter(l=>l.target&&!byId(l.target)&&!(isNew&&false));
+  if(isNew){ const id=nextId(type); DB.records.push({id,type,label:label||id,fields,links,authority:auth,created:nowISO(),updated:nowISO()}); toast("Created "+id); }
+  else { Object.assign(rec,{label:label||rec.id,fields,links,authority:auth,updated:nowISO()}); toast("Saved "+rec.id); }
+  save(); hide("ovEdit"); renderAll();
+  const dangling=links.filter(l=>l.target&&!byId(l.target));
+  if(dangling.length) toast("Saved — note: "+dangling.length+" link target(s) don't exist yet");
+}
+
+/* ============================================================
+   IMPORT / EXPORT
+   ============================================================ */
+function download(name,content,mime){ try{ const blob=new Blob([content],{type:mime||"text/plain"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);}catch(e){ console.error(e); } }
+function exportJSON(){ download("coherence_edge_dataset.json", JSON.stringify(DB,null,2), "application/json"); toast("Exported JSON"); }
+function exportJSONLD(){
+  const ctx={"@vocab":"https://deepsigma.dev/coherence#","id":"@id","type":"@type","label":"http://www.w3.org/2000/01/rdf-schema#label"};
+  const graph=DB.records.map(r=>{ const o={"@id":"ds:"+r.id,"@type":"ds:"+r.type,"label":r.label}; Object.entries(r.fields||{}).forEach(([k,v])=>o[k]=v); (r.links||[]).forEach(l=>{ const key=l.predicate||"depends-on"; const val={"@id":"ds:"+l.target}; if(o[key]){ o[key]=[].concat(o[key],val); } else o[key]=val; }); if(r.authority)o["authority"]=r.authority; return o; });
+  const doc={"@context":ctx,"@graph":graph};
+  download("coherence_edge.jsonld", JSON.stringify(doc,null,2), "application/ld+json"); toast("Exported JSON-LD ("+graph.length+" nodes)");
+}
+function csvCell(v){ v=v==null?"":String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function exportCSV(){
+  const head=["id","type","label","authority","fields_json","links_json","created","updated"];
+  const lines=[head.join(",")].concat(DB.records.map(r=>[r.id,r.type,r.label,r.authority||"",JSON.stringify(r.fields||{}),JSON.stringify(r.links||[]),r.created||"",r.updated||""].map(csvCell).join(",")));
+  download("coherence_edge_records.csv", lines.join("\n"), "text/csv"); toast("Exported records CSV");
+}
+function exportTriplesCSV(){
+  const lines=["subject,predicate,object"];
+  DB.records.forEach(r=>(r.links||[]).forEach(l=>lines.push([r.id,l.predicate||"depends-on",l.target].map(csvCell).join(","))));
+  download("coherence_edge_triples.csv", lines.join("\n"), "text/csv"); toast("Exported triples CSV ("+(lines.length-1)+" triples)");
+}
+function importJSON(file){
+  const rd=new FileReader();
+  rd.onload=()=>{ try{ const o=JSON.parse(rd.result); let recs=null; if(o&&Array.isArray(o.records))recs=o.records; else if(Array.isArray(o))recs=o; else if(o&&Array.isArray(o["@graph"])){ recs=o["@graph"].map(n=>jsonldToRecord(n)); }
+    if(!recs)throw new Error("Unrecognized file shape"); if(!recs.length)throw new Error("No records");
+    const mode = DB.records.length? (confirm("Replace current dataset? OK = replace, Cancel = merge")?"replace":"merge") : "replace";
+    if(mode==="replace"){ DB={records:recs,meta:{created:nowISO(),imported:nowISO()}}; }
+    else { const ids=new Set(DB.records.map(r=>r.id)); recs.forEach(r=>{ if(ids.has(r.id))r.id=nextId(r.type||"claim"); DB.records.push(r); }); }
+    save(); renderAll(); toast("Imported "+recs.length+" records ("+mode+")");
+  }catch(e){ alert("Import failed: "+e.message); } };
+  rd.readAsText(file);
+}
+function jsonldToRecord(n){ const id=String(n["@id"]||n.id||"").replace(/^ds:/,""); const type=String(n["@type"]||n.type||"claim").replace(/^ds:/,""); const fields={},links=[]; Object.entries(n).forEach(([k,v])=>{ if(["@id","@type","id","type","label"].includes(k))return; const arr=[].concat(v); const isRef=arr.every(x=>x&&typeof x==="object"&&x["@id"]); if(isRef){ arr.forEach(x=>links.push({predicate:k,target:String(x["@id"]).replace(/^ds:/,"")})); } else fields[k]=v; }); return {id,type,label:n.label||id,fields,links,authority:n.authority||"",created:nowISO(),updated:nowISO()}; }
+
+/* ============================================================
+   VIEW: BLAST RADIUS
+   ============================================================ */
+let _blastSel=null;
+function openBlast(){ if(!_blastSel)_blastSel=null; renderBlastPick(); renderBlastStage(); show("ovBlast"); }
+function openBlastFor(id){ _blastSel=id; renderBlastPick(); renderBlastStage(); show("ovBlast"); }
+function renderBlastPick(){
+  const wrap=$("#blastPick"); wrap.innerHTML="";
+  TYPE_ORDER.forEach(t=>{ const rs=DB.records.filter(r=>r.type===t); if(!rs.length)return; wrap.insertAdjacentHTML("beforeend",`<h5>${TYPES[t].name}</h5>`);
+    rs.slice(0,40).forEach(r=>{ const d=document.createElement("div"); d.className="node-pick"+(_blastSel===r.id?" sel":""); d.innerHTML=`<span class="nd" style="background:${typeColor(r)}"></span>${r.id}<span class="nid">${esc(r.label).slice(0,16)}</span>`; d.onclick=()=>{ _blastSel=r.id; renderBlastPick(); renderBlastStage(); }; wrap.appendChild(d); }); });
+}
+function renderBlastStage(){
+  const g=buildGraph(), svg=$("#blastSvg"), narr=$("#blastNarr");
+  if(!_blastSel){ svg.innerHTML=`<text x="380" y="180" text-anchor="middle" fill="#5d7193" font-family="monospace" font-size="13">Select a record to trace its blast radius</text>`; return; }
+  const {affected,paths}=affectedBy(g,_blastSel); const center=g.nodes.find(n=>n.id===_blastSel); if(!center){narr.textContent="Record not in graph.";return;}
+  const hits=affected.map(id=>g.nodes.find(n=>n.id===id)).filter(Boolean);
+  const W=760,H=360,cx=W/2,cy=H/2,pos={[_blastSel]:[cx,cy]},byDepth={};
+  hits.forEach(n=>{ const d=paths[n.id].length-1; (byDepth[d]=byDepth[d]||[]).push(n); });
+  Object.keys(byDepth).map(Number).sort().forEach(d=>{ const ring=byDepth[d],R=64+d*88,nn=ring.length; ring.forEach((node,i)=>{ const a=(i/nn)*Math.PI*2-Math.PI/2+d*0.4; pos[node.id]=[cx+R*Math.cos(a),cy+R*Math.sin(a)]; }); });
+  let s=""; const aset={[_blastSel]:1}; affected.forEach(id=>aset[id]=1);
+  g.edges.forEach(e=>{ if(aset[e.from]&&aset[e.to]&&pos[e.from]&&pos[e.to])s+=`<line x1="${pos[e.to][0].toFixed(0)}" y1="${pos[e.to][1].toFixed(0)}" x2="${pos[e.from][0].toFixed(0)}" y2="${pos[e.from][1].toFixed(0)}" stroke="#2a3a5c"/>`; });
+  hits.forEach(n=>{ const p=pos[n.id]; if(!p)return; s+=`<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="7" fill="${n.color}" opacity=".85"/><text x="${p[0].toFixed(0)}" y="${(p[1]-11).toFixed(0)}" text-anchor="middle" fill="#8aa0c0" font-family="monospace" font-size="9">${n.id}</text>`; });
+  s+=`<circle cx="${cx}" cy="${cy}" r="13" fill="${center.color}" stroke="#fff" stroke-width="2"/><text x="${cx}" y="${cy+28}" text-anchor="middle" fill="#e6edf7" font-family="monospace" font-size="11" font-weight="bold">${center.id}</text>`;
+  svg.innerHTML=s;
+  const rec=byId(_blastSel);
+  if(!hits.length){ narr.innerHTML=`<b>${center.id}</b> &mdash; ${esc(rec.label)} is a leaf: nothing currently depends on it. A change here is locally contained.`; return; }
+  const sample=hits.slice(0,4).map(h=>`<b>${h.id}</b> <span style="color:var(--ink-faint)">(${paths[h.id].join(" \u2190 ")})</span>`);
+  narr.innerHTML=`Changing <b class="hit">${center.id}</b> (${esc(rec.label)}) propagates to <b>${hits.length}</b> record${hits.length>1?"s":""}: <span class="affected-list">${hits.map(h=>`<span class="affected-chip" style="border-color:${h.color}66;color:${h.color}">${h.id}</span>`).join("")}</span><div style="margin-top:8px">Why, by lineage:</div><div style="margin-top:3px">${sample.join("<br>")}</div><div style="margin-top:8px;font-size:11px;color:var(--ink-faint)">Read &ldquo;&larr;&rdquo; as &ldquo;depends on&rdquo;.</div>`;
+}
+
+/* ============================================================
+   VIEW: 3D GRAPH
+   ============================================================ */
+let _g3={nodes:[],edges:[],raw:null,rot:0.4,rotX:-0.35,zoom:1,spin:true,raf:null,hover:null,drag:false,moved:0,_P:null,selId:null,highlight:null};
+function layout3D(graph){
+  const N=Math.max(graph.nodes.length,1);
+  const nodes=graph.nodes.map((n,i)=>{ const phi=Math.acos(1-2*(i+0.5)/N),th=Math.PI*(1+Math.sqrt(5))*i,R=230; return {...n,x:R*Math.cos(th)*Math.sin(phi),y:R*Math.sin(th)*Math.sin(phi),z:R*Math.cos(phi),r:n.type==="claim"?8:n.type==="model"?8:5}; });
+  const idx={}; nodes.forEach((n,i)=>idx[n.id]=i);
+  const edges=graph.edges.filter(e=>idx[e.from]!=null&&idx[e.to]!=null).map(e=>[idx[e.from],idx[e.to]]);
+  return {nodes,edges};
+}
+function openGraph(){ const raw=buildGraph(); const g=layout3D(raw); _g3.nodes=g.nodes;_g3.edges=g.edges;_g3.raw=raw;_g3.rot=0.4;_g3.rotX=-0.35;_g3.zoom=1;_g3.spin=true;_g3.hover=null;_g3.selId=null;_g3.highlight=null; renderGraphLegend(); show("ovGraph"); setTimeout(startGraphLoop,60); }
+function selectGraphNode(id){ _g3.selId=id; _g3.highlight=id?lineageSet(_g3.raw,id):null; _g3.spin=!id; }
+function renderGraphLegend(){ const items=TYPE_ORDER.filter(t=>DB.records.some(r=>r.type===t)).map(t=>[TYPES[t].name,TYPES[t].color]); $("#graphLegend").innerHTML=items.map(([l,c])=>`<span><b style="background:${c}"></b>${l}</span>`).join(""); }
+function projGraph(ctx,cv){
+  const cw=cv.width,ch=cv.height,cx=cw/2,cy=ch/2,f=560*_g3.zoom,cY=Math.cos(_g3.rot),sY=Math.sin(_g3.rot),cX=Math.cos(_g3.rotX),sX=Math.sin(_g3.rotX);
+  const hl=_g3.highlight,sel=_g3.selId,inHL=id=>!hl||hl[id];
+  const P=_g3.nodes.map(n=>{ let x=n.x*cY-n.z*sY,z=n.x*sY+n.z*cY,y=n.y,y2=y*cX-z*sX,z2=y*sX+z*cX,depth=z2+700,sc=f/depth; return {sx:cx+x*sc,sy:cy+y2*sc,sc,depth,n}; });
+  ctx.clearRect(0,0,cw,ch); ctx.lineWidth=1;
+  _g3.edges.forEach(([a,b])=>{ const pa=P[a],pb=P[b]; if(!pa||!pb)return; const both=inHL(pa.n.id)&&inHL(pb.n.id); const al=hl?(both?0.65:0.04):Math.max(0.04,Math.min(0.4,(pa.sc+pb.sc)/2)); ctx.strokeStyle=(hl&&both)?"rgba(74,222,128,"+al+")":"rgba(96,125,170,"+al+")"; ctx.lineWidth=(hl&&both)?1.6:1; ctx.beginPath(); ctx.moveTo(pa.sx,pa.sy); ctx.lineTo(pb.sx,pb.sy); ctx.stroke(); });
+  ctx.lineWidth=1; const order=P.map((p,i)=>i).sort((i,j)=>P[j].depth-P[i].depth);
+  order.forEach(i=>{ const p=P[i],id=p.n.id,r=Math.max(2,p.n.r*p.sc),on=inHL(id); ctx.globalAlpha=hl?(on?Math.max(0.6,Math.min(1,p.sc)):0.1):Math.max(0.35,Math.min(1,p.sc)); ctx.fillStyle=p.n.color; ctx.beginPath(); ctx.arc(p.sx,p.sy,r,0,7); ctx.fill();
+    if(sel===id){ctx.globalAlpha=1;ctx.strokeStyle="#fff";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.sx,p.sy,r+3,0,7);ctx.stroke();ctx.lineWidth=1;}
+    let la=hl?(on?1:0):Math.max(0,Math.min(1,(p.sc-0.66)*3.2)); if(_g3.hover===i)la=1;
+    if(la>0.05){ ctx.globalAlpha=la; ctx.fillStyle=(sel===id)?"#e6edf7":"#9fb2cf"; ctx.font=(sel===id?"bold ":"")+Math.max(9,Math.round(10*Math.min(1.2,p.sc)))+"px monospace"; ctx.fillText(id,p.sx+r+3,p.sy+3); }
+  });
+  ctx.globalAlpha=1; _g3._P=P;
+}
+function startGraphLoop(){
+  const cv=$("#graphCanvas"); if(!cv||!cv.getContext)return; let ctx; try{ctx=cv.getContext("2d");}catch(e){return;} if(!ctx)return;
+  cancelAnimationFrame(_g3.raf);
+  const step=()=>{ if(!$("#ovGraph").classList.contains("show"))return; if(_g3.spin&&!_g3.drag)_g3.rot+=0.004; projGraph(ctx,cv); _g3.raf=requestAnimationFrame(step); };
+  const toC=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*(cv.width/r.width),(e.clientY-r.top)*(cv.height/r.height)]; };
+  const pick=(mx,my)=>{ let b=-1,bd=20; (_g3._P||[]).forEach((p,i)=>{ const d=Math.hypot(p.sx-mx,p.sy-my); if(d<bd){bd=d;b=i;} }); return b; };
+  cv.onmousedown=e=>{ _g3.drag=true; _g3.moved=0; };
+  cv.onmousemove=e=>{ const [mx,my]=toC(e); if(_g3.drag){ _g3.moved+=Math.abs(e.movementX||0)+Math.abs(e.movementY||0); _g3.rot+=(e.movementX||0)*0.005; _g3.rotX+=(e.movementY||0)*0.005; _g3.rotX=Math.max(-1.3,Math.min(1.3,_g3.rotX)); } const b=pick(mx,my); _g3.hover=b>=0?b:null; cv.style.cursor=b>=0?"pointer":"grab"; };
+  cv.onclick=e=>{ if(_g3.moved>5)return; const [mx,my]=toC(e); const b=pick(mx,my); if(b>=0){ const id=_g3.nodes[b].id; selectGraphNode(id); openNodeModal(id);} else { selectGraphNode(null); } };
+  cv.onwheel=e=>{ e.preventDefault(); _g3.zoom=Math.max(0.4,Math.min(3,_g3.zoom*(e.deltaY<0?1.1:0.9))); };
+  step();
+}
+
+/* ============================================================
+   NODE DETAIL MODAL
+   ============================================================ */
+function openNodeModal(id){
+  const r=byId(id); if(!r)return; const g=_g3.raw||buildGraph();
+  $("#nodeKind").textContent=TYPES[r.type]?TYPES[r.type].name:r.type; $("#nodeTitle").textContent=r.id;
+  const out=g.edges.filter(e=>e.from===id), inc=g.edges.filter(e=>e.to===id);
+  const colorOf=nid=>{ const n=g.nodes.find(x=>x.id===nid); return n?n.color:"#8aa0c0"; };
+  const relRow=(arr,dir)=>arr.length?`<div class="rel-row">`+arr.map(e=>{ const o=dir==="out"?e.to:e.from; return `<span class="rel" data-node="${o}"><span class="rd" style="background:${colorOf(o)}"></span>${o}<span class="rk">${e.kind}</span></span>`; }).join("")+`</div>`:`<span style="font-size:11px;color:var(--ink-faint)">none</span>`;
+  const cnt=Object.keys(lineageSet(g,id)).length-1;
+  const fieldsH=Object.entries(r.fields||{}).filter(([k,v])=>v!==""&&v!=null).map(([k,v])=>`<div class="dlr-field"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join("");
+  $("#nodeBody").innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="width:14px;height:14px;border-radius:3px;background:${typeColor(r)}"></span><div><div style="font-family:var(--mono);font-weight:700">${r.id}</div><div style="font-family:var(--mono);font-size:10px;color:var(--ink-faint);text-transform:uppercase">${TYPES[r.type]?TYPES[r.type].name:r.type}</div></div></div>
+    <div style="font-size:13px;color:var(--ink-dim);margin-bottom:6px">${esc(r.label)}</div>${fieldsH}${r.authority?`<div class="dlr-field"><div class="k">authority</div><div class="v">${esc(r.authority)}</div></div>`:""}
+    <div class="rel-block"><h6>Depends on (${out.length})</h6>${relRow(out,"out")}</div>
+    <div class="rel-block"><h6>Depended on by (${inc.length})</h6>${relRow(inc,"in")}</div>
+    <div style="display:flex;gap:10px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px;align-items:center"><button class="btn primary" id="nodeBlast">&#9678; Trace blast radius (${cnt})</button><button class="btn" id="nodeEdit">&#9998; Edit</button></div>`;
+  $$("#nodeBody .rel").forEach(el=>el.onclick=()=>{ const nid=el.dataset.node; selectGraphNode(nid); openNodeModal(nid); });
+  $("#nodeBlast").onclick=()=>{ hide("ovNode"); openBlastFor(id); };
+  $("#nodeEdit").onclick=()=>{ hide("ovNode"); openEditor(id); };
+  show("ovNode");
+}
+
+/* ============================================================
+   VIEW: MATRIX (generic type×type adjacency by predicate)
+   ============================================================ */
+function fillMtxSelectors(){
+  const present=TYPE_ORDER.filter(t=>DB.records.some(r=>r.type===t));
+  const opts=present.map(t=>`<option value="${t}">${TYPES[t].name}</option>`).join("");
+  $("#mtxRow").innerHTML=opts; $("#mtxCol").innerHTML=opts;
+  const def=(a,b)=>{ if(present.includes(a))$("#mtxRow").value=a; if(present.includes(b))$("#mtxCol").value=b; };
+  def("evidence","model");
+}
+function openMatrix(){ fillMtxSelectors(); renderMatrix(); show("ovMatrix"); }
+function renderMatrix(){
+  const rt=$("#mtxRow").value, ct=$("#mtxCol").value, b=$("#matrixBody");
+  const rows=DB.records.filter(r=>r.type===rt), cols=DB.records.filter(r=>r.type===ct);
+  if(!rows.length||!cols.length){ b.innerHTML="<div class='emptynote'>No records of the selected types.</div>"; return; }
+  const linkOf=(r,c)=>{ const l=(r.links||[]).find(x=>x.target===c.id); return l?l.predicate:null; };
+  const cap=80; const rr=rows.slice(0,cap), cc=cols.slice(0,cap);
+  let h=`<div class="mtx-wrap"><table class="mtx"><thead><tr><th>${TYPES[rt].name} \\ ${TYPES[ct].name}</th>${cc.map(c=>`<th title="${esc(c.label)}">${c.id}</th>`).join("")}</tr></thead><tbody>`;
+  rr.forEach(r=>{ h+=`<tr><th title="${esc(r.label)}">${r.id}</th>`; cc.forEach(c=>{ const p=linkOf(r,c); let cls="non",sym="\u00b7"; if(p){ cls=(p==="supported-by"||p==="supports")?"sup":(p==="conflicts")?"con":"on"; sym=(cls==="sup")?"+":(cls==="con")?"\u2212":"\u25cf"; } h+=`<td class="${cls}" title="${p||""}">${sym}</td>`; }); h+=`</tr>`; });
+  h+=`</tbody></table></div>`;
+  if(rows.length>cap||cols.length>cap)h+=`<div style="font-family:var(--mono);font-size:9px;color:var(--ink-faint);margin-top:6px">Showing first ${cap}×${cap}.</div>`;
+  b.innerHTML=h;
+}
+
+/* ============================================================
+   VIEW: WHY (real lineage reconstruction over records)
+   ============================================================ */
+let _whyTick=null,_whyStart=0,_whyId=null;
+function stopWhyTimer(){ if(_whyTick){clearInterval(_whyTick);_whyTick=null;} }
+function reconstructWhy(id){
+  const t0=(performance&&performance.now)?performance.now():Date.now();
+  const g=buildGraph(); const steps=[]; const r=byId(id);
+  if(r){ const fadj={}; g.edges.forEach(e=>{ (fadj[e.from]=fadj[e.from]||[]).push(e); });
+    const vis={[id]:1},q=[[id,0]];
+    while(q.length){ const [cur,depth]=q.shift(); const rec=byId(cur); if(!rec)continue;
+      if(cur!==id||true){ const f=rec.fields||{}; const detail=f.statement||f.primary||rec.label; steps.push([(TYPES[rec.type]?TYPES[rec.type].name:rec.type)+" "+cur, esc(detail), depth]); }
+      (fadj[cur]||[]).forEach(e=>{ if(!vis[e.to]){ vis[e.to]=1; q.push([e.to,depth+1]); } });
+      if(steps.length>40)break;
+    }
+  }
+  const t1=(performance&&performance.now)?performance.now():Date.now();
+  const ms=Math.max(0,t1-t0); return {steps,ms,seconds:ms/1000};
+}
+function fmtHuman(s){ if(s<60)return s.toFixed(1)+"s"; const m=Math.floor(s/60); return m+":"+String(Math.round(s%60)).padStart(2,"0"); }
+function renderWhyPicker(){
+  const cands=DB.records.filter(r=>["decision","claim","dlr","model","patch","contradiction","drift"].includes(r.type));
+  $("#whyPickWrap").innerHTML=`<label style="font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:1px">RECONSTRUCT</label> <select id="whySel" style="background:var(--bg);border:1px solid var(--line2);color:var(--ink);border-radius:6px;padding:5px 8px;font-family:var(--mono);font-size:11px">${cands.map(r=>`<option value="${r.id}" ${r.id===_whyId?"selected":""}>${r.id} — ${esc(r.label).slice(0,40)}</option>`).join("")}</select>`;
+  $("#whySel").onchange=()=>{ _whyId=$("#whySel").value; renderWhy(); };
+}
+function openWhy(id){ _whyId=id|| (DB.records.find(r=>r.type==="decision")||DB.records.find(r=>r.type==="claim")||DB.records[0]||{}).id; renderWhyPicker(); renderWhy(); show("ovWhy"); }
+function renderWhy(){
+  if(!_whyId){ $("#whyChain").innerHTML="<div class='emptynote'>No record selected.</div>"; return; }
+  const res=reconstructWhy(_whyId);
+  const secTxt=res.ms<1?Math.max(1,Math.round(res.ms*1000))+" \u00b5s":(res.ms<1000?res.ms.toFixed(1)+" ms":res.seconds.toFixed(2)+" s");
+  $("#whyTimer").textContent=secTxt;
+  $("#whyGateWrap").innerHTML=""; $("#whyHuman").textContent="0.0s"; $("#whyHuman").style.color="var(--reops)"; $("#whyLocated").disabled=false;
+  _whyStart=(performance&&performance.now)?performance.now():Date.now(); stopWhyTimer();
+  _whyTick=setInterval(()=>{ const n=(performance&&performance.now)?performance.now():Date.now(); $("#whyHuman").textContent=fmtHuman((n-_whyStart)/1000); },100);
+  const chain=$("#whyChain");
+  if(!res.steps.length){ chain.innerHTML="<div class='emptynote'>Nothing to reconstruct.</div>"; stopWhyTimer(); $("#whyLocated").disabled=true; return; }
+  chain.innerHTML=res.steps.map((s,i)=>`<div class="why-step" style="padding-left:${Math.min(s[2],4)*14}px"><span class="wn">${i+1}</span><div class="wt"><b>${s[0]}</b><br>${s[1]}</div></div>`).join("");
+  $$(".why-step",chain).forEach((e,i)=>setTimeout(()=>e.classList.add("in"),30*i));
+}
+function markWhyLocated(){
+  if(!_whyTick)return; const n=(performance&&performance.now)?performance.now():Date.now(); const sec=(n-_whyStart)/1000; stopWhyTimer();
+  $("#whyHuman").textContent=fmtHuman(sec); $("#whyHuman").style.color="var(--patch)"; $("#whyLocated").disabled=true;
+  const pass=sec<=60; $("#whyGateWrap").innerHTML=`<span class="why-gate" style="${pass?'':'color:var(--drift);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08)'}">${pass?"\u2713":"\u2717"} \u2264 60s ${pass?"MET":"MISSED"}</span>`;
+}
+
+/* ============================================================
+   overlay helpers + wiring
+   ============================================================ */
+function show(id){ $("#"+id).classList.add("show"); }
+function hide(id){ if(id==="ovWhy")stopWhyTimer(); $("#"+id).classList.remove("show"); }
+function closeAll(){ stopWhyTimer(); $$(".overlay").forEach(o=>o.classList.remove("show")); }
+function wire(){
+  $("#btnNew").onclick=()=>openEditor(null);
+  $("#btnBlast").onclick=openBlast;
+  $("#btnGraph").onclick=openGraph;
+  $("#btnMatrix").onclick=openMatrix;
+  $("#btnWhy").onclick=()=>openWhy(null);
+  $("#btnSeed").onclick=()=>loadSeed(false);
+  $("#btnClear").onclick=()=>{ if(confirm("Clear ALL records? This cannot be undone.")){ DB={records:[],meta:{created:nowISO()}}; save(); renderAll(); toast("Cleared"); } };
+  $("#btnExport").onclick=e=>{ e.stopPropagation(); $("#exportMenu").classList.toggle("show"); };
+  document.addEventListener("click",()=>$("#exportMenu").classList.remove("show"));
+  $$("#exportMenu [data-exp]").forEach(b=>b.onclick=()=>{ const k=b.dataset.exp; if(k==="json")exportJSON(); else if(k==="jsonld")exportJSONLD(); else if(k==="csv")exportCSV(); else if(k==="triples")exportTriplesCSV(); $("#exportMenu").classList.remove("show"); });
+  $("#importFile").onchange=e=>{ const f=e.target.files[0]; if(f)importJSON(f); e.target.value=""; };
+  $("#search").oninput=e=>{ FILTER.q=e.target.value; renderTable(); };
+  $("#whyRerun")&&($("#whyRerun").onclick=renderWhy);
+  $("#whyLocated").onclick=markWhyLocated;
+  $("#gphSpin").onclick=()=>_g3.spin=!_g3.spin;
+  $("#gphZoomIn").onclick=()=>_g3.zoom=Math.min(3,_g3.zoom*1.15);
+  $("#gphZoomOut").onclick=()=>_g3.zoom=Math.max(0.4,_g3.zoom*0.87);
+  $("#gphReset").onclick=()=>{ _g3.rot=0.4;_g3.rotX=-0.35;_g3.zoom=1;selectGraphNode(null); };
+  $("#mtxRow").onchange=renderMatrix; $("#mtxCol").onchange=renderMatrix;
+  window.addEventListener("mouseup",()=>_g3.drag=false);
+  $$("[data-close]").forEach(b=>b.onclick=()=>hide(b.dataset.close));
+  $$(".overlay").forEach(o=>o.onclick=e=>{ if(e.target===o){ if(o.id==="ovWhy")stopWhyTimer(); o.classList.remove("show"); } });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape")closeAll(); });
+}
+function boot(){ wire(); if(!load()){ DB={records:generateSeed(),meta:{created:nowISO(),sample:true}}; save(); } renderAll(); }
+
+/* expose for verification */
+const EDGE={ get DB(){return DB;}, generateSeed, buildGraph, affectedBy, lineageSet, reconstructWhy, exportJSONLD, exportJSON, exportCSV, exportTriplesCSV,
+  loadSeed:()=>loadSeed(true), nextId, byId, openEditor, openWhy, openBlastFor, openGraph, openMatrix, renderWhy, markWhyLocated, selectGraphNode, openNodeModal,
+  _serializeJSONLD:()=>{ const ctx={"@vocab":"https://deepsigma.dev/coherence#"}; return {records:DB.records.length}; } };
+if(typeof window!=="undefined"){ window.EDGE=EDGE; if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot); else boot(); }
+</script>
+</body>
+</html>

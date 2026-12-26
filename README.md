@@ -6,6 +6,8 @@ A museum operator marks a catalog error fixed. **Who checked?** Deep Sigma repla
 
 [Run the Python demo](#run-the-example) to see three outcomes. A **CLOSED** result means the fictional case passed its checks. The replay cannot authorize or apply a change.
 
+**Prefer a browser?** [Explore four offline EDGE demos](public_demo/edge/README.md). Start with an 82-inch draft that should say 82 feet. [Find a specific EDGE file](public_demo/edge/FILES.md) by name or topic.
+
 ## Read the replay
 
 In [one catalog correction](docs/evidence.md#what-closes-the-catalog-case), a reviewer approves the fix at hour 4, an operator applies it at hour 5, and an auditor checks the result at hour 6. The record ends with a lesson at hour 7.
@@ -27,15 +29,15 @@ Use Python 3.11 or newer with `venv` and an internet connection for the dependen
 <details>
 <summary>Need a copy of the source?</summary>
 
-For a smaller checkout, use a recent version of Git. These commands get the root files and the demo from the default branch. They skip the artwork and other packages.
+For a smaller checkout, use a recent version of Git. These commands get the README and demos from the default branch. When reviewing the EDGE pull request, use the checkout instructions in its description to get the proposed files.
 
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/8ryanWh1t3/DeepSigma.git
 cd DeepSigma
-git sparse-checkout set public_demo
+git sparse-checkout set --no-cone '/README.md' '/public_demo/' '!/public_demo/edge/archive/*' '/public_demo/edge/archive/index.html'
 ```
 
-To read the other guides locally or run the full contributor checks, run `git sparse-checkout disable` first.
+The smaller checkout includes the guided demos and an archive setup page. To add the historical files, run `git sparse-checkout set --no-cone '/README.md' '/public_demo/'` from the repository root, then reload the archive. To get the entire repository, use `git sparse-checkout disable`.
 
 </details>
 
@@ -95,11 +97,14 @@ Use a full checkout with Python 3.11+ and Node.js 22+. If you used the smaller c
 
 ```sh
 python -m pip install -r tools/requirements-test.txt
+python -m playwright install --only-shell chromium
 python tools/component_catalog.py check
 python tools/diagrams.py check
 python tools/public_sync.py check
 python tools/verify.py
 ```
+
+The [offline browser tests](tests/test_edge.py) use Chromium. Set `EDGE_CHROMIUM` to an existing Chromium executable to use it in place of the Playwright browser install.
 
 [GitHub Actions](.github/workflows/verify.yml) checks [five packages against both source and installed wheels](docs/build-checks.md) and runs the Linux filesystem cases. Follow the [sync checklist](PUBLIC_SYNC.md) when changing a component. The [component notices](docs/README.md#component-notices) describe the different terms that apply across this repository.
 

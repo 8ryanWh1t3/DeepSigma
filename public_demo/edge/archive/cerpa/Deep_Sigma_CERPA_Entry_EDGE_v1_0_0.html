@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Sigma · CERPA Entry EDGE v1.0.0</title>
+<style>
+/* ============================================================
+   DEEP SIGMA — CERPA ENTRY EDGE v1.0.0
+   A guided data-entry front door to CERPA. Single file. Offline.
+   localStorage persistence (shared key "dsedge.v1"). No backend,
+   no dependencies. Records written here are byte-compatible with
+   the Coherence Ops console (same record/event schema, same hash-
+   chained ledger), so this captures and that operates.
+
+   Purpose: make CERPA transparent to a general user. The five
+   letters are walked in plain English as a chain of custody for a
+   decision — Claim, Evidence, Review, Patch, Apply — with a "why
+   this step exists" line on every stage and a one-click plain-
+   English "Why this stands" lineage on every claim.
+
+   Canonical primitive names are retained (no parallel vocabulary);
+   plain language is layered as glosses, not renames.
+   Sample data is SYNTHETIC & ILLUSTRATIVE.
+   ============================================================ */
+:root{
+  --bg:#0B1220; --bg2:#0E1626; --panel:#111c30; --panel2:#16223a;
+  --line:#1f2b45; --line2:#2a3a5c;
+  --ink:#E6EDF7; --ink-dim:#8AA0C0; --ink-faint:#5D7193;
+  --intel:#22d3ee; --reops:#facc15; --fran:#a78bfa; --org:#60a5fa;
+  --patch:#4ade80; --drift:#f87171; --gray:#6b7689; --accent:#4ADE80;
+  --mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --radius:10px; --radius-sm:7px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* header */
+.head{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(13,19,34,.6),transparent)}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand .sig{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--intel)}
+.brand .nm{font-family:var(--mono);font-size:14px;letter-spacing:1px;color:var(--ink)}
+.brand .nm b{color:var(--accent)}
+.brand .sub{font-family:var(--mono);font-size:12px;color:var(--ink-faint);letter-spacing:.5px}
+.head .spacer{flex:1}
+.who{font-family:var(--mono);font-size:13px;color:var(--ink-dim);border:1px solid var(--line2);border-radius:20px;padding:4px 11px;cursor:pointer;white-space:nowrap}
+.who b{color:var(--accent)}
+.savetag{font-family:var(--mono);font-size:12px;color:var(--ink-faint)} .savetag b{color:var(--patch)}
+.synth{font-family:var(--mono);font-size:12px;color:var(--reops);border:1px solid rgba(250,204,21,.3);border-radius:20px;padding:3px 8px;letter-spacing:.5px}
+.tbtn{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--line2);color:var(--ink);border-radius:var(--radius-sm);padding:6px 11px;cursor:pointer;transition:.12s;white-space:nowrap}
+.tbtn:hover{border-color:var(--ink-faint);background:var(--panel2)}
+.tbtn.primary{background:rgba(74,222,128,.12);border-color:var(--accent);color:var(--accent)}
+
+/* live coverage strip */
+.cov{display:flex;gap:0;align-items:stretch;border-bottom:1px solid var(--line);background:rgba(13,19,34,.35)}
+.cov .c{flex:1;padding:8px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.cov .c:last-child{border-right:none}
+.cov .cv{font-family:var(--mono);font-size:17px;font-weight:700;color:var(--ink)}
+.cov .cl{font-size:11.5px;color:var(--ink-faint);letter-spacing:.3px}
+.cov .cv.good{color:var(--patch)} .cov .cv.warn{color:var(--reops)} .cov .cv.bad{color:var(--drift)}
+
+.body{display:flex;flex:1;min-height:0}
+
+/* left list */
+.side{width:268px;border-right:1px solid var(--line);overflow:auto;padding:12px 10px;flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
+.side .newc{font-family:var(--mono);font-size:13px;background:rgba(74,222,128,.12);border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius-sm);padding:9px;cursor:pointer;text-align:center}
+.side .newc:hover{background:rgba(74,222,128,.2)}
+.search{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--ink);padding:8px 9px;font-size:13px;font-family:var(--sans)}
+.side h5{font-family:var(--mono);font-size:11.5px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:8px 4px 2px}
+.clist{display:flex;flex-direction:column;gap:6px}
+.citem{border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 10px;cursor:pointer;transition:.1s;background:var(--panel)}
+.citem:hover{border-color:var(--line2);background:var(--panel2)}
+.citem.active{border-color:var(--accent);background:var(--panel2)}
+.citem .ct{font-size:13px;color:var(--ink);margin-bottom:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.citem .crow{display:flex;align-items:center;gap:8px}
+.dots{display:flex;gap:3px}
+.dot{width:15px;height:15px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;font-weight:700;border:1px solid var(--line2);color:var(--ink-faint)}
+.dot.done{background:rgba(74,222,128,.16);border-color:var(--accent);color:var(--accent)}
+.dot.part{background:rgba(250,204,21,.14);border-color:var(--reops);color:var(--reops)}
+.cstate{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.emptyclist{color:var(--ink-faint);font-size:13px;padding:14px 6px;text-align:center}
+
+/* main */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.mainscroll{flex:1;overflow:auto;padding:18px 22px}
+
+/* welcome */
+.welcome{max-width:720px;margin:14px auto}
+.welcome h1{font-family:var(--mono);font-size:21px;letter-spacing:.5px;margin:0 0 4px}
+.welcome .lede{color:var(--ink-dim);font-size:15px;margin:0 0 18px}
+.cerpa-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:18px 0}
+.cs{border:1px solid var(--line);border-radius:var(--radius);padding:12px;background:var(--panel)}
+.cs .l{font-family:var(--mono);font-size:20px;font-weight:800;color:var(--accent)}
+.cs .n{font-family:var(--mono);font-size:12px;letter-spacing:.5px;color:var(--ink);margin:4px 0 5px;text-transform:uppercase}
+.cs .d{font-size:12.5px;color:var(--ink-dim);line-height:1.4}
+.welcome .startbtn{font-family:var(--mono);font-size:14px;background:rgba(74,222,128,.12);border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius-sm);padding:11px 18px;cursor:pointer;margin-top:6px}
+.welcome .startbtn:hover{background:rgba(74,222,128,.2)}
+.welcome .seedline{color:var(--ink-faint);font-size:13px;margin-top:14px}
+.welcome .seedline a{color:var(--intel);cursor:pointer;text-decoration:underline}
+
+/* claim header + stepper */
+.crumb{font-family:var(--mono);font-size:12px;color:var(--intel);cursor:pointer;margin-bottom:10px}
+.claimhdr{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--panel);margin-bottom:14px}
+.claimhdr .ttl{font-size:16px;color:var(--ink);margin:0 0 6px;line-height:1.4}
+.claimhdr .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag{font-family:var(--mono);font-size:11.5px;border-radius:14px;padding:3px 9px;border:1px solid var(--line2);color:var(--ink-dim)}
+.tag.dom{color:var(--intel);border-color:rgba(34,211,238,.35)}
+.tag.conf{color:var(--reops);border-color:rgba(250,204,21,.3)}
+.tag.st{color:var(--accent);border-color:rgba(74,222,128,.3)}
+.tag.id{color:var(--ink-faint)}
+
+.stepper{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:6px}
+.step{border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 8px;background:var(--panel);cursor:pointer;text-align:center;transition:.1s;position:relative}
+.step:hover{border-color:var(--line2)}
+.step.cur{border-color:var(--intel);background:var(--panel2)}
+.step .sl{font-family:var(--mono);font-size:16px;font-weight:800;color:var(--ink-faint)}
+.step .sn{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--ink-dim);margin-top:3px;text-transform:uppercase}
+.step.done .sl{color:var(--accent)} .step.part .sl{color:var(--reops)}
+.step .chk{position:absolute;top:6px;right:8px;font-size:11px;color:var(--accent)}
+.step .chk.part{color:var(--reops)}
+.chainsay{font-size:13.5px;color:var(--ink-dim);background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--intel);border-radius:6px;padding:10px 13px;margin:8px 0 16px}
+.chainsay b{color:var(--ink)}
+
+/* stage panel */
+.stage{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);overflow:hidden;margin-bottom:14px}
+.stage .sh{padding:13px 16px;border-bottom:1px solid var(--line);background:rgba(13,19,34,.4)}
+.stage .sh .h{font-family:var(--mono);font-size:14px;letter-spacing:.5px;color:var(--ink);display:flex;align-items:center;gap:9px}
+.stage .sh .h .lb{font-size:18px;font-weight:800;color:var(--accent)}
+.stage .sh .q{color:var(--ink-dim);font-size:13.5px;margin-top:4px}
+.stage .sh .why{color:var(--ink-faint);font-size:12.5px;margin-top:5px;font-style:italic}
+.stage .sb{padding:15px 16px}
+label{display:block;font-family:var(--mono);font-size:12px;letter-spacing:.3px;color:var(--ink-dim);margin:0 0 5px;text-transform:uppercase}
+.hint{font-size:12px;color:var(--ink-faint);margin:-2px 0 9px;font-style:italic}
+textarea,input[type=text],input[type=date],select{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--ink);padding:9px 10px;font-size:14px;font-family:var(--sans);margin-bottom:13px}
+textarea{min-height:72px;resize:vertical;line-height:1.5}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}
+.opt{font-family:var(--mono);font-size:12.5px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink-dim);border-radius:var(--radius-sm);padding:8px 12px;cursor:pointer;transition:.1s;display:flex;flex-direction:column;gap:2px;min-width:96px}
+.opt:hover{border-color:var(--ink-faint)}
+.opt.sel{border-color:var(--accent);background:rgba(74,222,128,.1);color:var(--ink)}
+.opt small{font-size:10.5px;color:var(--ink-faint);font-weight:400}
+.opt.sel small{color:var(--ink-dim)}
+.act{font-family:var(--mono);font-size:13px;background:rgba(74,222,128,.12);border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius-sm);padding:9px 15px;cursor:pointer}
+.act:hover{background:rgba(74,222,128,.2)}
+.act.sec{background:var(--panel);border-color:var(--line2);color:var(--ink)}
+.act:disabled{opacity:.4;cursor:not-allowed}
+.actrow{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:3px}
+
+/* sub-list inside a stage (evidence list, review list, patch list) */
+.subhead{font-family:var(--mono);font-size:11.5px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:6px 0 8px}
+.ev{border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px;background:var(--bg2)}
+.ev .et{font-size:13.5px;color:var(--ink);margin-bottom:4px}
+.ev .em{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-family:var(--mono);font-size:11px;border-radius:12px;padding:2px 8px;border:1px solid var(--line2);color:var(--ink-faint)}
+.pill.sup{color:var(--patch);border-color:rgba(74,222,128,.3)}
+.pill.con{color:var(--drift);border-color:rgba(248,113,113,.3)}
+.pill.strong{color:var(--patch)} .pill.weak{color:var(--drift)} .pill.moderate{color:var(--reops)}
+.pill.role{color:var(--org);border-color:rgba(96,165,250,.3)}
+.divider{height:1px;background:var(--line);margin:14px 0}
+
+/* why panel */
+.why-panel{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin-bottom:18px}
+.why-panel .wh{padding:12px 16px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:13px;letter-spacing:.5px;color:var(--org);display:flex;align-items:center;gap:9px}
+.why-panel .wh small{margin-left:auto;color:var(--ink-faint);font-weight:400;font-family:var(--sans);font-size:12px;letter-spacing:0}
+.why-body{padding:14px 16px;font-size:13.5px;line-height:1.6;color:var(--ink-dim)}
+.why-body .ws{margin-bottom:9px}
+.why-body b{color:var(--ink)}
+.why-line{display:flex;gap:9px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.why-line:last-child{border-bottom:none}
+.why-line .wt{font-family:var(--mono);font-size:11px;color:var(--ink-faint);min-width:118px}
+.why-line .wd{flex:1}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(5,9,17,.72);display:none;align-items:center;justify-content:center;z-index:40;padding:24px}
+.scrim.open{display:flex}
+.modal{width:560px;max-width:96vw;max-height:88vh;overflow:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius);box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.modal .mh{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal .mh h3{font-family:var(--mono);font-size:15px;margin:0;letter-spacing:.5px}
+.modal .mh .x{margin-left:auto;cursor:pointer;color:var(--ink-faint);font-size:20px;line-height:1}
+.modal .mb{padding:16px 18px}
+.modal .mb p{font-size:13.5px;color:var(--ink-dim);line-height:1.6;margin:0 0 12px}
+.modal .mb .cerpa-strip{grid-template-columns:1fr;gap:8px}
+.modal .mb .cs{display:flex;gap:12px;align-items:flex-start}
+.modal .mb .cs .l{min-width:24px}
+.modal .mf{padding:13px 18px;border-top:1px solid var(--line);display:flex;gap:9px;justify-content:flex-end}
+
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);color:var(--ink);font-family:var(--mono);font-size:13px;padding:9px 16px;border-radius:20px;display:none;z-index:60;box-shadow:0 8px 28px rgba(0,0,0,.4)}
+.foot{padding:7px 16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);display:flex;gap:14px;align-items:center}
+.foot .spacer{flex:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <div class="brand">
+      <span class="sig">&Sigma;</span>
+      <span class="nm">DEEP SIGMA &middot; <b>CERPA ENTRY</b></span>
+      <span class="sub">v1.0.0</span>
+    </div>
+    <span class="synth">SYNTHETIC &middot; ILLUSTRATIVE</span>
+    <div class="spacer"></div>
+    <span class="who" id="whoBtn">You: <b id="whoName">set identity</b></span>
+    <button class="tbtn" id="helpBtn">What is CERPA?</button>
+    <button class="tbtn" id="importBtn">Import</button>
+    <button class="tbtn" id="exportBtn">Export</button>
+    <span class="savetag" id="saveTag">saved</span>
+  </div>
+
+  <div class="cov" id="cov"></div>
+
+  <div class="body">
+    <div class="side">
+      <div class="newc" id="newClaimBtn">+ Start a new claim</div>
+      <input class="search" id="search" placeholder="Search claims…">
+      <h5>Claims on record</h5>
+      <div class="clist" id="clist"></div>
+    </div>
+    <div class="main"><div class="mainscroll" id="main"></div></div>
+  </div>
+
+  <div class="foot">
+    <span>Offline &middot; nothing leaves this browser</span>
+    <span class="spacer"></span>
+    <span>Stored locally &middot; shares data with the Coherence Ops console</span>
+    <span><a id="seedFoot" style="color:var(--intel);cursor:pointer">load sample</a> &middot; <a id="clearFoot" style="color:var(--ink-faint);cursor:pointer">clear all</a></span>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"><div class="modal" id="modal"></div></div>
+<div id="toast"></div>
+<input type="file" id="fileIn" accept="application/json,.json" style="display:none">
+
+<script>
+/* ===================== HELPERS ===================== */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const pad=n=>String(n).padStart(3,"0");
+const nowISO=()=>new Date().toISOString();
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function fnv1a(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193);} return ("0000000"+(h>>>0).toString(16)).slice(-8); }
+function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.display="none",1900); }
+function fmtDate(iso){ try{ return new Date(iso).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); }catch(e){ return iso; } }
+
+/* ===================== STORE (shared schema with the console) ===================== */
+const LS_KEY="dsedge.v1";
+const PREFIX={claim:"C",evidence:"E",patch:"P",memory:"MEM",als:"ALS",drift:"DS",decision:"D",contradiction:"X",assumption:"A",source:"S"};
+let DB={records:[],events:[],meta:{created:nowISO(),indexBaseline:60,waivers:[]}};
+let SETTINGS={actor:"",program:""};
+
+function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const o=JSON.parse(raw); if(o&&Array.isArray(o.records)){ DB=o; } } }catch(e){}
+  DB.records=DB.records||[]; DB.events=DB.events||[]; DB.meta=DB.meta||{}; if(DB.meta.indexBaseline==null)DB.meta.indexBaseline=60; if(!Array.isArray(DB.meta.waivers))DB.meta.waivers=[];
+  DB.meta.entrySettings=DB.meta.entrySettings||{actor:"",program:""}; SETTINGS=DB.meta.entrySettings;
+}
+function save(){ try{ DB.meta=DB.meta||{}; DB.meta.saved=nowISO(); DB.meta.entrySettings=SETTINGS; localStorage.setItem(LS_KEY,JSON.stringify(DB)); }catch(e){} markSaved(); }
+function markSaved(){ $("#saveTag").innerHTML="saved <b>&#10003;</b> &middot; "+DB.records.length+" rec &middot; "+DB.events.length+" events"; }
+const byId=id=>DB.records.find(r=>r.id===id);
+function nextId(type){ const pre=PREFIX[type]||"R"; let m=0; DB.records.forEach(r=>{ if(r.type===type){ const x=String(r.id).match(/(\d+)$/); if(x)m=Math.max(m,+x[1]); } }); return pre+"-"+pad(m+1); }
+
+/* event ledger — append-only, hash-chained (identical to console) */
+function logEvent(o){
+  const prev=DB.events.length?DB.events[DB.events.length-1]:null; const prevHash=prev?prev.hash:"GENESIS";
+  const id="EVT-"+pad(DB.events.length+1); const ts=nowISO();
+  const base={id,ts,actor:o.actor||"operator",action:o.action,object:o.object||"",prev:o.prev||"",next:o.next||"",authority:o.authority||"",reason:o.reason||"",prevHash};
+  base.hash=fnv1a(JSON.stringify(base));
+  if(o.x)base.x=o.x;
+  DB.events.push(base); return base;
+}
+function eventsFor(id){ return DB.events.filter(e=>e.object===id); }
+/* revision fingerprint — identical to console, so reviews recorded here satisfy its dual-review check */
+function revOf(rec){ return rec?fnv1a(JSON.stringify({l:rec.label,f:rec.fields,k:(rec.links||[]).map(x=>x.predicate+">"+x.target).slice().sort()})):""; }
+
+function mkRecord(type,label,fields,links){
+  const r={id:nextId(type),type,label:label||"",fields:fields||{},links:links||[],state:"active",created:nowISO(),updated:nowISO()};
+  if(SETTINGS.program)r.program=SETTINGS.program;
+  if(type==="patch")r.state="proposed";
+  if(type==="evidence")r.state="active";
+  DB.records.push(r); return r;
+}
+function touch(r){ r.updated=nowISO(); }
+
+/* ===================== CERPA STAGE MODEL ===================== */
+const STAGES=[
+  {k:"C",name:"Claim",   q:"What are we saying is true?",
+   why:"This is the thing the organization will be held to. Everything downstream hangs off it."},
+  {k:"E",name:"Evidence",q:"What backs it up — or argues against it?",
+   why:"A claim with no evidence is just an opinion. Conflicting evidence is recorded too, never quietly dropped."},
+  {k:"R",name:"Review",  q:"Who checked it — independently?",
+   why:"Before a claim carries weight it needs a content check and a separate authority approval — by two different people."},
+  {k:"P",name:"Patch",   q:"When something changes, what's the correction?",
+   why:"When the facts move, the claim must move with them. The fix is recorded as a Patch, not a silent edit."},
+  {k:"A",name:"Apply",   q:"Put the correction in force, and remember it.",
+   why:"Applying the patch closes the loop and writes a Memory, so the next person inherits the judgment instead of relearning it."}
+];
+const STAGE_BY={}; STAGES.forEach(s=>STAGE_BY[s.k]=s);
+
+const DOMAINS=[
+  ["IntelOps","What we believe","intel"],
+  ["ReOps","What we decided & why","reops"],
+  ["FranOps","What we officially say","fran"],
+  ["OrgOps","How we run","org"]
+];
+const DOMAIN_LABEL=d=>{ const m=DOMAINS.find(x=>x[0]===d); return m?m[1]:d; };
+
+const CONF=[["high","High","very confident","0.85"],["med","Medium","reasonably confident","0.6"],["low","Low","tentative","0.35"]];
+function confBand(v){ const n=parseFloat(v); if(isNaN(n))return null; return n>=0.75?"high":(n>=0.45?"med":"low"); }
+function confLabel(v){ const b=confBand(v); const m=CONF.find(x=>x[0]===b); return m?m[1]:"—"; }
+
+/* ----- chain-of-custody status for a claim ----- */
+function claimEvidence(c){ return (c.links||[]).filter(l=>l.predicate==="supported-by"||l.predicate==="conflicts").map(l=>({rel:l.predicate,ev:byId(l.target)})).filter(x=>x.ev); }
+function claimReviews(c){ const cur=revOf(c); return DB.events.filter(e=>e.object===c.id&&e.action==="approve"&&e.x).map(e=>({actor:e.actor,role:e.x.role,ts:e.ts,reason:e.reason,current:e.x.rev===cur})); }
+function reviewComplete(c){ const r=claimReviews(c).filter(x=>x.current); const sub=r.filter(x=>x.role==="substantive"), aut=r.filter(x=>x.role==="authority"); return sub.length>0&&aut.length>0&&sub.some(s=>aut.some(a=>a.actor!==s.actor)); }
+function claimPatches(c){ return DB.records.filter(r=>r.type==="patch"&&(r.links||[]).some(l=>l.target===c.id)); }
+function claimMemories(c){ return DB.records.filter(r=>r.type==="memory"&&(r.links||[]).some(l=>l.target===c.id)); }
+function patchApplied(p){ return eventsFor(p.id).some(e=>e.action==="apply"); }
+
+function stageStatus(c){
+  const st={C:"done",E:"empty",R:"empty",P:"empty",A:"empty"};
+  if(claimEvidence(c).length>0)st.E="done";
+  const revs=claimReviews(c);
+  if(reviewComplete(c))st.R="done"; else if(revs.length>0)st.R="part";
+  const ps=claimPatches(c);
+  if(ps.length>0)st.P="done";
+  if(ps.some(patchApplied)||claimMemories(c).length>0)st.A="done";
+  return st;
+}
+function chainSentence(c){
+  const ev=claimEvidence(c); const sup=ev.filter(x=>x.rel==="supported-by").length; const con=ev.filter(x=>x.rel==="conflicts").length;
+  const revOk=reviewComplete(c); const revs=claimReviews(c).filter(x=>x.current).length;
+  const ps=claimPatches(c); const applied=ps.filter(patchApplied).length;
+  const parts=[];
+  parts.push("This claim is <b>stated</b>");
+  if(ev.length===0)parts.push("but has <b>no evidence on file yet</b>");
+  else{ let e="backed by <b>"+sup+"</b> supporting"; if(con)e+=" and <b>"+con+"</b> conflicting"; e+=" piece"+((sup+con)===1?"":"s")+" of evidence"; parts.push(e); }
+  if(revOk)parts.push("and has been <b>independently reviewed</b>");
+  else if(revs>0)parts.push("but is <b>not yet independently reviewed</b> (needs a content check and a separate authority approval, by two people)");
+  else parts.push("and <b>no one has reviewed it</b>");
+  if(ps.length){ parts.push(applied?("with <b>"+applied+"</b> correction"+(applied===1?"":"s")+" applied"):"with a correction <b>proposed</b> but not yet applied"); }
+  return parts.join(", ").replace(/, but/g,", but").replace(/, and/g,", and")+".";
+}
+
+/* ===================== VIEW STATE ===================== */
+let SEL=null;          // selected claim id
+let STAGE="C";         // current stage letter
+let DRAFT={};          // in-progress field values for forms
+let SEARCH="";
+
+/* ===================== RENDER ===================== */
+function claims(){ return DB.records.filter(r=>r.type==="claim"); }
+function coverage(){
+  const cs=claims(); const n=cs.length;
+  const withEv=cs.filter(c=>claimEvidence(c).length>0).length;
+  const reviewed=cs.filter(reviewComplete).length;
+  const openP=DB.records.filter(r=>r.type==="patch"&&["proposed","reviewed","authorized"].includes(r.state)).length;
+  return {n,withEv,reviewed,openP,evPct:n?Math.round(withEv/n*100):0,revPct:n?Math.round(reviewed/n*100):0};
+}
+function renderCov(){
+  const c=coverage();
+  const band=(p)=>p>=95?"good":(p>=70?"warn":"bad");
+  $("#cov").innerHTML=
+    cell(c.n,"Claims on record","")+
+    cell(c.evPct+"%","Backed by evidence",c.n?band(c.evPct):"")+
+    cell(c.revPct+"%","Independently reviewed",c.n?band(c.revPct):"")+
+    cell(c.openP,"Corrections in progress",c.openP?"warn":"good")+
+    cell(DB.events.length,"Steps recorded (ledger)","");
+  function cell(v,l,cls){ return '<div class="c"><div class="cv '+(cls||"")+'">'+v+'</div><div class="cl">'+l+'</div></div>'; }
+}
+function renderWho(){ $("#whoName").textContent=SETTINGS.actor?SETTINGS.actor:"set identity"; }
+
+function renderList(){
+  const cs=claims().filter(c=>{ if(!SEARCH)return true; return (c.label+" "+JSON.stringify(c.fields)).toLowerCase().includes(SEARCH); })
+    .sort((a,b)=>(b.updated||"").localeCompare(a.updated||""));
+  if(!cs.length){ $("#clist").innerHTML='<div class="emptyclist">'+(SEARCH?"No claims match.":"No claims yet. Start one above.")+'</div>'; return; }
+  $("#clist").innerHTML=cs.map(c=>{
+    const st=stageStatus(c);
+    const dots=STAGES.map(s=>{ const v=st[s.k]; const cl=v==="done"?"done":(v==="part"?"part":""); return '<span class="dot '+cl+'">'+s.k+'</span>'; }).join("");
+    const human=claimStateWord(c);
+    return '<div class="citem'+(SEL===c.id?" active":"")+'" data-id="'+c.id+'"><div class="ct">'+esc(c.label||c.fields.statement||"(untitled claim)")+'</div><div class="crow"><div class="dots">'+dots+'</div><span class="cstate">'+human+'</span></div></div>';
+  }).join("");
+  $$("#clist .citem").forEach(el=>el.onclick=()=>{ SEL=el.dataset.id; STAGE=firstOpenStage(byId(SEL)); DRAFT={}; render(); });
+}
+function claimStateWord(c){
+  if(reviewComplete(c))return "Reviewed";
+  if(claimReviews(c).length)return "In review";
+  if(claimEvidence(c).length)return "Has evidence";
+  return "Draft";
+}
+function firstOpenStage(c){ const st=stageStatus(c); for(const s of STAGES){ if(st[s.k]!=="done")return s.k; } return "C"; }
+
+function render(){ renderCov(); renderWho(); renderList(); renderMain(); markSaved(); }
+
+function renderMain(){
+  if(!SEL||!byId(SEL))return renderWelcome();
+  return renderClaim(byId(SEL));
+}
+
+function renderWelcome(){
+  const strip=STAGES.map(s=>'<div class="cs"><div class="l">'+s.k+'</div><div class="n">'+s.name+'</div><div class="d">'+esc(s.q)+'</div></div>').join("");
+  $("#main").innerHTML=
+    '<div class="welcome">'+
+      '<h1>Record a decision the way you\'d have to defend it later.</h1>'+
+      '<p class="lede">CERPA is a chain of custody for a decision. Walk the five steps in order — each one is recorded, time-stamped, and tamper-evident. Later, anyone can ask <i>"why does this stand?"</i> and get a straight answer in seconds.</p>'+
+      '<div class="cerpa-strip">'+strip+'</div>'+
+      '<button class="startbtn" id="welStart">Start your first claim &rarr;</button>'+
+      '<div class="seedline">New here? <a id="welSeed">Load a sample thread</a> to see a worked example, then clear it when you\'re done.</div>'+
+    '</div>';
+  $("#welStart").onclick=startNewClaim;
+  $("#welSeed").onclick=seedSample;
+}
+
+function renderClaim(c){
+  const st=stageStatus(c);
+  const steps=STAGES.map(s=>{
+    const v=st[s.k]; const cls=(v==="done"?"done":(v==="part"?"part":""))+(STAGE===s.k?" cur":"");
+    const chk=v==="done"?'<span class="chk">&#10003;</span>':(v==="part"?'<span class="chk part">&#9679;</span>':"");
+    return '<div class="step '+cls+'" data-k="'+s.k+'">'+chk+'<div class="sl">'+s.k+'</div><div class="sn">'+s.name+'</div></div>';
+  }).join("");
+  const conf=c.fields.confidence;
+  $("#main").innerHTML=
+    '<div class="crumb" id="toHome">&larr; All claims</div>'+
+    '<div class="claimhdr"><div class="ttl">'+esc(c.label||c.fields.statement||"(untitled claim)")+'</div>'+
+      '<div class="meta">'+
+        '<span class="tag id">'+c.id+'</span>'+
+        '<span class="tag dom">'+esc(DOMAIN_LABEL(c.fields.domain||""))+'</span>'+
+        (conf?'<span class="tag conf">Confidence: '+confLabel(conf)+'</span>':"")+
+        '<span class="tag st">'+claimStateWord(c)+'</span>'+
+      '</div></div>'+
+    '<div class="stepper">'+steps+'</div>'+
+    '<div class="chainsay">'+chainSentence(c)+'</div>'+
+    '<div id="stageHost"></div>'+
+    renderWhyPanel(c);
+  $("#toHome").onclick=()=>{ SEL=null; render(); };
+  $$("#main .step").forEach(el=>el.onclick=()=>{ STAGE=el.dataset.k; DRAFT={}; renderStage(); });
+  $$("#main .why-line[data-open]").forEach(el=>el.onclick=()=>{ const id=el.dataset.open; if(byId(id)){ /* future: open record */ } });
+  renderStage();
+}
+
+function renderStage(){
+  const c=byId(SEL); if(!c)return;
+  // re-render the stepper cur state without full reload
+  $$("#main .step").forEach(el=>el.classList.toggle("cur",el.dataset.k===STAGE));
+  const host=$("#stageHost"); const s=STAGE_BY[STAGE];
+  let inner="";
+  if(STAGE==="C")inner=stageClaim(c);
+  else if(STAGE==="E")inner=stageEvidence(c);
+  else if(STAGE==="R")inner=stageReview(c);
+  else if(STAGE==="P")inner=stagePatch(c);
+  else if(STAGE==="A")inner=stageApply(c);
+  host.innerHTML=
+    '<div class="stage"><div class="sh"><div class="h"><span class="lb">'+s.k+'</span>'+s.name+'</div>'+
+      '<div class="q">'+esc(s.q)+'</div><div class="why">Why this step: '+esc(s.why)+'</div></div>'+
+      '<div class="sb">'+inner+'</div></div>';
+  wireStage(c);
+}
+
+/* ---------- Stage C: the claim itself (edit) ---------- */
+function stageClaim(c){
+  const conf=c.fields.confidence; const cb=confBand(conf);
+  const domOpts=DOMAINS.map(d=>'<div class="opt'+(c.fields.domain===d[0]?" sel":"")+'" data-dom="'+d[0]+'"><span>'+d[1]+'</span><small>'+d[0]+'</small></div>').join("");
+  const confOpts=CONF.map(x=>'<div class="opt'+(cb===x[0]?" sel":"")+'" data-conf="'+x[3]+'" data-cb="'+x[0]+'"><span>'+x[1]+'</span><small>'+x[2]+'</small></div>').join("");
+  return '<label>The claim — say it in one plain sentence</label>'+
+    '<div class="hint">Write it the way you\'d state it to a commander: specific, falsifiable, and time-bounded if it matters.</div>'+
+    '<textarea id="cStmt" placeholder="e.g. The northern resupply route will stay open through the operation.">'+esc(c.fields.statement||"")+'</textarea>'+
+    '<label>Which kind of statement is this?</label><div class="choice">'+domOpts+'</div>'+
+    '<label>How sure are we right now?</label>'+
+    '<div class="hint">Honest confidence up front means later drift is visible. "High" is a claim you\'d act on without hedging.</div>'+
+    '<div class="choice">'+confOpts+'</div>'+
+    '<div class="actrow"><button class="act" id="saveClaim">Save claim</button>'+
+    '<button class="act sec" id="goE">Next: add evidence &rarr;</button></div>';
+}
+
+/* ---------- Stage E: evidence ---------- */
+function stageEvidence(c){
+  const ev=claimEvidence(c);
+  const list=ev.length?ev.map(x=>{
+    const f=x.ev.fields||{}; const rel=x.rel==="supported-by"?'<span class="pill sup">Supports</span>':'<span class="pill con">Argues against</span>';
+    const str=f.strength?'<span class="pill '+f.strength+'">'+f.strength+'</span>':"";
+    return '<div class="ev"><div class="et">'+esc(f.statement||x.ev.label)+'</div><div class="em">'+rel+str+'<span class="pill">'+x.ev.id+'</span></div></div>';
+  }).join(""):'<div class="hint">No evidence attached yet. A claim stands or falls on what backs it.</div>';
+  return '<div class="subhead">Evidence on file</div>'+list+
+    '<div class="divider"></div>'+
+    '<div class="subhead">Add a piece of evidence</div>'+
+    '<label>What does the evidence say?</label>'+
+    '<textarea id="eStmt" placeholder="e.g. Engineer survey 14 JUN confirms both bridges load-rated and intact."></textarea>'+
+    '<label>Does it support the claim, or argue against it?</label>'+
+    '<div class="choice"><div class="opt sel" data-rel="supported-by"><span>Supports</span><small>backs the claim</small></div>'+
+    '<div class="opt" data-rel="conflicts"><span>Argues against</span><small>recorded, never dropped</small></div></div>'+
+    '<label>How strong is it?</label>'+
+    '<div class="choice"><div class="opt sel" data-str="strong"><span>Strong</span><small>direct, reliable</small></div>'+
+    '<div class="opt" data-str="moderate"><span>Moderate</span><small>indirect / partial</small></div>'+
+    '<div class="opt" data-str="weak"><span>Weak</span><small>thin / unconfirmed</small></div></div>'+
+    '<div class="actrow"><button class="act" id="addEv">Attach evidence</button>'+
+    '<button class="act sec" id="goR">Next: send for review &rarr;</button></div>';
+}
+
+/* ---------- Stage R: review ---------- */
+function stageReview(c){
+  const revs=claimReviews(c); const cur=revOf(c);
+  const ok=reviewComplete(c);
+  const list=revs.length?revs.map(r=>{
+    const roleLbl=r.role==="substantive"?"Content check":"Authority approval";
+    const stale=r.current?"":' <span class="pill con">claim changed since — re-review</span>';
+    return '<div class="ev"><div class="et">'+esc(r.reason||roleLbl)+'</div><div class="em"><span class="pill role">'+roleLbl+'</span><span class="pill">'+esc(r.actor)+'</span><span class="pill">'+fmtDate(r.ts)+'</span>'+stale+'</div></div>';
+  }).join(""):'<div class="hint">No one has reviewed this claim yet.</div>';
+  const banner=ok
+    ? '<div class="chainsay" style="border-left-color:var(--accent)"><b>Independent review complete.</b> A content check and a separate authority approval are on record, by two different people, at the current version.</div>'
+    : '<div class="chainsay" style="border-left-color:var(--reops)">A claim carries weight only after <b>two independent reviews</b>: one person checks the content, a different person with authority approves it. Editing the claim or its evidence resets this.</div>';
+  return banner+
+    '<div class="subhead">Reviews on record</div>'+list+
+    '<div class="divider"></div>'+
+    '<div class="subhead">Record a review</div>'+
+    '<label>Who is reviewing? (their name)</label>'+
+    '<input type="text" id="rActor" placeholder="'+esc(SETTINGS.actor||"e.g. MAJ Reyes")+'" value="'+esc(DRAFT.rActor||SETTINGS.actor||"")+'">'+
+    '<label>What did they conclude? (one line)</label>'+
+    '<input type="text" id="rReason" placeholder="e.g. Statement and evidence check out; cleared to carry weight.">'+
+    '<label>Which kind of review is this?</label>'+
+    '<div class="hint">The same person can\'t do both — that\'s the whole point of independent review.</div>'+
+    '<div class="actrow"><button class="act" id="rSub">Record content check</button>'+
+    '<button class="act" id="rAut">Record authority approval</button></div>';
+}
+
+/* ---------- Stage P: patch ---------- */
+function stagePatch(c){
+  const ps=claimPatches(c);
+  const list=ps.length?ps.map(p=>{
+    const applied=patchApplied(p);
+    return '<div class="ev"><div class="et">'+esc(p.fields.primary||p.label)+'</div><div class="em"><span class="pill">'+p.id+'</span><span class="pill '+(applied?"sup":"")+'">'+(applied?"Applied":"Proposed")+'</span></div>'+(p.fields.supporting?'<div class="hint" style="margin:6px 0 0">'+esc(p.fields.supporting)+'</div>':"")+'</div>';
+  }).join(""):'<div class="hint">No corrections recorded. If the situation hasn\'t changed, that\'s fine — you can stop here.</div>';
+  return '<div class="chainsay">A Patch is how a claim changes <b>on the record</b> instead of quietly. You record what moved and how you\'re correcting it; the original stays in history.</div>'+
+    '<div class="subhead">Corrections on file</div>'+list+
+    '<div class="divider"></div>'+
+    '<div class="subhead">Record a correction</div>'+
+    '<label>What changed, and what\'s the fix? (one line)</label>'+
+    '<input type="text" id="pPrimary" placeholder="e.g. Eastern bridge now red-rated; reroute resupply via the southern crossing.">'+
+    '<label>Anything supporting it? (optional)</label>'+
+    '<textarea id="pSupport" placeholder="Context, who flagged it, what evidence triggered the change…"></textarea>'+
+    '<div class="actrow"><button class="act" id="addPatch">Record correction</button>'+
+    '<button class="act sec" id="goA">Next: apply it &rarr;</button></div>';
+}
+
+/* ---------- Stage A: apply + memory ---------- */
+function stageApply(c){
+  const ps=claimPatches(c);
+  const pending=ps.filter(p=>!patchApplied(p));
+  const mems=claimMemories(c);
+  let inner="";
+  if(!ps.length){
+    inner='<div class="hint">There\'s no correction to apply yet. If something changed, record it under <b>Patch</b> first.</div>';
+  } else {
+    const opts=pending.length?pending.map(p=>'<div class="opt" data-patch="'+p.id+'"><span>'+esc((p.fields.primary||p.label).slice(0,40))+'</span><small>'+p.id+'</small></div>').join(""):'<div class="hint">All recorded corrections are already applied.</div>';
+    inner='<div class="subhead">Apply a correction &amp; write it to memory</div>'+
+      '<div class="chainsay">Applying closes the loop: the correction goes in force and a <b>Memory</b> is written so the next person inherits the lesson instead of relearning it.</div>'+
+      (pending.length?'<label>Which correction are you putting in force?</label><div class="choice">'+opts+'</div>':opts)+
+      (pending.length?'<label>What\'s the lesson worth remembering? (one line)</label>'+
+        '<input type="text" id="aMem" placeholder="e.g. Bridge load-ratings drift fast under traffic — re-survey weekly during sustained ops.">'+
+        '<div class="actrow"><button class="act" id="applyBtn" disabled>Apply &amp; remember</button></div>':"");
+  }
+  const memList=mems.length?'<div class="divider"></div><div class="subhead">Remembered</div>'+mems.map(m=>'<div class="ev"><div class="et">'+esc(m.fields.statement||m.label)+'</div><div class="em"><span class="pill">'+m.id+'</span><span class="pill role">'+esc(m.fields.kind||"lesson")+'</span></div></div>').join(""):"";
+  return inner+memList;
+}
+
+/* ===================== WHY PANEL (60-second lineage) ===================== */
+function renderWhyPanel(c){
+  return '<div class="why-panel"><div class="wh">&#9201; Why this stands<small>plain-English lineage &middot; the 60-second answer</small></div><div class="why-body" id="whyBody">'+whyLines(c)+'</div></div>';
+}
+function whyLines(c){
+  const lines=[];
+  lines.push(line("THE CLAIM","<b>"+esc(c.fields.statement||c.label)+"</b> — "+esc(DOMAIN_LABEL(c.fields.domain||""))+(c.fields.confidence?(", stated with "+confLabel(c.fields.confidence).toLowerCase()+" confidence"):"")+"."));
+  const ev=claimEvidence(c);
+  if(ev.length){ ev.forEach(x=>{ const f=x.ev.fields||{}; const verb=x.rel==="supported-by"?"Supported by":"Challenged by"; lines.push(line(verb.toUpperCase(),esc(f.statement||x.ev.label)+(f.strength?(" ("+f.strength+")"):"")+" &middot; "+x.ev.id)); }); }
+  else lines.push(line("EVIDENCE","None on file yet."));
+  const revs=claimReviews(c);
+  if(revs.length){ revs.forEach(r=>{ const roleLbl=r.role==="substantive"?"Content checked by":"Authority approved by"; lines.push(line(roleLbl.toUpperCase(),esc(r.actor)+" on "+fmtDate(r.ts)+(r.current?"":" &middot; (claim changed since)"))); }); }
+  else lines.push(line("REVIEW","Not yet reviewed."));
+  claimPatches(c).forEach(p=>{ lines.push(line(patchApplied(p)?"CORRECTION APPLIED":"CORRECTION PROPOSED",esc(p.fields.primary||p.label)+" &middot; "+p.id)); });
+  claimMemories(c).forEach(m=>{ lines.push(line("REMEMBERED",esc(m.fields.statement||m.label)+" &middot; "+m.id)); });
+  return lines.join("");
+  function line(t,d){ return '<div class="why-line"><div class="wt">'+t+'</div><div class="wd">'+d+'</div></div>'; }
+}
+
+/* ===================== STAGE WIRING ===================== */
+function wireStage(c){
+  // C
+  const cStmt=$("#cStmt");
+  if(cStmt){
+    $$("#stageHost .opt[data-dom]").forEach(el=>el.onclick=()=>{ $$("#stageHost .opt[data-dom]").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); DRAFT.dom=el.dataset.dom; });
+    $$("#stageHost .opt[data-conf]").forEach(el=>el.onclick=()=>{ $$("#stageHost .opt[data-conf]").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); DRAFT.conf=el.dataset.conf; });
+    $("#saveClaim").onclick=()=>saveClaim(c);
+    $("#goE").onclick=()=>{ saveClaim(c,true); STAGE="E"; renderStage(); };
+  }
+  // E
+  if($("#eStmt")){
+    DRAFT.rel=DRAFT.rel||"supported-by"; DRAFT.str=DRAFT.str||"strong";
+    $$("#stageHost .opt[data-rel]").forEach(el=>el.onclick=()=>{ $$("#stageHost .opt[data-rel]").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); DRAFT.rel=el.dataset.rel; });
+    $$("#stageHost .opt[data-str]").forEach(el=>el.onclick=()=>{ $$("#stageHost .opt[data-str]").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); DRAFT.str=el.dataset.str; });
+    $("#addEv").onclick=()=>addEvidence(c);
+    $("#goR").onclick=()=>{ STAGE="R"; renderStage(); };
+  }
+  // R
+  if($("#rActor")){
+    $("#rActor").oninput=e=>DRAFT.rActor=e.target.value;
+    $("#rSub").onclick=()=>addReview(c,"substantive");
+    $("#rAut").onclick=()=>addReview(c,"authority");
+  }
+  // P
+  if($("#pPrimary")){
+    $("#addPatch").onclick=()=>addPatch(c);
+    $("#goA").onclick=()=>{ STAGE="A"; renderStage(); };
+  }
+  // A
+  if($("#stageHost .opt[data-patch]")){
+    $$("#stageHost .opt[data-patch]").forEach(el=>el.onclick=()=>{ $$("#stageHost .opt[data-patch]").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); DRAFT.patch=el.dataset.patch; const b=$("#applyBtn"); if(b)b.disabled=false; });
+    const ab=$("#applyBtn"); if(ab)ab.onclick=()=>applyPatch(c);
+  }
+}
+
+/* ===================== ACTIONS (write to store) ===================== */
+function startNewClaim(){
+  const c=mkRecord("claim","",{statement:"",confidence:"",domain:"IntelOps"},[]);
+  c.state="active";
+  logEvent({actor:SETTINGS.actor||"operator",action:"create",object:c.id,next:"active",reason:"new claim opened"});
+  SEL=c.id; STAGE="C"; DRAFT={}; save(); render(); toast("New claim "+c.id+" — write the statement.");
+}
+function saveClaim(c,silent){
+  const stmt=($("#cStmt")||{}).value||"";
+  c.fields.statement=stmt.trim();
+  if(DRAFT.dom)c.fields.domain=DRAFT.dom;
+  if(DRAFT.conf)c.fields.confidence=DRAFT.conf;
+  c.label=c.fields.statement.slice(0,90)||c.label;
+  touch(c); save(); render();
+  if(!silent)toast("Claim saved.");
+}
+function addEvidence(c){
+  const stmt=(($("#eStmt")||{}).value||"").trim();
+  if(!stmt){ toast("Write what the evidence says first."); return; }
+  const rel=DRAFT.rel||"supported-by"; const str=DRAFT.str||"strong";
+  const e=mkRecord("evidence",stmt.slice(0,90),{statement:stmt,strength:str,domain:c.fields.domain||"IntelOps"},[]);
+  c.links=c.links||[]; c.links.push({predicate:rel,target:e.id}); touch(c);
+  logEvent({actor:SETTINGS.actor||"operator",action:"create",object:e.id,next:"active",reason:"evidence captured"});
+  logEvent({actor:SETTINGS.actor||"operator",action:(rel==="conflicts"?"conflicts":"weighed"),object:c.id,reason:(rel==="conflicts"?"conflicting evidence ":"supporting evidence ")+e.id});
+  save(); renderStage(); render(); toast("Evidence "+e.id+" attached.");
+}
+function addReview(c,role){
+  const actor=(($("#rActor")||{}).value||SETTINGS.actor||"").trim();
+  const reason=(($("#rReason")||{}).value||"").trim();
+  if(!actor){ toast("Enter who is reviewing."); return; }
+  // honesty guard: same person can't fill both independent roles at the current version
+  const other=role==="substantive"?"authority":"substantive";
+  const clash=claimReviews(c).some(r=>r.current&&r.role===other&&r.actor===actor);
+  if(clash){ toast("Independent review means a different person — "+actor+" already holds the other role here."); return; }
+  logEvent({actor,action:"approve",object:c.id,reason:reason||(role==="substantive"?"content check":"authority approval"),x:{role,rev:revOf(c),viaWaiver:false}});
+  touch(c); save(); DRAFT.rActor=""; renderStage(); render();
+  toast((role==="substantive"?"Content check":"Authority approval")+" recorded.");
+}
+function addPatch(c){
+  const primary=(($("#pPrimary")||{}).value||"").trim();
+  if(!primary){ toast("Describe the correction first."); return; }
+  const support=(($("#pSupport")||{}).value||"").trim();
+  const p=mkRecord("patch",primary.slice(0,90),{primary,supporting:support},[{predicate:"addresses",target:c.id}]);
+  logEvent({actor:SETTINGS.actor||"operator",action:"create",object:p.id,next:"proposed",reason:"correction proposed"});
+  logEvent({actor:SETTINGS.actor||"operator",action:"patch",object:c.id,reason:"correction "+p.id+" addresses this claim"});
+  touch(c); save(); renderStage(); render(); toast("Correction "+p.id+" recorded.");
+}
+function applyPatch(c){
+  const pid=DRAFT.patch; const p=byId(pid); if(!p){ toast("Pick a correction to apply."); return; }
+  const memTxt=(($("#aMem")||{}).value||"").trim();
+  p.state="applied"; touch(p);
+  logEvent({actor:SETTINGS.actor||"operator",action:"apply",object:p.id,prev:"proposed",next:"applied",reason:"correction put in force"});
+  if(memTxt){
+    const m=mkRecord("memory",memTxt.slice(0,90),{statement:memTxt,kind:"lesson"},[{predicate:"records",target:c.id}]);
+    logEvent({actor:SETTINGS.actor||"operator",action:"record",object:m.id,reason:"lesson written to memory"});
+  }
+  DRAFT.patch=null; touch(c); save(); renderStage(); render(); toast("Applied. Loop closed.");
+}
+
+/* ===================== IMPORT / EXPORT / SEED / CLEAR ===================== */
+function doExport(){
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="deep_sigma_cerpa_"+new Date().toISOString().slice(0,10)+".json"; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500); toast("Exported.");
+}
+function doImport(file){
+  const r=new FileReader();
+  r.onload=()=>{ try{ const o=JSON.parse(r.result); if(o&&Array.isArray(o.records)){ if(!confirm("Import replaces everything currently stored in this browser. Continue?"))return; DB=o; load(); SEL=null; save(); render(); toast("Imported "+DB.records.length+" records."); } else toast("That file isn't a Deep Sigma dataset."); }catch(e){ toast("Couldn't read that file."); } };
+  r.readAsText(file);
+}
+function clearAll(){ if(!confirm("Clear ALL records and history from this browser? This cannot be undone."))return; DB={records:[],events:[],meta:{created:nowISO(),indexBaseline:60,waivers:[],entrySettings:SETTINGS}}; SEL=null; save(); render(); toast("Cleared."); }
+
+function seedSample(){
+  if(DB.records.length&&!confirm("Load the sample thread on top of what's already here?"))return;
+  SETTINGS.actor=SETTINGS.actor||"MAJ Reyes"; SETTINGS.program=SETTINGS.program||"Sentinel";
+  // SYNTHETIC thread: a bounded resupply-route decision walked through C-E-R-P-A
+  const c=mkRecord("claim","The northern resupply route will stay open through the operation.",
+    {statement:"The northern resupply route will stay open through the operation.",confidence:"0.85",domain:"ReOps"},[]);
+  logEvent({actor:"MAJ Reyes",action:"create",object:c.id,next:"active",reason:"new claim opened (SYNTHETIC)"});
+  const e1=mkRecord("evidence","Engineer survey 14 JUN: both bridges load-rated and intact.",{statement:"Engineer survey 14 JUN: both bridges load-rated and intact.",strength:"strong",domain:"IntelOps"},[]);
+  const e2=mkRecord("evidence","ISR flag 15 JUN: increased activity near the eastern crossing.",{statement:"ISR flag 15 JUN: increased activity near the eastern crossing.",strength:"moderate",domain:"IntelOps"},[]);
+  c.links.push({predicate:"supported-by",target:e1.id}); c.links.push({predicate:"conflicts",target:e2.id});
+  logEvent({actor:"MAJ Reyes",action:"create",object:e1.id,next:"active",reason:"evidence captured"});
+  logEvent({actor:"MAJ Reyes",action:"create",object:e2.id,next:"active",reason:"evidence captured"});
+  logEvent({actor:"MAJ Reyes",action:"weighed",object:c.id,reason:"supporting evidence "+e1.id});
+  logEvent({actor:"MAJ Reyes",action:"conflicts",object:c.id,reason:"conflicting evidence "+e2.id});
+  logEvent({actor:"SFC Doyle",action:"approve",object:c.id,reason:"Survey and ISR reconcile; route open with watch on the east.",x:{role:"substantive",rev:revOf(c),viaWaiver:false}});
+  logEvent({actor:"LTC Hale",action:"approve",object:c.id,reason:"Cleared to carry weight for planning.",x:{role:"authority",rev:revOf(c),viaWaiver:false}});
+  const p=mkRecord("patch","Eastern crossing now red-rated; shift resupply to the southern bridge.",{primary:"Eastern crossing now red-rated; shift resupply to the southern bridge.",supporting:"ISR flag matured into a confirmed obstacle 16 JUN."},[{predicate:"addresses",target:c.id}]);
+  logEvent({actor:"MAJ Reyes",action:"create",object:p.id,next:"proposed",reason:"correction proposed"});
+  logEvent({actor:"MAJ Reyes",action:"patch",object:c.id,reason:"correction "+p.id+" addresses this claim"});
+  SEL=c.id; STAGE="A"; save(); render(); toast("Sample thread loaded (SYNTHETIC).");
+}
+
+/* ===================== MODALS ===================== */
+function openHelp(){
+  const strip=STAGES.map(s=>'<div class="cs"><div class="l">'+s.k+'</div><div><div class="n">'+s.name+'</div><div class="d">'+esc(s.q)+' '+esc(s.why)+'</div></div></div>').join("");
+  $("#modal").innerHTML=
+    '<div class="mh"><h3>What is CERPA?</h3><span class="x" id="mx">&times;</span></div>'+
+    '<div class="mb"><p>CERPA is a <b>chain of custody for a decision</b>. Instead of trusting that someone, somewhere, had a good reason, CERPA records the reason as it happens — so months later you can still answer <i>"why does this stand, and who said so?"</i> in seconds.</p>'+
+    '<p>It\'s five steps, always in the same order:</p>'+
+    '<div class="cerpa-strip">'+strip+'</div>'+
+    '<p>Every step you take here is time-stamped and chained to the one before it, so the record is tamper-evident. This tool is the front door; the same records flow into the Coherence Ops console for the people who operate on them.</p></div>'+
+    '<div class="mf"><button class="act" id="mok">Got it</button></div>';
+  $("#scrim").classList.add("open"); $("#mx").onclick=closeModal; $("#mok").onclick=closeModal;
+}
+function openWho(){
+  $("#modal").innerHTML=
+    '<div class="mh"><h3>Your identity</h3><span class="x" id="mx">&times;</span></div>'+
+    '<div class="mb"><p>Used to stamp the steps you record, and to pre-fill your name on reviews.</p>'+
+    '<label>Your name / role</label><input type="text" id="wActor" value="'+esc(SETTINGS.actor||"")+'" placeholder="e.g. MAJ Reyes">'+
+    '<label>Default program scope (optional)</label><input type="text" id="wProg" value="'+esc(SETTINGS.program||"")+'" placeholder="e.g. Sentinel"></div>'+
+    '<div class="mf"><button class="act sec" id="mcancel">Cancel</button><button class="act" id="msave">Save</button></div>';
+  $("#scrim").classList.add("open"); $("#mx").onclick=closeModal; $("#mcancel").onclick=closeModal;
+  $("#msave").onclick=()=>{ SETTINGS.actor=($("#wActor").value||"").trim(); SETTINGS.program=($("#wProg").value||"").trim(); save(); render(); closeModal(); toast("Identity saved."); };
+}
+function closeModal(){ $("#scrim").classList.remove("open"); }
+
+/* ===================== WIRE TOP-LEVEL ===================== */
+$("#newClaimBtn").onclick=startNewClaim;
+$("#helpBtn").onclick=openHelp;
+$("#whoBtn").onclick=openWho;
+$("#exportBtn").onclick=doExport;
+$("#importBtn").onclick=()=>$("#fileIn").click();
+$("#fileIn").onchange=e=>{ if(e.target.files[0])doImport(e.target.files[0]); e.target.value=""; };
+$("#search").oninput=e=>{ SEARCH=e.target.value.toLowerCase().trim(); renderList(); };
+$("#seedFoot").onclick=seedSample;
+$("#clearFoot").onclick=clearAll;
+$("#scrim").onclick=e=>{ if(e.target===$("#scrim"))closeModal(); };
+document.addEventListener("keydown",e=>{ if(e.key==="Escape")closeModal(); });
+
+/* ===================== BOOT ===================== */
+load(); render();
+</script>
+</body>
+</html>

@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Sigma · Coherence Ops EDGE v1.2</title>
+<style>
+/* ============================================================
+   DEEP SIGMA — COHERENCE OPS EDGE v1.2
+   Operational Institutional Cognition Console. Single file.
+   Offline. localStorage persistence. No backend, no deps.
+   v1.0 stored records; v1.1 OPERATES coherence:
+   workspaces, work queue, lifecycle state machines, append-only
+   event ledger (hash-chained), discrete coherence gates, an
+   operative (traceable) Coherence Index, governed review/approval
+   actions, an operator command page, and a "what needs attention
+   now" dashboard. Graph / Matrix / Blast / Why retained.
+   Import/export remains compatible with v1.0/v1.1 datasets.
+   v1.2: ENFORCING — an authorization engine proves authority
+   existed (active ALS covering actor+action+scope) BEFORE a
+   governed transition is allowed; independent dual-review;
+   governed field revisions; ledger-derived index & gates;
+   evidence-request objects; ALS-based delegation; tombstone
+   instead of delete; safe import ID remapping.
+   Sample data is SYNTHETIC & ILLUSTRATIVE.
+   ============================================================ */
+:root{
+  --bg:#0B1220; --bg2:#0E1626; --panel:#111c30; --panel2:#16223a;
+  --line:#1f2b45; --line2:#2a3a5c;
+  --ink:#E6EDF7; --ink-dim:#8AA0C0; --ink-faint:#5D7193;
+  --intel:#22d3ee; --reops:#facc15; --fran:#a78bfa; --altcog:#fb923c;
+  --reflex:#f97316; --auth:#60a5fa; --patch:#4ade80; --drift:#f87171;
+  --gray:#6b7689; --accent:#4ADE80;
+  --mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --radius:10px; --radius-sm:7px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.4;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100vh}
+
+.head{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(13,19,34,.6),transparent)}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand .sig{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--intel)}
+.brand .nm{font-family:var(--mono);font-size:14px;letter-spacing:1px;color:var(--ink)}
+.brand .nm b{color:var(--accent)}
+.statpill{font-family:var(--mono);font-size:10px;color:var(--ink-dim);border:1px solid var(--line2);border-radius:20px;padding:3px 9px}
+.idxpill{font-family:var(--mono);font-size:11px;border-radius:20px;padding:4px 11px;cursor:pointer;border:1px solid var(--line2)}
+.head .spacer{flex:1}
+.savetag{font-family:var(--mono);font-size:10px;color:var(--ink-faint)} .savetag b{color:var(--patch)}
+.synth{font-family:var(--mono);font-size:9px;color:var(--reops);border:1px solid rgba(250,204,21,.3);border-radius:20px;padding:3px 8px;letter-spacing:.5px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line);background:rgba(13,19,34,.35)}
+.btn{font-family:var(--mono);font-size:11px;background:var(--panel);border:1px solid var(--line2);color:var(--ink);border-radius:var(--radius-sm);padding:6px 11px;cursor:pointer;transition:.12s;white-space:nowrap}
+.btn:hover{border-color:var(--ink-faint);background:var(--panel2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:rgba(74,222,128,.12);border-color:var(--accent);color:var(--accent)}
+.btn.danger{color:var(--drift);border-color:rgba(248,113,113,.35)}
+.btn.sm{font-size:10px;padding:4px 8px}
+.sep{width:1px;height:22px;background:var(--line2);margin:0 3px}
+.grp{font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:1px;margin-left:4px}
+
+.body{display:flex;flex:1;min-height:0}
+.side{width:212px;border-right:1px solid var(--line);overflow:auto;padding:12px 10px;flex:0 0 auto}
+.side h5{font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:12px 4px 6px}
+.search{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--ink);padding:7px 9px;font-size:12px;font-family:var(--sans);margin-bottom:6px}
+.ws{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:var(--radius-sm);cursor:pointer;font-size:12.5px;color:var(--ink-dim);transition:.1s}
+.ws:hover{background:var(--panel)} .ws.active{background:var(--panel2);color:var(--ink)}
+.ws .ic{width:16px;text-align:center;flex:0 0 auto}
+.ws .ct{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+.ws .ct.alert{color:var(--drift)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.mainscroll{flex:1;overflow:auto;padding:16px}
+.wstitle{font-family:var(--mono);font-size:16px;letter-spacing:.5px;color:var(--ink);margin:0 0 3px}
+.wssub{font-family:var(--mono);font-size:10px;color:var(--ink-faint);margin-bottom:14px}
+
+.grid{display:grid;gap:12px}
+.cols2{grid-template-columns:1fr 1fr}
+.cols3{grid-template-columns:repeat(3,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px}
+.card h3{font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h3 .n{margin-left:auto;font-size:10px;color:var(--ink-dim)}
+
+.stat{display:inline-block}
+.big{font-family:var(--mono);font-size:34px;font-weight:800;line-height:1}
+.bandtag{font-family:var(--mono);font-size:11px;padding:2px 9px;border-radius:20px;border:1px solid var(--line2)}
+.kvline{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--line)}
+.kvline .k{color:var(--ink-dim)} .kvline .v{font-family:var(--mono);color:var(--ink)}
+
+.idxledger{margin-top:8px;max-height:180px;overflow:auto}
+.idxrow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;padding:3px 0;border-bottom:1px solid var(--line)}
+.idxrow .d.pos{color:var(--patch)} .idxrow .d.neg{color:var(--drift)} .idxrow .r{color:var(--ink-dim)}
+
+.gate{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.gate .nm{font-size:12px;color:var(--ink)} .gate .dt{font-family:var(--mono);font-size:9.5px;color:var(--ink-faint);margin-left:auto;margin-right:8px}
+.gstat{font-family:var(--mono);font-size:9.5px;font-weight:700;padding:2px 8px;border-radius:5px;border:1px solid;min-width:54px;text-align:center}
+.gstat.PASS{color:var(--patch);border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.07)}
+.gstat.FAIL{color:var(--drift);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.07)}
+.gstat.WAIVED{color:var(--reops);border-color:rgba(250,204,21,.4);background:rgba(250,204,21,.07)}
+.gstat.NA{color:var(--ink-faint);border-color:var(--line2)}
+
+.q{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-left-width:3px;border-radius:var(--radius-sm);margin-bottom:7px;cursor:pointer;transition:.1s;background:var(--bg2)}
+.q:hover{border-color:var(--line2);background:var(--panel)}
+.q .sev{font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.5px;padding:2px 6px;border-radius:4px;flex:0 0 auto}
+.q .qt{font-size:12.5px;color:var(--ink)} .q .qd{font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+.q .qid{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink-dim);flex:0 0 auto}
+.q .qact{font-family:var(--mono);font-size:9px;color:var(--accent);border:1px solid rgba(74,222,128,.3);border-radius:5px;padding:2px 7px;flex:0 0 auto}
+.sev.high{background:rgba(248,113,113,.15);color:var(--drift)} .q.high{border-left-color:var(--drift)}
+.sev.med{background:rgba(250,204,21,.15);color:var(--reops)} .q.med{border-left-color:var(--reops)}
+.sev.low{background:rgba(96,125,170,.15);color:var(--ink-dim)} .q.low{border-left-color:var(--line2)}
+
+table.recs{border-collapse:collapse;width:100%;font-size:12.5px}
+table.recs thead th{position:sticky;top:0;background:var(--bg2);text-align:left;font-family:var(--mono);font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);padding:8px 12px;border-bottom:1px solid var(--line);z-index:2}
+table.recs td{padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.recs tbody tr{cursor:pointer} table.recs tbody tr:hover{background:var(--panel)}
+.tid{font-family:var(--mono);font-size:11px;color:var(--ink-dim)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9.5px;padding:2px 8px;border-radius:20px;border:1px solid var(--line2)}
+.chip .d{width:8px;height:8px;border-radius:2px}
+.state-badge{font-family:var(--mono);font-size:9px;font-weight:700;padding:2px 8px;border-radius:5px;border:1px solid var(--line2);text-transform:uppercase;letter-spacing:.3px}
+.miniact{font-family:var(--mono);font-size:9px;color:var(--ink-faint);border:1px solid var(--line);border-radius:5px;padding:2px 6px;cursor:pointer;margin-left:4px}
+.miniact:hover{color:var(--accent);border-color:var(--accent)}
+.emptynote{padding:24px;text-align:center;color:var(--ink-faint);font-family:var(--mono);font-size:12px}
+
+.ledtbl{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:10.5px}
+.ledtbl th{position:sticky;top:0;background:var(--bg2);text-align:left;color:var(--ink-faint);font-size:8.5px;letter-spacing:.5px;text-transform:uppercase;padding:7px 9px;border-bottom:1px solid var(--line)}
+.ledtbl td{padding:6px 9px;border-bottom:1px solid var(--line);color:var(--ink-dim);white-space:nowrap}
+.ledtbl td.chain{color:var(--patch)} .ledtbl td.act{color:var(--ink)}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(4,8,16,.74);display:none;align-items:center;justify-content:center;z-index:50;padding:22px}
+.overlay.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius);max-width:760px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 22px 60px rgba(0,0,0,.5)}
+.modal.wide{max-width:1180px}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--line)}
+.mhead .mt .sm{display:block;font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint)}
+.mhead .mt span:last-child{font-family:var(--mono);font-size:15px;color:var(--ink)}
+.x{font-family:var(--mono);font-size:11px;background:transparent;border:1px solid var(--line2);color:var(--ink-dim);border-radius:6px;padding:5px 10px;cursor:pointer}
+.x:hover{color:var(--ink);border-color:var(--ink-faint)}
+.mbody{padding:16px 18px;overflow:auto}
+
+.cmd-hd{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.cmd-hd .big-dot{width:16px;height:16px;border-radius:4px;flex:0 0 auto}
+.cmd-sec{margin-top:14px} .cmd-sec h4{font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:0 0 6px}
+.cmd-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kv{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:12px}
+.kv .k{font-family:var(--mono);font-size:10px;color:var(--ink-faint);width:120px;flex:0 0 auto} .kv .v{color:var(--ink)}
+.rel-row{display:flex;flex-wrap:wrap;gap:6px}
+.rel{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;padding:4px 9px;border-radius:20px;border:1px solid var(--line2);color:var(--ink-dim);background:var(--bg2);cursor:pointer}
+.rel:hover{border-color:var(--accent);color:var(--accent)} .rel .rk{color:var(--ink-faint);font-size:8.5px} .rel .rd{width:8px;height:8px;border-radius:2px}
+.next-action{background:rgba(74,222,128,.07);border:1px solid rgba(74,222,128,.3);border-radius:var(--radius-sm);padding:10px 12px;font-size:12.5px;color:var(--ink)}
+.next-action b{color:var(--accent);font-family:var(--mono)}
+.risk{font-size:12px;color:var(--drift);padding:3px 0}
+.actbar{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.evrow{display:flex;gap:10px;font-family:var(--mono);font-size:10.5px;padding:5px 0;border-bottom:1px solid var(--line)}
+.evrow .ea{color:var(--ink)} .evrow .et{color:var(--ink-faint);margin-left:auto}
+
+.field{margin-bottom:11px} .field label{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:var(--radius-sm);color:var(--ink);padding:8px 10px;font-size:13px;font-family:var(--sans)}
+.field textarea{min-height:60px;resize:vertical} .field input.mono{font-family:var(--mono);font-size:12px}
+.links-hd{display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px}
+.links-hd h4{font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-dim);margin:0}
+.linkrow{display:grid;grid-template-columns:160px 1fr 28px;gap:7px;margin-bottom:6px}
+.linkrow input{background:var(--bg);border:1px solid var(--line2);border-radius:6px;color:var(--ink);padding:6px 8px;font-family:var(--mono);font-size:11px}
+.linkrow .rm{background:transparent;border:1px solid var(--line2);color:var(--drift);border-radius:6px;cursor:pointer}
+.editactions{display:flex;gap:8px;margin-top:16px;border-top:1px solid var(--line);padding-top:14px;flex-wrap:wrap}
+
+/* views (shared engine) */
+.view-split{display:grid;grid-template-columns:260px 1fr;gap:14px}
+.view-side{border-right:1px solid var(--line);padding-right:12px;max-height:60vh;overflow:auto}
+.view-side h5{font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin:10px 0 6px}
+.node-pick{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);margin-bottom:5px;cursor:pointer;font-size:11px;background:var(--bg2)}
+.node-pick:hover{border-color:var(--line2)} .node-pick.sel{border-color:var(--accent);background:rgba(74,222,128,.06)}
+.node-pick .nd{width:9px;height:9px;border-radius:2px;flex:0 0 auto} .node-pick .nid{font-family:var(--mono);font-size:9px;color:var(--ink-faint);margin-left:auto}
+.blast-narr{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;margin-top:10px;font-size:12px;color:var(--ink-dim);line-height:1.5}
+.blast-narr b{color:var(--ink)} .blast-narr .hit{color:var(--drift)}
+.affected-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.affected-chip{font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:20px;border:1px solid var(--line2);color:var(--ink-dim)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-family:var(--mono);font-size:9px;color:var(--ink-faint)}
+.legend span b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+#graphCanvas{width:100%;height:60vh;display:block;background:radial-gradient(900px 500px at 50% 30%,rgba(34,211,238,.04),transparent 60%),var(--bg);border:1px solid var(--line);border-radius:var(--radius)}
+.graph-ctrls{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap} .graph-hint{font-family:var(--mono);font-size:9px;color:var(--ink-faint);margin-left:auto}
+.mtx-ctrls{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.mtx-ctrls select{background:var(--bg);border:1px solid var(--line2);color:var(--ink);border-radius:6px;padding:5px 8px;font-family:var(--mono);font-size:11px}
+.mtx-wrap{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:var(--radius)}
+table.mtx{border-collapse:collapse;font-family:var(--mono);font-size:10.5px}
+table.mtx th,table.mtx td{border:1px solid var(--line);padding:6px 9px;text-align:center;white-space:nowrap}
+table.mtx thead th{position:sticky;top:0;background:var(--panel);color:var(--ink-dim);font-size:9px;z-index:2}
+table.mtx tbody th{position:sticky;left:0;background:var(--panel);text-align:left;color:var(--ink);z-index:1}
+table.mtx td.on{color:var(--accent);background:rgba(74,222,128,.08)} table.mtx td.sup{color:var(--patch);background:rgba(74,222,128,.08)}
+table.mtx td.con{color:var(--drift);background:rgba(248,113,113,.08)} table.mtx td.non{color:var(--ink-faint)}
+.why-timer{font-family:var(--mono);font-size:26px;font-weight:800;color:var(--accent)}
+.why-gate{font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid rgba(74,222,128,.4);color:var(--patch);background:rgba(74,222,128,.08)}
+.why-step{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);opacity:0;transform:translateY(4px);transition:.18s}
+.why-step.in{opacity:1;transform:none}
+.why-step .wn{font-family:var(--mono);font-size:9px;color:var(--bg);background:var(--accent);border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-weight:700}
+.why-step .wt{font-size:12px;color:var(--ink-dim)} .why-step .wt b{color:var(--ink);font-family:var(--mono);font-size:11px}
+.menu{position:relative;display:inline-block}
+.menu-pop{position:absolute;top:110%;left:0;background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:5px;display:none;flex-direction:column;gap:3px;z-index:30;min-width:200px}
+.menu-pop.show{display:flex} .menu-pop button{text-align:left}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);color:var(--ink);font-family:var(--mono);font-size:12px;padding:9px 16px;border-radius:8px;display:none;z-index:80}
+.foot{font-family:var(--mono);font-size:8.5px;color:var(--ink-faint);padding:6px 16px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <div class="brand"><span class="sig">&Sigma;</span><span class="nm">DEEP SIGMA &middot; <b>COHERENCE OPS EDGE</b></span><span class="statpill">v<b>1.2</b></span></div>
+    <span class="spacer"></span>
+    <span class="idxpill" id="idxPill" title="Operative Coherence Index — click for ledger">COHERENCE &mdash;</span>
+    <span class="synth">SAMPLE DATA &middot; SYNTHETIC</span>
+    <span class="savetag" id="saveTag">&mdash;</span>
+  </div>
+  <div class="toolbar">
+    <button class="btn primary" id="btnNew">&#43; New Record</button>
+    <span class="sep"></span><span class="grp">VIEWS</span>
+    <button class="btn" id="btnBlast">&#9678; Blast</button>
+    <button class="btn" id="btnGraph">&#127760; Graph</button>
+    <button class="btn" id="btnMatrix">&#9638; Matrix</button>
+    <button class="btn" id="btnWhy">&#9201; Why?</button>
+    <span class="sep"></span><span class="grp">DATA</span>
+    <label class="btn" for="importFile">&#11014; Import</label>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    <div class="menu"><button class="btn" id="btnExport">&#11015; Export &#9662;</button>
+      <div class="menu-pop" id="exportMenu">
+        <button class="btn sm" data-exp="json">JSON (dataset + events)</button>
+        <button class="btn sm" data-exp="jsonld">JSON-LD (triples)</button>
+        <button class="btn sm" data-exp="csv">CSV (records)</button>
+        <button class="btn sm" data-exp="triples">CSV (triples)</button>
+        <button class="btn sm" data-exp="events">CSV (event ledger)</button>
+      </div>
+    </div>
+    <span class="sep"></span>
+    <button class="btn" id="btnSeed">&#8635; Sample (100)</button>
+    <button class="btn danger" id="btnClear">&#10005; Clear</button>
+  </div>
+  <div class="body">
+    <div class="side">
+      <input class="search" id="search" placeholder="Search id / label / field…">
+      <h5>Workspaces</h5>
+      <div id="wsNav"></div>
+    </div>
+    <div class="main"><div class="mainscroll" id="workspace"></div></div>
+  </div>
+  <div class="foot">DEEP SIGMA COHERENCE OPS EDGE v1.2 &middot; the operational surface where an organization governs what it believes, why it decided, who had authority, where reality diverged, and how correction became institutional memory &middot; localStorage only &middot; sample data SYNTHETIC</div>
+</div>
+
+<!-- COMMAND PAGE -->
+<div class="overlay" id="ovCmd"><div class="modal wide"><div class="mhead"><div class="mt"><span class="sm" id="cmdKind">Record</span><span id="cmdTitle">—</span></div><button class="x" data-close="ovCmd">Close</button></div><div class="mbody" id="cmdBody"></div></div></div>
+<!-- EDITOR -->
+<div class="overlay" id="ovEdit"><div class="modal"><div class="mhead"><div class="mt"><span class="sm" id="edKind">Record</span><span id="edTitle">Edit</span></div><button class="x" data-close="ovEdit">Close</button></div><div class="mbody" id="edBody"></div></div></div>
+<!-- ACTION -->
+<div class="overlay" id="ovAct"><div class="modal" style="max-width:520px"><div class="mhead"><div class="mt"><span class="sm" id="actKind">Governed action</span><span id="actTitle">Action</span></div><button class="x" data-close="ovAct">Close</button></div><div class="mbody">
+  <div class="field"><label>Actor (identity acting)</label><input id="actActor" placeholder="e.g. Decision Authority"></div>
+  <div class="field"><label>Authority role</label><input id="actAuthority" list="authList" placeholder="e.g. Program Director"></div>
+  <div class="field" id="actValueWrap" style="display:none"><label id="actValueLabel">Value</label><input id="actValue"></div>
+  <div class="field"><label>Reason</label><textarea id="actReason" placeholder="Why this transition is being made…"></textarea></div>
+  <div id="actChecks"></div>
+  <div id="actWaiverWrap" style="display:none;margin-top:8px;border:1px solid rgba(250,204,21,.4);border-radius:7px;padding:8px 10px;background:rgba(250,204,21,.05)"><label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--reops)"><input type="checkbox" id="actWaiver" style="width:auto"> I authorize this as a governed <b>waiver</b> — authority was not proven; the exception is logged with my reason.</label></div>
+  <div class="editactions"><button class="btn primary" id="actConfirm">Authorize &amp; commit</button><button class="btn" data-close="ovAct">Cancel</button></div>
+</div></div></div>
+<!-- BLAST --><div class="overlay" id="ovBlast"><div class="modal wide"><div class="mhead"><div class="mt"><span class="sm">Reconstruction &middot; Impact</span><span>Blast Radius</span></div><button class="x" data-close="ovBlast">Close</button></div><div class="mbody"><div class="view-split"><div class="view-side" id="blastPick"></div><div><svg id="blastSvg" viewBox="0 0 760 360" preserveAspectRatio="xMidYMid meet" style="width:100%;height:48vh;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg)"></svg><div class="blast-narr" id="blastNarr">Select a record to trace everything that depends on it.</div></div></div></div></div></div>
+<!-- GRAPH --><div class="overlay" id="ovGraph"><div class="modal wide"><div class="mhead"><div class="mt"><span class="sm">Memory Graph &middot; navigable</span><span>Knowledge Graph &mdash; 3D</span></div><button class="x" data-close="ovGraph">Close</button></div><div class="mbody"><div class="graph-ctrls"><button class="btn sm" id="gphSpin">&#9210; Auto-rotate</button><button class="btn sm" id="gphZoomIn">+ Zoom</button><button class="btn sm" id="gphZoomOut">&minus; Zoom</button><button class="btn sm" id="gphReset">Reset</button><span class="graph-hint">drag rotate &middot; scroll zoom &middot; <b style="color:var(--accent)">click node</b> for command page</span></div><canvas id="graphCanvas" width="1100" height="540"></canvas><div class="legend" id="graphLegend"></div></div></div></div>
+<!-- MATRIX --><div class="overlay" id="ovMatrix"><div class="modal wide"><div class="mhead"><div class="mt"><span class="sm">TripleStore &middot; adjacency</span><span>Matrix View</span></div><button class="x" data-close="ovMatrix">Close</button></div><div class="mbody"><div class="mtx-ctrls"><label style="font-family:var(--mono);font-size:10px;color:var(--ink-faint)">ROWS</label><select id="mtxRow"></select><label style="font-family:var(--mono);font-size:10px;color:var(--ink-faint)">COLS</label><select id="mtxCol"></select></div><div id="matrixBody"></div></div></div></div>
+<!-- WHY --><div class="overlay" id="ovWhy"><div class="modal"><div class="mhead"><div class="mt"><span class="sm">ReOps &middot; Reconstructable Reasoning</span><span>Why?</span></div><button class="x" data-close="ovWhy">Close</button></div><div class="mbody"><div id="whyPickWrap" style="margin-bottom:10px"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px"><div style="border:1px solid var(--line);border-radius:7px;padding:10px 12px;background:var(--bg2)"><div class="why-timer" id="whyTimer">&mdash;</div><div style="font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:1px">MACHINE LINEAGE RECONSTRUCTION TIME</div></div><div style="border:1px solid var(--line);border-radius:7px;padding:10px 12px;background:var(--bg2)"><div class="why-timer" id="whyHuman" style="color:var(--reops)">0.0s</div><div style="font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:1px">YOUR RETRIEVAL TIME</div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="btn sm primary" id="whyLocated">&#9745; Mark located</button><span id="whyGateWrap"></span></div></div></div><div id="whyChain"></div></div></div></div>
+
+<div class="toast" id="toast"></div>
+<datalist id="idList"></datalist><datalist id="predList"></datalist><datalist id="authList"></datalist>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const pad=n=>String(n).padStart(3,"0");
+const nowISO=()=>new Date().toISOString();
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function hash8(){ let s=""; for(let i=0;i<8;i++)s+="0123456789abcdef"[Math.floor(Math.random()*16)]; return s; }
+function fnv1a(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193);} return ("0000000"+(h>>>0).toString(16)).slice(-8); }
+function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.display="none",1900); }
+
+/* ===================== TYPE REGISTRY ===================== */
+const TYPES={
+  claim:{name:"Claim",color:"#22d3ee",prefix:"C",governed:true,fields:[["statement","Statement","textarea"],["confidence","Confidence (0–1)","number"],["domain","Domain","select:IntelOps,ReOps,FranOps,OrgOps"]]},
+  evidence:{name:"Evidence",color:"#22d3ee",prefix:"E",fields:[["statement","Statement","textarea"],["strength","Strength","select:strong,moderate,weak"],["domain","Domain","select:IntelOps,ReOps,FranOps,OrgOps"]]},
+  assumption:{name:"Assumption",color:"#facc15",prefix:"A",fields:[["statement","Statement","textarea"],["loadBearing","Load-bearing","select:yes,no"],["reviewDate","Review date","date"]]},
+  source:{name:"Source",color:"#6b7689",prefix:"S",fields:[["kind","Kind","text"],["reliability","Reliability","select:A,B,C,D,E,F"]]},
+  model:{name:"Model",color:"#22d3ee",prefix:"M",governed:true,fields:[["validity","Validity","select:dominant,candidate,challenged,falsified,superseded,promoted"],["retention","Retention","select:active,preserved"],["confidence","Confidence (0–1)","number"],["domain","Domain","select:IntelOps,ReOps,FranOps,OrgOps"]]},
+  contradiction:{name:"Contradiction",color:"#f87171",prefix:"X",fields:[["statement","Statement","textarea"],["resolution","Resolution","textarea"]]},
+  decision:{name:"Decision",color:"#facc15",prefix:"D",governed:true,fields:[["statement","Statement","textarea"],["confidence","Confidence (0–1)","number"]]},
+  dlr:{name:"Decision Lineage Record",color:"#60a5fa",prefix:"DLR",fields:[["hash","Hash","text"],["prevHash","Prev hash","text"],["owner","Owner","text"],["killSwitch","Kill switch","text"],["reviewers","Reviewers","text"]]},
+  als:{name:"Authority Ledger Slice",color:"#60a5fa",prefix:"ALS",fields:[["authorityName","Authority role","text"],["heldBy","Held by (actor)","text"],["program","Program scope","select:*,Sentinel,Vanguard,Keystone"],["actions","Permitted actions","text"],["scope","Scope note","text"],["effectiveAt","Effective at","date"],["expiresAt","Expires at","date"],["constraints","Constraints","text"],["revocationCondition","Revocation condition","text"]]},
+  drift:{name:"Drift Signature",color:"#f87171",prefix:"DS",fields:[["statement","Statement","textarea"],["magnitude","Magnitude","select:contained,large,critical"]]},
+  patch:{name:"Coherence Patch",color:"#4ade80",prefix:"P",governed:true,fields:[["primary","Primary patch","text"],["supporting","Supporting","textarea"]]},
+  memory:{name:"Memory",color:"#a78bfa",prefix:"MEM",fields:[["statement","Statement","textarea"],["kind","Kind","select:record,lesson,preserved"]]},
+  outcome:{name:"Outcome",color:"#e6edf7",prefix:"OUT",fields:[["statement","Statement","textarea"],["correct","Aligned with expectation","select:yes,no"]]},
+  request:{name:"Evidence Request",color:"#fb923c",prefix:"REQ",fields:[["requestType","Type","select:evidence,collection,clarification"],["owner","Owner","text"],["due","Due","date"],["completion","Completion condition","textarea"]]}
+};
+const TYPE_ORDER=["claim","evidence","assumption","source","model","contradiction","decision","dlr","als","drift","patch","memory","outcome","request"];
+const PREDICATES=["uses","supported-by","rests-on","conflicts","sourced-from","weighed","favored","authorized-by","expects","generates","triggers","recommends","acts-on","approved-by","reactivated-by","records","records-review","records-resolution","remembers","governs","bounds","preserves","validates","reopens","between","results-from","measures","triggered-by","depends-on","requested-for","delegated-from","field-change"];
+function typeColor(r){ if(r.type==="model"){ const v=(r.fields||{}).validity; return v==="promoted"?"#60a5fa":v==="falsified"?"#f87171":v==="superseded"?"#6b7689":v==="dominant"?"#4ade80":"#22d3ee"; } return (TYPES[r.type]||{}).color||"#8aa0c0"; }
+
+/* ===================== LIFECYCLE STATE MACHINES ===================== */
+const LIFECYCLE={
+  claim:{initial:"active",states:["draft","active","challenged","superseded","retracted"],t:{draft:[["activate","active"]],active:[["challenge","challenged"],["retract","retracted"]],challenged:[["reaffirm","active"],["supersede","superseded"],["retract","retracted"]],superseded:[["retract","retracted"]],retracted:[]}},
+  decision:{initial:"draft",states:["draft","under_review","sealed","monitored","reviewed","closed"],t:{draft:[["submit","under_review"]],under_review:[["seal","sealed"],["reject","draft"]],sealed:[["monitor","monitored"]],monitored:[["review","reviewed"]],reviewed:[["close","closed"],["monitor","monitored"]],closed:[]}},
+  patch:{initial:"proposed",states:["proposed","reviewed","authorized","applied","monitored","effective","reverted"],t:{proposed:[["review","reviewed"]],reviewed:[["authorize","authorized"],["reject","proposed"]],authorized:[["apply","applied"]],applied:[["monitor","monitored"]],monitored:[["confirm","effective"],["revert","reverted"]],effective:[],reverted:[]}},
+  contradiction:{initial:"open",states:["open","investigating","bounded","resolved","reopened"],t:{open:[["investigate","investigating"]],investigating:[["bound","bounded"],["resolve","resolved"]],bounded:[["resolve","resolved"]],resolved:[["reopen","reopened"]],reopened:[["investigate","investigating"]]}},
+  assumption:{initial:"healthy",states:["healthy","expiring","expired","patched"],t:{healthy:[["flag-expiring","expiring"]],expiring:[["expire","expired"],["renew","healthy"]],expired:[["patch","patched"]],patched:[]}},
+  model:{initial:"candidate",states:["candidate","dominant","challenged","falsified","superseded","promoted","preserved"],t:{candidate:[["promote","promoted"],["challenge","challenged"],["make-dominant","dominant"]],dominant:[["challenge","challenged"],["supersede","superseded"]],challenged:[["falsify","falsified"],["validate","promoted"],["reaffirm","dominant"]],falsified:[["preserve","preserved"]],superseded:[["preserve","preserved"]],promoted:[["challenge","challenged"]],preserved:[["reactivate","candidate"]]}},
+  request:{initial:"open",states:["open","in_progress","fulfilled","cancelled"],t:{open:[["start","in_progress"],["cancel","cancelled"]],in_progress:[["fulfill","fulfilled"],["cancel","cancelled"]],fulfilled:[],cancelled:[]}}
+};
+const ALABEL={activate:"Activate",challenge:"Challenge",retract:"Retract",supersede:"Supersede",reaffirm:"Reaffirm",submit:"Submit for Review",seal:"Approve &amp; Seal",reject:"Reject",monitor:"Monitor",review:"Review",close:"Close Loop","flag-expiring":"Flag Expiring",expire:"Mark Expired",renew:"Renew",patch:"Mark Patched",investigate:"Investigate",bound:"Bound",resolve:"Resolve",reopen:"Reopen",authorize:"Authorize",apply:"Apply Patch",confirm:"Confirm Effective",revert:"Revert Patch",promote:"Promote","make-dominant":"Make Dominant",falsify:"Falsify",validate:"Validate",preserve:"Preserve",reactivate:"Reactivate",approve:"Record Approval","set-killswitch":"Update Kill Switch","set-reviewers":"Update Reviewers",retire:"Retire",tombstone:"Tombstone",start:"Start",fulfill:"Fulfill",cancel:"Cancel"};
+const GENERIC_ACTIONS=[["request-evidence","Request Evidence"],["delegate-authority","Delegate Authority"],["retire","Retire"]];
+const STATE_COLOR=(s)=>({draft:"#6b7689",proposed:"#6b7689",candidate:"#6b7689",active:"#22d3ee",sealed:"#4ade80",authorized:"#4ade80",applied:"#4ade80",dominant:"#4ade80",promoted:"#60a5fa",healthy:"#4ade80",challenged:"#facc15",under_review:"#facc15",reviewed:"#facc15",monitored:"#facc15",investigating:"#facc15",bounded:"#facc15",expiring:"#facc15",resolved:"#60a5fa",closed:"#60a5fa",effective:"#60a5fa",bounded2:"#60a5fa",superseded:"#6b7689",preserved:"#a78bfa",patched:"#4ade80",retracted:"#f87171",reverted:"#f87171",expired:"#f87171",open:"#f87171",reopened:"#f87171",falsified:"#f87171",in_progress:"#facc15",fulfilled:"#4ade80",cancelled:"#6b7689",retired:"#6b7689",tombstoned:"#3a4762"}[s]||"#8aa0c0");
+
+/* ===================== STORE ===================== */
+const LS_KEY="dsedge.v1"; // shared key — v1.1 migrates v1.0 datasets in place
+let DB={records:[],events:[],meta:{created:nowISO(),indexBaseline:60,waivers:[]}};
+function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const o=JSON.parse(raw); if(o&&Array.isArray(o.records)){ DB=o; migrate(); return true; } } }catch(e){} return false; }
+function save(){ try{ DB.meta=DB.meta||{}; DB.meta.saved=nowISO(); localStorage.setItem(LS_KEY,JSON.stringify(DB)); }catch(e){} markSaved(); }
+function markSaved(){ $("#saveTag").innerHTML="saved <b>&#10003;</b> &middot; "+DB.records.length+" rec &middot; "+(DB.events?DB.events.length:0)+" events"; }
+const byId=id=>DB.records.find(r=>r.id===id);
+function nextId(type){ const pre=TYPES[type].prefix; let m=0; DB.records.forEach(r=>{ if(r.type===type){ const x=String(r.id).match(/(\d+)$/); if(x)m=Math.max(m,+x[1]); } }); return pre+"-"+pad(m+1); }
+function migrate(){
+  if(!Array.isArray(DB.events))DB.events=[];
+  DB.meta=DB.meta||{}; if(DB.meta.indexBaseline==null)DB.meta.indexBaseline=60; if(!Array.isArray(DB.meta.waivers))DB.meta.waivers=[];
+  DB.records.forEach(r=>{ if(!r.state)r.state=deriveState(r); if(!r.created)r.created=nowISO(); if(!r.updated)r.updated=r.created; });
+}
+function deriveState(r){
+  const lc=LIFECYCLE[r.type]; const st=(r.fields||{}).status;
+  if(r.type==="claim")return st&&LIFECYCLE.claim.states.includes(st)?st:"active";
+  if(r.type==="contradiction")return st==="resolved"?"resolved":"open";
+  if(r.type==="patch")return st&&LIFECYCLE.patch.states.includes(st)?st:"applied";
+  if(r.type==="assumption")return st&&LIFECYCLE.assumption.states.includes(st)?st:((r.fields||{}).loadBearing==="yes"&&st==="expired"?"expired":"healthy");
+  if(r.type==="decision")return (r.fields||{}).sealed==="yes"?"sealed":"draft";
+  if(r.type==="model"){ const v=(r.fields||{}).validity; return v&&LIFECYCLE.model.states.includes(v)?v:"candidate"; }
+  return lc?lc.initial:"active";
+}
+
+/* ===================== EVENT LEDGER (append-only, hash-chained) ===================== */
+function logEvent(o){
+  const prev=DB.events.length?DB.events[DB.events.length-1]:null; const prevHash=prev?prev.hash:"GENESIS";
+  const id="EVT-"+pad(DB.events.length+1); const ts=nowISO();
+  const base={id,ts,actor:o.actor||"operator",action:o.action,object:o.object||"",prev:o.prev||"",next:o.next||"",authority:o.authority||"",reason:o.reason||"",prevHash};
+  base.hash=fnv1a(JSON.stringify(base));
+  DB.events.push(base); return base;
+}
+function eventsFor(id){ return DB.events.filter(e=>e.object===id); }
+function approvalActors(id){ const set=new Set(); DB.events.filter(e=>e.object===id&&e.action==="approve"&&e.actor).forEach(e=>set.add(e.actor)); return set; }
+function programOf(rec){ if(!rec)return "*"; const P=["Sentinel","Vanguard","Keystone"]; let m=String(rec.label||"").split(" \u2014 ")[0]; if(P.includes(m))return m; const l=(rec.links||[])[0]; if(l){ const t=byId(l.target); if(t){ const m2=String(t.label||"").split(" \u2014 ")[0]; if(P.includes(m2))return m2; } } return "*"; }
+const COVERAGE_ACTIONS=["seal","authorize","apply","promote","make-dominant","resolve","close","revert","supersede","retract","falsify","validate","delegate-authority","retire","tombstone","approve","set-killswitch","set-reviewers","patch","reactivate","preserve"];
+
+/* ----- ALS coverage: an active slice whose holder=actor, scope covers obj, actions permit ----- */
+function alsCovering(objId,action,actor){
+  const obj=byId(objId); if(!obj)return []; const prog=programOf(obj); const today=Date.now();
+  return DB.records.filter(r=>r.type==="als"&&!["revoked","retired","tombstoned"].includes(r.state)).filter(a=>{
+    const fx=a.fields||{};
+    const exp=fx.expiresAt; if(exp&&new Date(exp).getTime()<today)return false;
+    const eff=fx.effectiveAt; if(eff&&new Date(eff).getTime()>today)return false;
+    const holder=(fx.heldBy||"").trim(); if(!holder)return false; if(actor&&holder!==actor.trim())return false; if(!actor)return false;
+    const acts=(fx.actions||"*").trim(); if(acts!=="*"&&!acts.split(/[,\s]+/).filter(Boolean).includes(action))return false;
+    const governs=(a.links||[]).some(l=>l.predicate==="governs"&&l.target===objId);
+    const pgm=(fx.program||"*"); return governs||pgm==="*"||pgm===prog;
+  });
+}
+/* ----- AUTHORIZATION ENGINE: prove authority before truth changes ----- */
+function authorize(objId,action,meta){
+  meta=meta||{}; const obj=byId(objId); const checks=[]; let hard=false,waiver=false;
+  const isTransition = LIFECYCLE[obj.type] && Object.values(LIFECYCLE[obj.type].t).some(arr=>arr.some(x=>x[0]===action));
+  const need=COVERAGE_ACTIONS.includes(action)||(((TYPES[obj.type]||{}).governed)&&isTransition);
+  const ck=(name,ok,detail,isHard)=>{ checks.push({name,ok,detail:detail||""}); if(!ok){ if(isHard)hard=true; else waiver=true; } };
+  ck("Reason present", !!(meta.reason&&meta.reason.trim()), meta.reason?"":"a reason is required for governed transitions", true);
+  ck("Actor identified", !!(meta.actor&&meta.actor.trim()), "", true);
+  if(action==="seal"||action==="authorize"){
+    const a=approvalActors(objId); ck("Two distinct prior approvals", a.size>=2, a.size+" recorded: "+([...a].join(", ")||"none")+" — record approvals before sealing/authorizing", true);
+  }
+  if(action==="seal")ck("Decision Lineage Record exists", !!dlrFor(objId), dlrFor(objId)?"":"no DLR records this decision", false);
+  if(action==="apply")ck("Patch was authorized in the ledger", eventsFor(objId).some(e=>e.action==="authorize"), "", true);
+  if(need){ const cover=alsCovering(objId,action,meta.actor); ck("Authority Ledger Slice covers actor+action+scope", cover.length>0, cover.length?("proven via "+cover[0].id):("no active ALS authorizes actor '"+(meta.actor||"")+"' to '"+action+"' on "+objId), false); }
+  const status=hard?"BLOCKED":(waiver?"WAIVER_REQUIRED":"AUTHORIZED");
+  return {status,checks};
+}
+
+/* ===================== GOVERNED ACTIONS ===================== */
+function actionsFor(rec){
+  const lc=LIFECYCLE[rec.type]; const list=[];
+  if(lc)(lc.t[rec.state]||[]).forEach(([action,to])=>list.push({action,to,label:ALABEL[action]||action}));
+  // contextual: record approval where dual review applies
+  if((rec.type==="decision"&&rec.state==="under_review")||(rec.type==="patch"&&rec.state==="reviewed"))list.push({action:"approve",label:ALABEL.approve,generic:true});
+  if(rec.type==="dlr"){ list.push({action:"set-killswitch",label:ALABEL["set-killswitch"],generic:true}); list.push({action:"set-reviewers",label:ALABEL["set-reviewers"],generic:true}); }
+  GENERIC_ACTIONS.forEach(([a,l])=>{ if(a==="retire"&&["retired","tombstoned"].includes(rec.state))return; list.push({action:a,label:l,generic:true}); });
+  if(rec.state==="retired")list.push({action:"tombstone",label:ALABEL.tombstone,generic:true});
+  return list;
+}
+function isActive(r){ return !["retired","tombstoned"].includes(r.state); }
+function performAction(objId,action,meta,opts){
+  const rec=byId(objId); if(!rec)return {ok:false,reason:"not found"}; meta=meta||{}; opts=opts||{};
+  const auth=authorize(objId,action,meta);
+  if(auth.status==="BLOCKED")return {ok:false,auth};
+  if(auth.status==="WAIVER_REQUIRED"&&!opts.waiver)return {ok:false,auth};
+  const lc=LIFECYCLE[rec.type]; let to=null;
+  if(lc){ const tr=(lc.t[rec.state]||[]).find(x=>x[0]===action); if(tr)to=tr[1]; }
+  // generic state actions outside lifecycle table:
+  if(!to){ if(action==="retire")to="retired"; else if(action==="tombstone")to="tombstoned"; }
+  const prev=rec.state;
+  if(auth.status==="WAIVER_REQUIRED"&&opts.waiver){ logEvent({actor:meta.actor,action:"authority-waiver",object:objId,authority:meta.authority,reason:"WAIVER: "+(opts.waiverReason||meta.reason||"")}); }
+  if(to){ rec.state=to; if(rec.type==="model"&&LIFECYCLE.model.states.includes(to))rec.fields.validity=to;
+    if(rec.type==="contradiction"&&to==="resolved"&&meta.reason)rec.fields.resolution=meta.reason; }
+  // side effects for special actions
+  if(action==="approve"){ /* no state change; approval recorded as event */ }
+  else if(action==="set-killswitch"){ const old=(rec.fields||{}).killSwitch||""; rec.fields.killSwitch=meta.value||""; logEvent({actor:meta.actor,action:"field-change",object:objId,prev:old,next:rec.fields.killSwitch,authority:meta.authority,reason:"killSwitch: "+(meta.reason||"")}); }
+  else if(action==="set-reviewers"){ const old=(rec.fields||{}).reviewers||""; rec.fields.reviewers=meta.value||""; logEvent({actor:meta.actor,action:"field-change",object:objId,prev:old,next:rec.fields.reviewers,authority:meta.authority,reason:"reviewers: "+(meta.reason||"")}); }
+  else if(action==="request-evidence"){ createEvidenceRequest(objId,meta); }
+  else if(action==="delegate-authority"){ createDelegation(objId,meta); }
+  rec.updated=nowISO();
+  logEvent({actor:meta.actor,action,object:objId,prev,next:to||prev,authority:meta.authority||rec.authority,reason:meta.reason});
+  save(); recomputeAll();
+  return {ok:true,auth};
+}
+function createEvidenceRequest(objId,meta){
+  const id=nextId("request"); const due=new Date(Date.now()+14*864e5).toISOString().slice(0,10);
+  DB.records.push({id,type:"request",label:"Evidence request for "+objId,fields:{requestType:"evidence",owner:meta.value||meta.actor||"unassigned",due,completion:"Evidence linked to "+objId},links:[{predicate:"requested-for",target:objId}],authority:meta.authority||"",state:"open",created:nowISO(),updated:nowISO()});
+  logEvent({actor:meta.actor,action:"create",object:id,next:"open",authority:meta.authority,reason:"evidence request raised for "+objId});
+}
+function createDelegation(objId,meta){
+  const obj=byId(objId); const id=nextId("als"); const exp=new Date(Date.now()+90*864e5).toISOString().slice(0,10);
+  DB.records.push({id,type:"als",label:"Delegated authority → "+(meta.value||"recipient"),fields:{authorityName:"Delegated",heldBy:meta.value||"",program:programOf(obj),actions:"approve,review,monitor",scope:"delegated for "+objId,effectiveAt:new Date().toISOString().slice(0,10),expiresAt:exp,constraints:meta.reason||"",revocationCondition:"Revocable by delegating authority"},links:[{predicate:"governs",target:objId},{predicate:"delegated-from",target:meta.parentAls||""}].filter(l=>l.target),authority:meta.actor||"",state:"active",created:nowISO(),updated:nowISO()});
+  logEvent({actor:meta.actor,action:"create",object:id,next:"active",authority:meta.actor,reason:"authority delegated to "+(meta.value||"recipient")+" for "+objId});
+}
+let _pendingAct=null;
+function promptAction(objId,action,label){
+  _pendingAct={objId,action,label}; const rec=byId(objId);
+  $("#actTitle").innerHTML=label||action; $("#actKind").textContent=(TYPES[rec.type]||{}).name+" \u00b7 "+rec.id;
+  $("#actReason").value=""; $("#actChecks").innerHTML=""; $("#actWaiverWrap").style.display="none"; $("#actWaiver").checked=false;
+  // contextual value field
+  const vf=$("#actValueWrap"); if(action==="delegate-authority"){ vf.style.display=""; $("#actValueLabel").textContent="Recipient (new holder)"; }
+  else if(action==="set-killswitch"){ vf.style.display=""; $("#actValueLabel").textContent="Kill switch text"; $("#actValue").value=(rec.fields||{}).killSwitch||""; }
+  else if(action==="set-reviewers"){ vf.style.display=""; $("#actValueLabel").textContent="Reviewers"; $("#actValue").value=(rec.fields||{}).reviewers||""; }
+  else if(action==="request-evidence"){ vf.style.display=""; $("#actValueLabel").textContent="Assign owner"; $("#actValue").value=""; }
+  else { vf.style.display="none"; $("#actValue").value=""; }
+  $("#actConfirm").textContent="Authorize & commit";
+  show("ovAct"); setTimeout(()=>$("#actActor").focus(),50);
+}
+function renderAuthChecks(auth){
+  $("#actChecks").innerHTML=`<div style="font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--ink-faint);margin:6px 0 4px">AUTHORIZATION — <b style="color:${auth.status==='AUTHORIZED'?'var(--patch)':auth.status==='BLOCKED'?'var(--drift)':'var(--reops)'}">${auth.status.replace("_"," ")}</b></div>`+auth.checks.map(c=>`<div class="gate" style="padding:4px 0"><span class="nm" style="font-size:11.5px">${c.ok?"&#10003;":"&#10007;"} ${c.name}</span><span class="dt">${esc(c.detail)}</span></div>`).join("");
+}
+function commitAction(){
+  if(!_pendingAct)return; const {objId,action,label}=_pendingAct;
+  const meta={actor:$("#actActor").value.trim(),authority:$("#actAuthority").value.trim(),reason:$("#actReason").value.trim(),value:$("#actValue").value.trim()};
+  const waiver=$("#actWaiver").checked;
+  const res=performAction(objId,action,meta,{waiver,waiverReason:meta.reason});
+  if(res.ok){ _pendingAct=null; hide("ovAct"); toast("AUTHORIZED · committed · event logged"); if($("#ovCmd").classList.contains("show"))openCommand(objId); return; }
+  // not committed — show why
+  renderAuthChecks(res.auth);
+  if(res.auth.status==="WAIVER_REQUIRED"){ $("#actWaiverWrap").style.display=""; $("#actConfirm").textContent="Authorize WAIVER & commit"; toast("Waiver required — review and authorize the exception"); }
+  else { toast("BLOCKED — authorization failed"); }
+}
+
+/* ===================== GRAPH MODEL ===================== */
+function buildGraph(){
+  const nodes=DB.records.map(r=>({id:r.id,type:r.type,label:r.id,color:typeColor(r)}));
+  const seen={}; nodes.forEach(n=>seen[n.id]=true); const edges=[];
+  DB.records.forEach(r=>(r.links||[]).forEach(l=>{ if(l&&l.target&&seen[l.target])edges.push({from:r.id,to:l.target,kind:l.predicate||"depends-on"}); }));
+  return {nodes,edges,seen};
+}
+function affectedBy(g,start){ const radj={}; g.edges.forEach(e=>{(radj[e.to]=radj[e.to]||[]).push(e.from);}); const out=[],q=[start],vis={[start]:1},paths={[start]:[start]}; while(q.length){const c=q.shift();(radj[c]||[]).forEach(n=>{if(!vis[n]){vis[n]=1;paths[n]=paths[c].concat(n);out.push(n);q.push(n);}});} return {affected:out,paths}; }
+function lineageSet(g,id){ const f={},r={}; g.edges.forEach(e=>{(f[e.from]=f[e.from]||[]).push(e.to);(r[e.to]=r[e.to]||[]).push(e.from);}); const s={[id]:1}; let q=[id]; while(q.length){const c=q.shift();(f[c]||[]).forEach(n=>{if(!s[n]){s[n]=1;q.push(n);}});} q=[id]; while(q.length){const c=q.shift();(r[c]||[]).forEach(n=>{if(!s[n]){s[n]=1;q.push(n);}});} return s; }
+function hasProvenance(r){ return (r.links||[]).some(l=>l.predicate==="uses"||l.predicate==="sourced-from"||l.predicate==="supported-by"); }
+function dlrFor(decId){ return DB.records.find(r=>r.type==="dlr"&&(r.links||[]).some(l=>l.predicate==="records"&&l.target===decId)); }
+function memoryFor(id){ return DB.records.find(r=>r.type==="memory"&&(r.links||[]).some(l=>l.target===id)); }
+
+/* ===================== COHERENCE GATES (discrete) ===================== */
+function computeGates(){
+  const R=DB.records.filter(isActive), W=DB.meta.waivers||[];
+  const claims=R.filter(r=>r.type==="claim"&&r.state!=="retracted");
+  const noProv=claims.filter(c=>!hasProvenance(c));
+  const expiredLB=R.filter(r=>r.type==="assumption"&&r.state==="expired"&&(r.fields||{}).loadBearing==="yes");
+  const sealedDec=R.filter(r=>r.type==="decision"&&["sealed","monitored","reviewed"].includes(r.state));
+  const decNoDLR=sealedDec.filter(d=>!dlrFor(d.id));
+  const decNoKill=sealedDec.filter(d=>{ const dl=dlrFor(d.id); return !dl||!((dl.fields||{}).killSwitch||"").trim(); });
+  const needDual=R.filter(r=>(r.type==="decision"&&["sealed","monitored","reviewed","closed"].includes(r.state))||(r.type==="patch"&&["authorized","applied","monitored","effective"].includes(r.state)));
+  const noDual=needDual.filter(o=>approvalActors(o.id).size<2);
+  const governedNoAuth=R.filter(r=>(TYPES[r.type]||{}).governed&&isActive(r)&&!(r.authority||"").trim());
+  const openPatch=R.filter(r=>r.type==="patch"&&["applied","monitored"].includes(r.state));
+  const memNeed=R.filter(r=>(r.type==="contradiction"&&r.state==="resolved")||(r.type==="patch"&&["applied","monitored","effective"].includes(r.state)));
+  const memMiss=memNeed.filter(o=>!memoryFor(o.id));
+  const G=(key,name,fail,detail)=>{ if(W.includes(key))return {key,name,status:"WAIVED",detail}; if(fail==null)return {key,name,status:"NA",detail:detail||"no applicable records"}; return {key,name,status:fail?"FAIL":"PASS",detail}; };
+  return [
+    G("provenance","Claim Provenance Gate", claims.length?noProv.length>0:null, claims.length?(noProv.length+" / "+claims.length+" claims lack provenance"):""),
+    G("assumption","Assumption Health Gate", expiredLB.length>0, expiredLB.length?(expiredLB.length+" expired load-bearing"):"no expired load-bearing assumptions"),
+    G("lineage","Decision Lineage Gate", sealedDec.length?decNoDLR.length>0:null, sealedDec.length?(decNoDLR.length+" sealed decisions without a DLR"):""),
+    G("dual","Dual Review Gate", needDual.length?noDual.length>0:null, needDual.length?(noDual.length+" governed objects without two approvers"):""),
+    G("reversibility","Reversibility Gate", sealedDec.length?decNoKill.length>0:null, sealedDec.length?(decNoKill.length+" sealed decisions without a kill switch"):""),
+    G("authority","Authority Gate", governedNoAuth.length>0, governedNoAuth.length?(governedNoAuth.length+" governed objects without authority"):"all governed objects have authority"),
+    G("closure","Patch Closure Gate", R.some(r=>r.type==="patch")?openPatch.length>0:null, openPatch.length?(openPatch.length+" applied patches not yet confirmed/reverted"):"no open patch loops"),
+    G("memory","Memory Update Gate", memNeed.length?memMiss.length>0:null, memNeed.length?(memMiss.length+" resolved/applied items without a memory record"):"")
+  ];
+}
+
+/* ===================== OPERATIVE COHERENCE INDEX (traceable) ===================== */
+function computeIndex(){
+  const R=DB.records.filter(isActive), led=[]; const add=(reason,delta,obj)=>led.push({reason,delta,obj});
+  R.filter(r=>r.type==="assumption"&&r.state==="expired"&&(r.fields||{}).loadBearing==="yes").forEach(a=>add("Expired load-bearing assumption "+a.id,-8,a.id));
+  R.filter(r=>r.type==="contradiction"&&["open","reopened"].includes(r.state)).forEach(c=>add("Open contradiction "+c.id,-6,c.id));
+  R.filter(r=>r.type==="decision"&&["sealed","monitored","reviewed"].includes(r.state)).forEach(d=>{ const dl=dlrFor(d.id); if(!dl||!((dl.fields||{}).killSwitch||"").trim())add("Decision without kill switch "+d.id,-7,d.id); });
+  R.filter(r=>r.type==="decision").forEach(d=>{ const dl=dlrFor(d.id); const sealed=eventsFor(d.id).some(e=>e.action==="seal"&&(e.authority||"").trim()); const dualOk=approvalActors(d.id).size>=2; if(dl&&((dl.fields||{}).reviewers||"").trim()&&sealed&&dualOk&&verifyChain())add("Verified DLR (ledger-proven seal + dual review) for "+d.id,+4,dl.id); });
+  R.filter(r=>r.type==="patch").forEach(p=>{ const ev=eventsFor(p.id); if(ev.some(e=>e.action==="authorize")&&ev.some(e=>e.action==="apply"))add("Authorized patch applied (authorize+apply in ledger) "+p.id,+5,p.id); });
+  R.filter(r=>r.type==="contradiction"&&r.state==="resolved").forEach(c=>{ add("Contradiction resolved "+c.id,+6,c.id); if(memoryFor(c.id))add("Institutional memory updated for "+c.id,+3,c.id); });
+  const sum=led.reduce((s,x)=>s+x.delta,0);
+  const base=DB.meta.indexBaseline||60; const score=Math.max(0,Math.min(100,base+sum));
+  const band=score>=85?["STRONG","#4ade80"]:score>=70?["STABLE","#22d3ee"]:score>=55?["WATCH","#facc15"]:score>=40?["DEGRADED","#fb923c"]:["CRITICAL","#f87171"];
+  led.sort((a,b)=>a.delta-b.delta);
+  return {score,band,base,sum,ledger:led};
+}
+
+/* ===================== WORK QUEUE ===================== */
+function computeQueue(){
+  const R=DB.records.filter(isActive), Q=[];
+  const push=(sev,kind,obj,title,detail,action)=>Q.push({sev,kind,obj,title,detail,action});
+  R.filter(r=>r.type==="assumption"&&r.state==="expired"&&(r.fields||{}).loadBearing==="yes").forEach(a=>push("high","assumption",a.id,"Expired load-bearing assumption",esc(a.label),"Mark Patched"));
+  R.filter(r=>r.type==="contradiction"&&["open","reopened"].includes(r.state)).forEach(c=>push("high","contradiction",c.id,"Open contradiction",esc(c.label),"Investigate / Resolve"));
+  R.filter(r=>r.type==="decision"&&["sealed","monitored","reviewed"].includes(r.state)&&!dlrFor(r.id)).forEach(d=>push("high","decision",d.id,"Sealed decision without DLR",esc(d.label),"Attach DLR"));
+  R.filter(r=>r.type==="decision"&&["sealed","monitored","reviewed"].includes(r.state)).forEach(d=>{ const dl=dlrFor(d.id); if(dl&&!((dl.fields||{}).killSwitch||"").trim())push("high","decision",d.id,"Decision without kill switch",esc(d.label),"Define kill switch"); });
+  R.filter(r=>r.type==="claim"&&r.state!=="retracted"&&!hasProvenance(r)).forEach(c=>push("med","claim",c.id,"Claim without provenance",esc(c.label),"Attach evidence"));
+  R.filter(r=>r.type==="drift"&&["large","critical"].includes((r.fields||{}).magnitude)).forEach(d=>{ const patched=DB.records.some(p=>p.type==="patch"&&(p.links||[]).some(l=>l.target===d.id)); if(!patched)push("high","drift",d.id,"Drift signature without patch",((d.fields||{}).magnitude||"").toUpperCase()+" — "+esc(d.label),"Open review → patch"); });
+  R.filter(r=>r.type==="patch"&&["proposed","reviewed"].includes(r.state)).forEach(p=>push("med","patch",p.id,"Patch awaiting authority",esc(p.label),p.state==="proposed"?"Review":"Authorize"));
+  R.filter(r=>r.type==="patch"&&["applied","monitored"].includes(r.state)).forEach(p=>push("med","patch",p.id,"Patch loop not closed",esc(p.label),"Confirm / Revert"));
+  R.filter(r=>r.type==="als"&&(r.fields||{}).expiresAt).forEach(a=>{ const days=(new Date(a.fields.expiresAt)-Date.now())/864e5; if(days<=45)push(days<=0?"high":"low","als",a.id,days<=0?"Authority scope expired":"Authority scope expiring",esc(a.label)+" — "+(days<=0?"expired":(Math.ceil(days)+"d")),"Renew / re-bind"); });
+  R.filter(r=>r.type==="model"&&r.state==="preserved"&&(r.fields||{}).retention==="preserved").forEach(m=>push("low","model",m.id,"Preserved alternative awaiting disposition",esc(m.label),"Reactivate / archive"));
+  R.filter(r=>r.type==="request"&&["open","in_progress"].includes(r.state)).forEach(q2=>push(q2.state==="open"?"med":"low","request",q2.id,"Open evidence request",esc(q2.label)+" — owner "+((q2.fields||{}).owner||"unassigned"),"Fulfill"));
+  const rank={high:0,med:1,low:2}; Q.sort((a,b)=>rank[a.sev]-rank[b.sev]);
+  return Q;
+}
+
+/* ===================== RENDER PIPELINE ===================== */
+const WORKSPACES=[
+  {key:"dashboard",name:"Dashboard",ic:"&#9632;"},
+  {key:"truth",name:"Truth",ic:"&#9673;",types:["claim","evidence","assumption","contradiction"]},
+  {key:"decision",name:"Decision",ic:"&#9878;",types:["decision","dlr","outcome"]},
+  {key:"authority",name:"Authority",ic:"&#128737;",types:["als","dlr"]},
+  {key:"drift",name:"Drift",ic:"&#9888;",types:["drift","outcome"]},
+  {key:"patch",name:"Patch",ic:"&#10010;",types:["patch","memory"]},
+  {key:"registry",name:"Registry",ic:"&#9636;",types:null},
+  {key:"ledger",name:"Event Ledger",ic:"&#128220;"}
+];
+let VIEW={ws:"dashboard",q:""};
+function renderApp(){ renderNav(); renderWorkspace(); refreshDatalists(); renderIndexPill(); markSaved(); }
+function recomputeAll(){ renderWorkspace(); refreshDatalists(); renderIndexPill(); markSaved(); }
+function renderIndexPill(){ const ix=computeIndex(); $("#idxPill").innerHTML="COHERENCE <b style='color:"+ix.band[1]+"'>"+ix.score+"</b> · "+ix.band[0]; $("#idxPill").style.borderColor=ix.band[1]+"66"; }
+function renderNav(){
+  const q=computeQueue(); const alerts={}; q.forEach(it=>{ alerts[it.kind]=(alerts[it.kind]||0)+1; });
+  const wsAlert=ws=>{ if(ws.key==="dashboard")return q.filter(x=>x.sev==="high").length; if(!ws.types)return 0; return q.filter(x=>ws.types.includes(x.kind)).length; };
+  $("#wsNav").innerHTML=WORKSPACES.map(ws=>{ const a=wsAlert(ws); const ct=ws.key==="ledger"?DB.events.length:(ws.types?DB.records.filter(r=>ws.types.includes(r.type)).length:(ws.key==="registry"?DB.records.length:"")); return `<div class="ws ${VIEW.ws===ws.key?'active':''}" data-ws="${ws.key}"><span class="ic">${ws.ic}</span>${ws.name}<span class="ct ${a?'alert':''}">${a?("&#9679; "+a):(ct!==""?ct:"")}</span></div>`; }).join("");
+  $$("#wsNav .ws").forEach(el=>el.onclick=()=>{ VIEW.ws=el.dataset.ws; renderApp(); });
+}
+function renderWorkspace(){
+  const ws=WORKSPACES.find(w=>w.key===VIEW.ws)||WORKSPACES[0];
+  if(ws.key==="dashboard")return renderDashboard();
+  if(ws.key==="ledger")return renderLedger();
+  renderRegistry(ws);
+}
+function stateBadge(r){ const c=STATE_COLOR(r.state); return `<span class="state-badge" style="color:${c};border-color:${c}55">${(r.state||"").replace(/_/g," ")}</span>`; }
+
+/* ----- DASHBOARD ----- */
+function renderDashboard(){
+  const ix=computeIndex(), gates=computeGates(), q=computeQueue(), R=DB.records;
+  const fails=gates.filter(g=>g.status==="FAIL");
+  const drift=R.filter(r=>r.type==="drift"&&["large","critical"].includes((r.fields||{}).magnitude));
+  const openCon=R.filter(r=>r.type==="contradiction"&&["open","reopened","investigating"].includes(r.state));
+  const decReview=R.filter(r=>r.type==="decision"&&["under_review","monitored"].includes(r.state));
+  const patchAuth=R.filter(r=>r.type==="patch"&&["proposed","reviewed"].includes(r.state));
+  const expAsm=R.filter(r=>r.type==="assumption"&&["expired","expiring"].includes(r.state));
+  const authGap=R.filter(r=>(TYPES[r.type]||{}).governed&&!(r.authority||"").trim());
+  const decOpen=R.filter(r=>r.type==="decision"&&!["closed"].includes(r.state)).length, decClosed=R.filter(r=>r.type==="decision"&&r.state==="closed").length;
+  const conOpen=R.filter(r=>r.type==="contradiction"&&r.state!=="resolved").length, conClosed=R.filter(r=>r.type==="contradiction"&&r.state==="resolved").length;
+  const patOpen=R.filter(r=>r.type==="patch"&&!["effective","reverted"].includes(r.state)).length, patClosed=R.filter(r=>r.type==="patch"&&["effective","reverted"].includes(r.state)).length;
+  const idxLedger=ix.ledger.map(l=>`<div class="idxrow"><span class="r">${esc(l.reason)}</span><span class="d ${l.delta>=0?'pos':'neg'}">${l.delta>0?"+":""}${l.delta}</span></div>`).join("")||`<div class="idxrow"><span class="r">No contributors yet.</span></div>`;
+  const gateRows=gates.map(g=>`<div class="gate"><span class="nm">${g.name}</span><span class="dt">${esc(g.detail||"")}</span><span class="gstat ${g.status}">${g.status}</span>${g.status==="FAIL"?`<span class="miniact" data-waive="${g.key}">waive</span>`:""}</div>`).join("");
+  const queueRows=q.slice(0,12).map(it=>`<div class="q ${it.sev}" data-open="${it.obj}"><span class="sev ${it.sev}">${it.sev.toUpperCase()}</span><div><div class="qt">${it.title}</div><div class="qd">${it.detail}</div></div><span class="qid">${it.obj}</span><span class="qact">${it.action}</span></div>`).join("")||`<div class="emptynote">Queue clear — no outstanding operator actions.</div>`;
+  const miniList=(arr,empty)=>arr.length?arr.slice(0,6).map(r=>`<div class="kvline" data-open="${r.id}" style="cursor:pointer"><span class="k">${r.id} · ${esc(r.label).slice(0,40)}</span><span class="v">${(r.state||"").replace(/_/g," ")}</span></div>`).join(""):`<div class="emptynote" style="padding:10px">${empty}</div>`;
+  $("#workspace").innerHTML=`
+    <div class="wstitle">Operational Dashboard</div><div class="wssub">WHAT REQUIRES ATTENTION NOW</div>
+    <div class="grid cols3">
+      <div class="card"><h3>Coherence State <span class="n">illustrative aggregate</span></h3>
+        <div><span class="big" style="color:${ix.band[1]}">${ix.score}</span> <span class="bandtag" style="color:${ix.band[1]};border-color:${ix.band[1]}55">${ix.band[0]}</span></div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--ink-faint);margin:6px 0">base ${ix.base} ${ix.sum>=0?"+":""}${ix.sum} · hard gates scored separately, never averaged in</div>
+        <div class="idxledger">${idxLedger}</div>
+      </div>
+      <div class="card"><h3>Coherence Gates <span class="n">${fails.length} failing</span></h3>${gateRows}</div>
+      <div class="card"><h3>Loops & flow</h3>
+        <div class="kvline"><span class="k">Decisions open / closed</span><span class="v">${decOpen} / ${decClosed}</span></div>
+        <div class="kvline"><span class="k">Contradictions open / resolved</span><span class="v">${conOpen} / ${conClosed}</span></div>
+        <div class="kvline"><span class="k">Patches open / closed</span><span class="v">${patOpen} / ${patClosed}</span></div>
+        <div class="kvline"><span class="k">Authority gaps</span><span class="v" style="color:${authGap.length?'var(--drift)':'var(--patch)'}">${authGap.length}</span></div>
+        <div class="kvline"><span class="k">Active drift (large/critical)</span><span class="v" style="color:${drift.length?'var(--reops)':'var(--patch)'}">${drift.length}</span></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px"><h3>Active Work Queue <span class="n">${q.length} items · ${q.filter(x=>x.sev==="high").length} high</span></h3>${queueRows}</div>
+    <div class="grid cols3" style="margin-top:12px">
+      <div class="card"><h3>Open contradictions</h3>${miniList(openCon,"none open")}</div>
+      <div class="card"><h3>Decisions awaiting review</h3>${miniList(decReview,"none awaiting")}</div>
+      <div class="card"><h3>Patches awaiting authority</h3>${miniList(patchAuth,"none pending")}</div>
+      <div class="card"><h3>Expiring / expired assumptions</h3>${miniList(expAsm,"all healthy")}</div>
+      <div class="card"><h3>Active drift</h3>${miniList(drift,"no active drift")}</div>
+      <div class="card"><h3>Authority gaps</h3>${miniList(authGap,"none — all governed")}</div>
+    </div>`;
+  wireOpeners();
+  $$("#workspace [data-waive]").forEach(el=>el.onclick=e=>{ e.stopPropagation(); const k=el.dataset.waive; if(confirm("Waive the "+k+" gate? This is recorded as an event.")){ DB.meta.waivers=DB.meta.waivers||[]; if(!DB.meta.waivers.includes(k))DB.meta.waivers.push(k); logEvent({action:"waive-gate",object:"GATE:"+k,reason:"Operator waiver"}); save(); recomputeAll(); toast("Gate "+k+" waived"); } });
+}
+
+/* ----- REGISTRY / WORKSPACE TABLE ----- */
+function renderRegistry(ws){
+  const types=ws.types; const q=VIEW.q.toLowerCase();
+  let rows=DB.records.slice().sort((a,b)=>a.id<b.id?-1:1);
+  if(types)rows=rows.filter(r=>types.includes(r.type));
+  if(!types&&VIEW.typeFilter)rows=rows.filter(r=>r.type===VIEW.typeFilter);
+  if(q)rows=rows.filter(r=>(r.id+" "+r.type+" "+(TYPES[r.type]?TYPES[r.type].name:"")+" "+r.label+" "+r.state+" "+JSON.stringify(r.fields)).toLowerCase().includes(q));
+  const queue=computeQueue().filter(it=>!types||types.includes(it.kind));
+  const queueH=queue.length?`<div class="card" style="margin-bottom:12px"><h3>Workspace queue <span class="n">${queue.length}</span></h3>${queue.slice(0,8).map(it=>`<div class="q ${it.sev}" data-open="${it.obj}"><span class="sev ${it.sev}">${it.sev.toUpperCase()}</span><div><div class="qt">${it.title}</div><div class="qd">${it.detail}</div></div><span class="qid">${it.obj}</span><span class="qact">${it.action}</span></div>`).join("")}</div>`:"";
+  const typeNav = types? "" : `<div style="margin-bottom:10px"><span class="chip" style="cursor:pointer;margin:2px;${VIEW.typeFilter?'':'border-color:var(--accent);color:var(--accent)'}" data-tf="">All ${DB.records.length}</span>${TYPE_ORDER.filter(t=>DB.records.some(r=>r.type===t)).map(t=>`<span class="chip" style="cursor:pointer;margin:2px;${VIEW.typeFilter===t?'border-color:var(--accent);color:var(--accent)':''}" data-tf="${t}"><span class="d" style="background:${TYPES[t].color}"></span>${TYPES[t].name} ${DB.records.filter(r=>r.type===t).length}</span>`).join("")}</div>`;
+  const body=rows.length?`<table class="recs"><thead><tr><th>ID</th><th>Type</th><th>Label</th><th>State</th><th>Auth</th><th>Links</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr data-open="${r.id}" style="${isActive(r)?'':'opacity:.5'}"><td class="tid">${r.id}</td><td><span class="chip"><span class="d" style="background:${typeColor(r)}"></span>${TYPES[r.type]?TYPES[r.type].name:r.type}</span></td><td>${esc(r.label)}</td><td>${stateBadge(r)}</td><td class="tid">${esc((r.authority||"").slice(0,16))}</td><td class="tid">${(r.links||[]).length}</td><td><span class="miniact" data-why="${r.id}">why</span><span class="miniact" data-blast="${r.id}">blast</span></td></tr>`).join("")}</tbody></table>`:`<div class="emptynote">No records.${DB.records.length?"":" Load the sample dataset."}</div>`;
+  $("#workspace").innerHTML=`<div class="wstitle">${ws.name}</div><div class="wssub">${types?("TYPES: "+types.map(t=>TYPES[t].name).join(" · ")):"FULL REGISTRY — underlying record store"}</div>${queueH}${typeNav}<div class="card" style="padding:0">${body}</div>`;
+  wireOpeners();
+  $$("#workspace [data-tf]").forEach(el=>el.onclick=()=>{ VIEW.typeFilter=el.dataset.tf||null; renderRegistry(ws); });
+  $$("#workspace .miniact[data-why]").forEach(m=>m.onclick=e=>{e.stopPropagation();openWhy(m.dataset.why);});
+  $$("#workspace .miniact[data-blast]").forEach(m=>m.onclick=e=>{e.stopPropagation();openBlastFor(m.dataset.blast);});
+}
+
+/* ----- EVENT LEDGER ----- */
+function renderLedger(){
+  const ev=DB.events.slice().reverse();
+  const body=ev.length?`<div class="card" style="padding:0;overflow:auto"><table class="ledtbl"><thead><tr><th>Event</th><th>Actor</th><th>Action</th><th>Object</th><th>Prev</th><th>New</th><th>Authority</th><th>Reason</th><th>Time</th><th>Hash</th></tr></thead><tbody>${ev.map(e=>`<tr><td>${e.id}</td><td>${esc(e.actor)}</td><td class="act">${esc(e.action)}</td><td><span class="miniact" data-open="${e.object}">${esc(e.object)}</span></td><td>${esc(e.prev||"·")}</td><td>${esc(e.next||"·")}</td><td>${esc(e.authority||"·")}</td><td>${esc((e.reason||"").slice(0,40))}</td><td>${(e.ts||"").slice(0,19).replace("T"," ")}</td><td class="chain" title="prev ${e.prevHash}">${e.hash}</td></tr>`).join("")}</tbody></table></div>`:`<div class="emptynote">No events yet. Governed actions append here.</div>`;
+  const integrity=verifyChain();
+  $("#workspace").innerHTML=`<div class="wstitle">Event Ledger</div><div class="wssub">APPEND-ONLY · HASH-CHAINED STATE-CHANGE LINEAGE · ${DB.events.length} events · chain integrity: <b style="color:${integrity?'var(--patch)':'var(--drift)'}">${integrity?"VERIFIED":"BROKEN"}</b></div>${body}`;
+  wireOpeners();
+}
+function verifyChain(){ let prevHash="GENESIS"; for(const e of DB.events){ const base={id:e.id,ts:e.ts,actor:e.actor,action:e.action,object:e.object,prev:e.prev,next:e.next,authority:e.authority,reason:e.reason,prevHash}; if(fnv1a(JSON.stringify(base))!==e.hash||e.prevHash!==prevHash)return false; prevHash=e.hash; } return true; }
+
+function wireOpeners(){ $$("#workspace [data-open]").forEach(el=>el.onclick=e=>{ e.stopPropagation(); const id=el.dataset.open; if(byId(id))openCommand(id); }); }
+
+/* ===================== COMMAND PAGE ===================== */
+function openCommand(id){
+  const r=byId(id); if(!r)return; const g=buildGraph();
+  $("#cmdKind").textContent=TYPES[r.type]?TYPES[r.type].name:r.type; $("#cmdTitle").textContent=r.id;
+  const out=g.edges.filter(e=>e.from===id), inc=g.edges.filter(e=>e.to===id);
+  const colorOf=nid=>{ const n=g.nodes.find(x=>x.id===nid); return n?n.color:"#8aa0c0"; };
+  const relRow=(arr,dir)=>arr.length?`<div class="rel-row">`+arr.map(e=>{const o=dir==="out"?e.to:e.from;return `<span class="rel" data-open="${o}"><span class="rd" style="background:${colorOf(o)}"></span>${o}<span class="rk">${e.kind}</span></span>`;}).join("")+`</div>`:`<span style="font-size:11px;color:var(--ink-faint)">none</span>`;
+  const blast=affectedBy(g,id).affected.length;
+  const risks=computeQueue().filter(it=>it.obj===id);
+  const gates=computeGates(); // object-relevant subset
+  const objGates=gates.filter(gt=>{ if(gt.status==="NA")return false; if(r.type==="claim"&&gt.key==="provenance")return true; if(r.type==="assumption"&&gt.key==="assumption")return true; if(r.type==="decision"&&["lineage","dual","reversibility","authority"].includes(gt.key))return true; if(r.type==="patch"&&["dual","closure","authority","memory"].includes(gt.key))return true; if(r.type==="contradiction"&&gt.key==="memory")return true; return false; });
+  const acts=actionsFor(r);
+  const nextAct=acts.find(a=>!a.generic);
+  const provLinks=(r.links||[]).filter(l=>["uses","sourced-from","supported-by","rests-on","weighed"].includes(l.predicate));
+  const evs=eventsFor(id).slice().reverse();
+  const fieldsH=Object.entries(r.fields||{}).filter(([k,v])=>v!==""&&v!=null).map(([k,v])=>`<div class="kv"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join("");
+  $("#cmdBody").innerHTML=`
+    <div class="cmd-hd"><span class="big-dot" style="background:${typeColor(r)}"></span>
+      <div><div style="font-family:var(--mono);font-weight:700;font-size:15px">${r.id}</div><div style="font-size:13px;color:var(--ink-dim)">${esc(r.label)}</div></div>
+      <div style="margin-left:auto;text-align:right"><div>${stateBadge(r)}</div><div style="font-family:var(--mono);font-size:9px;color:var(--ink-faint);margin-top:4px">authority: ${esc(r.authority||"—")}</div></div>
+    </div>
+    ${nextAct?`<div class="next-action">Recommended next action: <b>${nextAct.label}</b>${risks.length?` — ${risks.length} open risk(s)`:""}</div>`:`<div class="next-action" style="background:rgba(96,125,170,.06);border-color:var(--line2)">No mandatory transition from <b>${(r.state||"").replace(/_/g," ")}</b>.</div>`}
+    <div class="actbar" id="cmdActions">${acts.map(a=>`<button class="btn ${a.generic?'':'primary'}" data-act="${a.action}" data-label="${a.label}">${a.label}</button>`).join("")}
+      <button class="btn" id="cmdEdit">&#9998; Edit fields</button><button class="btn" id="cmdWhy">&#9201; Why</button><button class="btn" id="cmdBlastBtn">&#9678; Blast (${blast})</button></div>
+    <div class="cmd-grid" style="margin-top:14px">
+      <div>
+        <div class="cmd-sec"><h4>Attributes</h4>${fieldsH||'<span style="font-size:11px;color:var(--ink-faint)">none</span>'}</div>
+        <div class="cmd-sec"><h4>Provenance</h4>${provLinks.length?relRow(provLinks.map(l=>({to:l.target,kind:l.predicate})),"out"):'<span style="font-size:11px;color:var(--ink-faint)">no provenance links</span>'}</div>
+        <div class="cmd-sec"><h4>Depends on (${out.length})</h4>${relRow(out,"out")}</div>
+        <div class="cmd-sec"><h4>Depended on by (${inc.length})</h4>${relRow(inc,"in")}</div>
+      </div>
+      <div>
+        <div class="cmd-sec"><h4>Gate status</h4>${objGates.length?objGates.map(gt=>`<div class="gate"><span class="nm">${gt.name}</span><span class="gstat ${gt.status}">${gt.status}</span></div>`).join(""):'<span style="font-size:11px;color:var(--ink-faint)">no object-specific gates</span>'}</div>
+        <div class="cmd-sec"><h4>Open risks</h4>${risks.length?risks.map(it=>`<div class="risk">&#9888; ${it.title} — <span style="color:var(--ink-faint)">${it.action}</span></div>`).join(""):'<span style="font-size:11px;color:var(--patch)">none</span>'}</div>
+        <div class="cmd-sec"><h4>History ledger (${evs.length})</h4>${evs.length?evs.slice(0,8).map(e=>`<div class="evrow"><span class="ea">${esc(e.action)}</span><span>${esc(e.prev||"·")}→${esc(e.next||"·")}</span><span class="et">${(e.ts||"").slice(0,16).replace("T"," ")} · ${e.hash}</span></div>`).join(""):'<span style="font-size:11px;color:var(--ink-faint)">no events yet</span>'}</div>
+      </div>
+    </div>`;
+  $$("#cmdBody .rel").forEach(el=>el.onclick=()=>openCommand(el.dataset.open));
+  $$("#cmdActions [data-act]").forEach(b=>b.onclick=()=>promptAction(id,b.dataset.act,b.dataset.label));
+  $("#cmdEdit").onclick=()=>{ hide("ovCmd"); openEditor(id); };
+  $("#cmdWhy").onclick=()=>{ hide("ovCmd"); openWhy(id); };
+  $("#cmdBlastBtn").onclick=()=>{ hide("ovCmd"); openBlastFor(id); };
+  show("ovCmd");
+}
+
+/* ===================== EDITOR ===================== */
+function fieldInput(key,label,kind,val){ val=val==null?"":val;
+  if(kind==="textarea")return `<div class="field"><label>${label}</label><textarea data-f="${key}">${esc(val)}</textarea></div>`;
+  if(kind==="number")return `<div class="field"><label>${label}</label><input class="mono" type="number" step="0.01" data-f="${key}" value="${esc(val)}"></div>`;
+  if(kind==="date")return `<div class="field"><label>${label}</label><input type="date" data-f="${key}" value="${esc(val)}"></div>`;
+  if(kind&&kind.indexOf("select:")===0){ const opts=kind.slice(7).split(","); return `<div class="field"><label>${label}</label><select data-f="${key}">${opts.map(o=>`<option ${o===val?"selected":""}>${o}</option>`).join("")}</select></div>`; }
+  return `<div class="field"><label>${label}</label><input data-f="${key}" value="${esc(val)}"></div>`;
+}
+function linkRow(p,t,locked){ const dis=locked?" disabled":""; return `<div class="linkrow"><input list="predList" placeholder="predicate" value="${esc(p)}" data-lp${dis}><input list="idList" placeholder="target id" value="${esc(t)}" data-lt${dis}><button class="rm" data-rm${dis}>&times;</button></div>`; }
+const CONTROLLED={ dlr:["killSwitch","reviewers"], model:["validity"] };
+function isControlled(type,key){ return (CONTROLLED[type]||[]).includes(key); }
+function openEditor(id){
+  const isNew=!id; const rec=id?byId(id):{type:"claim",label:"",fields:{},links:[],authority:""};
+  const governed=!isNew&&((TYPES[rec.type]||{}).governed||CONTROLLED[rec.type]);
+  $("#edKind").textContent=isNew?"New record":(TYPES[rec.type]?TYPES[rec.type].name:rec.type); $("#edTitle").textContent=isNew?"Create":rec.id;
+  const typeSel=isNew?`<div class="field"><label>Type</label><select id="edType">${TYPE_ORDER.map(t=>`<option value="${t}">${TYPES[t].name}</option>`).join("")}</select></div>`:"";
+  const flds=(TYPES[rec.type]||TYPES.claim).fields;
+  const fieldH=flds.map(f=>{ const ctrl=!isNew&&isControlled(rec.type,f[0]); const inp=fieldInput(f[0],f[1]+(ctrl?" · controlled":""),f[2],(rec.fields||{})[f[0]]); return ctrl?inp.replace(/(<(?:input|select|textarea)[^>]*data-f)/,'$1 disabled'):inp; }).join("");
+  const govNote=governed?`<div class="warn-inline" style="color:var(--reops);margin-bottom:8px">Governed record — <b>controlled fields are locked</b> and authority is read-only. Change them through governed actions on the command page (e.g. Update Kill Switch, Delegate Authority, lifecycle transitions), which prove authority and log a field-change event.</div>`:"";
+  const authInp=`<div class="field"><label>Authority (governing)${governed?" · controlled":""}</label><input id="edAuth" value="${esc(rec.authority||"")}"${governed?" disabled":""}></div>`;
+  $("#edBody").innerHTML=`${typeSel}${govNote}<div class="field"><label>Label</label><input id="edLabel" value="${esc(rec.label)}"></div><div id="edFields">${fieldH}</div>${authInp}<div class="links-hd"><h4>Relationships (triples)${governed?" · changes logged":""}</h4><button class="btn sm" id="edAddLink">+ add link</button></div><div id="edLinks">${(rec.links||[]).map(l=>linkRow(l.predicate,l.target)).join("")}</div><div class="editactions"><button class="btn primary" id="edSave">&#128190; Save</button>${isNew?"":`<button class="btn" id="edRetire">&#9851; Retire</button>`}<button class="btn" data-close="ovEdit">Cancel</button></div>`;
+  if(isNew)$("#edType").onchange=()=>{ rec.type=$("#edType").value; $("#edFields").innerHTML=TYPES[rec.type].fields.map(f=>fieldInput(f[0],f[1],f[2],"")).join(""); };
+  $("#edAddLink").onclick=()=>{ $("#edLinks").insertAdjacentHTML("beforeend",linkRow("","")); wireRm(); };
+  wireRm();
+  $("#edSave").onclick=()=>saveEditor(isNew,isNew?null:rec,governed);
+  if(!isNew)$("#edRetire").onclick=()=>{ hide("ovEdit"); promptAction(rec.id,"retire",ALABEL.retire); };
+  show("ovEdit");
+}
+function wireRm(){ $$("#edLinks .rm").forEach(b=>b.onclick=()=>b.closest(".linkrow").remove()); }
+function saveEditor(isNew,rec,governed){
+  const type=isNew?$("#edType").value:rec.type;
+  const label=$("#edLabel").value.trim();
+  const fields=isNew?{}:Object.assign({},rec.fields); // preserve controlled (disabled inputs aren't read here)
+  $$("#edFields [data-f]").forEach(el=>{ if(el.disabled)return; let v=el.value; if(el.type==="number"&&v!=="")v=+v; fields[el.dataset.f]=v; });
+  const links=[]; $$("#edLinks .linkrow").forEach(row=>{ const p=row.querySelector("[data-lp]").value.trim(); const t=row.querySelector("[data-lt]").value.trim(); if(p||t)links.push({predicate:p||"depends-on",target:t}); });
+  const authEl=$("#edAuth"); const auth=authEl.disabled?(rec?rec.authority:""):authEl.value.trim();
+  if(isNew){ const id=nextId(type); const state=LIFECYCLE[type]?LIFECYCLE[type].initial:"active"; DB.records.push({id,type,label:label||id,fields,links,authority:auth,state,created:nowISO(),updated:nowISO()}); logEvent({action:"create",object:id,next:state,authority:auth,reason:"record created"}); toast("Created "+id); }
+  else {
+    const oldLinks=JSON.stringify(rec.links||[]); const newLinks=JSON.stringify(links);
+    if(governed&&oldLinks!==newLinks)logEvent({actor:"operator",action:"field-change",object:rec.id,prev:"links["+(rec.links||[]).length+"]",next:"links["+links.length+"]",authority:rec.authority,reason:"relationships revised via editor"});
+    Object.assign(rec,{label:label||rec.id,fields,links,updated:nowISO()});
+    logEvent({action:"edit",object:rec.id,prev:rec.state,next:rec.state,authority:rec.authority,reason:"non-controlled fields edited"}); toast("Saved "+rec.id);
+  }
+  save(); hide("ovEdit"); renderApp();
+}
+
+/* ===================== IMPORT / EXPORT ===================== */
+function download(name,content,mime){ try{ const b=new Blob([content],{type:mime||"text/plain"}); const u=URL.createObjectURL(b); const a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),1500);}catch(e){console.error(e);} }
+function exportJSON(){ download("coherence_ops_edge.json",JSON.stringify(DB,null,2),"application/json"); toast("Exported JSON"); }
+function exportJSONLD(){
+  const ctx={"@vocab":"https://deepsigma.dev/coherence#","id":"@id","type":"@type","label":"http://www.w3.org/2000/01/rdf-schema#label"};
+  const graph=DB.records.map(r=>{ const o={"@id":"ds:"+r.id,"@type":"ds:"+r.type,"label":r.label,"state":r.state}; Object.entries(r.fields||{}).forEach(([k,v])=>o[k]=v); if(r.authority)o.authority=r.authority; (r.links||[]).forEach(l=>{ const k=l.predicate||"depends-on",v={"@id":"ds:"+l.target}; o[k]=o[k]?[].concat(o[k],v):v; }); return o; });
+  download("coherence_ops_edge.jsonld",JSON.stringify({"@context":ctx,"@graph":graph},null,2),"application/ld+json"); toast("Exported JSON-LD ("+graph.length+" nodes)");
+}
+function csvCell(v){ v=v==null?"":String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function exportCSV(){ const head=["id","type","label","state","authority","fields_json","links_json","created","updated"]; const lines=[head.join(",")].concat(DB.records.map(r=>[r.id,r.type,r.label,r.state||"",r.authority||"",JSON.stringify(r.fields||{}),JSON.stringify(r.links||[]),r.created||"",r.updated||""].map(csvCell).join(","))); download("coherence_ops_records.csv",lines.join("\n"),"text/csv"); toast("Exported records CSV"); }
+function exportTriplesCSV(){ const lines=["subject,predicate,object"]; DB.records.forEach(r=>(r.links||[]).forEach(l=>lines.push([r.id,l.predicate||"depends-on",l.target].map(csvCell).join(",")))); download("coherence_ops_triples.csv",lines.join("\n"),"text/csv"); toast("Exported triples CSV"); }
+function exportEventsCSV(){ const head=["id","ts","actor","action","object","prev","next","authority","reason","hash","prevHash"]; const lines=[head.join(",")].concat(DB.events.map(e=>[e.id,e.ts,e.actor,e.action,e.object,e.prev,e.next,e.authority,e.reason,e.hash,e.prevHash].map(csvCell).join(","))); download("coherence_ops_events.csv",lines.join("\n"),"text/csv"); toast("Exported event ledger CSV ("+DB.events.length+")"); }
+function importJSON(file){
+  const rd=new FileReader();
+  rd.onload=()=>{ try{ const o=JSON.parse(rd.result); let recs=null,events=null,meta=null;
+    if(o&&Array.isArray(o.records)){ recs=o.records; events=o.events; meta=o.meta; }
+    else if(Array.isArray(o))recs=o;
+    else if(o&&Array.isArray(o["@graph"]))recs=o["@graph"].map(jsonldToRecord);
+    if(!recs||!recs.length)throw new Error("No records found");
+    const mode=DB.records.length?(confirm("Replace current dataset? OK = replace, Cancel = merge")?"replace":"merge"):"replace";
+    if(mode==="replace"){ DB={records:recs,events:Array.isArray(events)?events:[],meta:meta||{created:nowISO(),indexBaseline:60,waivers:[]}}; migrate(); }
+    else {
+      const existing=new Set(DB.records.map(r=>r.id)); const idMap={}; const importedIds=new Set(recs.map(r=>r.id));
+      // first pass: assign new ids for collisions (reserve so two imported rows can't collide either)
+      recs.forEach(r=>{ if(existing.has(r.id)){ let nid=nextId(r.type||"claim"); while(existing.has(nid)||idMap[nid]||importedIds.has(nid))nid=nid.replace(/(\d+)$/,m=>pad(+m+1)); idMap[r.id]=nid; existing.add(nid); } else existing.add(r.id); });
+      // second pass: apply remap to ids AND to link targets that point within the imported set
+      recs.forEach(r=>{ if(idMap[r.id])r.id=idMap[r.id]; (r.links||[]).forEach(l=>{ if(idMap[l.target])l.target=idMap[l.target]; }); if(!r.state)r.state=deriveState(r); DB.records.push(r); });
+      if(Object.keys(idMap).length)logEvent({action:"import-remap",object:"",reason:Object.keys(idMap).length+" colliding ids remapped; imported links rewritten"});
+    }
+    save(); renderApp(); toast("Imported "+recs.length+" records ("+mode+")");
+  }catch(e){ alert("Import failed: "+e.message); } };
+  rd.readAsText(file);
+}
+function jsonldToRecord(n){ const id=String(n["@id"]||n.id||"").replace(/^ds:/,""); const type=String(n["@type"]||n.type||"claim").replace(/^ds:/,""); const fields={},links=[]; Object.entries(n).forEach(([k,v])=>{ if(["@id","@type","id","type","label","state","authority"].includes(k))return; const arr=[].concat(v); if(arr.every(x=>x&&typeof x==="object"&&x["@id"]))arr.forEach(x=>links.push({predicate:k,target:String(x["@id"]).replace(/^ds:/,"")})); else fields[k]=v; }); return {id,type,label:n.label||id,fields,links,authority:n.authority||"",state:n.state||"",created:nowISO(),updated:nowISO()}; }
+
+/* ===================== SAMPLE DATA (100 records + seed events) ===================== */
+function generateSeed(){
+  const R=[],EV=[]; let t=Date.now()-200*60000; const stamp=()=>new Date(t+=60000).toISOString();
+  const add=(id,type,label,fields,links,authority,state)=>R.push({id,type,label,fields:fields||{},links:links||[],authority:authority||"",state:state||(LIFECYCLE[type]?LIFECYCLE[type].initial:"active"),created:stamp(),updated:stamp()});
+  const cf=k=>+(0.55+0.04*((k*7)%10)).toFixed(2);
+  const srcMeta=[["Materials Test Lab","A","laboratory"],["Field Telemetry Stream","B","sensor"],["Vendor Datasheet","C","vendor"],["Simulation Suite v4","B","model"],["Independent Peer Review","A","review"],["Program Audit Office","A","audit"],["Operator After-Action","C","field"],["Supplier QA Records","C","vendor"]];
+  srcMeta.forEach((s,i)=>add("S-"+pad(i+1),"source",s[0],{kind:s[2],reliability:s[1]}));
+  const programs=["Sentinel","Vanguard","Keystone"];
+  const evA=[6,6,6],asmA=[3,3,2],clA=[7,6,6],moA=[2,2,2],conA=[2,1,1],decA=[2,2,1],dlrA=[2,2,1],outA=[2,1,1],dsA=[2,1,1],pA=[2,1,1],memA=[2,2,2];
+  let cE=0,cA=0,cC=0,cM=0,cX=0,cD=0,cL=0,cAL=0,cO=0,cDS=0,cP=0,cMem=0;
+  programs.forEach((prog,pi)=>{
+    const ev=[],asm=[],cl=[],mo=[],dec=[],out=[];
+    for(let k=0;k<evA[pi];k++){ cE++; const id="E-"+pad(cE); ev.push(id); add(id,"evidence",prog+" — measured datum "+(k+1),{statement:prog+": measured datum #"+(k+1)+" bearing on the performance envelope.",strength:["strong","moderate","weak"][k%3],domain:"IntelOps"},[{predicate:"sourced-from",target:"S-"+pad(1+((cE-1)%8))}],"",""); }
+    for(let k=0;k<asmA[pi];k++){ cA++; const id="A-"+pad(cA); asm.push(id); const lb=k===0; add(id,"assumption",prog+" — operating assumption "+(k+1),{statement:prog+": operating assumption #"+(k+1)+(lb?" (load-bearing).":"."),loadBearing:lb?"yes":"no",reviewDate:""},[],"",lb?"expired":"healthy"); }
+    for(let k=0;k<clA[pi];k++){ cC++; const id="C-"+pad(cC); cl.push(id); add(id,"claim",prog+" — asserted condition "+(k+1),{statement:prog+": asserted performance/condition #"+(k+1)+".",confidence:cf(cC),domain:"IntelOps"},[{predicate:"uses",target:ev[k%ev.length]},{predicate:"uses",target:ev[(k+1)%ev.length]},{predicate:"rests-on",target:asm[k%asm.length]}],"Program Director","active"); }
+    for(let k=0;k<moA[pi];k++){ cM++; const id="M-"+pad(cM); mo.push(id); add(id,"model",prog+" — Model "+String.fromCharCode(65+k),{validity:k===0?"dominant":"candidate",retention:"active",confidence:cf(cM),domain:"ReOps"},[{predicate:"supported-by",target:ev[k%ev.length]},{predicate:"conflicts",target:ev[(k+2)%ev.length]}],"Lead Scientist",k===0?"dominant":"candidate"); }
+    for(let k=0;k<conA[pi];k++){ cX++; const id="X-"+pad(cX); const resolved=k%2===1; add(id,"contradiction",prog+" — contradiction "+(k+1),{statement:prog+": two evidence items disagree on the envelope.",resolution:resolved?"Reconciled at review; bounded statement published.":""},[{predicate:"between",target:ev[k%ev.length]},{predicate:"between",target:ev[(k+1)%ev.length]}],"",resolved?"resolved":"open"); }
+    for(let k=0;k<decA[pi];k++){ cD++; const id="D-"+pad(cD); dec.push(id); const links=[{predicate:"favored",target:mo[k%mo.length]}]; cl.slice(0,2).forEach(c=>links.push({predicate:"weighed",target:c})); add(id,"decision",prog+" — course of action "+(k+1),{statement:prog+": sealed course of action #"+(k+1)+".",confidence:cf(cD)},links,"Decision Authority","sealed"); }
+    for(let k=0;k<dlrA[pi];k++){ cL++; const id="DLR-"+pad(cL); const dt=dec[k%dec.length]||dec[0]; add(id,"dlr","DLR — "+dt,{hash:hash8(),prevHash:cL>1?("DLR-"+pad(cL-1)):"GENESIS",owner:"Program Director",killSwitch:k===0?"":"Revert on disconfirming evidence",reviewers:"Lead Scientist + Decision Authority"},[{predicate:"records",target:dt}],"Decision Authority",""); }
+    const roles=[["Decision Authority","submit,seal,monitor,review,close,reject,approve,investigate,bound,resolve,reopen"],["Program Director","authorize,apply,confirm,monitor,revert,delegate-authority,retire,tombstone,promote,make-dominant,preserve,reactivate,patch,set-killswitch,set-reviewers,approve,start,fulfill,cancel"],["Lead Scientist","approve,review,challenge,validate,reaffirm,falsify,supersede,activate,retract,flag-expiring,expire,renew"]];
+    roles.forEach((role,ri)=>{ cAL++; const id="ALS-"+pad(cAL); const expiring=(pi===2&&ri===2); const exp=new Date(Date.now()+(expiring?20:365)*864e5).toISOString().slice(0,10); add(id,"als",prog+" — "+role[0]+" authority",{authorityName:role[0],heldBy:role[0],program:prog,actions:role[1],scope:prog+" program governance",effectiveAt:new Date(Date.now()-30*864e5).toISOString().slice(0,10),expiresAt:exp,constraints:"",revocationCondition:"Revoked on reassignment"},[],role[0],"active"); });
+    for(let k=0;k<outA[pi];k++){ cO++; const id="OUT-"+pad(cO); out.push(id); add(id,"outcome",prog+" — observed result "+(k+1),{statement:prog+": observed result #"+(k+1)+".",correct:k%2?"yes":"no"},[{predicate:"results-from",target:dec[k%dec.length]||dec[0]}],"",""); }
+    for(let k=0;k<dsA[pi];k++){ cDS++; const id="DS-"+pad(cDS); const mag=["contained","large","critical"][k%3]; add(id,"drift",prog+" — drift signature "+(k+1),{statement:prog+": belief-vs-reality gap on the operating envelope.",magnitude:mag},[{predicate:"measures",target:out[k%out.length]||out[0]}],"",""); }
+    for(let k=0;k<pA[pi];k++){ cP++; const id="P-"+pad(cP); const st=["applied","proposed"][k%2]; add(id,"patch",prog+" — coherence patch "+(k+1),{primary:"Revise "+mo[k%mo.length]+" scope; bound the dominant model.",supporting:"Update assumption "+asm[k%asm.length]+"; reconcile official position."},[{predicate:"acts-on",target:mo[k%mo.length]},{predicate:"acts-on",target:asm[k%asm.length]}],"Program Director",st); }
+    for(let k=0;k<memA[pi];k++){ cMem++; const id="MEM-"+pad(cMem); const tgt=[cl[k%cl.length],dec[k%dec.length]||cl[0],mo[k%mo.length]][k%3]; const pred=["records","records","preserves"][k%3]; add(id,"memory",prog+" — institutional record "+(k+1),{statement:prog+": institutional memory #"+(k+1)+" — what changed and why.",kind:["record","lesson","preserved"][k%3]},[{predicate:pred,target:tgt}],"",""); }
+  });
+  // seed events: a creation event per record + a few transitions, hash-chained
+  let prevHash="GENESIS"; let et=Date.now()-200*60000; const ets=()=>new Date(et+=30000).toISOString();
+  const log=(actor,action,object,prev,next,authority,reason)=>{ const id="EVT-"+pad(EV.length+1); const base={id,ts:ets(),actor:actor||"operator",action,object:object||"",prev:prev||"",next:next||"",authority:authority||"",reason:reason||"",prevHash}; base.hash=fnv1a(JSON.stringify(base)); EV.push(base); prevHash=base.hash; };
+  R.forEach(r=>log("operator","create",r.id,"",r.state,r.authority,"record created (sample)"));
+  // D-002 is the fully ledger-governed exemplar: two DISTINCT approvals then an authorized seal
+  log("Lead Scientist","approve","D-002","","","Lead Scientist","substantive scientific review approval");
+  log("Decision Authority","approve","D-002","","","Decision Authority","authority review approval");
+  log("Decision Authority","seal","D-002","under_review","sealed","Decision Authority","sealed under authority after dual review");
+  return {records:R,events:EV};
+}
+function loadSeed(force){ if(!force&&DB.records.length&&!confirm("Replace the current dataset with the 100-record sample?"))return; const s=generateSeed(); DB={records:s.records,events:s.events,meta:{created:nowISO(),sample:true,indexBaseline:60,waivers:[]}}; save(); renderApp(); toast("Sample loaded ("+DB.records.length+" records, "+DB.events.length+" events)"); }
+
+/* ===================== GRAPH / MATRIX / BLAST / WHY (engine) ===================== */
+let _blastSel=null;
+function openBlast(){ renderBlastPick(); renderBlastStage(); show("ovBlast"); }
+function openBlastFor(id){ _blastSel=id; renderBlastPick(); renderBlastStage(); show("ovBlast"); }
+function renderBlastPick(){ const w=$("#blastPick"); w.innerHTML=""; TYPE_ORDER.forEach(t=>{ const rs=DB.records.filter(r=>r.type===t); if(!rs.length)return; w.insertAdjacentHTML("beforeend",`<h5>${TYPES[t].name}</h5>`); rs.slice(0,40).forEach(r=>{ const d=document.createElement("div"); d.className="node-pick"+(_blastSel===r.id?" sel":""); d.innerHTML=`<span class="nd" style="background:${typeColor(r)}"></span>${r.id}<span class="nid">${esc(r.label).slice(0,16)}</span>`; d.onclick=()=>{_blastSel=r.id;renderBlastPick();renderBlastStage();}; w.appendChild(d); }); }); }
+function renderBlastStage(){ const g=buildGraph(),svg=$("#blastSvg"),narr=$("#blastNarr"); if(!_blastSel){ svg.innerHTML=`<text x="380" y="180" text-anchor="middle" fill="#5d7193" font-family="monospace" font-size="13">Select a record</text>`; return; } const {affected,paths}=affectedBy(g,_blastSel); const center=g.nodes.find(n=>n.id===_blastSel); if(!center)return; const hits=affected.map(id=>g.nodes.find(n=>n.id===id)).filter(Boolean); const W=760,H=360,cx=W/2,cy=H/2,pos={[_blastSel]:[cx,cy]},byD={}; hits.forEach(n=>{const d=paths[n.id].length-1;(byD[d]=byD[d]||[]).push(n);}); Object.keys(byD).map(Number).sort().forEach(d=>{const ring=byD[d],Rr=64+d*88,nn=ring.length;ring.forEach((node,i)=>{const a=(i/nn)*Math.PI*2-Math.PI/2+d*0.4;pos[node.id]=[cx+Rr*Math.cos(a),cy+Rr*Math.sin(a)];});}); let s="";const aset={[_blastSel]:1};affected.forEach(id=>aset[id]=1); g.edges.forEach(e=>{if(aset[e.from]&&aset[e.to]&&pos[e.from]&&pos[e.to])s+=`<line x1="${pos[e.to][0].toFixed(0)}" y1="${pos[e.to][1].toFixed(0)}" x2="${pos[e.from][0].toFixed(0)}" y2="${pos[e.from][1].toFixed(0)}" stroke="#2a3a5c"/>`;}); hits.forEach(n=>{const p=pos[n.id];if(!p)return;s+=`<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="7" fill="${n.color}" opacity=".85"/><text x="${p[0].toFixed(0)}" y="${(p[1]-11).toFixed(0)}" text-anchor="middle" fill="#8aa0c0" font-family="monospace" font-size="9">${n.id}</text>`;}); s+=`<circle cx="${cx}" cy="${cy}" r="13" fill="${center.color}" stroke="#fff" stroke-width="2"/><text x="${cx}" y="${cy+28}" text-anchor="middle" fill="#e6edf7" font-family="monospace" font-size="11" font-weight="bold">${center.id}</text>`; svg.innerHTML=s; const rec=byId(_blastSel); if(!hits.length){narr.innerHTML=`<b>${center.id}</b> — ${esc(rec.label)} is a leaf: nothing depends on it.`;return;} const sample=hits.slice(0,4).map(h=>`<b>${h.id}</b> <span style="color:var(--ink-faint)">(${paths[h.id].join(" \u2190 ")})</span>`); narr.innerHTML=`Changing <b class="hit">${center.id}</b> propagates to <b>${hits.length}</b> record${hits.length>1?"s":""}: <span class="affected-list">${hits.map(h=>`<span class="affected-chip" style="border-color:${h.color}66;color:${h.color}">${h.id}</span>`).join("")}</span><div style="margin-top:8px">Why, by lineage:</div><div style="margin-top:3px">${sample.join("<br>")}</div>`; }
+
+let _g3={nodes:[],edges:[],raw:null,rot:0.4,rotX:-0.35,zoom:1,spin:true,raf:null,hover:null,drag:false,moved:0,_P:null,selId:null,highlight:null};
+function layout3D(graph){ const N=Math.max(graph.nodes.length,1); const nodes=graph.nodes.map((n,i)=>{const phi=Math.acos(1-2*(i+0.5)/N),th=Math.PI*(1+Math.sqrt(5))*i,Rr=230;return {...n,x:Rr*Math.cos(th)*Math.sin(phi),y:Rr*Math.sin(th)*Math.sin(phi),z:Rr*Math.cos(phi),r:n.type==="claim"||n.type==="model"?8:5};}); const idx={};nodes.forEach((n,i)=>idx[n.id]=i); const edges=graph.edges.filter(e=>idx[e.from]!=null&&idx[e.to]!=null).map(e=>[idx[e.from],idx[e.to]]); return {nodes,edges}; }
+function openGraph(){ const raw=buildGraph(),g=layout3D(raw); _g3.nodes=g.nodes;_g3.edges=g.edges;_g3.raw=raw;_g3.rot=0.4;_g3.rotX=-0.35;_g3.zoom=1;_g3.spin=true;_g3.hover=null;_g3.selId=null;_g3.highlight=null; $("#graphLegend").innerHTML=TYPE_ORDER.filter(t=>DB.records.some(r=>r.type===t)).map(t=>`<span><b style="background:${TYPES[t].color}"></b>${TYPES[t].name}</span>`).join(""); show("ovGraph"); setTimeout(startGraphLoop,60); }
+function selectGraphNode(id){ _g3.selId=id; _g3.highlight=id?lineageSet(_g3.raw,id):null; _g3.spin=!id; }
+function projGraph(ctx,cv){ const cw=cv.width,ch=cv.height,cx=cw/2,cy=ch/2,f=560*_g3.zoom,cY=Math.cos(_g3.rot),sY=Math.sin(_g3.rot),cX=Math.cos(_g3.rotX),sX=Math.sin(_g3.rotX),hl=_g3.highlight,sel=_g3.selId,inHL=id=>!hl||hl[id]; const P=_g3.nodes.map(n=>{let x=n.x*cY-n.z*sY,z=n.x*sY+n.z*cY,y=n.y,y2=y*cX-z*sX,z2=y*sX+z*cX,depth=z2+700,sc=f/depth;return {sx:cx+x*sc,sy:cy+y2*sc,sc,depth,n};}); ctx.clearRect(0,0,cw,ch);ctx.lineWidth=1; _g3.edges.forEach(([a,b])=>{const pa=P[a],pb=P[b];if(!pa||!pb)return;const both=inHL(pa.n.id)&&inHL(pb.n.id),al=hl?(both?0.65:0.04):Math.max(0.04,Math.min(0.4,(pa.sc+pb.sc)/2));ctx.strokeStyle=(hl&&both)?"rgba(74,222,128,"+al+")":"rgba(96,125,170,"+al+")";ctx.lineWidth=(hl&&both)?1.6:1;ctx.beginPath();ctx.moveTo(pa.sx,pa.sy);ctx.lineTo(pb.sx,pb.sy);ctx.stroke();}); ctx.lineWidth=1; const order=P.map((p,i)=>i).sort((i,j)=>P[j].depth-P[i].depth); order.forEach(i=>{const p=P[i],id=p.n.id,r=Math.max(2,p.n.r*p.sc),on=inHL(id);ctx.globalAlpha=hl?(on?Math.max(0.6,Math.min(1,p.sc)):0.1):Math.max(0.35,Math.min(1,p.sc));ctx.fillStyle=p.n.color;ctx.beginPath();ctx.arc(p.sx,p.sy,r,0,7);ctx.fill();if(sel===id){ctx.globalAlpha=1;ctx.strokeStyle="#fff";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.sx,p.sy,r+3,0,7);ctx.stroke();ctx.lineWidth=1;}let la=hl?(on?1:0):Math.max(0,Math.min(1,(p.sc-0.66)*3.2));if(_g3.hover===i)la=1;if(la>0.05){ctx.globalAlpha=la;ctx.fillStyle=(sel===id)?"#e6edf7":"#9fb2cf";ctx.font=(sel===id?"bold ":"")+Math.max(9,Math.round(10*Math.min(1.2,p.sc)))+"px monospace";ctx.fillText(id,p.sx+r+3,p.sy+3);}}); ctx.globalAlpha=1;_g3._P=P; }
+function startGraphLoop(){ const cv=$("#graphCanvas"); if(!cv||!cv.getContext)return; let ctx; try{ctx=cv.getContext("2d");}catch(e){return;} if(!ctx)return; cancelAnimationFrame(_g3.raf); const step=()=>{if(!$("#ovGraph").classList.contains("show"))return;if(_g3.spin&&!_g3.drag)_g3.rot+=0.004;projGraph(ctx,cv);_g3.raf=requestAnimationFrame(step);}; const toC=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*(cv.width/r.width),(e.clientY-r.top)*(cv.height/r.height)];}; const pick=(mx,my)=>{let b=-1,bd=20;(_g3._P||[]).forEach((p,i)=>{const d=Math.hypot(p.sx-mx,p.sy-my);if(d<bd){bd=d;b=i;}});return b;}; cv.onmousedown=e=>{_g3.drag=true;_g3.moved=0;}; cv.onmousemove=e=>{const [mx,my]=toC(e);if(_g3.drag){_g3.moved+=Math.abs(e.movementX||0)+Math.abs(e.movementY||0);_g3.rot+=(e.movementX||0)*0.005;_g3.rotX+=(e.movementY||0)*0.005;_g3.rotX=Math.max(-1.3,Math.min(1.3,_g3.rotX));}const b=pick(mx,my);_g3.hover=b>=0?b:null;cv.style.cursor=b>=0?"pointer":"grab";}; cv.onclick=e=>{if(_g3.moved>5)return;const [mx,my]=toC(e);const b=pick(mx,my);if(b>=0){const id=_g3.nodes[b].id;selectGraphNode(id);hide("ovGraph");openCommand(id);}else selectGraphNode(null);}; cv.onwheel=e=>{e.preventDefault();_g3.zoom=Math.max(0.4,Math.min(3,_g3.zoom*(e.deltaY<0?1.1:0.9)));}; step(); }
+
+function fillMtxSelectors(){ const present=TYPE_ORDER.filter(t=>DB.records.some(r=>r.type===t)),opts=present.map(t=>`<option value="${t}">${TYPES[t].name}</option>`).join(""); $("#mtxRow").innerHTML=opts;$("#mtxCol").innerHTML=opts; if(present.includes("evidence"))$("#mtxRow").value="evidence"; if(present.includes("model"))$("#mtxCol").value="model"; }
+function openMatrix(){ fillMtxSelectors(); renderMatrix(); show("ovMatrix"); }
+function renderMatrix(){ const rt=$("#mtxRow").value,ct=$("#mtxCol").value,b=$("#matrixBody"); const rows=DB.records.filter(r=>r.type===rt),cols=DB.records.filter(r=>r.type===ct); if(!rows.length||!cols.length){b.innerHTML="<div class='emptynote'>No records of those types.</div>";return;} const linkOf=(r,c)=>{const l=(r.links||[]).find(x=>x.target===c.id);return l?l.predicate:null;}; const cap=80,rr=rows.slice(0,cap),cc=cols.slice(0,cap); let h=`<div class="mtx-wrap"><table class="mtx"><thead><tr><th>${TYPES[rt].name} \\ ${TYPES[ct].name}</th>${cc.map(c=>`<th title="${esc(c.label)}">${c.id}</th>`).join("")}</tr></thead><tbody>`; rr.forEach(r=>{h+=`<tr><th title="${esc(r.label)}">${r.id}</th>`;cc.forEach(c=>{const p=linkOf(r,c);let cls="non",sym="\u00b7";if(p){cls=(p==="supported-by"||p==="supports")?"sup":p==="conflicts"?"con":"on";sym=cls==="sup"?"+":cls==="con"?"\u2212":"\u25cf";}h+=`<td class="${cls}" title="${p||""}">${sym}</td>`;});h+=`</tr>`;}); h+=`</tbody></table></div>`; b.innerHTML=h; }
+
+let _whyTick=null,_whyStart=0,_whyId=null;
+function stopWhyTimer(){ if(_whyTick){clearInterval(_whyTick);_whyTick=null;} }
+function reconstructWhy(id){ const t0=(performance&&performance.now)?performance.now():Date.now(); const g=buildGraph(),steps=[],r=byId(id); if(r){const fadj={};g.edges.forEach(e=>{(fadj[e.from]=fadj[e.from]||[]).push(e);});const vis={[id]:1},q=[[id,0]];while(q.length){const [cur,depth]=q.shift();const rec=byId(cur);if(!rec)continue;const f=rec.fields||{};steps.push([(TYPES[rec.type]?TYPES[rec.type].name:rec.type)+" "+cur,esc(f.statement||f.primary||rec.label),depth]);(fadj[cur]||[]).forEach(e=>{if(!vis[e.to]){vis[e.to]=1;q.push([e.to,depth+1]);}});if(steps.length>40)break;}} const t1=(performance&&performance.now)?performance.now():Date.now(),ms=Math.max(0,t1-t0); return {steps,ms,seconds:ms/1000}; }
+function fmtHuman(s){ if(s<60)return s.toFixed(1)+"s"; return Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0"); }
+function renderWhyPicker(){ const c=DB.records.filter(r=>["decision","claim","dlr","model","patch","contradiction","drift"].includes(r.type)); $("#whyPickWrap").innerHTML=`<label style="font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:1px">RECONSTRUCT</label> <select id="whySel" style="background:var(--bg);border:1px solid var(--line2);color:var(--ink);border-radius:6px;padding:5px 8px;font-family:var(--mono);font-size:11px">${c.map(r=>`<option value="${r.id}" ${r.id===_whyId?"selected":""}>${r.id} — ${esc(r.label).slice(0,40)}</option>`).join("")}</select>`; $("#whySel").onchange=()=>{_whyId=$("#whySel").value;renderWhy();}; }
+function openWhy(id){ _whyId=id||(DB.records.find(r=>r.type==="decision")||DB.records.find(r=>r.type==="claim")||DB.records[0]||{}).id; renderWhyPicker(); renderWhy(); show("ovWhy"); }
+function renderWhy(){ if(!_whyId){$("#whyChain").innerHTML="<div class='emptynote'>No record.</div>";return;} const res=reconstructWhy(_whyId); $("#whyTimer").textContent=res.ms<1?Math.max(1,Math.round(res.ms*1000))+" \u00b5s":(res.ms<1000?res.ms.toFixed(1)+" ms":res.seconds.toFixed(2)+" s"); $("#whyGateWrap").innerHTML="";$("#whyHuman").textContent="0.0s";$("#whyHuman").style.color="var(--reops)";$("#whyLocated").disabled=false; _whyStart=(performance&&performance.now)?performance.now():Date.now(); stopWhyTimer(); _whyTick=setInterval(()=>{const n=(performance&&performance.now)?performance.now():Date.now();$("#whyHuman").textContent=fmtHuman((n-_whyStart)/1000);},100); const chain=$("#whyChain"); if(!res.steps.length){chain.innerHTML="<div class='emptynote'>Nothing to reconstruct.</div>";stopWhyTimer();$("#whyLocated").disabled=true;return;} chain.innerHTML=res.steps.map((s,i)=>`<div class="why-step" style="padding-left:${Math.min(s[2],4)*14}px"><span class="wn">${i+1}</span><div class="wt"><b>${s[0]}</b><br>${s[1]}</div></div>`).join(""); $$(".why-step",chain).forEach((e,i)=>setTimeout(()=>e.classList.add("in"),30*i)); }
+function markWhyLocated(){ if(!_whyTick)return; const n=(performance&&performance.now)?performance.now():Date.now(),sec=(n-_whyStart)/1000; stopWhyTimer(); $("#whyHuman").textContent=fmtHuman(sec);$("#whyHuman").style.color="var(--patch)";$("#whyLocated").disabled=true; const pass=sec<=60; $("#whyGateWrap").innerHTML=`<span class="why-gate" style="${pass?'':'color:var(--drift);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08)'}">${pass?"\u2713":"\u2717"} \u2264 60s ${pass?"MET":"MISSED"}</span>`; }
+
+/* ===================== overlay + wiring ===================== */
+function show(id){ $("#"+id).classList.add("show"); }
+function hide(id){ if(id==="ovWhy")stopWhyTimer(); $("#"+id).classList.remove("show"); }
+function closeAll(){ stopWhyTimer(); $$(".overlay").forEach(o=>o.classList.remove("show")); }
+function refreshDatalists(){ $("#idList").innerHTML=DB.records.map(r=>`<option value="${r.id}">${esc(r.label)}</option>`).join(""); $("#predList").innerHTML=PREDICATES.map(p=>`<option value="${p}">`).join(""); const auths=[...new Set(DB.records.map(r=>r.authority).filter(Boolean))]; $("#authList").innerHTML=auths.map(a=>`<option value="${esc(a)}">`).join(""); }
+function wire(){
+  $("#btnNew").onclick=()=>openEditor(null);
+  $("#btnBlast").onclick=openBlast; $("#btnGraph").onclick=openGraph; $("#btnMatrix").onclick=openMatrix; $("#btnWhy").onclick=()=>openWhy(null);
+  $("#btnSeed").onclick=()=>loadSeed(false);
+  $("#btnClear").onclick=()=>{ if(confirm("Clear ALL records and events?")){ DB={records:[],events:[],meta:{created:nowISO(),indexBaseline:60,waivers:[]}}; save(); renderApp(); toast("Cleared"); } };
+  $("#btnExport").onclick=e=>{ e.stopPropagation(); $("#exportMenu").classList.toggle("show"); };
+  document.addEventListener("click",()=>$("#exportMenu").classList.remove("show"));
+  $$("#exportMenu [data-exp]").forEach(b=>b.onclick=()=>{ ({json:exportJSON,jsonld:exportJSONLD,csv:exportCSV,triples:exportTriplesCSV,events:exportEventsCSV})[b.dataset.exp](); $("#exportMenu").classList.remove("show"); });
+  $("#importFile").onchange=e=>{ const f=e.target.files[0]; if(f)importJSON(f); e.target.value=""; };
+  $("#search").oninput=e=>{ VIEW.q=e.target.value; if(["registry","truth","decision","authority","drift","patch"].includes(VIEW.ws))renderWorkspace(); };
+  $("#idxPill").onclick=()=>{ VIEW.ws="dashboard"; renderApp(); };
+  $("#actConfirm").onclick=commitAction;
+  $("#whyLocated").onclick=markWhyLocated;
+  $("#gphSpin").onclick=()=>_g3.spin=!_g3.spin; $("#gphZoomIn").onclick=()=>_g3.zoom=Math.min(3,_g3.zoom*1.15); $("#gphZoomOut").onclick=()=>_g3.zoom=Math.max(0.4,_g3.zoom*0.87); $("#gphReset").onclick=()=>{_g3.rot=0.4;_g3.rotX=-0.35;_g3.zoom=1;selectGraphNode(null);};
+  $("#mtxRow").onchange=renderMatrix; $("#mtxCol").onchange=renderMatrix;
+  window.addEventListener("mouseup",()=>_g3.drag=false);
+  $$("[data-close]").forEach(b=>b.onclick=()=>hide(b.dataset.close));
+  $$(".overlay").forEach(o=>o.onclick=e=>{ if(e.target===o){ if(o.id==="ovWhy")stopWhyTimer(); o.classList.remove("show"); } });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape")closeAll(); });
+}
+function boot(){ wire(); if(!load()){ const s=generateSeed(); DB={records:s.records,events:s.events,meta:{created:nowISO(),sample:true,indexBaseline:60,waivers:[]}}; save(); } renderApp(); }
+
+const EDGE={ get DB(){return DB;}, generateSeed, buildGraph, affectedBy, lineageSet, reconstructWhy, computeGates, computeIndex, computeQueue, logEvent, verifyChain, performAction, authorize, alsCovering, approvalActors, isActive, actionsFor, migrate, deriveState, importJSON,
+  loadSeed:()=>loadSeed(true), nextId, byId, openCommand, openEditor, openWhy, openBlastFor, openGraph, openMatrix, renderWhy, markWhyLocated, selectGraphNode,
+  exportJSON, exportJSONLD, exportCSV, exportTriplesCSV, exportEventsCSV, importJSON, setWS:k=>{VIEW.ws=k;renderApp();} };
+if(typeof window!=="undefined"){ window.EDGE=EDGE; if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot); else boot(); }
+</script>
+</body>
+</html>

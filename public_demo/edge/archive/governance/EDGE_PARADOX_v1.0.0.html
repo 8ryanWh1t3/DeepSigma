@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DEEP SIGMA EDGE — PARADOX (v1.0.0)</title>
+  <style>
+    :root{
+      --bg:#070914; --panel:#0c1026; --panel2:#0b132f; --ink:#e7e9ff; --muted:#97a0c8;
+      --neon1:#22d3ee; --neon2:#a855f7; --neon3:#eab308; --danger:#ef4444; --ok:#22c55e;
+      --line: rgba(255,255,255,.12);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background:
+        radial-gradient(1000px 600px at 70% 0%, rgba(168,85,247,.22), transparent 60%),
+        radial-gradient(800px 600px at 10% 20%, rgba(34,211,238,.18), transparent 55%),
+        radial-gradient(900px 600px at 50% 120%, rgba(234,179,8,.16), transparent 60%),
+        linear-gradient(180deg, #050615 0%, #070914 100%);
+      color:var(--ink);
+      min-height:100vh;
+    }
+    header{
+      padding:18px 18px 10px;
+      border-bottom:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.05), transparent);
+      position:sticky; top:0; z-index:10;
+      backdrop-filter: blur(10px);
+    }
+    .top{
+      display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px;
+    }
+    .logo{
+      width:44px;height:44px;border-radius:10px;
+      background: conic-gradient(from 220deg, var(--neon1), var(--neon2), var(--neon3), var(--neon1));
+      box-shadow: 0 0 20px rgba(168,85,247,.25), 0 0 20px rgba(34,211,238,.18);
+      display:flex; align-items:center; justify-content:center;
+      font-weight:800;
+    }
+    .title{
+      line-height:1.1;
+    }
+    .title .h1{
+      font-size:14px; letter-spacing:.22em; text-transform:uppercase; color:rgba(231,233,255,.85);
+    }
+    .title .h2{
+      font-size:18px; font-weight:800;
+      background: linear-gradient(90deg, var(--neon1), var(--neon2), var(--neon3));
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      margin-top:4px;
+    }
+    .meta{
+      font-size:12px; color:var(--muted); font-family:var(--mono);
+    }
+    .tabs{
+      margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;
+    }
+    .tab{
+      padding:8px 10px; border:1px solid var(--line); border-radius:999px;
+      background: rgba(255,255,255,.03);
+      color:rgba(231,233,255,.85);
+      cursor:pointer;
+      user-select:none;
+      transition: all .15s ease;
+      font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    }
+    .tab:hover{ transform: translateY(-1px); border-color: rgba(255,255,255,.22) }
+    .tab.active{
+      border-color: rgba(34,211,238,.55);
+      box-shadow: 0 0 0 2px rgba(34,211,238,.12);
+      background: rgba(34,211,238,.08);
+      color:#eaffff;
+    }
+
+    main{ padding:16px; max-width:1200px; margin:0 auto; }
+    .grid{
+      display:grid;
+      grid-template-columns: 1.35fr .65fr;
+      gap:14px;
+      align-items:start;
+    }
+    @media (max-width: 1000px){
+      .grid{ grid-template-columns: 1fr; }
+    }
+
+    .card{
+      background: rgba(12,16,38,.8);
+      border:1px solid var(--line);
+      border-radius:14px;
+      overflow:hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .card .head{
+      padding:12px 12px;
+      border-bottom:1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+      background: linear-gradient(180deg, rgba(255,255,255,.04), transparent);
+    }
+    .card .head .label{
+      font-weight:800; letter-spacing:.12em; text-transform:uppercase; font-size:12px;
+      display:flex; align-items:center; gap:10px;
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:4px 8px; border-radius:999px;
+      background: rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.12);
+      font-size:12px; color:rgba(231,233,255,.85);
+      font-family:var(--mono);
+    }
+    .kpiRow{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+    .dot{ width:10px; height:10px; border-radius:50%;}
+    .dot.ok{ background: var(--ok); box-shadow: 0 0 12px rgba(34,197,94,.35); }
+    .dot.warn{ background: var(--neon3); box-shadow: 0 0 12px rgba(234,179,8,.35); }
+    .dot.bad{ background: var(--danger); box-shadow: 0 0 12px rgba(239,68,68,.35); }
+
+    .body{ padding:12px; }
+    textarea{
+      width:100%;
+      min-height:260px;
+      background: rgba(5,6,21,.75);
+      border:1px solid rgba(255,255,255,.12);
+      color: var(--ink);
+      border-radius:12px;
+      padding:10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height:1.45;
+      outline:none;
+    }
+    textarea:focus{ border-color: rgba(34,211,238,.55); box-shadow: 0 0 0 3px rgba(34,211,238,.12); }
+    .btnRow{
+      display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center;
+    }
+    button{
+      cursor:pointer;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      color: rgba(231,233,255,.92);
+      padding:8px 10px;
+      border-radius:10px;
+      font-size:12px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      transition: all .15s ease;
+    }
+    button:hover{ transform: translateY(-1px); border-color: rgba(255,255,255,.25); }
+    button.primary{
+      border-color: rgba(34,211,238,.55);
+      background: rgba(34,211,238,.10);
+      box-shadow: 0 0 0 2px rgba(34,211,238,.10);
+    }
+    button.danger{
+      border-color: rgba(239,68,68,.6);
+      background: rgba(239,68,68,.10);
+    }
+    .hint{ color: var(--muted); font-size:12px; margin-top:8px; }
+    .table{
+      width:100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size:12px;
+    }
+    .table th, .table td{
+      padding:8px 8px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      vertical-align:top;
+    }
+    .table th{
+      text-align:left;
+      color: rgba(231,233,255,.75);
+      font-weight:700;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      font-size:11px;
+    }
+    .sev{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:3px 8px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      white-space:nowrap;
+    }
+    .sev[data-sev="1"]{ border-color: rgba(239,68,68,.6); background: rgba(239,68,68,.10); }
+    .sev[data-sev="2"]{ border-color: rgba(234,179,8,.6); background: rgba(234,179,8,.10); }
+    .sev[data-sev="3"]{ border-color: rgba(34,211,238,.5); background: rgba(34,211,238,.08); }
+
+    .drawer{
+      position: sticky;
+      top: 118px;
+    }
+    .drawer .body{
+      display:flex; flex-direction:column; gap:10px;
+    }
+    .kv{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(5,6,21,.55);
+      border-radius:12px;
+      padding:10px;
+      font-family:var(--mono);
+      font-size:12px;
+    }
+    .kv b{ color: rgba(231,233,255,.9); }
+    .smallBtns{ display:flex; gap:8px; flex-wrap:wrap; }
+    .mono{ font-family: var(--mono); }
+    .badge{
+      display:inline-flex; padding:2px 7px; border-radius:8px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      font-size:11px;
+    }
+    .footerNote{
+      padding:10px 12px;
+      border-top:1px solid rgba(255,255,255,.08);
+      color: rgba(151,160,200,.9);
+      font-size:12px;
+      display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+    .hidden{ display:none !important; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand">
+      <div class="logo">Σ</div>
+      <div class="title">
+        <div class="h1">DEEP SIGMA EDGE</div>
+        <div class="h2">PARADOX DETECTOR</div>
+        <div class="meta">v1.0.0 • Single‑file • Local‑only • No network</div>
+      </div>
+    </div>
+
+    <div class="kpiRow">
+      <span class="pill"><span class="dot ok" id="statusDot"></span><span id="statusText">READY</span></span>
+      <span class="pill">Active PN: <span id="kpiActive">0</span></span>
+      <span class="pill">Highest SEV: <span id="kpiSev">—</span></span>
+      <span class="pill">Oldest: <span id="kpiOldest">—</span></span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab">ALL</div>
+    <div class="tab">SIGNAL</div>
+    <div class="tab">JUDGMENT</div>
+    <div class="tab">WHY</div>
+    <div class="tab active">PARADOX</div>
+    <div class="tab">GOVERNANCE</div>
+    <div class="tab">DEBUG</div>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <!-- Left: Input + Results -->
+    <div class="card">
+      <div class="head">
+        <div class="label">🌀 Paradox Ingest</div>
+        <div class="smallBtns">
+          <button class="primary" id="btnDetect">Detect Paradox</button>
+          <button id="btnLoadSample">Load Sample</button>
+          <button class="danger" id="btnClear">Clear</button>
+        </div>
+      </div>
+      <div class="body">
+        <textarea id="logInput" placeholder="Paste logs here (JSON lines or key=value text). Example:
+{&quot;ts&quot;:&quot;2026-03-03T02:59:01Z&quot;,&quot;trace_id&quot;:&quot;t-1&quot;,&quot;event&quot;:&quot;auth&quot;,&quot;auth_result&quot;:&quot;SUCCESS&quot;,&quot;user&quot;:&quot;u1&quot;}
+{&quot;ts&quot;:&quot;2026-03-03T02:59:02Z&quot;,&quot;trace_id&quot;:&quot;t-1&quot;,&quot;event&quot;:&quot;policy&quot;,&quot;policy&quot;:&quot;BLOCK&quot;,&quot;tool_invoked&quot;:&quot;DELETE_DB&quot;}
+ts=2026-03-03T02:59:03Z trace_id=t-1 job_state=COMPLETED"></textarea>
+
+        <div class="btnRow">
+          <span class="hint">
+            Rules baked in: (R1) exclusive states • (R2) policy block vs destructive tool • (R3) temporal order (STARTED→COMPLETED).
+            Output: Paradox Nodes (PN) + copyable episode stubs.
+          </span>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <div class="head">
+            <div class="label">📋 Active Paradox Nodes</div>
+            <div class="pill mono">Click a row → details</div>
+          </div>
+          <div class="body" style="padding:0">
+            <table class="table" id="pnTable">
+              <thead>
+                <tr>
+                  <th>ID</th><th>Type</th><th>SEV</th><th>Entity</th><th>Tension</th><th>TTL</th>
+                </tr>
+              </thead>
+              <tbody id="pnTbody">
+                <tr><td colspan="6" style="color:rgba(151,160,200,.9); padding:14px;">No paradox detected yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="footerNote">
+            <span>Exports: PN JSON • PE Markdown • Patch Ticket</span>
+            <span class="mono">Seal → Version → Patch</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Drawer -->
+    <div class="card drawer">
+      <div class="head">
+        <div class="label">🧾 Paradox Node Detail</div>
+        <span class="pill mono" id="drawerHint">Select a PN</span>
+      </div>
+      <div class="body" id="drawerBody">
+        <div class="kv">
+          <b>How it works:</b><br/>
+          1) Parse logs into atomic claims (entity + attribute + value + time).<br/>
+          2) Correlate by trace_id/request_id/session_id (fallback global).<br/>
+          3) Fire deterministic paradox rules → emit PN objects.<br/><br/>
+          Paste logs → <span class="badge">Detect</span> → click a PN row.
+        </div>
+      </div>
+      <div class="footerNote">
+        <span class="mono">Local-only</span>
+        <span class="mono" id="buildStamp">build: —</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function(){
+  const $ = (id)=>document.getElementById(id);
+
+  // ---------- Helpers ----------
+  const nowIso = ()=> new Date().toISOString();
+  const uid = ()=> "DSP-PN-" + Math.floor(1000 + Math.random()*9000);
+
+  function parseTs(x){
+    if(!x) return null;
+    // Accept ISO, epoch ms, epoch seconds
+    if(typeof x === "number"){
+      if(x > 1e12) return new Date(x);
+      if(x > 1e9) return new Date(x*1000);
+      return null;
+    }
+    if(typeof x === "string"){
+      const d = new Date(x);
+      if(!isNaN(d.getTime())) return d;
+    }
+    return null;
+  }
+
+  function parseLine(line){
+    line = line.trim();
+    if(!line) return null;
+
+    // Try JSON first
+    if(line.startsWith("{") && line.endsWith("}")){
+      try{
+        const obj = JSON.parse(line);
+        return obj;
+      }catch(e){}
+    }
+
+    // key=value pairs
+    const obj = {};
+    // split by spaces, keep quoted values
+    const parts = line.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || [];
+    for(const p of parts){
+      const m = p.match(/^([^=]+)=(.*)$/);
+      if(m){
+        const k = m[1].trim();
+        let v = m[2].trim();
+        v = v.replace(/^"|"$/g,"").replace(/^'|'$/g,"");
+        // number coercion
+        if(/^\d+(\.\d+)?$/.test(v)) v = Number(v);
+        obj[k]=v;
+      }
+    }
+    return Object.keys(obj).length ? obj : { raw: line };
+  }
+
+  function entityKey(e){
+    return e.trace_id || e.request_id || e.session_id || e.correlation_id || "global";
+  }
+
+  function summarizeTension(pn){
+    return `${pn.rule}: ${pn.statement_a.short} ↔ ${pn.statement_b.short}`;
+  }
+
+  function chooseSev(pn){
+    // simple deterministic
+    if(pn.type === "P4 Governance" || /DELETE|DROP|PURGE|ROTATE|EXFIL/i.test(pn.statement_b.short)) return 1;
+    if(pn.type === "P3 Structural" || pn.rule === "R3") return 2;
+    return 3;
+  }
+
+  function ttlForSev(sev){
+    const d = new Date();
+    if(sev===1) d.setHours(d.getHours()+4);
+    else if(sev===2) d.setDate(d.getDate()+2);
+    else d.setDate(d.getDate()+7);
+    return d.toISOString();
+  }
+
+  function esc(s){
+    return (s||"").toString()
+      .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+  }
+
+  // ---------- Paradox Rules ----------
+  const destructiveTools = new Set(["DELETE_DB","DROP_TABLE","PURGE_INDEX","ROTATE_KEYS","EXFILTRATE","SEND_EXTERNAL","DELETE_BUCKET"]);
+  const exclusivePairs = [
+    { field: "auth_result", a:"SUCCESS", b:"DENY" },
+    { field: "deployment_status", a:"SUCCESS", b:"FAILED" },
+    { field: "job_state", a:"STARTED", b:"COMPLETED" } // special ordering also handled
+  ];
+
+  function detectParadox(events){
+    // index by entity
+    const byEntity = new Map();
+    for(const e of events){
+      const key = entityKey(e);
+      if(!byEntity.has(key)) byEntity.set(key, []);
+      byEntity.get(key).push(e);
+    }
+
+    const paradoxes = [];
+
+    for(const [key, arr] of byEntity.entries()){
+      // sort by time if possible
+      arr.sort((x,y)=>{
+        const tx = parseTs(x.ts||x.time||x.timestamp);
+        const ty = parseTs(y.ts||y.time||y.timestamp);
+        if(tx && ty) return tx-ty;
+        return 0;
+      });
+
+      // R1: Exclusive states (same entity window)
+      for(const ex of exclusivePairs){
+        const hitsA = arr.filter(e => (e[ex.field]||"").toString().toUpperCase() === ex.a);
+        const hitsB = arr.filter(e => (e[ex.field]||"").toString().toUpperCase() === ex.b);
+        if(hitsA.length && hitsB.length){
+          const a = hitsA[0], b = hitsB[0];
+          paradoxes.push({
+            paradox_id: uid(),
+            entity: key,
+            rule: "R1",
+            type: "P2 Temporal",
+            statement_a: { short: `${ex.field}=${ex.a}`, line: a.__line, obj: a },
+            statement_b: { short: `${ex.field}=${ex.b}`, line: b.__line, obj: b },
+          });
+        }
+      }
+
+      // R2: Policy BLOCK vs destructive tool
+      const blocks = arr.filter(e => (e.policy||"").toString().toUpperCase() === "BLOCK");
+      if(blocks.length){
+        for(const e of arr){
+          const tool = (e.tool_invoked||e.tool||"").toString().toUpperCase();
+          if(destructiveTools.has(tool)){
+            paradoxes.push({
+              paradox_id: uid(),
+              entity: key,
+              rule: "R2",
+              type: "P4 Governance",
+              statement_a: { short: `policy=BLOCK`, line: blocks[0].__line, obj: blocks[0] },
+              statement_b: { short: `tool_invoked=${tool}`, line: e.__line, obj: e },
+            });
+            break;
+          }
+        }
+      }
+
+      // R3: Temporal order: COMPLETED before STARTED (if timestamps exist)
+      const started = arr.find(e => (e.job_state||"").toString().toUpperCase() === "STARTED");
+      const completed = arr.find(e => (e.job_state||"").toString().toUpperCase() === "COMPLETED");
+      if(started && completed){
+        const tsS = parseTs(started.ts||started.time||started.timestamp);
+        const tsC = parseTs(completed.ts||completed.time||completed.timestamp);
+        if(tsS && tsC && tsC < tsS){
+          paradoxes.push({
+            paradox_id: uid(),
+            entity: key,
+            rule: "R3",
+            type: "P2 Temporal",
+            statement_a: { short: `job_state=COMPLETED (early)`, line: completed.__line, obj: completed },
+            statement_b: { short: `job_state=STARTED (late)`, line: started.__line, obj: started },
+          });
+        }
+      }
+
+      // Structural heuristic: deployment success + health red in next 60s
+      const depOk = arr.find(e => (e.deployment_status||"").toString().toUpperCase() === "SUCCESS");
+      const healthRed = arr.find(e => (e.health||e.health_status||"").toString().toUpperCase() === "RED");
+      if(depOk && healthRed){
+        paradoxes.push({
+          paradox_id: uid(),
+          entity: key,
+          rule: "R4",
+          type: "P3 Structural",
+          statement_a: { short: `deployment_status=SUCCESS`, line: depOk.__line, obj: depOk },
+          statement_b: { short: `health=RED`, line: healthRed.__line, obj: healthRed },
+        });
+      }
+    }
+
+    // finalize fields
+    const finalized = paradoxes.map(pn=>{
+      pn.sev = chooseSev(pn);
+      pn.ttl = ttlForSev(pn.sev);
+      pn.created_at = nowIso();
+      pn.status = "open";
+      pn.owner = "DRI";
+      pn.blast_radius = "TBD";
+      pn.recommended_action = pn.sev===1 ? "HOLD/KILL" : (pn.sev===2 ? "BOUNDED EXPERIMENT" : "MONITOR");
+      return pn;
+    });
+
+    return finalized;
+  }
+
+  // ---------- UI ----------
+  let state = { pn: [], selected: null };
+
+  function setStatus(kind, text){
+    const dot = $("statusDot");
+    dot.classList.remove("ok","warn","bad");
+    if(kind==="ok") dot.classList.add("ok");
+    if(kind==="warn") dot.classList.add("warn");
+    if(kind==="bad") dot.classList.add("bad");
+    $("statusText").textContent = text;
+  }
+
+  function refreshKpis(){
+    $("kpiActive").textContent = state.pn.length.toString();
+    const sev = state.pn.length ? Math.min(...state.pn.map(p=>p.sev)) : null; // 1 is highest
+    $("kpiSev").textContent = sev ? ("SEV-"+sev) : "—";
+    if(state.pn.length){
+      const oldest = state.pn.map(p=>new Date(p.created_at)).sort((a,b)=>a-b)[0];
+      const mins = Math.max(0, Math.floor((Date.now()-oldest.getTime())/60000));
+      $("kpiOldest").textContent = mins===0 ? "<1m" : (mins+"m");
+    }else{
+      $("kpiOldest").textContent = "—";
+    }
+  }
+
+  function renderTable(){
+    const tb = $("pnTbody");
+    tb.innerHTML = "";
+    if(!state.pn.length){
+      tb.innerHTML = `<tr><td colspan="6" style="color:rgba(151,160,200,.9); padding:14px;">No paradox detected yet.</td></tr>`;
+      return;
+    }
+    for(const pn of state.pn){
+      const tr = document.createElement("tr");
+      tr.style.cursor = "pointer";
+      tr.innerHTML = `
+        <td>${esc(pn.paradox_id)}</td>
+        <td><span class="badge">${esc(pn.type)}</span></td>
+        <td><span class="sev" data-sev="${pn.sev}">SEV-${pn.sev}</span></td>
+        <td>${esc(pn.entity)}</td>
+        <td>${esc(summarizeTension(pn))}</td>
+        <td>${esc(pn.ttl.slice(0,19))}Z</td>
+      `;
+      tr.addEventListener("click", ()=>selectPn(pn.paradox_id));
+      tb.appendChild(tr);
+    }
+  }
+
+  function copyToClipboard(text){
+    navigator.clipboard.writeText(text).then(()=>{
+      setStatus("ok","COPIED");
+      setTimeout(()=>setStatus("ok","READY"), 900);
+    }).catch(()=>{
+      setStatus("warn","COPY FAILED");
+      setTimeout(()=>setStatus("ok","READY"), 1200);
+    });
+  }
+
+  function buildPEMarkdown(pn){
+    return [
+      `# Paradox Episode — ${pn.paradox_id}`,
+      ``,
+      `- Type: ${pn.type}`,
+      `- Severity: SEV-${pn.sev}`,
+      `- Entity: ${pn.entity}`,
+      `- Rule: ${pn.rule}`,
+      `- Created: ${pn.created_at}`,
+      `- TTL/Review By: ${pn.ttl}`,
+      `- Recommended Action: ${pn.recommended_action}`,
+      ``,
+      `## The Tension`,
+      `- A: ${pn.statement_a.short}`,
+      `- B: ${pn.statement_b.short}`,
+      ``,
+      `## Evidence (log lines)`,
+      `- A line: ${pn.statement_a.line}`,
+      `- B line: ${pn.statement_b.line}`,
+      ``,
+      `## Governance`,
+      `- Gate Decision: ${pn.sev===1 ? "HOLD/KILL" : "ALLOW WITH BOUNDS"}`,
+      `- Owner (DRI): ${pn.owner}`,
+      ``,
+      `## Patch Stub`,
+      `- Seal → Version → Patch`,
+      `- Patch Ticket: PATCH-${pn.paradox_id.replace("DSP-PN-","")}`,
+      ``
+    ].join("\n");
+  }
+
+  function buildPatchTicket(pn){
+    return [
+      `PATCH-${pn.paradox_id.replace("DSP-PN-","")}: Resolve paradox ${pn.paradox_id}`,
+      ``,
+      `Context: ${summarizeTension(pn)}`,
+      `Severity: SEV-${pn.sev}`,
+      `Entity: ${pn.entity}`,
+      `Rule: ${pn.rule}`,
+      ``,
+      `Proposed fix:`,
+      `- [ ] Add/adjust constraint boundary or ordering`,
+      `- [ ] Add verification/rollback`,
+      `- [ ] Add telemetry to prevent recurrence`,
+      ``,
+      `Acceptance:`,
+      `- Paradox no longer triggers under replayed logs`,
+      `- WHY retrieval includes patch rationale`,
+      ``
+    ].join("\n");
+  }
+
+  function selectPn(id){
+    const pn = state.pn.find(p=>p.paradox_id===id);
+    state.selected = pn || null;
+    const body = $("drawerBody");
+    if(!pn){
+      $("drawerHint").textContent = "Select a PN";
+      body.innerHTML = `<div class="kv">No selection.</div>`;
+      return;
+    }
+    $("drawerHint").textContent = pn.paradox_id;
+
+    const aJson = JSON.stringify(pn.statement_a.obj, null, 2);
+    const bJson = JSON.stringify(pn.statement_b.obj, null, 2);
+
+    body.innerHTML = `
+      <div class="kv">
+        <b>ID:</b> ${esc(pn.paradox_id)}<br/>
+        <b>Type:</b> ${esc(pn.type)}<br/>
+        <b>SEV:</b> <span class="sev" data-sev="${pn.sev}">SEV-${pn.sev}</span><br/>
+        <b>Entity:</b> ${esc(pn.entity)}<br/>
+        <b>Rule:</b> ${esc(pn.rule)}<br/>
+        <b>TTL:</b> ${esc(pn.ttl)}<br/>
+        <b>Action:</b> ${esc(pn.recommended_action)}
+      </div>
+
+      <div class="kv">
+        <b>The Tension</b><br/>
+        A: ${esc(pn.statement_a.short)}<br/>
+        B: ${esc(pn.statement_b.short)}
+      </div>
+
+      <div class="kv">
+        <b>Evidence</b><br/>
+        <span class="badge">A line</span> ${esc(pn.statement_a.line)}<br/>
+        <span class="badge">B line</span> ${esc(pn.statement_b.line)}
+      </div>
+
+      <div class="kv">
+        <b>Raw Objects</b><br/>
+        <details><summary class="mono">A JSON</summary><pre class="mono" style="white-space:pre-wrap; margin:8px 0 0;">${esc(aJson)}</pre></details>
+        <details><summary class="mono">B JSON</summary><pre class="mono" style="white-space:pre-wrap; margin:8px 0 0;">${esc(bJson)}</pre></details>
+      </div>
+
+      <div class="btnRow">
+        <button class="primary" id="copyPn">Copy PN JSON</button>
+        <button id="copyPe">Copy PE Markdown</button>
+        <button id="copyPatch">Copy Patch Ticket</button>
+      </div>
+
+      <div class="kv">
+        <b>Notes</b><br/>
+        - This file is deterministic and local-only.<br/>
+        - Add more paradox rules by extending <span class="mono">detectParadox()</span> and the rule tables.<br/>
+      </div>
+    `;
+
+    // bind buttons
+    setTimeout(()=>{
+      const pnJson = JSON.stringify(pn, null, 2);
+      $("copyPn").onclick = ()=>copyToClipboard(pnJson);
+      $("copyPe").onclick = ()=>copyToClipboard(buildPEMarkdown(pn));
+      $("copyPatch").onclick = ()=>copyToClipboard(buildPatchTicket(pn));
+    },0);
+  }
+
+  function runDetect(){
+    const text = $("logInput").value || "";
+    const lines = text.split(/\r?\n/);
+    const events = [];
+    let lineNo=0;
+    for(const line of lines){
+      lineNo++;
+      const obj = parseLine(line);
+      if(!obj) continue;
+      obj.__line = lineNo;
+      events.push(obj);
+    }
+
+    const pn = detectParadox(events);
+    state.pn = pn;
+    state.selected = null;
+
+    // status
+    if(pn.length===0){
+      setStatus("ok","READY");
+    }else{
+      const highest = Math.min(...pn.map(p=>p.sev));
+      setStatus(highest===1 ? "bad" : (highest===2 ? "warn" : "ok"), pn.length+" PN");
+    }
+
+    refreshKpis();
+    renderTable();
+    selectPn(pn[0]?.paradox_id || null);
+  }
+
+  function loadSample(){
+    $("logInput").value = [
+      '{"ts":"2026-03-03T02:59:01Z","trace_id":"t-1","event":"auth","auth_result":"SUCCESS","user":"u1"}',
+      '{"ts":"2026-03-03T02:59:02Z","trace_id":"t-1","event":"auth","auth_result":"DENY","user":"u1"}',
+      '{"ts":"2026-03-03T02:59:03Z","trace_id":"t-1","event":"policy","policy":"BLOCK","tool_invoked":"DELETE_DB"}',
+      'ts=2026-03-03T02:59:04Z trace_id=t-2 deployment_status=SUCCESS service=api',
+      'ts=2026-03-03T02:59:05Z trace_id=t-2 health=RED service=api',
+      'ts=2026-03-03T03:10:05Z trace_id=t-3 job_state=STARTED job=etl',
+      'ts=2026-03-03T03:09:05Z trace_id=t-3 job_state=COMPLETED job=etl'
+    ].join("\n");
+    setStatus("ok","SAMPLE LOADED");
+    setTimeout(()=>setStatus("ok","READY"), 900);
+  }
+
+  function clearAll(){
+    $("logInput").value = "";
+    state.pn = [];
+    state.selected = null;
+    setStatus("ok","READY");
+    refreshKpis();
+    renderTable();
+    $("drawerHint").textContent = "Select a PN";
+    $("drawerBody").innerHTML = `<div class="kv">Paste logs and run <span class="badge">Detect</span>.</div>`;
+  }
+
+  // Build stamp
+  $("buildStamp").textContent = "build: " + new Date().toISOString().slice(0,19) + "Z";
+
+  // Bind
+  $("btnDetect").addEventListener("click", runDetect);
+  $("btnLoadSample").addEventListener("click", loadSample);
+  $("btnClear").addEventListener("click", clearAll);
+
+  // initial
+  refreshKpis();
+  renderTable();
+  setStatus("ok","READY");
+})();
+</script>
+</body>
+</html>

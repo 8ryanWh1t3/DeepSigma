@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Deep Sigma · C-UAS CERPA Protocol Companion</title>
+<style>
+:root{
+  --bg:#0B1220; --bg2:#0E1728; --panel:#141E33; --panel2:#1A2540; --line:#24314E;
+  --green:#4ADE80; --cyan:#38BDF8; --violet:#A78BFA; --blue:#6EA8FE; --amber:#F5B041;
+  --rose:#F472B6; --steel:#8FA3C8; --gate:#F87171; --hi:#FFFFFF; --mute:#9DB0CE; --mute2:#6E7EA0; --red:#EF6461;
+  --mono:'JetBrains Mono','SF Mono',ui-monospace,Consolas,'Liberation Mono',monospace;
+  --sans:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--mute);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--green);text-decoration:none}
+.sronly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0C1526,#0B1220);position:sticky;top:0;z-index:20}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;max-width:1280px;margin:0 auto}
+.brand{font-family:var(--mono);font-size:13px;letter-spacing:2px;color:var(--green);font-weight:700}
+.brand span{color:var(--mute2)}
+.meta{font-family:var(--mono);font-size:13px;color:var(--mute2);text-align:right}
+.meta b{color:var(--hi)}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;padding:0 20px 10px;max-width:1280px;margin:0 auto}
+.tab{font-family:var(--mono);font-size:13px;letter-spacing:1px;color:var(--mute);background:transparent;border:1px solid transparent;padding:8px 14px;border-radius:8px;cursor:pointer;transition:.15s}
+.tab:hover{color:var(--hi);background:var(--panel)}
+.tab.active{color:var(--green);background:var(--panel);border-color:#2C3A5C}
+main{padding:26px 0 60px}
+.panel{display:none;animation:fade .2s ease}
+.panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+h1{font-family:var(--sans);color:var(--hi);font-size:30px;font-weight:700;margin:2px 0 6px;line-height:1.1}
+h2{font-family:var(--sans);color:var(--hi);font-size:20px;font-weight:700;margin:26px 0 12px}
+.kick{font-family:var(--mono);font-size:13px;letter-spacing:2px;color:var(--green);font-weight:700}
+.lede{font-size:15px;color:var(--mute);max-width:900px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card.accent{border-color:var(--green);background:var(--bg2)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.stat .n{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--green)}
+.stat .l{font-size:13px;color:var(--hi);font-weight:600;margin-top:2px}
+.stat .s{font-size:13px;color:var(--mute2);margin-top:4px}
+.q{font-size:19px;color:var(--hi);font-weight:700;font-style:italic;line-height:1.35}
+.mono{font-family:var(--mono)}.muted{color:var(--mute2)}
+.badge{display:inline-block;font-family:var(--mono);font-size:13px;padding:2px 9px;border-radius:6px;border:1px solid currentColor;font-weight:700}
+.note{font-family:var(--mono);font-size:13px;color:var(--mute2)}
+.pill{font-family:var(--mono);font-size:13px;color:var(--bg);background:var(--amber);padding:2px 8px;border-radius:5px;font-weight:700}
+.chain{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.stage{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;transition:.15s;text-align:center}
+.stage:hover{transform:translateY(-2px)}
+.stage.sel{background:var(--bg2)}
+.stage .big{font-family:var(--mono);font-size:34px;font-weight:700;line-height:1}
+.stage .nm{font-family:var(--mono);font-size:13px;color:var(--hi);font-weight:700;margin-top:6px;letter-spacing:1px}
+.stage .sub{font-size:13px;color:var(--mute2);margin-top:6px;min-height:44px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:13px;letter-spacing:1px;color:var(--green);text-transform:uppercase}
+td .k{font-family:var(--mono);color:var(--hi);font-weight:700}
+.canvas-host{position:relative;background:radial-gradient(1200px 600px at 60% 40%,#0E1A30,#0B1220);border:1px solid var(--line);border-radius:12px;overflow:hidden;height:640px}
+canvas{display:block;width:100%;height:100%;cursor:grab}
+canvas.drag{cursor:grabbing}
+.gtoggle{position:absolute;left:12px;top:10px;display:flex;border:1px solid #2C3A5C;border-radius:8px;overflow:hidden;font-family:var(--mono);font-size:13px;z-index:6}
+.gtoggle button{background:rgba(16,25,45,0.92);color:var(--mute);border:0;padding:6px 13px;cursor:pointer;letter-spacing:1px}
+.gtoggle button+button{border-left:1px solid #2C3A5C}
+.gtoggle button.on{background:var(--panel2);color:var(--green);font-weight:700}
+.hint{position:absolute;left:12px;bottom:10px;font-family:var(--mono);font-size:13px;color:var(--mute2);pointer-events:none}
+.stats{position:absolute;right:12px;top:10px;font-family:var(--mono);font-size:13px;color:var(--mute2);text-align:right;pointer-events:none}
+/* wide, no-scroll, two-column popover */
+.pop{position:absolute;z-index:8;width:560px;max-width:calc(100% - 20px);background:rgba(16,25,45,0.98);border:1px solid #2C3A5C;border-radius:12px;padding:15px 17px;box-shadow:0 14px 38px rgba(0,0,0,.55);display:none}
+.pop.open{display:block}
+.pop .x{position:absolute;top:8px;right:12px;cursor:pointer;color:var(--mute2);font-family:var(--mono);font-size:17px;line-height:1}
+.pop .x:hover{color:var(--hi)}
+.pop .type{font-family:var(--mono);font-size:13px;font-weight:700;margin-bottom:3px}
+.pop h3{margin:0 0 6px;font-size:17px;color:var(--hi);font-family:var(--sans);padding-right:18px}
+.pop .desc{font-size:13.5px;color:var(--mute);line-height:1.45}
+.pop .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+@media(max-width:640px){.pop .cols{grid-template-columns:1fr}}
+.pop .sec{font-family:var(--mono);font-size:13px;color:var(--green);margin:0 0 5px;letter-spacing:1px}
+.pop .prow{display:flex;gap:8px;font-family:var(--mono);font-size:13px;margin:3px 0}
+.pop .prow .pk{color:var(--mute2);min-width:74px;flex:0 0 74px}
+.pop .prow .pv{color:var(--hi);word-break:break-word}
+.pop .prop .row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;margin:3px 0}
+.pop .rel{font-size:13px;margin:4px 0;color:var(--mute)}
+.pop .rel b{color:var(--hi);font-weight:600}
+.pop .caveat{font-family:var(--mono);font-size:13px;color:var(--mute2);margin-top:4px;line-height:1.4}
+footer{border-top:1px solid var(--line);padding:16px 0;color:var(--mute2)}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-family:var(--mono);font-size:13px}
+.risk .badge{float:right}
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <div class="brand">DEEP SIGMA <span>·</span> PROPOSED COHERENCE RUNTIME <span>·</span> CERPA</div>
+    <div class="meta">C-UAS CERPA PROTOCOL COMPANION &nbsp; <b>v1.0.3</b></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="brief">BRIEF</button>
+    <button class="tab" data-tab="cerpa">PROTOCOL</button>
+    <button class="tab" data-tab="graph">GRAPH</button>
+    <button class="tab" data-tab="mapping">MAPPING</button>
+    <button class="tab" data-tab="register">REGISTER</button>
+    <button class="tab" data-tab="sources">SOURCES</button>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <!-- BRIEF -->
+  <section class="panel active" data-panel="brief">
+    <div class="kick">COMPANION TO THE DEEP SIGMA C-UAS DECK</div>
+    <h1>CERPA is the protocol for governed counter-UAS operations</h1>
+    <p class="lede">Every governed C-UAS episode — detection, adjudication, response selection, and mitigation — executes through the CERPA protocol. Deep Sigma is the coherence architecture around it: it preserves the protocol's evidence, authority, decision lineage, drift, and institutional memory. Many active mitigation techniques would otherwise implicate federal criminal, aviation, or communications law; three statutory authorities open narrow paths, resolving into four operational authority gates.</p>
+    <div class="card accent" style="margin:18px 0">
+      <div class="kick" style="color:var(--green)">THE GOVERNING QUESTION</div>
+      <p class="q" style="margin:8px 0 0">“When a decision, assumption, authority, or asset-definition changes — what else is affected, and can we explain why?”</p>
+      <p class="note" style="margin:10px 0 0">Open the <b style="color:var(--green)">GRAPH</b> tab and click any node to trace its relationship radius — the connected objects, by relationship type, that would require analysis.</p>
+    </div>
+    <div class="grid g4">
+      <div class="stat"><div class="n">4</div><div class="l">Authority gates</div><div class="s">§130i · §124n(a)(1) · §124n(a)(2) · §6227</div></div>
+      <div class="stat"><div class="n">Dec 31 2030</div><div class="l">§130i horizon</div><div class="s">Extended by FY26 §1707</div></div>
+      <div class="stat"><div class="n">Dec 18 2025</div><div class="l">SAFER SKIES Act</div><div class="s">SLTT expansion · Pub. L. 119-60</div></div>
+      <div class="stat"><div class="n">Jul 1 2026</div><div class="l">DHS/DOJ IFR effective</div><div class="s">RIN 1110-AA39</div></div>
+    </div>
+    <p class="note" style="margin-top:12px;color:var(--mute2)">Verified 2026-07-17 against enacted <b style="color:var(--mute)">Pub. L. 119-60 (S.1071)</b>: §130i to 2030 + enumerated waiver (§1707); DOE recodified at 10 U.S.C. §6227 (§3111) with covered assets expanded (§3114); §124n sunsets 2031.</p>
+  </section>
+
+  <!-- PROTOCOL (CERPA) -->
+  <section class="panel" data-panel="cerpa">
+    <div class="kick">THE C-UAS OPERATIONAL PROTOCOL</div>
+    <h1>CERPA — the C-UAS operational protocol</h1>
+    <p class="lede">Every governed C-UAS episode is instantiated as a CERPA protocol record: protected-state assertion → observed event → mismatch adjudication → governed corrective action → human-authorized execution. Legal authorities determine whether APPLY is available and under what conditions. Click a stage. <span class="pill">ILLUSTRATIVE / SYNTHETIC</span> — no real event, asset, or determination.</p>
+    <div class="chain" id="chain"></div>
+    <div class="card" id="stageDetail" style="min-height:96px"></div>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><div class="k mono" style="color:var(--cyan)">E = Event (locked)</div><p class="note" style="color:var(--mute)">Evidence binds at the Event stage. The primitive name is never renamed.</p></div>
+      <div class="card"><div class="k mono" style="color:var(--green)">APPLY is human-confirmed</div><p class="note" style="color:var(--mute)">AI proposes and detects; humans determine, authorize, and apply. For the SLTT path the IFR requires a trained, certified human to make the real-time threat call and execute the mitigation.</p></div>
+      <div class="card accent"><div class="k mono" style="color:var(--green)">Four regime-specific gates</div><p class="note" style="color:var(--mute)">APPLY is lawful only through a gate: §130i, federal §124n(a)(1), SLTT §124n(a)(2) (certification & operations), or DOE §6227 — each with different actors, targets, and conditions.</p></div>
+    </div>
+  </section>
+
+  <!-- GRAPH -->
+  <section class="panel" data-panel="graph">
+    <div class="kick">INTERACTIVE MODEL</div>
+    <h1>The coherence graph</h1>
+    <p class="lede" style="margin-bottom:14px">Click a node to trace its <b style="color:var(--hi)">relationship radius</b> — the model follows relationships forward and classifies each connected object by type. It surfaces connected objects that require analysis; it does not compute legal effect. Drag · scroll to zoom · double-click to pin · click empty to clear. Use the <b style="color:var(--hi)">FULL / STATUTES</b> toggle to switch between the full model and the statutes-only authority map.</p>
+    <div class="canvas-host" id="host">
+      <canvas id="cv" role="img" aria-label="Force-directed graph of C-UAS statutes, authority gates, regimes, instruments, CERPA protocol stages, mechanics, and Deep Sigma primitives, with typed relationships between them. A text list of all nodes and relationships follows."></canvas>
+      <div class="gtoggle" id="gtoggle" role="group" aria-label="Graph view mode"><button type="button" data-view="full" class="on">FULL</button><button type="button" data-view="statutes">STATUTES</button></div>
+      <div class="stats" id="gstats"></div>
+      <div class="hint">drag · scroll to zoom · click to trace · double-click to pin</div>
+      <div class="pop" id="pop" role="dialog" aria-label="Node details"><span class="x" id="popX" role="button" aria-label="Close">✕</span><div id="popBody"></div></div>
+    </div>
+    <ul class="sronly" id="a11yList" aria-label="Graph nodes and relationships"></ul>
+  </section>
+
+  <!-- MAPPING -->
+  <section class="panel" data-panel="mapping">
+    <div class="kick">THE DEEP SIGMA ARCHITECTURE</div>
+    <h1>Four verbs · mechanics ↔ mandates</h1>
+    <h2>Four institutional verbs, mapped to the regime</h2>
+    <table>
+      <thead><tr><th>Verb</th><th>Question</th><th>In counter-UAS</th></tr></thead>
+      <tbody>
+        <tr><td><span class="k">THINK</span></td><td>What do we believe is a threat?</td><td>Detection, classification, intel fusion, credible-threat scoring.</td></tr>
+        <tr><td><span class="k">GOVERN</span></td><td>Who may act, under which gate?</td><td>§130i / §124n(a)(1) / §124n(a)(2) / §6227 delegations, covered-asset designation, FAA &amp; FCC coordination.</td></tr>
+        <tr><td><span class="k">OPERATE</span></td><td>What did we do?</td><td>Graded corrective action, Zones 1 &amp; 2, engagement under totality-of-circumstances.</td></tr>
+        <tr><td><span class="k">REMEMBER</span></td><td>Can we explain why, later?</td><td>SLTT §124n(a)(2) 48-hour notices, §130i annual public report (§1707), §912 interpretation-divergence report.</td></tr>
+      </tbody>
+    </table>
+    <h2>Operational mechanics ↔ statutory mandates</h2>
+    <table>
+      <thead><tr><th>Mechanic</th><th>Name</th><th>Statutory counterpart</th></tr></thead>
+      <tbody>
+        <tr><td><span class="k">DLR</span></td><td>Decision Lineage Records</td><td>The mitigation decision + who authorized it — internal lineage for every action (external reporting is a separate obligation).</td></tr>
+        <tr><td><span class="k">ALS</span></td><td>Authority Ledger Slices</td><td>The delegation chain: Sec. of Defense / AG / Sec. of Energy → commander or certified operator.</td></tr>
+        <tr><td><span class="k">TS</span></td><td>Truth Snapshots</td><td>The threat determination as it stood at the moment of action.</td></tr>
+        <tr><td><span class="k">DS</span></td><td>Drift Signatures</td><td>Divergence in how services define “covered asset” — the §912 report.</td></tr>
+        <tr><td><span class="k">MG</span></td><td>Memory Graphs</td><td>The §130i public annual-report corpus (§1707) + the standing institutional record.</td></tr>
+        <tr><td><span class="k">PATCH</span></td><td>Patch Systems</td><td>The FY26 transparency mandates — telemetry that feeds the correction mechanism.</td></tr>
+      </tbody>
+    </table>
+    <div class="card accent" style="margin-top:16px"><p class="note" style="color:var(--mute)">The statute already emits the telemetry. Deep Sigma’s job is to make it queryable, current, and coherent across the four gates. <b style="color:var(--hi)">Monitored is not closed; a report is telemetry, not a correction.</b></p></div>
+  </section>
+
+  <!-- REGISTER -->
+  <section class="panel" data-panel="register">
+    <div class="kick">CONTINUITY</div>
+    <h1>Sunset &amp; risk register</h1>
+    <div class="grid g2" style="margin-top:14px" id="risks"></div>
+  </section>
+
+  <!-- SOURCES -->
+  <section class="panel" data-panel="sources">
+    <div class="kick">REFERENCES</div>
+    <h1>Primary authorities &amp; sources</h1>
+    <div class="grid g2" style="margin-top:14px" id="refs"></div>
+    <h2>Doctrinal notes &amp; build gates</h2>
+    <div class="grid g2">
+      <div class="card"><div class="k mono" style="color:var(--green)">Umbrella name (proposed)</div><p class="note" style="color:var(--mute)">Coherence Runtime is a <b style="color:var(--hi)">proposed</b> umbrella. Migration from the prior candidate is not yet complete in the baseline (name-collision gate pending). Presented as proposed, not settled canon.</p></div>
+      <div class="card"><div class="k mono" style="color:var(--cyan)">CERPA protocol</div><p class="note" style="color:var(--mute)">Claim → Event → Review → Patch → Apply. CERPA is the C-UAS operational protocol; E = Event is locked; evidence binds at Event; PATCH follows a detected mismatch; APPLY is human-confirmed.</p></div>
+      <div class="card"><div class="k mono" style="color:var(--amber)">Honest metrics</div><p class="note" style="color:var(--mute)">No ROI or accuracy claims. Hard requirements held at 100% and never averaged; internal decision-lineage and external reporting tracked separately. All synthetic/illustrative data labeled.</p></div>
+      <div class="card"><div class="k mono" style="color:var(--violet)">Verified 2026-07-17</div><p class="note" style="color:var(--mute)">Re-baselined against enacted Pub. L. 119-60 (S.1071): §130i to 2030 + enumerated waiver (§1707); DOE recodified at 10 U.S.C. §6227 (§3111), covered assets expanded (§3114); §124n sunsets 2031-09-30 (Federal) / 2031-12-31 (SLTT).</p></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>DEEP SIGMA · PROPOSED COHERENCE RUNTIME — companion to <b style="color:var(--mute)">Deep_Sigma_CUAS_CERPA_Deck_v1_0_3.pptx</b></div>
+    <div class="muted">offline · zero external refs · verified 2026-07-17 · positions saved locally</div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+(function(){
+  var COL={cerpa:"#4ADE80",primitive:"#38BDF8",verb:"#A78BFA",statute:"#6EA8FE",regime:"#F5B041",instrument:"#F472B6",mechanic:"#8FA3C8",gate:"#F87171"};
+  var GROUPS=[["cerpa","CERPA"],["primitive","Primitives"],["verb","Verbs"],["statute","Statutes"],["gate","Authority gates"],["regime","Regimes"],["instrument","Instruments"],["mechanic","Mechanics"]];
+  // relationship classes (forward propagation)
+  var PCLASS={dep:{l:"Dependent authority",c:"#F5B041"},rev:{l:"Requires review",c:"#38BDF8"},rel:{l:"Related",c:"#8FA3C8"}};
+  var PRIO={dep:2,rev:1,rel:0};
+  var STORE_KEY="DS_CUAS_EDGE_v1_0_2";
+  var HOPS=2;
+  var CONCEPTUAL=["cerpa","primitive","verb","mechanic"];
+  var HIDDEN={}, viewMode="full";
+
+  var NODES=[
+    // CERPA protocol stages
+    {id:"C_CLAIM",label:"CLAIM",g:"cerpa",desc:"Establish the protected or authorized state being defended.",prov:{kind:"CERPA protocol stage",canon:"Deep Sigma \u00b7 CERPA",verified:"2026-07-17"}},
+    {id:"C_EVENT",label:"EVENT",g:"cerpa",desc:"Bind the observed UAS activity and evidence: track, RF ID, absent remote-ID, time/place. Locked stage.",prov:{kind:"CERPA protocol stage (E locked)",canon:"Deep Sigma \u00b7 CERPA",verified:"2026-07-17"}},
+    {id:"C_REVIEW",label:"REVIEW",g:"cerpa",desc:"Determine whether the event violates the protected state and meets the applicable threat and authority criteria.",prov:{kind:"CERPA protocol stage",canon:"Deep Sigma \u00b7 CERPA",verified:"2026-07-17"}},
+    {id:"C_PATCH",label:"PATCH",g:"cerpa",desc:"Select the governed corrective response.",prov:{kind:"CERPA protocol stage",canon:"Deep Sigma \u00b7 CERPA",verified:"2026-07-17"}},
+    {id:"C_APPLY",label:"APPLY",g:"cerpa",desc:"Human-authorized execution through the applicable legal and operational authority gate by trained and authorized personnel.",prov:{kind:"CERPA protocol stage (human-confirmed)",canon:"Deep Sigma \u00b7 CERPA",verified:"2026-07-17"}},
+    // primitives
+    {id:"P_TRUTH",label:"Truth",g:"primitive",desc:"The asserted state of the world at a point in time.",prov:{kind:"convergence-set primitive",canon:"Deep Sigma \u00b7 graph primitives"}},
+    {id:"P_MEMORY",label:"Memory",g:"primitive",desc:"The retained, provenance-bound record of what was believed and done.",prov:{kind:"convergence-set primitive",canon:"Deep Sigma \u00b7 graph primitives"}},
+    {id:"P_AUTHORITY",label:"Authority",g:"primitive",desc:"Who may act and under what delegation — the gate on Apply.",prov:{kind:"convergence-set primitive",canon:"Deep Sigma \u00b7 graph primitives"}},
+    {id:"P_DRIFT",label:"Drift",g:"primitive",desc:"Accumulated divergence between intent, belief, and action.",prov:{kind:"convergence-set primitive",canon:"Deep Sigma \u00b7 graph primitives"}},
+    {id:"P_PATCH",label:"Patch",g:"primitive",desc:"A superseding correction that re-enters the loop additively.",prov:{kind:"convergence-set primitive",canon:"Deep Sigma \u00b7 graph primitives"}},
+    {id:"P_CONTINUITY",label:"Continuity",g:"primitive",desc:"Preservation of the authority and the record across change.",prov:{kind:"convergence-set primitive",canon:"Deep Sigma \u00b7 graph primitives"}},
+    {id:"P_RECON",label:"Reconstruction",g:"primitive",desc:"The ability to re-derive why a decision was made, later.",prov:{kind:"convergence-set primitive",canon:"Deep Sigma \u00b7 graph primitives"}},
+    {id:"P_COHERENCE",label:"Coherence",g:"primitive",desc:"The strategic outcome — is the institution drifting?",prov:{kind:"convergence-set primitive",canon:"Deep Sigma \u00b7 graph primitives"}},
+    // verbs
+    {id:"V_THINK",label:"THINK",g:"verb",desc:"Institutional cognition — what do we believe is a threat?",prov:{kind:"institutional verb",canon:"Deep Sigma \u00b7 THINK\u00b7GOVERN\u00b7OPERATE\u00b7REMEMBER"}},
+    {id:"V_GOVERN",label:"GOVERN",g:"verb",desc:"Authority frameworks — who may act, under which gate?",prov:{kind:"institutional verb",canon:"Deep Sigma \u00b7 THINK\u00b7GOVERN\u00b7OPERATE\u00b7REMEMBER"}},
+    {id:"V_OPERATE",label:"OPERATE",g:"verb",desc:"Operational models — what did we do?",prov:{kind:"institutional verb",canon:"Deep Sigma \u00b7 THINK\u00b7GOVERN\u00b7OPERATE\u00b7REMEMBER"}},
+    {id:"V_REMEMBER",label:"REMEMBER",g:"verb",desc:"Mission reconstruction — can we explain why, later?",prov:{kind:"institutional verb",canon:"Deep Sigma \u00b7 THINK\u00b7GOVERN\u00b7OPERATE\u00b7REMEMBER"}},
+    // statutes
+    {id:"S_130i",label:"10 USC §130i",g:"statute",desc:"Military C-UAS authority; mitigation under an enumerated criminal-law waiver for covered assets and persons present.",
+      prov:{enacted:"FY2017 NDAA \u00a71697; amended FY26 \u00a71707",codified:"10 U.S.C. \u00a7130i",effective:"2016; amended 2025-12-18",sunset:"2030-12-31",actor:"DoW (Sec. of Defense; secondary title Sec. of War)",targets:"covered facilities/assets + persons present",waiver:"18 \u00a7\u00a732,1030,1367; ch.119,206; 49 \u00a746502",reporting:"\u00a7130i annual public report (i),(l)",verified:"2026-07-17"}},
+    {id:"S_124n",label:"6 USC §124n",g:"statute",desc:"Homeland C-UAS authority; federal DHS/DOJ path and, post-SAFER-SKIES, the SLTT path.",
+      prov:{enacted:"Prev. Emerging Threats Act 2018 (PL 115-254 \u00a71602(a)); amended FY26 \u00a7\u00a78601-07",codified:"6 U.S.C. \u00a7124n",effective:"2018; amended 2025-12-18",sunset:"Federal 2031-09-30; SLTT \u00a7124n(a)(2) 2031-12-31",actor:"DHS/DOJ; certified SLTT",targets:"assets; persons; venues; critical infra; corrections (SLTT)",verified:"2026-07-17"}},
+    {id:"S_6227",label:"10 USC §6227",g:"statute",desc:"DOE authority to mitigate UAS threats to covered nuclear facilities and assets. Recodified at §6227 by §3111; covered assets expanded by §3114.",
+      prov:{enacted:"FY26 NDAA \u00a73111 (recodified) + \u00a73114 (expanded covered assets)",codified:"10 U.S.C. \u00a76227",effective:"2025-12-18",actor:"Dept. of Energy",waiver:"notwithstanding any provision of title 18",targets:"covered nuclear facilities/assets (incl. NNSA, nat'l-security labs, weapons-production)",verified:"2026-07-17"}},
+    // authority gates
+    {id:"G_130i",label:"§130i gate",g:"gate",desc:"Authority predicate: DoW mitigation of covered assets under §130i's enumerated waiver + a human threat determination.",
+      prov:{predicate:"\u00a7130i authority gate",actor:"DoW authorizing official",targets:"covered facilities/assets + persons",waiver:"18 \u00a7\u00a732,1030,1367; ch.119,206; 49 \u00a746502",verified:"2026-07-17"}},
+    {id:"G_124n1",label:"§124n(a)(1) gate",g:"gate",desc:"Authority predicate: federal DHS/DOJ mitigation of credible threats to covered facilities/assets.",
+      prov:{predicate:"federal \u00a7124n(a)(1) gate",actor:"DHS/DOJ",targets:"covered facilities/assets",sunset:"2031-09-30",verified:"2026-07-17"}},
+    {id:"G_124n2",label:"§124n(a)(2) gate",g:"gate",desc:"Certification & operations predicate: trained, certified SLTT personnel act against credible threats to a broader target set; 48-hour notice.",
+      prov:{predicate:"SLTT \u00a7124n(a)(2) certification & operations",actor:"certified SLTT LE / corrections",targets:"people; assets; venues; critical infra; corrections",reporting:"48-hour reportable-mitigation-action notice",sunset:"2031-12-31",verified:"2026-07-17"}},
+    {id:"G_6227",label:"§6227 gate",g:"gate",desc:"Authority predicate: DOE mitigation of UAS threats to covered nuclear facilities/assets.",
+      prov:{predicate:"DOE \u00a76227 gate",actor:"Dept. of Energy",targets:"covered nuclear facilities/assets",waiver:"notwithstanding any provision of title 18",verified:"2026-07-17"}},
+    // regimes
+    {id:"R_DOW",label:"DoW",g:"regime",desc:"Department of War. Installation defense; NORTHCOM & INDOPACOM synchronize the homeland mission.",prov:{kind:"operational actor",canon:"C-UAS regime",verified:"2026-07-17"}},
+    {id:"R_DHSDOJ",label:"DHS / DOJ",g:"regime",desc:"Federal homeland authority; 200+ protective deployments; coordinates with the FAA.",prov:{kind:"operational actor",canon:"C-UAS regime",verified:"2026-07-17"}},
+    {id:"R_SLTT",label:"SLTT",g:"regime",desc:"State/local/tribal/territorial law-enforcement & correctional agencies, authorized under SAFER SKIES.",prov:{kind:"operational actor",canon:"C-UAS regime",verified:"2026-07-17"}},
+    {id:"R_DOE",label:"DOE",g:"regime",desc:"Department of Energy. Nuclear-site protection under 10 U.S.C. §6227.",prov:{kind:"operational actor",canon:"C-UAS regime",verified:"2026-07-17"}},
+    // instruments
+    {id:"I_PETA",label:"Prev. Emerging Threats Act 2018",g:"instrument",desc:"Origin of §124n; enacted within the FAA Reauthorization Act (Pub. L. 115-254 §1602(a)).",
+      prov:{enacted:"Pub. L. 115-254 \u00a71602(a)",effective:"2018",source:"FAA Reauthorization Act of 2018",verified:"2026-07-17"}},
+    {id:"I_SAFER",label:"SAFER SKIES Act",g:"instrument",desc:"FY26 NDAA, div. H, tit. LXXXVI. Amends §124n to authorize SLTT mitigation under national training, an approved-equipment list, and a 48-hour reportable-mitigation-action notice.",
+      prov:{enacted:"FY26 NDAA \u00a7\u00a78601-07 (Pub. L. 119-60)",effective:"2025-12-18",source:"BILLS-119s1071enr",verified:"2026-07-17"}},
+    {id:"I_1707",label:"FY26 NDAA §1707",g:"instrument",desc:"Amends §130i: extends to 2030, broadens covered missions, narrows the waiver to enumerated provisions, and inserts a public annual report.",
+      prov:{enacted:"FY26 NDAA \u00a71707 (Pub. L. 119-60)",codifies:"10 U.S.C. \u00a7130i(i),(l)",effective:"2025-12-18",source:"BILLS-119s1071enr",verified:"2026-07-17"}},
+    {id:"I_912",label:"NDAA §912 / JIATF 401",g:"instrument",desc:"Codifies Joint Interagency Task Force 401 (10 USC §199); orders a report on how each service interprets “covered asset.”",
+      prov:{enacted:"FY26 NDAA \u00a7912 (Pub. L. 119-60)",codifies:"10 U.S.C. \u00a7199",effective:"2025-12-18",verified:"2026-07-17"}},
+    {id:"I_MEMO",label:"Dec 8 Homeland Memo",g:"instrument",desc:"Consolidates ~10 memos; expands the perimeter beyond the fence line; Zones 1 & 2; totality-of-circumstances; 60-day local SOPs.",
+      prov:{source:"Sec. of Defense (secondary title Sec. of War) policy memo",effective:"2025-12-08",actor:"DoW",verified:"2026-07-17"}},
+    {id:"I_IFR",label:"DHS/DOJ IFR",g:"instrument",desc:"Interim final rule RIN 1110-AA39: two-tier certification, authorized tech, spectrum, ATC notice, privacy; requires a certified human to determine the threat and execute mitigation.",
+      prov:{source:"91 FR 41466 (RIN 1110-AA39)",effective:"2026-07-01",actor:"DHS/DOJ",verified:"2026-07-17"}},
+    {id:"I_FCC",label:"FCC STA / spectrum",g:"instrument",desc:"Conditional 180-day blanket Special Temporary Authority + equipment waivers; RF mitigation still needs separate FCC authorization.",
+      prov:{source:"FCC C-UAS Spectrum Order (fcc.gov)",effective:"2026",actor:"FCC",verified:"2026-07-17"}},
+    {id:"I_STRAT",label:"DoD C-UxS Strategy 2024",g:"instrument",desc:"Classified strategy (Dec 2024); five strategic ways; Replicator 2; NORTHCOM/INDOPACOM synchronizers.",
+      prov:{source:"DoD Strategy for Countering Unmanned Systems",effective:"2024-12",actor:"DoW",verified:"2026-07-17"}},
+    // mechanics
+    {id:"M_DLR",label:"DLR",g:"mechanic",desc:"Decision Lineage Records — the mitigation decision + who authorized it (internal lineage).",prov:{kind:"operational mechanic",canon:"Deep Sigma \u00b7 mechanics"}},
+    {id:"M_ALS",label:"ALS",g:"mechanic",desc:"Authority Ledger Slices — the delegation chain to the certified operator.",prov:{kind:"operational mechanic",canon:"Deep Sigma \u00b7 mechanics"}},
+    {id:"M_TS",label:"TS",g:"mechanic",desc:"Truth Snapshots — the threat determination as it stood at the moment of action.",prov:{kind:"operational mechanic",canon:"Deep Sigma \u00b7 mechanics"}},
+    {id:"M_DS",label:"DS",g:"mechanic",desc:"Drift Signatures — divergence across services’ “covered asset” interpretations.",prov:{kind:"operational mechanic",canon:"Deep Sigma \u00b7 mechanics"}},
+    {id:"M_MG",label:"MG",g:"mechanic",desc:"Memory Graphs — the annual-report corpus + the standing institutional record.",prov:{kind:"operational mechanic",canon:"Deep Sigma \u00b7 mechanics"}},
+    {id:"M_PATCHSYS",label:"Patch Systems",g:"mechanic",desc:"The FY26 transparency mandates — telemetry that feeds the correction mechanism.",prov:{kind:"operational mechanic",canon:"Deep Sigma \u00b7 mechanics"}}
+  ];
+  // directed edges: [source, target, relation, kind]  (source change -> target affected)
+  var EDGES=[
+    ["C_CLAIM","C_EVENT","then","rel"],["C_EVENT","C_REVIEW","then","rel"],["C_REVIEW","C_PATCH","then","rel"],
+    ["C_PATCH","C_APPLY","then","rel"],["C_APPLY","C_CLAIM","loops to","rel"],
+    ["C_CLAIM","P_TRUTH","asserts","rel"],["C_EVENT","P_MEMORY","binds evidence","rel"],
+    ["C_REVIEW","P_AUTHORITY","checks","rev"],["C_PATCH","P_PATCH","mints","rel"],["C_APPLY","P_CONTINUITY","preserves","rel"],
+    ["P_MEMORY","P_RECON","enables","rel"],["P_DRIFT","P_COHERENCE","erodes","rev"],["P_AUTHORITY","P_CONTINUITY","secures","rel"],
+    ["S_130i","G_130i","authorizes","dep"],["S_124n","G_124n1","authorizes","dep"],["S_124n","G_124n2","authorizes","dep"],["S_6227","G_6227","authorizes","dep"],
+    ["G_130i","C_APPLY","gates","dep"],["G_124n1","C_APPLY","gates","dep"],["G_124n2","C_APPLY","gates","dep"],["G_6227","C_APPLY","gates","dep"],
+    ["G_130i","P_AUTHORITY","expresses","dep"],["G_124n1","P_AUTHORITY","expresses","dep"],["G_124n2","P_AUTHORITY","expresses","dep"],["G_6227","P_AUTHORITY","expresses","dep"],
+    ["G_130i","R_DOW","actor","dep"],["G_124n1","R_DHSDOJ","actor","dep"],["G_124n2","R_SLTT","actor","dep"],["G_6227","R_DOE","actor","dep"],
+    ["G_124n2","M_ALS","requires certification","rev"],["G_124n2","M_DLR","reportable-action notice","rev"],
+        ["V_THINK","C_CLAIM","governs","rel"],["V_THINK","C_EVENT","governs","rel"],
+    ["V_GOVERN","C_REVIEW","governs","rel"],["V_GOVERN","P_AUTHORITY","governs","rel"],["V_GOVERN","S_130i","governs","rel"],["V_GOVERN","S_124n","governs","rel"],["V_GOVERN","S_6227","governs","rel"],
+    ["V_OPERATE","C_PATCH","governs","rel"],["V_OPERATE","C_APPLY","governs","rel"],
+    ["V_REMEMBER","I_1707","governs","rel"],["V_REMEMBER","I_912","governs","rel"],["V_REMEMBER","M_MG","governs","rel"],
+    ["I_PETA","S_124n","created","rev"],["I_SAFER","S_124n","amends","rev"],["I_SAFER","G_124n2","empowers","dep"],
+    ["I_1707","S_130i","amends","rev"],["I_MEMO","R_DOW","directs","dep"],["I_912","R_DOW","codifies task force","rev"],["I_912","M_DS","surfaces","rev"],
+    ["I_SAFER","I_IFR","implemented by","dep"],["I_IFR","G_124n2","conditions","rev"],["I_FCC","R_SLTT","enables spectrum","dep"],
+    ["I_STRAT","R_DOW","doctrine over","rel"],
+    ["I_1707","M_MG","emits","rev"],["I_1707","M_DLR","emits","rev"],
+    ["S_130i","M_ALS","delegation","dep"],["S_124n","M_ALS","delegation","dep"],["S_6227","M_ALS","delegation","dep"],
+    ["M_TS","P_TRUTH","snapshots","rel"],["M_DS","P_DRIFT","signals","rev"],
+    ["M_PATCHSYS","P_PATCH","implements","rel"],["M_MG","P_MEMORY","stores","rel"],["M_MG","P_RECON","serves","rel"],
+    ["P_AUTHORITY","M_ALS","sliced as","rel"]
+  ];
+
+  var NBYID={}; NODES.forEach(function(n){NBYID[n.id]=n;n.vx=0;n.vy=0;n.pinned=false;});
+  var OUT={}, ADJ={}; NODES.forEach(function(n){OUT[n.id]=[];ADJ[n.id]=[];});
+  EDGES.forEach(function(e){
+    OUT[e[0]].push({o:e[1],r:e[2],k:e[3]});
+    ADJ[e[0]].push({o:e[1],r:e[2],k:e[3],dir:1});
+    ADJ[e[1]].push({o:e[0],r:e[2],k:e[3],dir:-1});
+  });
+
+  function isVis(n){ return !HIDDEN[n.g]; }
+  function loadState(){ try{return JSON.parse(localStorage.getItem(STORE_KEY))||{};}catch(e){return {};} }
+  function saveState(){ try{ var pos={}; NODES.forEach(function(n){pos[n.id]={x:n.x,y:n.y,p:n.pinned};}); localStorage.setItem(STORE_KEY,JSON.stringify({pos:pos,tab:CURRENT_TAB,view:viewMode})); }catch(e){} }
+  var SAVED=loadState(); viewMode=SAVED.view||"full";
+
+  /* tabs */
+  var CURRENT_TAB=SAVED.tab||"brief";
+  document.getElementById("tabs").addEventListener("click",function(e){var t=e.target.getAttribute("data-tab"); if(t) setTab(t);});
+  function setTab(t){
+    CURRENT_TAB=t; var i,btns=document.querySelectorAll(".tab");
+    for(i=0;i<btns.length;i++) btns[i].classList.toggle("active",btns[i].getAttribute("data-tab")===t);
+    var panels=document.querySelectorAll(".panel");
+    for(i=0;i<panels.length;i++) panels[i].classList.toggle("active",panels[i].getAttribute("data-panel")===t);
+    saveState();
+    if(t==="graph"){ applyView(viewMode); }
+  }
+
+  /* PROTOCOL tab */
+  var STAGES=[
+    {k:"C",nm:"CLAIM",col:COL.cerpa,sub:"Protected state",det:"<b>CLAIM.</b> Establish the protected/authorized state being defended — the covered installation airspace (Zone 2 perimeter) in its authorized state. The baseline truth the protocol defends."},
+    {k:"E",nm:"EVENT",col:COL.primitive,sub:"Bind evidence",det:"<b>EVENT.</b> Bind the observed UAS activity and evidence: radar track + RF signature + absent remote-ID at 02:14Z; sensor IDs and geohash sealed. The locked stage."},
+    {k:"R",nm:"REVIEW",col:COL.amber,sub:"Adjudicate mismatch",det:"<b>REVIEW.</b> Determine whether the event violates the protected state and meets the threat + authority criteria: a watch officer finds a credible threat; FAA coordination confirms no aviation-safety conflict."},
+    {k:"P",nm:"PATCH",col:COL.violet,sub:"Corrective response",det:"<b>PATCH.</b> Select the governed corrective response from the approved list: warn → (no compliance) → non-kinetic RF disruption."},
+    {k:"A",nm:"APPLY",col:COL.cerpa,sub:"Human-authorized",det:"<b>APPLY.</b> Human-authorized execution through the applicable authority gate. A named authorizing official (trained and authorized personnel) executes under the §130i gate; disruption logged; §130i annual reporting record updated. (48-hour notice is the separate SLTT §124n(a)(2) path.)"}
+  ];
+  var chainEl=document.getElementById("chain"), stageDetail=document.getElementById("stageDetail");
+  function renderChain(sel){
+    chainEl.innerHTML="";
+    STAGES.forEach(function(s,i){
+      var d=document.createElement("div"); d.className="stage"+(i===sel?" sel":""); d.style.borderColor=(i===sel)?s.col:"var(--line)";
+      d.innerHTML='<div class="big" style="color:'+s.col+'">'+s.k+'</div><div class="nm">'+s.nm+'</div><div class="sub">'+s.sub+'</div>';
+      d.addEventListener("click",function(){renderChain(i);}); chainEl.appendChild(d);
+    });
+    stageDetail.innerHTML='<p style="margin:0;color:var(--mute)">'+STAGES[sel].det+'</p>';
+  }
+  renderChain(0);
+
+  /* register + refs */
+  var RISKS=[
+    ["§130i continuity horizon","Extended to Dec 31, 2030 by FY26 §1707; a reauthorization horizon, not an imminent sunset.","MED","#F5B041"],
+    ["§124n sunsets (locked)","Federal DHS/DOJ Sep 30, 2031; SLTT §124n(a)(2) Dec 31, 2031.","LOCKED","#38BDF8"],
+    ["IFR → final rule","The interim final rule may be revised, replaced, or finalized after public comment; operating requirements may change.","OPEN","#F5B041"],
+    ["FCC STA expiry","Conditional 180-day Special Temporary Authority is a near-term operational cliff.","MED","#F5B041"],
+    ["FAA aviation-safety gate","Every action coordinated so as not to degrade civil aviation — a hard external dependency.","SEAM","#38BDF8"],
+    ["FCC spectrum authorization","RF mitigation needs separate FCC authorization on top of DHS/DOJ approval.","SEAM","#38BDF8"]
+  ];
+  var risksEl=document.getElementById("risks");
+  RISKS.forEach(function(r){ var c=document.createElement("div"); c.className="card risk";
+    c.innerHTML='<span class="badge" style="color:'+r[3]+'">'+r[2]+'</span><div class="k mono" style="color:var(--hi)">'+r[0]+'</div><p class="note" style="color:var(--mute);margin:6px 0 0">'+r[1]+'</p>'; risksEl.appendChild(c);});
+  var REFS=[
+    ["FY26 NDAA — Pub. L. 119-60 (S.1071)","Enrolled text · govinfo.gov (BILLS-119s1071enr) — primary source for enacted §§1707 / 3111 / 3114 / 8601-07"],
+    ["10 U.S.C. §130i","Protection of certain facilities/assets from UAS; extended to 2030 by §1707 · uscode.house.gov"],
+    ["6 U.S.C. §124n","Homeland C-UAS authority; federal + SLTT paths · uscode.house.gov"],
+    ["10 U.S.C. §6227","Protection of certain nuclear facilities/assets from UAS (DOE); recodified by §3111, covered assets expanded by §3114 · uscode.house.gov"],
+    ["FY26 NDAA §§ 912 / 1707 / 3111 / 3114","JIATF 401; §130i public report; §3111 recodified DOE authority at 10 U.S.C. §6227; §3114 expanded covered assets"],
+    ["Preventing Emerging Threats Act 2018","Pub. L. 115-254 §1602(a) (FAA Reauthorization Act) — origin of §124n"],
+    ["SAFER SKIES Act","FY26 NDAA, div. H, tit. LXXXVI, §§8601–07 — SLTT expansion"],
+    ["DHS/DOJ Interim Final Rule","RIN 1110-AA39; 91 FR 41466, eff. Jul 1 2026 · federalregister.gov"],
+    ["FCC C-UAS Spectrum Order (Jul 2026)","Conditional 180-day STA + equipment waivers · fcc.gov (C-UAS Spectrum Authority for SLTTs under the SAFER SKIES Act)"],
+    ["Sec. of Defense policy memo (Dec 8 2025)","Secondary title Sec. of War · “Updated Guidance for Countering UAS in the Homeland” · media.defense.gov"],
+    ["DoD Strategy for Countering Unmanned Systems","Dec 2024 (classified); unclassified fact sheet · media.defense.gov"],
+    ["Law-firm analyses (Holland & Knight; Crowell)","Post-enactment confirmation of §1707 / §3114 numbering · hklaw.com; crowell.com"]
+  ];
+  var refsEl=document.getElementById("refs");
+  REFS.forEach(function(r){ var c=document.createElement("div"); c.className="card";
+    c.innerHTML='<div class="k mono" style="color:var(--green)">'+r[0]+'</div><p class="note" style="color:var(--mute2);margin:6px 0 0;word-break:break-word">'+r[1]+'</p>'; refsEl.appendChild(c);});
+
+  /* a11y list */
+  var a11yList=document.getElementById("a11yList");
+  function groupName(g){ for(var i=0;i<GROUPS.length;i++) if(GROUPS[i][0]===g) return GROUPS[i][1]; return g; }
+  function buildA11y(){
+    a11yList.innerHTML="";
+    NODES.forEach(function(n){ var li=document.createElement("li");
+      var rels=ADJ[n.id].map(function(a){return (a.dir>0?"\u2192 ":"\u2190 ")+NBYID[a.o].label+" ("+a.r+")";}).join("; ");
+      li.textContent=n.label+" \u2014 "+groupName(n.g)+" \u2014 "+n.desc+(rels?" Relationships: "+rels:""); a11yList.appendChild(li); });
+  }
+
+  /* graph engine */
+  var host=document.getElementById("host"), cv=document.getElementById("cv");
+  var ctx=cv.getContext?cv.getContext("2d"):null;
+  var view={scale:1,ox:0,oy:0}, W2=1200,H2=640, selected=null, alpha=1, running=false, dpr=1;
+
+  (function seed(){
+    var sp=SAVED.pos||{}, cx=W2/2, cy=H2/2, gi={}; GROUPS.forEach(function(g,i){gi[g[0]]=i;});
+    var counts={}; NODES.forEach(function(n){counts[n.g]=(counts[n.g]||0)+1;}); var idx={};
+    NODES.forEach(function(n){
+      if(sp[n.id]){ n.x=sp[n.id].x; n.y=sp[n.id].y; n.pinned=!!sp[n.id].p; return; }
+      var a=(gi[n.g]/GROUPS.length)*Math.PI*2, gr=250, bx=cx+Math.cos(a)*gr, by=cy+Math.sin(a)*gr;
+      idx[n.g]=(idx[n.g]||0)+1; var k=idx[n.g], sub=(k/(counts[n.g]+1))*Math.PI*2;
+      n.x=bx+Math.cos(sub)*66+(Math.random()*20-10); n.y=by+Math.sin(sub)*66+(Math.random()*20-10);
+    });
+  })();
+
+  function nodeW(n){ var b=n.label.length*7.8+22; if(ctx){ ctx.font="700 13px 'JetBrains Mono',monospace"; b=ctx.measureText(n.label).width+22; } return Math.max(52,b); }
+  var NH=26;
+  function resize(){ var r=host.getBoundingClientRect?host.getBoundingClientRect():{width:1200,height:640};
+    W2=Math.max(320,r.width||1200); H2=Math.max(320,r.height||640); dpr=(window.devicePixelRatio||1);
+    cv.width=W2*dpr; cv.height=H2*dpr; cv.style.width=W2+"px"; cv.style.height=H2+"px"; if(ctx) ctx.setTransform(dpr,0,0,dpr,0,0); }
+  function fitView(){ if(!NODES.length){view={scale:1,ox:0,oy:0};return;}
+    var mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9,any=false; NODES.forEach(function(n){if(HIDDEN[n.g])return;any=true;mnx=Math.min(mnx,n.x);mny=Math.min(mny,n.y);mxx=Math.max(mxx,n.x);mxy=Math.max(mxy,n.y);});
+    if(!any){view={scale:1,ox:0,oy:0};return;}
+    var pad=90,gw=(mxx-mnx)+pad*2,gh=(mxy-mny)+pad*2,s=Math.min(W2/gw,H2/gh); s=Math.max(0.4,Math.min(1.7,s));
+    view.scale=s; view.ox=W2/2-((mnx+mxx)/2)*s; view.oy=H2/2-((mny+mxy)/2)*s; draw(); }
+  function toScreen(x,y){ return [x*view.scale+view.ox,y*view.scale+view.oy]; }
+  function toWorld(x,y){ return [(x-view.ox)/view.scale,(y-view.oy)/view.scale]; }
+
+  // forward-only relationship radius
+  function propSet(){
+    if(!selected) return null;
+    var res={}; res[selected]={hop:0,cls:null}; var frontier=[selected], d=0;
+    while(frontier.length&&d<HOPS){ var nx=[]; d++;
+      frontier.forEach(function(id){ OUT[id].forEach(function(a){
+        if(HIDDEN[NBYID[a.o].g])return;
+        var ex=res[a.o];
+        if(ex===undefined){ res[a.o]={hop:d,cls:a.k}; nx.push(a.o); }
+        else if(ex.hop===d && PRIO[a.k]>PRIO[ex.cls]){ ex.cls=a.k; }
+      });});
+      frontier=nx;
+    }
+    return res;
+  }
+  function edgeOnPath(e,rs){ // edge is "on" if source is in-set and target reached from source (forward)
+    if(!rs) return false;
+    var a=rs[e[0]], b=rs[e[1]];
+    return a!==undefined && b!==undefined && b.hop===a.hop+1;
+  }
+
+  function physics(){
+    var i,j,a,b,dx,dy,dist,f;
+    for(i=0;i<NODES.length;i++){ a=NODES[i]; if(HIDDEN[a.g])continue;
+      for(j=i+1;j<NODES.length;j++){ b=NODES[j]; if(HIDDEN[b.g])continue; dx=a.x-b.x;dy=a.y-b.y;dist=Math.sqrt(dx*dx+dy*dy)||0.01;
+        if(dist<280){ f=2800/(dist*dist); var ux=dx/dist,uy=dy/dist; a.vx+=ux*f;a.vy+=uy*f;b.vx-=ux*f;b.vy-=uy*f; } } }
+    EDGES.forEach(function(e){ a=NBYID[e[0]];b=NBYID[e[1]]; if(HIDDEN[a.g]||HIDDEN[b.g])return;
+      dx=b.x-a.x;dy=b.y-a.y;dist=Math.sqrt(dx*dx+dy*dy)||0.01; f=(dist-128)*0.015; var ux=dx/dist,uy=dy/dist;
+      a.vx+=ux*f;a.vy+=uy*f;b.vx-=ux*f;b.vy-=uy*f; });
+    var cx=W2/2,cy=H2/2; NODES.forEach(function(n){ if(HIDDEN[n.g])return; n.vx+=(cx-n.x)*0.0016; n.vy+=(cy-n.y)*0.0016; });
+    NODES.forEach(function(n){ if(n===dragNode)return; if(HIDDEN[n.g])return; if(n.pinned){n.vx=0;n.vy=0;return;} n.vx*=0.86;n.vy*=0.86; n.x+=n.vx*alpha;n.y+=n.vy*alpha; });
+    alpha*=0.992; if(alpha<0.02) alpha=0.02;
+  }
+  function roundRect(x,y,w,h,r){ r=Math.min(r,h/2,w/2); ctx.beginPath(); ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function draw(){
+    if(!ctx) return; ctx.clearRect(0,0,W2,H2); var rs=propSet();
+    EDGES.forEach(function(e){ var a=NBYID[e[0]],b=NBYID[e[1]]; if(HIDDEN[a.g]||HIDDEN[b.g])return;
+      var pa=toScreen(a.x,a.y),pb=toScreen(b.x,b.y); var on=edgeOnPath(e,rs);
+      if(on){ ctx.strokeStyle=PCLASS[e[3]].c; ctx.globalAlpha=0.9; ctx.lineWidth=1.9; }
+      else if(rs){ ctx.strokeStyle="rgba(36,49,78,0.5)"; ctx.globalAlpha=1; ctx.lineWidth=1; }
+      else { ctx.strokeStyle="rgba(74,222,128,0.28)"; ctx.globalAlpha=1; ctx.lineWidth=1.1; }
+      ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pb[0],pb[1]); ctx.stroke(); ctx.globalAlpha=1; });
+    NODES.forEach(function(n){ if(HIDDEN[n.g])return; var p=toScreen(n.x,n.y); var w=nodeW(n)*view.scale,h=NH*view.scale;
+      var col=COL[n.g]; var entry=rs?rs[n.id]:undefined; var inR=rs?(entry!==undefined):true; var isSel=(n.id===selected);
+      var x=p[0]-w/2,y=p[1]-h/2,r=7*view.scale;
+      ctx.globalAlpha=inR?1:0.24; ctx.fillStyle=isSel?"#16233d":"#101a30"; roundRect(x,y,w,h,r); ctx.fill();
+      var bc=col; if(rs&&entry&&entry.cls) bc=PCLASS[entry.cls].c;
+      ctx.lineWidth=isSel?2.6:1.4; ctx.strokeStyle=bc; roundRect(x,y,w,h,r); ctx.stroke();
+      ctx.globalAlpha=inR?1:0.4; ctx.fillStyle=col; ctx.font="700 "+(13*view.scale).toFixed(1)+"px 'JetBrains Mono',monospace";
+      ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(n.label,p[0],p[1]+0.5); ctx.globalAlpha=1; });
+    if(popOpen) positionPop();
+  }
+  var gstats=document.getElementById("gstats");
+  function updStats(){ var vn=0,ve=0; NODES.forEach(function(n){if(!HIDDEN[n.g])vn++;}); EDGES.forEach(function(e){if(!HIDDEN[NBYID[e[0]].g]&&!HIDDEN[NBYID[e[1]].g])ve++;}); gstats.textContent=vn+" nodes · "+ve+" edges"; }
+  function loop(){ if(!running)return; physics(); draw(); if(alpha>0.03) requestAnimationFrame(loop); else {running=false;draw();} }
+  function heat(a){ if(ctx){ alpha=Math.max(alpha,a||0.5); if(!running){running=true;requestAnimationFrame(loop);} } updStats(); }
+
+  /* interaction */
+  var dragNode=null,dragging=false,panning=false,last={x:0,y:0},downAt=null,moved=false;
+  function pick(sx,sy){ var w0=toWorld(sx,sy); for(var i=NODES.length-1;i>=0;i--){ var n=NODES[i]; if(HIDDEN[n.g])continue;
+    var hw=nodeW(n)/2+4,hh=NH/2+4; if(Math.abs(w0[0]-n.x)<=hw&&Math.abs(w0[1]-n.y)<=hh) return n; } return null; }
+  function evtPos(e){ var r=cv.getBoundingClientRect(); var t=(e.touches&&e.touches[0])?e.touches[0]:e; return {x:(t.clientX-r.left),y:(t.clientY-r.top)}; }
+  cv.addEventListener("mousedown",function(e){ var p=evtPos(e); downAt=p; moved=false; var n=pick(p.x,p.y);
+    if(n){dragNode=n;dragging=true;cv.classList.add("drag");} else {panning=true;last=p;cv.classList.add("drag");} });
+  window.addEventListener("mousemove",function(e){ if(!dragging&&!panning)return; var p=evtPos(e);
+    if(downAt&&(Math.abs(p.x-downAt.x)>3||Math.abs(p.y-downAt.y)>3))moved=true;
+    if(dragging&&dragNode){ var w0=toWorld(p.x,p.y); dragNode.x=w0[0];dragNode.y=w0[1];dragNode.vx=0;dragNode.vy=0; heat(0.3); }
+    else if(panning){ view.ox+=(p.x-last.x); view.oy+=(p.y-last.y); last=p; draw(); } });
+  window.addEventListener("mouseup",function(){ if(dragging&&dragNode&&!moved) selectNode(dragNode.id);
+    else if(panning&&!moved) selectNode(null); dragging=false;panning=false;dragNode=null;cv.classList.remove("drag"); saveState(); });
+  cv.addEventListener("dblclick",function(e){ var p=evtPos(e); var n=pick(p.x,p.y); if(n){n.pinned=!n.pinned;heat(0.2);saveState();} });
+  cv.addEventListener("wheel",function(e){ e.preventDefault(); var p=evtPos(e); var w0=toWorld(p.x,p.y);
+    var f=e.deltaY<0?1.12:0.89; view.scale=Math.max(0.3,Math.min(2.6,view.scale*f)); var w1=toScreen(w0[0],w0[1]);
+    view.ox+=(p.x-w1[0]); view.oy+=(p.y-w1[1]); draw(); },{passive:false});
+  cv.addEventListener("touchstart",function(e){ var p=evtPos(e); downAt=p; moved=false; var n=pick(p.x,p.y); if(n){dragNode=n;dragging=true;} else {panning=true;last=p;} },{passive:true});
+  cv.addEventListener("touchmove",function(e){ if(!dragging&&!panning)return; var p=evtPos(e); if(downAt&&(Math.abs(p.x-downAt.x)>3||Math.abs(p.y-downAt.y)>3))moved=true;
+    if(dragging&&dragNode){var w0=toWorld(p.x,p.y);dragNode.x=w0[0];dragNode.y=w0[1];heat(0.3);} else if(panning){view.ox+=(p.x-last.x);view.oy+=(p.y-last.y);last=p;draw();} },{passive:true});
+  cv.addEventListener("touchend",function(){ if(dragging&&dragNode&&!moved)selectNode(dragNode.id); dragging=false;panning=false;dragNode=null;saveState(); });
+
+  /* popover (wide, no-scroll, two-column) */
+  var pop=document.getElementById("pop"), popBody=document.getElementById("popBody"), popOpen=false;
+  document.getElementById("popX").addEventListener("click",function(){ selectNode(null); });
+  function positionPop(){
+    if(!selected){pop.classList.remove("open");popOpen=false;return;}
+    var n=NBYID[selected]; if(!n){ selectNode(null); return; }
+    var p=toScreen(n.x,n.y); var hw=host.clientWidth||W2, hh=host.clientHeight||H2;
+    var pw=pop.offsetWidth||560, ph=pop.offsetHeight||300;
+    var left=p[0]+20; if(left+pw>hw-10) left=p[0]-pw-20; if(left<10) left=10; if(left+pw>hw-10) left=hw-pw-10; if(left<10) left=10;
+    var top=p[1]-30; if(top+ph>hh-10) top=hh-ph-10; if(top<10) top=10;
+    pop.style.left=left+"px"; pop.style.top=top+"px";
+  }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function selectNode(id){
+    selected=id;
+    if(!id){ pop.classList.remove("open"); popOpen=false; draw(); return; }
+    var n=NBYID[id], col=COL[n.g], rs=propSet();
+    var counts={dep:0,rev:0,rel:0};
+    for(var k in rs){ if(k===id)continue; var cls=rs[k].cls||"rel"; counts[cls]=(counts[cls]||0)+1; }
+    var total=counts.dep+counts.rev+counts.rel;
+    var propRows=Object.keys(PCLASS).map(function(c){ return '<div class="row"><span style="color:'+PCLASS[c].c+'">'+PCLASS[c].l+'</span><span style="color:var(--hi)">'+counts[c]+'</span></div>'; }).join("");
+    var provHtml=Object.keys(n.prov||{}).map(function(pk){
+      return '<div class="prow"><span class="pk">'+esc(pk)+'</span><span class="pv">'+esc(n.prov[pk])+'</span></div>'; }).join("");
+    var rels=ADJ[id].map(function(a){ var arrow=a.dir>0?"\u2192":"\u2190";
+      return '<div class="rel">'+arrow+' <b>'+esc(NBYID[a.o].label)+'</b> <span class="muted">('+esc(a.r)+')</span></div>'; }).join("");
+    popBody.innerHTML=
+      '<div class="type" style="color:'+col+'">'+esc(groupName(n.g).toUpperCase())+'</div>'+
+      '<h3>'+esc(n.label)+'</h3>'+
+      '<div class="desc">'+esc(n.desc)+'</div>'+
+      '<div class="cols">'+
+        '<div><div class="sec">PROVENANCE</div>'+provHtml+
+          '<div class="sec" style="margin-top:12px">RELATIONSHIP RADIUS · '+total+'</div><div class="prop">'+propRows+'</div>'+
+          '<div class="caveat">Connected objects by relationship type that require analysis \u2014 not computed legal effect.</div>'+
+        '</div>'+
+        '<div><div class="sec">RELATIONSHIPS</div>'+rels+'</div>'+
+      '</div>';
+    pop.classList.add("open"); popOpen=true; positionPop(); draw();
+  }
+
+  if(window.addEventListener) window.addEventListener("resize",function(){ if(CURRENT_TAB==="graph"){ resize(); draw(); } });
+
+  /* view toggle */
+  function applyView(mode){ viewMode=(mode==="statutes")?"statutes":"full"; HIDDEN={}; if(viewMode==="statutes") CONCEPTUAL.forEach(function(g){HIDDEN[g]=1;});
+    var btns=document.querySelectorAll("#gtoggle button"); for(var i=0;i<btns.length;i++) btns[i].classList.toggle("on",btns[i].getAttribute("data-view")===viewMode);
+    if(selected && HIDDEN[NBYID[selected].g]) selectNode(null);
+    updStats(); saveState(); resize(); fitView(); heat(1); }
+  var gt=document.getElementById("gtoggle");
+  if(gt) gt.addEventListener("click",function(e){ var v=e.target.getAttribute("data-view"); if(v) applyView(v); });
+
+  /* boot */
+  function boot(){ resize(); buildA11y(); setTab(CURRENT_TAB); if(CURRENT_TAB!=="graph") fitView(); updStats(); if(ctx) heat(1); }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
+})();
+</script>
+</body>
+</html>

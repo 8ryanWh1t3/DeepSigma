@@ -9,11 +9,24 @@ Start with the [source example](../README.md#run-the-example). A **CLOSED** resu
 | Question | Public status |
 |---|---|
 | Which design does the implementation reference? | The implemented reference remains **1.57**. |
-| How far has the design comparison gone? | The public comparison now covers design **1.66**. It describes the examples reviewed below. |
+| How far has the design comparison gone? | The public comparison now covers design **1.70.48** for the four EDGE examples below. |
 | Can I use the old starter archive? | **No.** [Distribution is paused](../starter/README.md). Do not download or run it. |
 | Does a passing replay qualify the software for operations? | **No.** Operational qualification and release approval require separate evidence and review. |
 
 Package versions in the [component catalog](components.md) identify individual builds. The two design numbers above describe the scope of the [public baseline](../public-baseline.json).
+
+## What did the 1.70.48 review cover?
+
+The [EDGE gallery](../public_demo/edge/README.md) illustrates when a correction can close. Activity records the five CERPA steps in JSON. Structure links roles, sources and versions in the TTL world model. Governance uses Python rules called Physics to check scope and authority. These local pages illustrate that separation in JavaScript. They cannot grant authority, run a live process or issue an operational Coherence Index.
+
+| Example | What the [offline checks](../tests/test_edge.py) exercise |
+|---|---|
+| Policy Fence | A passing unit check still requires source review and a separate approval. Changing the draft clears the previous decision. |
+| Decision Memory Register | The original reasoning survives a correction. Removing the independent observation or retained lesson leaves a hold. |
+| Coherence Operations | The 72 views span three cases, three operating states and eight steps. An expired grant, a failed inspection or missing proof prevents closure. |
+| Genesis | Applying a restriction leaves its outcome open. A separate observation and a lesson can close that restriction. A changed observation reopens it. |
+
+The review covers these public examples only. The scoring formula, starter hold, implementation reference and release authority remain unchanged. No private evaluation records are included.
 
 ## What did the 1.66 review cover?
 
