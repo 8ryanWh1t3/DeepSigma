@@ -2,7 +2,7 @@
 
 [All files on GitHub](../FILES.md) · [Guided demos](../README.md) · [Local search page](index.html) · [File inventory and SHA-256 checksums](catalog.js)
 
-**782 distinct files.** The archive includes 690 HTML pages, 7 fragments and 85 supporting files. The current gallery stays [one level up](../).
+**768 distinct files.** The archive includes 678 HTML pages, 7 fragments and 83 supporting files. The current gallery stays [one level up](../).
 
 Use [the file list](../FILES.md) to find original and alternate names in your browser. To filter by topic, version or checksum, open `public_demo/edge/archive/index.html` in a full source checkout. GitHub displays HTML source. The smaller demo checkout shows how to add the archive. To find a specific build, try `RESONATOR 0.8.2`, a path, or the first eight characters of a checksum.
 
@@ -12,13 +12,13 @@ Use [the file list](../FILES.md) to find original and alternate names in your br
 | [Doctrine and operating concepts](doctrine/) | 84 |
 | [Decision memory and judgment](memory/) | 74 |
 | [CERPA cases and adapters](cerpa/) | 139 |
-| [Policy comparison and drafting](policy/) | 63 |
+| [Policy comparison and drafting](policy/) | 51 |
 | [Models, graphs and experiments](models/) | 87 |
 | [Planning and acquisition](planning/) | 52 |
 | [Authority and custody](governance/) | 36 |
 | [Coherence and architecture](coherence/) | 53 |
 | [Other demonstrations](other/) | 31 |
-| [Training and reference files](reference/) | 85 |
+| [Training and reference files](reference/) | 83 |
 
 ## Reading the archive
 

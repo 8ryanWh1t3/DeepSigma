@@ -2,7 +2,7 @@
 
 [Gallery guide](README.md) · [Open the gallery locally](index.html) · [About the archive](archive/README.md)
 
-**789 files** across four guided demos, three other tools and 782 archived items. Use **Find on Page** to search current and older filenames. Select a filename to inspect the file on GitHub. To run a page, open the HTML file from a local checkout. GitHub displays the source.
+**775 files** across four guided demos, three other tools and 768 archived items. Use **Find on Page** to search current and older filenames. Select a filename to inspect the file on GitHub. To run a page, open the HTML file from a local checkout. GitHub displays the source.
 
 ## Guided demos and tools
 
@@ -24,13 +24,13 @@ Historical tools and drafts may follow earlier rules, depend on separate data or
 - [Doctrine and operating concepts](#doctrine-and-operating-concepts) · 84
 - [Decision memory and judgment](#decision-memory-and-judgment) · 74
 - [CERPA cases and adapters](#cerpa-cases-and-adapters) · 139
-- [Policy comparison and drafting](#policy-comparison-and-drafting) · 63
+- [Policy comparison and drafting](#policy-comparison-and-drafting) · 51
 - [Models, graphs and experiments](#models-graphs-and-experiments) · 87
 - [Planning and acquisition](#planning-and-acquisition) · 52
 - [Authority and custody](#authority-and-custody) · 36
 - [Coherence and architecture](#coherence-and-architecture) · 53
 - [Other demonstrations](#other-demonstrations) · 31
-- [Training and reference files](#training-and-reference-files) · 85
+- [Training and reference files](#training-and-reference-files) · 83
 
 ## RDF Navigator
 
@@ -465,18 +465,6 @@ Historical tools and drafts may follow earlier rules, depend on separate data or
 | [POLICY_FENCE_EDGE_GATE6_RC6.html](archive/policy/POLICY_FENCE_EDGE_GATE6_RC6.html) | HTML | `27dbcfa30e` |
 | [POLICY_FENCE_EDGE_GATE6B_RC7.html](archive/policy/POLICY_FENCE_EDGE_GATE6B_RC7.html) | HTML | `f2d51fa4fa` |
 | [POLICY_FENCE_EDGE_RC1.html](archive/policy/POLICY_FENCE_EDGE_RC1.html) | HTML | `5de32791cc` |
-| [POLY_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_0.html](archive/policy/POLY_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_0.html)<br>Also saved as POLY_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_0(1).html | HTML | `8c7cc718a7` |
-| [PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_3.html](archive/policy/PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_3.html) | HTML | `2d204b41bf` |
-| [PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_3_p1.html](archive/policy/PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_3_p1.html)<br>Also saved as PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_3_p1.txt | HTML | `e6234c7031` |
-| [PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_4.html](archive/policy/PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_4.html)<br>Also saved as PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_4.txt | HTML | `ca8322bb41` |
-| [PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_5.html](archive/policy/PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_5.html)<br>Also saved as PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_5_5.txt | HTML | `17553972f6` |
-| [PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_6_0.html](archive/policy/PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_6_0.html) | HTML | `f57b8cf0f3` |
-| [PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_6_1.html](archive/policy/PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_6_1.html) | HTML | `4cfed33f43` |
-| [PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_6_2.html](archive/policy/PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_6_2.html) | HTML | `506d90fcac` |
-| [PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_6_3.html](archive/policy/PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_6_3.html) | HTML | `709ea1ecdd` |
-| [PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_6_5.html](archive/policy/PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_6_5.html) | HTML | `bf08935062` |
-| [PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_8_0.html](archive/policy/PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_8_0.html) | HTML · Edited | `00b11d29d4` |
-| [PS2E_v0_7_0.html](archive/policy/PS2E_v0_7_0.html)<br>Also saved as PS2E_POLICY_SEMANTIC_SIMILARITY_ENGINE_EDGE_v0_7_0_CHECKPOINT.html | HTML | `adae665503` |
 | [RESONATOR_EDGE_v0_8_0.html](archive/policy/RESONATOR_EDGE_v0_8_0.html) | HTML · Edited | `3599730cd1` |
 | [RESONATOR_EDGE_v0_8_0(1).html](archive/policy/RESONATOR_EDGE_v0_8_0_1.html) | HTML · Edited | `6b021840e2` |
 | [RESONATOR_EDGE_v0_8_1_INSTRUMENT_INTERFACE.html](archive/policy/RESONATOR_EDGE_v0_8_1_INSTRUMENT_INTERFACE.html) | HTML · Edited | `f330acde73` |
@@ -849,8 +837,6 @@ Historical tools and drafts may follow earlier rules, depend on separate data or
 | [POLY_POLICY_ENGINE.edge.json](archive/reference/POLY_POLICY_ENGINE.edge.json) | JSON | `ee6762b2f4` |
 | [POLY_POLICY_ENGINE_v0_1_0__README.md](archive/reference/POLY_POLICY_ENGINE_v0_1_0__README.md)<br>Also saved as README.md | MD | `f07db6eba5` |
 | [POLY_POLICY_ENGINE_v0_1_0__RELATIONSHIP_EXAMPLES.md](archive/reference/POLY_POLICY_ENGINE_v0_1_0__RELATIONSHIP_EXAMPLES.md)<br>Also saved as RELATIONSHIP_EXAMPLES.md | MD | `a243e203a5` |
-| [PS2E_EDGE_v0_5_3_MANIFEST.md](archive/reference/PS2E_EDGE_v0_5_3_MANIFEST.md) | MD | `64fa941969` |
-| [PS2E_EDGE_v0_6_0_MANIFEST.md](archive/reference/PS2E_EDGE_v0_6_0_MANIFEST.md) | MD | `db24d61f16` |
 | [RDF_Navigator_ArmyOrg_Pack_README.md](archive/reference/RDF_Navigator_ArmyOrg_Pack_README.md) | MD | `25c22c41d0` |
 | [RDF_Navigator_ArmyOrg_Pack_v0_1.json](archive/reference/RDF_Navigator_ArmyOrg_Pack_v0_1.json) | JSON | `aa8b1e9736` |
 | [RDF_Navigator_EDGE_Training.pptx](archive/reference/RDF_Navigator_EDGE_Training.pptx) | PPTX | `fe7278cf31` |

@@ -1,4 +1,5 @@
 """Check every archive entry without executing historical applications."""
+from collections import Counter
 import hashlib
 import json
 import os
@@ -24,6 +25,38 @@ def inventory():
     source = (ARCHIVE / "catalog.js").read_text(encoding="utf-8")
     assert source.startswith("const archiveCatalog = ") and source.endswith(";\n")
     return json.loads(source.removeprefix("const archiveCatalog = ").removesuffix(";\n"))
+
+
+def test_withdrawn_builds_stay_out_of_distribution():
+    # Restoring these archived builds requires a separate distribution review.
+    prefixes = ("ps2e_", "poly_policy_semantic_similarity_engine_")
+    for path in ARCHIVE.rglob("*"):
+        assert not path.name.casefold().startswith(prefixes)
+    for row in inventory()["files"]:
+        for name in [row["name"], *row["aliases"]]:
+            assert not name.casefold().startswith(prefixes)
+    for guide in (GALLERY / "FILES.md", ARCHIVE / "README.md"):
+        text = guide.read_text(encoding="utf-8").casefold()
+        assert all(prefix not in text for prefix in prefixes)
+
+
+def test_archive_totals_follow_the_catalog():
+    data = inventory()
+    files = data["files"]
+    groups = Counter(row["group"] for row in files)
+    kinds = Counter(row["kind"] for row in files)
+    guide = (GALLERY / "FILES.md").read_text(encoding="utf-8")
+    intro = (ARCHIVE / "README.md").read_text(encoding="utf-8")
+    featured = re.findall(r"^\| \[[^\]]+\]\(([^/()]+\.html)\)", guide, re.M)
+    assert f"**{len(files) + len(featured)} files**" in guide
+    assert f"{len(files)} archived items." in guide
+    assert f"**{len(files)} distinct files.**" in intro
+    for kind, label in (("HTML", "HTML pages"), ("Fragment", "fragments"),
+                        ("Reference", "supporting files")):
+        assert f" {kinds[kind]} {label}" in intro
+    for key, topic in data["groups"].items():
+        assert f"[{topic}]({key}/) | {groups[key]} |" in intro
+        assert re.search(rf"^- \[{re.escape(topic)}\]\(#[^)]+\) · {groups[key]}$", guide, re.M)
 
 
 def test_archive_bytes_and_paths():
