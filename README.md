@@ -12,6 +12,8 @@ A museum operator marks a catalog error fixed. **Who checked?** Deep Sigma repla
 
 In [one catalog correction](docs/evidence.md#what-closes-the-catalog-case), a reviewer approves the fix at hour 4, an operator applies it at hour 5, and an auditor checks the result at hour 6. The record ends with a lesson at hour 7.
 
+Could the auditor verify a case they once owned? **No.** Even a temporary assignment through verification puts the replay on **HOLD**. Returning the case to the curator preserves that history.
+
 The demo runs three versions of that story.
 
 | Result | What the reviewer learns |
@@ -29,7 +31,7 @@ Use Python 3.11 or newer with `venv` and an internet connection for the dependen
 <details>
 <summary>Need a copy of the source?</summary>
 
-For a smaller checkout, use a recent version of Git. These commands get the README and demos from the default branch. When reviewing the EDGE pull request, use the checkout instructions in its description to get the proposed files.
+For a smaller checkout, use a recent version of Git. These commands get the README and demos from the default branch.
 
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/8ryanWh1t3/DeepSigma.git
@@ -67,7 +69,7 @@ Expect **CLOSED**, **HOLD** and **REVIEW**, in that order. Add `--json` to the l
 flowchart TD
     A["Activity · CERPA JSON"] --> P["Physics · Python checks"]
     S["Structure · World model TTL"] --> P
-    P --> H["HOLD · Evidence gap"]
+    P --> H["HOLD · Failed check"]
     P --> R["REVIEW · Drift"]
     P --> C["CLOSED · Verified"]
 

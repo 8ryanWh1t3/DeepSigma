@@ -2,10 +2,10 @@
 from copy import deepcopy
 
 import pytest
-from rdflib import Graph
+from rdflib import Graph, Literal
 
 from public_demo.ci8 import WEIGHTS, score_ci8
-from public_demo.replay import HERE, example, replay
+from public_demo.replay import EX, HERE, example, replay
 
 
 def drift_and_return():
@@ -21,6 +21,47 @@ def test_valid_history_below_threshold_closes():
     assert out["advisory"]["signal"] is False
     assert out["advisory"]["peak_displacement"] == 1
     assert out["advisory"]["receipt_ids"] == []
+
+
+@pytest.mark.parametrize("next_owner", ["auditor", "curator"])
+def test_original_owner_cannot_verify_another_actors_claim(next_owner):
+    case = example()
+    graph = Graph().parse(HERE / "world.ttl", format="turtle")
+    graph.set((EX.original, EX.owner, Literal("auditor")))
+    case["events"][0]["owner"] = "auditor"
+    case["events"][1]["owner"] = next_owner
+    out = replay(case, graph)
+    assert out["status"] == "HOLD" and not out["authorizes_apply"]
+    assert out["reason"] == "verifier owned the case"
+    assert out["advisory"]["signal"] == (next_owner != "auditor")
+    assert len(out["receipts"]) == 8
+
+
+@pytest.mark.parametrize("index", range(1, 7))
+def test_owner_conflict_through_verification(index):
+    case = example()
+    case["events"][index].update(intent="restore catalog", owner="auditor", basis="inventory")
+    result = replay(case)
+    assert not result["advisory"]["signal"]
+    assert result["status"] == "HOLD" and result["reason"] == "verifier owned the case"
+    assert not result["authorizes_apply"]
+
+
+def test_transferring_back_does_not_clear_an_owner_conflict():
+    case = drift_and_return()
+    case["events"][2]["owner"] = "auditor"
+    out = replay(case)
+    assert out["status"] == "HOLD" and out["reason"] == "verifier owned the case"
+    assert out["advisory"]["receipt_ids"] == ["r"]
+    assert out["receipts"][-1]["displacement"] == 0
+
+
+def test_independent_transfer_and_later_lesson_do_not_block_verification():
+    case = example()
+    case["events"][2].update(intent="restore catalog", owner="deputy", basis="inventory")
+    assert replay(case)["status"] == "CLOSED"
+    case["events"][7].update(intent="restore catalog", owner="auditor", basis="inventory")
+    assert replay(case)["status"] == "CLOSED"
 
 
 def test_return_to_baseline_preserves_advisory_without_side_effects():

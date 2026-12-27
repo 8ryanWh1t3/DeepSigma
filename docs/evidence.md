@@ -8,12 +8,12 @@ In [DEMO-01](../public_demo/episode.json), the operator applies patch `p` at hou
 
 ```mermaid
 flowchart TD
-    C["Curator claims a catalog problem"] --> A{"Accepted case and valid grant?"}
-    G["Grant names reviewer, operator and auditor"] --> A
+    C["Catalog claim"] --> A("Valid history through Apply?")
+    G["Grant and roles"] --> A
     A -->|No| H["HOLD"]
-    A -->|Yes| P["Reviewer approves patch p"]
-    P --> O["Operator applies patch p"]
-    O --> V{"Independent auditor observation and lesson?"}
+    A -->|Yes| I("Did the auditor own the case at any point through Verify?")
+    I -->|Yes| H
+    I -->|No| V("Independent observation and lesson?")
     V -->|Missing or invalid| H
     V -->|Valid| D["Check drift for REVIEW or CLOSED"]
 
@@ -22,11 +22,13 @@ flowchart TD
     classDef flag fill:#D1B0A7,stroke:#34454C,color:#34454C
     classDef pass fill:#A2B0AD,stroke:#436752,color:#34454C
     class C,G input
-    class A,V check
+    class A,I,V check
     class H flag
-    class P,O,D pass
+    class D pass
     linkStyle default stroke:#436752,stroke-width:2px
 ```
+
+Suppose the curator hands the case to the auditor during Review and takes it back at Patch. The auditor still owned the case. The [ownership tests](../tests/test_advisory.py) show why that replay returns **HOLD**, even after the handoff is reversed.
 
 The [grant](../public_demo/world.ttl) assigns three distinct roles. The [replay](../public_demo/replay.py) checks the backup, authority window and patch references. The auditor's source family must differ from every source family used through Apply. The [regression tests](../tests/test_reconciliation.py) show why renaming a reused source still yields **HOLD**.
 

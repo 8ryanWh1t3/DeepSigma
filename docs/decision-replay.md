@@ -60,6 +60,7 @@ The checks run in order. The first validation failure puts the case on hold, eve
 
 - Times increase strictly. Every record, including the lesson, must fall at or before the earlier of hour 38 and the case deadline. A record at or after grant expiration or revocation fails.
 - Approval, application and verification reference the same patch. The grant assigns three distinct roles and the backup must differ from all three.
+- The verifier must differ from the person who made the claim, the patch author and every recorded case owner from Claim through Verify. A transfer at the later Lesson step cannot change who was independent at Verify.
 - The verifier records a positive observation. Its declared source family must differ from every family used through Apply. Changing a source identifier alone cannot establish independence.
 
 This is a synthetic check of declared roles, times and source families. A live deployment would need independent evidence of identity, authority and source provenance.

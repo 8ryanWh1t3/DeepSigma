@@ -12,7 +12,7 @@ Start here for maintained source and examples. For the Python libraries, use eac
 
 | Component | Version | Purpose | Layers | Checks | Rights |
 |---|---|---|---|---|---|
-| [Decision replay and CI8 examples](../public_demo) | unversioned | Replay a decision, check evidence and authority before booking museum reviews, or score eight organizational measures. | All three | Tested | [Unspecified](../starter/NOTICE.md) |
+| [Decision replay and CI8 examples](../public_demo) | unversioned | Check verifier independence against ownership history, plan museum reviews or score eight organizational measures. | All three | Tested | [Unspecified](../starter/NOTICE.md) |
 | [pyAltCog](../pyAltCog) | 0.1.2 | Compare competing explanations and recheck evidence before promoting a candidate. | Activity, Physics | Tested | [MIT](../pyAltCog/LICENSE) |
 | [pyCONTRAST](../pyCONTRAST) | 0.1.2 | Compare decision episodes and form labeled examples from observed outcomes. | Activity, Physics | Tested | [Apache-2.0](../pyCONTRAST/LICENSE) |
 | [pyDOGE](../pyDOGE) | 0.1.1 | Trace work to policies, owners and dependencies while preserving the evidence behind each decision. | All three | Tested | [MIT](../pyDOGE/LICENSE) |

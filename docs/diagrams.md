@@ -9,7 +9,7 @@ Looking for an earlier illustration? The [image archive](images/README.md) group
 | Question | Diagram | Evidence |
 |---|---|---|
 | What joins the event history to the world model? | [The three layers](../README.md#follow-one-decision) | [Replay](../public_demo/replay.py) |
-| Who can approve a patch and who verifies it? | [Claim through lesson](evidence.md#what-closes-the-catalog-case) | [Grant](../public_demo/world.ttl) and [record](../public_demo/episode.json) |
+| Can a former owner verify a correction? | [Claim through lesson](evidence.md#what-closes-the-catalog-case) | [Grant](../public_demo/world.ttl), [record](../public_demo/episode.json) and [ownership tests](../tests/test_advisory.py) |
 | What makes a case stay open? | [HOLD, REVIEW or CLOSED](decision-replay.md#what-decides-the-result) | [Decision tests](../tests/test_reconciliation.py) |
 | Why can a restored state still need review? | [Cumulative drift](decision-replay.md#why-a-return-to-baseline-still-matters) | [Advisory tests](../tests/test_advisory.py) |
 | Can a workflow save labor and still miss the cutoff? | [Paired timing checks](paired-checks.md#did-both-workflows-meet-the-limits) | [Timing and hold tests](../tests/test_paired_checks.py) |

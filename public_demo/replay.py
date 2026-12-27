@@ -111,6 +111,9 @@ def _aarc(case, roles):
             or apply["actor"] != roles["applier"] or verify["actor"] != roles["verifier"]
             or verify["actor"] in (patch["actor"], claim["actor"])):
         raise ValueError("authority or independence mismatch")
+    # Every owner change is explicit. A later handoff cannot erase a conflict.
+    if any(event.get("owner") == verify["actor"] for event in events[:-1]):
+        raise ValueError("verifier owned the case")
     if any(e.get("patch") != patch["id"] for e in (approval, apply, verify)):
         raise ValueError("different patch referenced")
     if (verify.get("verified") is not True or not _text(verify.get("observed"))
