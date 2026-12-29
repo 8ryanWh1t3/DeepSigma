@@ -4,6 +4,8 @@
 
 The tables below link to 43 individual illustrations. Two additional collections hold 66 media files. All retain their original filenames and contents.
 
+The [teaching graphics gallery](../workbook-graphics.md) is a separate collection of eight illustrated design concepts.
+
 For the current decision workflow, follow [one catalog correction](../evidence.md#what-closes-the-catalog-case). The illustrations show design ideas. See [public design status](../design-status.md) for what has been implemented and tested.
 
 ## Deep Sigma

@@ -4,7 +4,7 @@
 
 Start with the decision. Follow its evidence to the result, then check how the software earned its verification status.
 
-Looking for an earlier illustration? The [image archive](images/README.md) groups the artwork that used to appear at the repository root.
+Looking for illustrations? The [teaching graphics gallery](workbook-graphics.md) and [image archive](images/README.md) are illustrative references, separate from the reviewed Mermaid diagrams.
 
 | Question | Diagram | Evidence |
 |---|---|---|

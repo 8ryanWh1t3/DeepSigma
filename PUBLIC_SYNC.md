@@ -31,7 +31,7 @@ A maintainer decides when to merge. The workflow checks pull requests and pushes
 
 ## Public scope
 
-The [baseline](public-baseline.json) records the [implemented and reviewed design versions](docs/design-status.md), active package versions and SHA-256 checksums of the selected public files. Checksums normalize CRLF to LF for text and use exact bytes for wheels and ZIP files. The [inventory code](tools/public_sync.py) defines coverage. An unlisted project or historical artifact has no implied qualification.
+The [baseline](public-baseline.json) records the [implemented and reviewed design versions](docs/design-status.md), active package versions and SHA-256 checksums of the selected public files. Checksums normalize CRLF to LF for text and use exact bytes for wheels, ZIP files and the teaching gallery images. The [inventory code](tools/public_sync.py) defines coverage. An unlisted project or historical artifact has no implied qualification.
 
 The public example uses invented roles, times and evidence references. Keep private records, source data, documents, deployment details, credentials and machine paths out of commits, logs and PR descriptions. Publish purpose-built examples and approved source changes. Never mirror an entire workspace.
 
