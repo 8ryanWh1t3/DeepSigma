@@ -27,6 +27,7 @@ FILES = [
     "public_demo/edge/workbench.html",
     "MP_Action_Doctrine_Runtime_Canvas_v0_9_0_38.html",
     "public_demo/edge/FILES.md",
+    "public_demo/edge/AI_RMF_CORRECTION.md",
     "public_demo/edge/archive/README.md", "public_demo/edge/archive/index.html",
     "public_demo/edge/archive/catalog.js", "public_demo/edge/archive/.gitattributes",
     "Deep_Sigma_Genesis_Demonstration_EDGE_v1_0_0_RC7_1.html",
@@ -34,7 +35,15 @@ FILES = [
     "public_demo/edge/coherence-ops.html",
     "public_demo/edge/README.md", "public_demo/edge/index.html",
     "README.md", "WORKBENCH.html", "Deep_Sigma_NAT_LAB_SIM_v0_4_1.html",
-    "archive/README.md", "docs/images/README.md",
+    "archive/README.md", "docs/images/README.md", "docs/workbook-graphics.md",
+    "docs/images/workbook-gallery/cerpa-protocol.png",
+    "docs/images/workbook-gallery/coherence-in-systems.png",
+    "docs/images/workbook-gallery/cross-domain-vision.jpg",
+    "docs/images/workbook-gallery/data-coherence.png",
+    "docs/images/workbook-gallery/engineering-the-fundamentals.png",
+    "docs/images/workbook-gallery/foundations-to-action.png",
+    "docs/images/workbook-gallery/self-training-and-the-harness.jpg",
+    "docs/images/workbook-gallery/six-foundation-questions.jpg",
     "components.json", "docs/components.md", "docs/evidence.md", "docs/build-checks.md", "docs/paired-checks.md",
     "docs/feasibility.md", "docs/loan-corrections.md", "docs/loan-intake.md", "docs/loan-queue.md",
     "docs/loan-handoff.md", "docs/loan-sources.md", "docs/loan-windows.md", "docs/loan-pair.md", "docs/loan-reading.md",
@@ -92,7 +101,7 @@ def liddell_version():
 
 def digest(path):
     data = path.read_bytes()
-    if path.suffix not in (".zip", ".whl"):
+    if path.suffix.lower() not in (".zip", ".whl", ".png", ".jpg", ".jpeg"):
         data = data.replace(b"\r\n", b"\n")
     return hashlib.sha256(data).hexdigest()
 
@@ -136,7 +145,7 @@ def inventory():
             "private": ["evaluation_records"],
             "evidence": "docs/design-status.md",
         },
-        "scope": "Public catalog and diagrams, runner dependencies, EDGE gallery, synthetic replay, CI8 and VINCULUM candidate",
+        "scope": "Public catalog, diagrams and teaching graphics, runner dependencies, EDGE gallery, synthetic replay, CI8 and VINCULUM candidate",
         "source_versions": versions,
         "vinculum": {"version": release["version"], "status": release["release_status"]},
         "sha256": {p.relative_to(ROOT).as_posix(): digest(p) for p in sorted(files)},

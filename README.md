@@ -88,6 +88,7 @@ flowchart TD
 |---|---|
 | Trace a result back to the rules | [How the three layers work](docs/decision-replay.md) |
 | Find another example or a component | [Repository map](docs/README.md) |
+| Explore illustrated concepts | [Teaching graphics](docs/workbook-graphics.md) |
 | Understand what has been implemented and tested | [Public design status](docs/design-status.md) |
 
 ## Verify a checkout

@@ -10,6 +10,7 @@
 | Why did one decision close? | [Evidence and authority](evidence.md#what-closes-the-catalog-case) | [Event history](../public_demo/episode.json) and [roles](../public_demo/world.ttl) |
 | Why does a restored value still trigger review? | [Decision replay](decision-replay.md#why-a-return-to-baseline-still-matters) | [Drift checks](../tests/test_advisory.py) |
 | How does the design fit together? | [Three layers](decision-replay.md) | [Diagram guide](diagrams.md) |
+| Where are the illustrated teaching concepts? | [Graphics gallery](workbook-graphics.md) | [Image archive](images/README.md) |
 | How do we measure a group of decisions? | [Coherence Index (CI8)](coherence.md) | Add `ci8` to the last [demo command](../README.md#run-the-example). |
 | Can a faster workflow still miss a deadline? | [Compare the same two requests](paired-checks.md) | [Museum loan examples](#museum-loan-examples) |
 | Which version should I use? | [Active components](components.md#active) | [Build checks](build-checks.md) and [earlier versions](../archive/README.md) |
