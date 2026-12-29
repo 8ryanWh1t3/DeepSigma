@@ -20,6 +20,8 @@
 
 Historical tools and drafts may follow earlier rules, depend on separate data or access external services. Use fictional inputs. **Edited** means a privacy edit. The first ten characters of each SHA-256 checksum distinguish builds that shared a name. Use the [local search](archive/index.html) to filter by version, name, type or checksum.
 
+[Correction to archived AI RMF claims. The March alignment percentages are withdrawn. See the corrected scope and affected examples.](AI_RMF_CORRECTION.md)
+
 - [RDF Navigator](#rdf-navigator) · 78
 - [Doctrine and operating concepts](#doctrine-and-operating-concepts) · 84
 - [Decision memory and judgment](#decision-memory-and-judgment) · 74
