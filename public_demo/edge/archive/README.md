@@ -22,6 +22,8 @@ Use [the file list](../FILES.md) to find original and alternate names in your br
 
 ## Reading the archive
 
+[Correction to archived AI RMF claims. The March alignment percentages are withdrawn. See the corrected scope and affected examples.](../AI_RMF_CORRECTION.md)
+
 - One copy per distinct file. Search includes earlier filenames. When different builds shared a filename, a short content hash distinguishes them. A higher version number here does not replace a maintained version.
 - **Edited** identifies a public copy with privacy edits. Some pages use sample data in place of personal inventories. Printed historical signatures, acceptance claims and source digests describe earlier records. Use the catalog digest to verify the actual public copy.
 - A `.md.txt` suffix preserves an earlier guide as plain text. Its relative links describe the original project layout.
