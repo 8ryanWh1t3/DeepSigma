@@ -41,7 +41,7 @@ Use these tools, prototypes and vocabularies for specific tasks. Test coverage a
 | [Decision Memory Register](../public_demo/edge/decision-memory.html) | 1.0.0 | Trace the original rationale, evidence and lesson after a museum decision changes. | All three | Tested | Unspecified |
 | [Coherence Operations](../public_demo/edge/coherence-ops.html) | 1.0.0 | Replay a correction and test how authority, inspection and a retained lesson affect closure. | All three | Tested | Unspecified |
 | [Genesis EDGE](../public_demo/edge/genesis.html) | 1.0.0 RC8 | Test a lab restriction, independent observation and lesson. Revised evidence reopens verification. | All three | Tested | Unspecified |
-| [MP Action Doctrine Runtime Canvas](../public_demo/edge/doctrine-canvas.html) | 0.9.0 RC38 | Inspect synthetic doctrine objects and their relationships on an interactive canvas. | Activity, Structure | Unverified | Unspecified |
+| [MP Action Doctrine Runtime Canvas](../public_demo/edge/doctrine-canvas.html) | 0.9.0 RC38 | Inspect synthetic doctrine objects and their relationships on an interactive canvas. | Activity, Structure | Tested | Unspecified |
 | [VINCULUM Folding](../VINCULUM_FOLDING_ADDON_v0.1.0) | 0.1.0 | Summarize an episode while retaining the evidence needed to reconstruct each finding. | All three | Tested | [Unspecified](../VINCULUM_FOLDING_ADDON_v0.1.0/NOTICE.md) |
 
 ## Candidate
@@ -78,10 +78,10 @@ See the [archive index](../archive/README.md) for former locations and current a
 
 ## Reading the checks
 
-- **Tested (17)** — The repository runner exercises selected behavior.
+- **Tested (18)** — The repository runner exercises selected behavior.
 - **Dependency (2)** — The runner uses this input while checking another component.
 - **Manual (7)** — A separate command is documented. Follow the component setup instructions first.
-- **Unverified (9)** — The repository runner provides no behavioral check for this entry.
+- **Unverified (8)** — The repository runner provides no behavioral check for this entry.
 
 See the [three layers](decision-replay.md) for the architecture. Each component has its own terms. An unspecified license leaves reuse rights unresolved.
 

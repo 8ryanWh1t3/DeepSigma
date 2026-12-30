@@ -107,7 +107,7 @@ python tools/public_sync.py check
 python tools/verify.py
 ```
 
-The [offline browser tests](tests/test_edge.py) use Chromium. Set `EDGE_CHROMIUM` to an existing Chromium executable to use it in place of the Playwright browser install.
+The [offline browser tests](tests/test_edge.py) use Chromium for the four guided demos and the separate [Doctrine Canvas reference](public_demo/edge/README.md#more-tools-and-earlier-builds). Set `EDGE_CHROMIUM` to an existing Chromium executable to use it in place of the Playwright browser install.
 
 [GitHub Actions](.github/workflows/verify.yml) checks [five packages against both source and installed wheels](docs/build-checks.md) and runs the Linux filesystem cases. Follow the [sync checklist](PUBLIC_SYNC.md) when changing a component. The [component notices](docs/README.md#component-notices) describe the different terms that apply across this repository.
 
