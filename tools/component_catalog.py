@@ -45,7 +45,7 @@ CHECKS = {
 }
 # verify.py runs these special cases outside its package loop.
 TESTED = {
-    "public_demo/edge/genesis.html",
+    "public_demo/edge/genesis.html", "public_demo/edge/doctrine-canvas.html",
     "public_demo/edge/policy-fence.html", "public_demo/edge/decision-memory.html",
     "public_demo/edge/coherence-ops.html",
     *PACKAGES, "public_demo", "OPENSHELL", "public_demo/edge/workbench.html",

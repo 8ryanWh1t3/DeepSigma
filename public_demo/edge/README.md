@@ -21,7 +21,7 @@
 |---|---|
 | [Ontology Workbench](workbench.html) | Inspect an ontology and test constraints. |
 | [NAT LAB](nat-lab.html) | Compare explanations and corrections in a simulation. |
-| [MP Action Doctrine Canvas](doctrine-canvas.html) | Inspect a doctrine graph. This reference tool has optional voice controls. |
+| [MP Action Doctrine Canvas](doctrine-canvas.html) | Choose **Demo** to load 22 objects and 27 links. The [offline tests](../../tests/test_edge.py) check the selected patch and its target in the inspector, then zoom, fit and toggle the map. Voice controls are untested. |
 | [Browse the archive by topic](archive/README.md) | Earlier versions, drafts, scenario files, fragments and supporting references, grouped by topic. |
 | [Search locally](archive/index.html) | Open the archive index in your browser to search file names and filter by topic. |
 

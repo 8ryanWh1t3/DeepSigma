@@ -24,21 +24,44 @@ def browser():
 
 
 @pytest.fixture(params=[1366, 390, 320], ids=lambda width: f"{width}px")
-def page(browser, request):
+def offline_tab(browser, request):
     """Record unexpected loads as well as script errors. Never follow remote links."""
     width = request.param
     ctx = browser.new_context(offline=True, service_workers="block", accept_downloads=False,
                               viewport={"width": width, "height": 850})
     problems = []
-    allowed = {INDEX, *(path.as_uri() for path in DEMOS)}
+    allowed = set()
     ctx.on("request", lambda req: problems.append(req.url) if req.url not in allowed else None)
     tab = ctx.new_page()
     tab.set_default_timeout(5000)
     tab.on("pageerror", lambda error: problems.append(str(error)))
     tab.on("console", lambda msg: problems.append(msg.text) if msg.type == "error" else None)
-    yield tab
+    yield tab, allowed
     ctx.close()
     assert not problems
+
+
+@pytest.fixture
+def page(offline_tab):
+    tab, allowed = offline_tab
+    allowed.update({INDEX, *(path.as_uri() for path in DEMOS)})
+    return tab
+
+
+@pytest.fixture
+def canvas(offline_tab):
+    tab, allowed = offline_tab
+    url = (GALLERY / "doctrine-canvas.html").as_uri()
+    allowed.add(url)
+    # Suppress the automatic spoken greeting and keep recognition unavailable.
+    tab.add_init_script("""
+        for (const key of ['speechSynthesis', 'SpeechRecognition', 'webkitSpeechRecognition'])
+            Object.defineProperty(window, key, {value: undefined});
+    """)
+    tab.goto(url)
+    expect(tab.locator("#world .card")).to_have_count(0)
+    tab.click("#zdemo")
+    return tab
 
 
 def fits(page):
@@ -203,3 +226,74 @@ def test_genesis_replays_saved_evidence(page):
     page.reload()
     expect(page.locator("#verdict")).to_have_text("HOLD")
     expect(page.locator("#verify")).to_be_disabled()
+
+
+def canvas_graph(tab):
+    """Check each rendered wire against its saved, directed relationship."""
+    graph = tab.evaluate("""() => {
+        const {links} = JSON.parse(localStorage.getItem('mp_action_doctrine_canvas_v0_9_0'));
+        return {
+            cards: [...document.querySelectorAll('#world .card')].map(el => el.dataset.id),
+            links: links.map(l => [l.id, l.sourceId, l.targetId, l.type, l.label]),
+            wires: [...document.querySelectorAll('#linksG > g')].map(g => [
+                g.querySelector('path.hit').dataset.id,
+                g.querySelector('.lbl text').textContent,
+                g.querySelector('path.wire[marker-end]')?.getAttribute('d')
+            ])
+        };
+    }""")
+    cards = set(graph["cards"])
+    links = graph["links"]
+    assert len(cards) == len(graph["cards"]) == 22
+    assert len(links) == len({row[0] for row in links}) == 27
+    assert {node for _, src, dst, *_ in links for node in (src, dst)} == cards
+    assert sorted((key, label) for key, label, _ in graph["wires"]) == sorted(
+        (key, label) for key, _, _, _, label in links
+    ), "rendered relationships differ from the saved graph"
+    assert all(path and "NaN" not in path for _, _, path in graph["wires"])
+    return graph
+
+
+def test_doctrine_canvas(canvas):
+    original = canvas_graph(canvas)
+    patch = canvas.locator(".card").filter(has=canvas.locator(".badge", has_text="Patch"))
+    key = patch.get_attribute("data-id")
+    title = patch.locator(".titl").text_content()
+    patch.locator(".titl").click()
+    expect(canvas.locator(".card.sel")).to_have_attribute("data-id", key)
+    assert canvas_graph(canvas) == original
+    # Selection fills the inspector. A separate typed command opens the panel.
+    canvas.evaluate("runTypedCommand('open inspector')")
+    expect(canvas.locator("#inspector:not(.hidden)")).to_be_visible()
+    expect(canvas.locator('#inspBody .k:text-is("Object ID") + .val')).to_have_text(key)
+    expect(canvas.locator('#inspBody .k:text-is("Title") + .val')).to_have_text(title)
+    edge = canvas.locator('#inspBody .linkrow:has(.rel:text-is("patches"))')
+    expect(edge.locator(".dir")).to_have_text("→")
+    target = canvas.locator(".card").filter(has=canvas.locator(".badge", has_text="Assumption"))
+    expect(edge.locator("span").last).to_have_text(target.locator(".titl").text_content())
+    canvas.click("#inspClose")
+
+    scale = canvas.locator("#zlvl")
+    initial = scale.inner_text()
+    canvas.click("#zin")
+    expect(scale).not_to_have_text(initial)
+    assert canvas_graph(canvas) == original
+    canvas.click("#zout")
+    expect(scale).to_have_text(initial)
+    assert canvas_graph(canvas) == original
+    canvas.click("#zin")
+    canvas.click("#zfit")
+    expect(scale).to_have_text(initial)
+    assert canvas_graph(canvas) == original
+    for visible in (True, False):
+        canvas.click("#zmap")
+        expect(canvas.locator("#minimap")).to_be_visible(visible=visible)
+        assert canvas_graph(canvas) == original
+
+
+def test_doctrine_canvas_detects_missing_wire(canvas):
+    canvas_graph(canvas)
+    # Simulate a renderer dropping a connection in this disposable tab only.
+    canvas.locator("#linksG > g").first.evaluate("group => group.remove()")
+    with pytest.raises(AssertionError, match="rendered relationships differ"):
+        canvas_graph(canvas)
