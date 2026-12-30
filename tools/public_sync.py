@@ -13,6 +13,7 @@ LIDDELL = "WK38 LIDDELL LENS/DEEP_SIGMA_Liddell_Lens_v1_0_0"
 COMPONENTS = {
     "P2PC2": ["src/deep_sigma_p2pc2", "tests"],
     "pyAltCog": ["src/pyaltcog", "tests"],
+    "pyCART_v0_1_0": ["src/deepsigma_cartography", "tests", "schemas"],
     "pyCONTRAST": ["src/deepsigma_contrast", "tests"],
     "pyDOGE": ["src/pydoge", "tests"],
     "pyONTOLOGY": ["pyontology", "tests"],
@@ -55,6 +56,8 @@ FILES = [
     "tools/component_catalog.py", "tests/test_component_catalog.py",
     "P2PC2/PACKAGE_SCOPE.txt", "VINCULUM_FOLDING_ADDON_v0.1.0/NOTICE.md",
     "pyAltCog/LICENSE", "pyCONTRAST/LICENSE", "pyDOGE/LICENSE", "pyONTOLOGY/LICENSE",
+    "pyCART_v0_1_0/LICENSE", "pyCART_v0_1_0/MANIFEST.in",
+    "pyCART_v0_1_0/docs/ARCHITECTURE.md",
     "pyDOGE/examples/agency.json",
     "pyONTOLOGY/examples/manifests/coherence_ops_v2.module.json",
     "pyONTOLOGY/examples/manifests/coherence_ops_lenses_v2.1.module.json",

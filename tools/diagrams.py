@@ -70,7 +70,14 @@ SOURCES = {
         "pyONTOLOGY/pyontology/fabric.py", "pyONTOLOGY/pyontology/module.py",
         "pyONTOLOGY/pyontology/util.py", "pyONTOLOGY/pyontology/similarity.py",
         "pyONTOLOGY/tests/test_pyontology.py"),
+    "docs/build-checks.md#what-does-a-missing-route-mean": (
+        "pyCART_v0_1_0/src/deepsigma_cartography/navigation.py",
+        "pyCART_v0_1_0/src/deepsigma_cartography/models.py",
+        "pyCART_v0_1_0/src/deepsigma_cartography/atlas.py",
+        "pyCART_v0_1_0/docs/ARCHITECTURE.md", "pyCART_v0_1_0/tests/test_navigation.py",
+        "tests/test_cartography.py"),
     "docs/diagrams.md#what-the-test-runner-proves": (
+        "pyCART_v0_1_0/tests/test_native_optional.py", "pyCART_v0_1_0/pyproject.toml",
         "tools/verify.py", "tests/test_builds.py", "OPENSHELL/prepare_core.py", "components.json",
         "OPENSHELL/tests/test_core_data.py", "pyCONTRAST/tests/test_status_and_evidence.py",
         "pyDOGE/tests/test_pydoge.py",

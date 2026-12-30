@@ -20,6 +20,7 @@ WHEELS = {
     "pyCONTRAST": "deepsigma_contrast",
     "pyDOGE": "pydoge",
     "pyONTOLOGY": "pyontology",
+    "pyCART_v0_1_0": "deepsigma_cartography",
 }
 PACKAGES = ("P2PC2", *(name for name in WHEELS if name != "OPENSHELL"))
 
@@ -68,6 +69,30 @@ def verify_payload(wheel: Path, source: Path, package: str, info: dict) -> None:
     print(f"Verified {len(expected)} package files in {wheel.name}", flush=True)
 
 
+def test_package(directory: Path, location: Path, name: str, version: str, work: Path) -> None:
+    """Exercise Cartography's optional adapters with the corresponding verified Core copy."""
+    if name != "pyCART_v0_1_0":
+        tests(directory, location)
+        return
+    core = work / "OPENSHELL" / ("source/src" if directory.name == "source" else "installed/packages")
+    # Do not let importorskip silently omit the native, RDF or schema contracts.
+    run(directory, PYTHON, "-c", """
+from pathlib import Path
+import sys
+import jsonschema, rdflib
+import core.memory_graph, core.cerpa.models
+import deepsigma_cartography as cart
+
+for module, expected in ((cart, sys.argv[1]), (core, sys.argv[2])):
+    if Path(module.__file__).resolve().parent != Path(expected).resolve():
+        raise SystemExit(f"Unexpected {module.__name__} import location")
+if cart.__version__ != sys.argv[3]:
+    raise SystemExit("Cartography version differs from the project")
+print(f"Verified Cartography {cart.__version__} and Core imports")
+""", location / WHEELS[name], core / "core", version, sources=(location, core))
+    tests(directory, location, core)
+
+
 def verify_build(work: Path, name: str) -> Path:
     """Run each suite twice. Never build in the checkout or install into the test environment."""
     base, package = work / name, WHEELS[name]
@@ -81,7 +106,7 @@ def verify_build(work: Path, name: str) -> Path:
     source = project if name == "pyONTOLOGY" else project / "src"
     info = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     print(f"Checking {info['name']} {info['version']}", flush=True)
-    tests(project, source)
+    test_package(project, source, name, info["version"], work)
     wheelhouse = base / "wheels"
     run(project, PYTHON, "-m", "pip", "wheel", "--no-index", "--no-deps",
         "--no-build-isolation", "--no-cache-dir", "-w", wheelhouse, ".")
@@ -93,6 +118,9 @@ def verify_build(work: Path, name: str) -> Path:
     installed = base / "installed"
     site = installed / "packages"
     shutil.copytree(project / "tests", installed / "tests")
+    if name == "pyCART_v0_1_0":
+        # The schema is a test fixture outside the Python distribution.
+        shutil.copytree(project / "schemas", installed / "schemas")
     if name in {"pyDOGE", "pyONTOLOGY"}:
         shutil.copytree(project / "examples", installed / "examples")
     run(installed, PYTHON, "-m", "pip", "install", "--no-index", "--no-deps",
@@ -102,7 +130,7 @@ def verify_build(work: Path, name: str) -> Path:
         "origin = pathlib.Path(module.__file__).resolve().parent; "
         "sys.exit(0 if origin == pathlib.Path(sys.argv[2]).resolve() else 'Wrong import origin')",
         package, site / package, sources=(site,))
-    tests(installed, site)
+    test_package(installed, site, name, info["version"], work)
     return source
 
 
@@ -111,7 +139,10 @@ def main() -> None:
     if not node:
         raise SystemExit("Install Node.js 22 or newer to run the demonstration checks.")
     with tempfile.TemporaryDirectory(prefix="ds-verify-") as directory:
-        sources = [verify_build(Path(directory), name) for name in WHEELS]
+        # Cartography needs Core prepared and installed before its two runs.
+        work = Path(directory)
+        sources = [verify_build(work, "OPENSHELL")]
+        sources.extend(verify_build(work, name) for name in WHEELS if name != "OPENSHELL")
         p2p = ROOT / "P2PC2"
         tests(p2p, p2p / "src")
         run(ROOT, node, "--test", "tests/demo_checks.cjs")

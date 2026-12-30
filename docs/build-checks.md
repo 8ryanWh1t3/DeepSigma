@@ -1,4 +1,4 @@
-# What the five builds check
+# What the six builds check
 
 [Home](../README.md) · [Diagram guide](diagrams.md) · [Component catalog](components.md)
 
@@ -10,9 +10,36 @@ Run [the checkout checks](../README.md#verify-a-checkout) from the repository ro
 | [pyCONTRAST](../pyCONTRAST/) | Change a source URI and keep its evidence ID. | [The comparison flags the change.](../pyCONTRAST/tests/test_status_and_evidence.py) Spaces around an outcome alone cause no status change. |
 | [pyDOGE](../pyDOGE/) | Edit a caller's evidence list after appending it. | [The ledger retains its snapshot.](../pyDOGE/tests/test_pydoge.py) Recording an Apply entry neither checks prior steps nor executes an action. |
 | [pyONTOLOGY](../pyONTOLOGY/) | A class and a property share the same label. | [The proposal requires review.](../pyONTOLOGY/tests/test_pyontology.py) |
+| [Cartography](../pyCART_v0_1_0/) | Reverse the direction of a supporting link. | [The dependency and impact checks catch the reversal.](../pyCART_v0_1_0/tests/test_navigation.py) |
 | [Core with OpenShell](../OPENSHELL/) | Omit the requested schema or remove the routing table during a contract check. | [Validation cannot succeed.](../OPENSHELL/tests/test_core_data.py) |
 
 The [package checks](../tests/test_builds.py) reject missing, extra, duplicated or stale files. They check that the wheel reflects the supplied source. They cannot establish whether the source contains everything a user needs. That requires tests of the behavior itself.
+
+## What does a missing route mean?
+
+In the [museum example](../tests/test_cartography.py), the exhibition label depends on a catalog report, which depends on a photograph. The same first link can be stored as `label depends_on report` or `report supports label`. In either case, following dependencies from the label leads to the report. Following impact from the report leads back to the label. The original edge direction stays in the record.
+
+```mermaid
+flowchart TD
+    A{"Target reached?"} -->|Yes| R["RECORDED_ROUTE"]
+    A -->|No| B{"Did the depth limit leave a neighbor unexplored?"}
+    B -->|Yes| L["SEARCH_BOUND_REACHED"]
+    B -->|No| N["NO_RECORDED_ROUTE"]
+
+    classDef question fill:#644B1E,stroke:#B6BFC1,color:#FFEFAE
+    classDef match fill:#FFEFAE,stroke:#644B1E,color:#644B1E
+    classDef limit fill:#B6BFC1,stroke:#EB5324,stroke-width:3px,color:#644B1E
+    classDef absent fill:#FFEFAE,stroke:#97ACC8,stroke-width:3px,color:#644B1E
+    class A,B question
+    class R match
+    class L limit
+    class N absent
+    linkStyle default stroke:#97ACC8,stroke-width:2px
+```
+
+With a one-hop limit, the report is reachable and the photograph is still beyond the search. Allow two hops and the photograph becomes reachable. The visitor ticket has no recorded route in this view. That result says nothing about links outside the view. See the [search rules](../pyCART_v0_1_0/src/deepsigma_cartography/navigation.py) and [cycle tests](../pyCART_v0_1_0/tests/test_navigation.py).
+
+Cartography remains a reference component. The runner uses Core source for the first pass and the installed Core wheel for the second. This exercises the [MemoryGraph and CERPA adapters](../pyCART_v0_1_0/tests/test_native_optional.py) in both environments. The [JSON schema](../pyCART_v0_1_0/schemas/atlas.schema.json) travels with the tests as a separate fixture. The optional workbook exporter is outside this suite.
 
 ## When does a score need refreshing?
 
