@@ -31,7 +31,7 @@ Use these tools, prototypes and vocabularies for specific tasks. Test coverage a
 | [Coherence Ops Core ontology](../pyONTOLOGY/examples/ontologies/coherence_ops_v2.ttl) | 2.0.0 | Model decisions, beliefs, narratives and the operational functions and events that connect them. | Structure | Tested | [CC-BY-4.0](../pyONTOLOGY/examples/ontologies/coherence_ops_v2.ttl) |
 | [Coherence Ops six lenses](../pyONTOLOGY/examples/ontologies/coherence_ops_lenses_v2.1.ttl) | 2.1.0 | Extend the Core ontology with six perspectives on who performs work and why. | Structure | Tested | Unspecified |
 | [P2P C2](../P2PC2) | 0.1.0 | Reconcile peer records and route conflicting observations into a review process. | All three | Tested | [Proprietary prototype](../P2PC2/pyproject.toml) |
-| [Deep Sigma Cartography](../pyCART_v0_1_0) | 0.1.0 | Map evidence and decision dependencies to trace which records a change could affect. | Structure, Physics | Manual | [MIT](../pyCART_v0_1_0/LICENSE) |
+| [Deep Sigma Cartography](../pyCART_v0_1_0) | 0.1.0 | Map evidence and decision dependencies to trace which records a change could affect. | Structure, Physics | Tested | [MIT](../pyCART_v0_1_0/LICENSE) |
 | [Voice Semantic Adapter](../pyVSA) | 0.1.0 | Turn transcripts into candidate claims, events and graph relationships with source references. | Activity, Structure | Manual | [Proprietary - Deep Sigma](../pyVSA/pyproject.toml) |
 | [pyOVIS](../pyOVIS_v0.1.0) | 0.1.0 | Index multimodal material and find candidate relationships for review. | Structure, Physics | Manual | [Apache-2.0](../pyOVIS_v0.1.0/LICENSE) |
 | [Gray Zone](../pyGreyZone) | 0.1.0 | Compare observations across channels, preserve source lineage and surface alternative explanations. | All three | Manual | [MIT](../pyGreyZone/LICENSE) |
@@ -78,9 +78,9 @@ See the [archive index](../archive/README.md) for former locations and current a
 
 ## Reading the checks
 
-- **Tested (18)** — The repository runner exercises selected behavior.
+- **Tested (19)** — The repository runner exercises selected behavior.
 - **Dependency (2)** — The runner uses this input while checking another component.
-- **Manual (7)** — A separate command is documented. Follow the component setup instructions first.
+- **Manual (6)** — A separate command is documented. Follow the component setup instructions first.
 - **Unverified (8)** — The repository runner provides no behavioral check for this entry.
 
 See the [three layers](decision-replay.md) for the architecture. Each component has its own terms. An unspecified license leaves reuse rights unresolved.

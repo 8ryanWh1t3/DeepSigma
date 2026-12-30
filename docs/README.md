@@ -57,6 +57,7 @@ Start with the [active catalog](components.md#active) for current source version
 | Task | Where to start |
 |---|---|
 | Compare explanations or decision histories | [pyAltCog](../pyAltCog/) and [pyCONTRAST](../pyCONTRAST/) |
+| Trace the impact of a changed report | [Cartography route checks](build-checks.md#what-does-a-missing-route-mean) |
 | Trace work to decisions or reconcile vocabulary | [pyDOGE](../pyDOGE/) and [pyONTOLOGY](../pyONTOLOGY/) |
 | Rebuild Core and exercise the policy bridge | [Core with OpenShell](../OPENSHELL/) |
 | Inspect graphs or simulate choices in a browser | [Workbench](../public_demo/edge/workbench.html) and [NAT LAB](../public_demo/edge/nat-lab.html) |

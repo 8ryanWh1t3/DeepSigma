@@ -42,7 +42,9 @@ def test_wheel_mismatch_stops_install(tmp_path, change):
 
 
 def test_documented_wheel_scope():
-    assert set(verify.WHEELS) == {"OPENSHELL", "pyAltCog", "pyCONTRAST", "pyDOGE", "pyONTOLOGY"}
+    assert set(verify.WHEELS) == {
+        "OPENSHELL", "pyAltCog", "pyCONTRAST", "pyDOGE", "pyONTOLOGY", "pyCART_v0_1_0",
+    }
     for name in verify.WHEELS:
         assert f"](../{name}/)" in (verify.ROOT / "docs/build-checks.md").read_text(encoding="utf-8")
 

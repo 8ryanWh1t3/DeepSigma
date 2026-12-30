@@ -46,17 +46,20 @@ Looking for illustrations? The [teaching graphics gallery](workbook-graphics.md)
 | When is a score withheld? | [Eight dimensions](coherence.md#when-can-we-report-a-coherence-index) | [Scoring rules](../public_demo/ci8.py) |
 | Can a candidate advance with the same score after a source changes? | [Evidence and promotion](build-checks.md#when-does-a-score-need-refreshing) | [Scoring tests](../pyAltCog/tests/test_scoring.py) |
 | Can two terms with the same label be reused? | [Concept review](build-checks.md#when-can-a-term-be-reused) | [Vocabulary tests](../pyONTOLOGY/tests/test_pyontology.py) |
+| Did the search exhaust the map or hit its limit? | [Cartography routes](build-checks.md#what-does-a-missing-route-mean) | [Direction and depth tests](../tests/test_cartography.py) |
 | Which tests use another distribution? | [Verification dependencies](#what-the-test-runner-proves) | [Test runner](../tools/verify.py) |
 | What evidence would let VINCULUM advance? | [Candidate review](evidence.md#what-would-lock-vinculum-082) | [Acceptance standard](../v82_ACCEPTANCE.md) |
 | How does an approved change reach main? | [Publication process](../PUBLIC_SYNC.md#how-an-update-reaches-main) | [Verification workflow](../.github/workflows/verify.yml) |
 
 ## What the test runner proves
 
-[Five packages](build-checks.md) run the same tests against source and an installed wheel. Core starts from a preserved base with tracked changes. The four other packages build from source. The [runner](../tools/verify.py) stops on any failure. The arrows show dependencies, with the suites running in sequence.
+[Six packages](build-checks.md) each run their suite against source and an installed wheel. The [runner](../tools/verify.py) rebuilds Core first. Cartography uses the corresponding Core copy for its [adapter checks](../pyCART_v0_1_0/tests/test_native_optional.py). The arrows show dependencies. The suites run in sequence and stop on failure.
 
 ```mermaid
 flowchart TD
     W["Core base, source and data"] --> S["Run package source tests"]
+    W -->|Matching Core copy| D["Cartography"]
+    D --> S
     R["Four other source packages"] --> S
     S --> I{"Wheel matches source and version?"}
     I -->|No| X["Stop and investigate"]
@@ -69,15 +72,15 @@ flowchart TD
     A -->|No| X
     A -->|Yes| Y["Verified checkout"]
 
-    classDef input fill:#A7D4E4,stroke:#34454C,color:#34454C
-    classDef check fill:#34454C,stroke:#A2B0AD,color:#A7D4E4
-    classDef flag fill:#D1B0A7,stroke:#34454C,color:#34454C
-    classDef pass fill:#A2B0AD,stroke:#436752,color:#34454C
-    class W,R,F,V,O input
+    classDef input fill:#B6BFC1,stroke:#644B1E,color:#644B1E
+    classDef check fill:#644B1E,stroke:#B6BFC1,color:#FFEFAE
+    classDef flag fill:#FFEFAE,stroke:#EB5324,stroke-width:3px,color:#644B1E
+    classDef pass fill:#FFEFAE,stroke:#644B1E,color:#644B1E
+    class W,D,R,F,V,O input
     class A,I check
     class X flag
     class S,T,P,Y pass
-    linkStyle default stroke:#436752,stroke-width:2px
+    linkStyle default stroke:#97ACC8,stroke-width:2px
 ```
 
 The [Folding test](../VINCULUM_FOLDING_ADDON_v0.1.0/tests/test_host_integration.py) checks one handoff with the 0.7.0 host. It leaves the full host suite outside this run. Review the [catalog](components.md) for the scope of other checks. A green result does not promote a release candidate or lift a distribution hold.
